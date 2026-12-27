@@ -111,6 +111,11 @@ internal class BookingScene(
         hour: Int? = null,
     ) = events.isSaved(dated(mail, day, hour))
 
+    fun drop(mail: String) = dates.drop(setOf(MessageKey(ADA_LOGIN.id, mail)))
+
+    /** What another app made of the calendar meanwhile. */
+    fun calendarHolds(vararg events: String) = server.holds(*events)
+
     /** The day of each event the calendar holds. */
     fun eventDays() =
         server.events

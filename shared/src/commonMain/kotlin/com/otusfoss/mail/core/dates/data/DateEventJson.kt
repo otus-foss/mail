@@ -29,10 +29,11 @@ internal fun CalendarEntry.saving(
     uid: String,
     stored: String?,
     free: Boolean,
+    ifInState: String,
 ): SetMethod {
     val target = JsonObject(mapOf(calendarId to JsonPrimitive(true)))
     val written = mapOf("title" to JsonPrimitive(title), "calendarIds" to target) + span.written()
-    if (stored != null) return updating(accountId, stored, written)
+    if (stored != null) return updating(accountId, stored, written, ifInState)
     val event =
         buildMap {
             put("@type", JsonPrimitive("Event"))
@@ -48,12 +49,14 @@ internal fun moving(
     accountId: String,
     id: String,
     span: DateSpan,
-): SetMethod = updating(accountId, id, span.written() - "duration")
+    ifInState: String,
+): SetMethod = updating(accountId, id, span.written() - "duration", ifInState)
 
 internal fun removing(
     accountId: String,
     id: String,
-): SetMethod = SetMethod(CalendarEventType, accountId, destroy = listOf(id), extra = QUIET)
+    ifInState: String,
+): SetMethod = SetMethod(CalendarEventType, accountId, destroy = listOf(id), ifInState = ifInState, extra = QUIET)
 
 /**
  * Whether this event is still the app's to change: nobody else is in it, and it does not repeat.
@@ -84,7 +87,11 @@ private fun updating(
     accountId: String,
     id: String,
     properties: Map<String, JsonElement>,
-): SetMethod = SetMethod(CalendarEventType, accountId, update = mapOf(id to JsonObject(properties)), extra = QUIET)
+    ifInState: String,
+): SetMethod {
+    val patch = mapOf(id to JsonObject(properties))
+    return SetMethod(CalendarEventType, accountId, update = patch, ifInState = ifInState, extra = QUIET)
+}
 
 /** The properties that say when an event is. A null one takes the stored value away. */
 private fun DateSpan.written(): Map<String, JsonElement> =
@@ -137,7 +144,7 @@ private val JSCALENDAR =
 /** Nobody else takes part, and no server is to write to anybody. */
 private val QUIET = mapOf("sendSchedulingMessages" to JsonPrimitive(false))
 
-private const val CREATION = "date"
+internal const val CREATION = "date"
 
 /** UTC by its name in the time zone database, which is what JSCalendar takes. */
 private val UTC = TimeZone.of("Etc/UTC")

@@ -24,12 +24,21 @@ data class CalendarDate(
      * event under that uid is somebody else's entry, such as the file as the user imported it.
      */
     val written: Boolean = false,
+    /**
+     * The server's ids of the events this device added under that uid, so that one the user imported
+     * after deleting the added one is told apart; empty when not all of them are known.
+     */
+    val writtenAs: Set<String> = emptySet(),
 )
 
-/** What adding a date came to: its event's [uid], not [written] where somebody else's holds the date. */
+/**
+ * What adding a date came to: its event's [uid], not [written] where somebody else's holds the date,
+ * and the server's [eventId] of the event written.
+ */
 data class EventSave(
     val uid: String,
     val written: Boolean = true,
+    val eventId: String? = null,
 )
 
 /** What goes into the calendar: what the user saw, in the calendar they chose. */

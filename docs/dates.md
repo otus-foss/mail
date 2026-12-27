@@ -417,8 +417,16 @@ the mail and leaves the event.
 
 **Somebody else's entry.** Under a file's uid the calendar can hold the file as the user imported
 it. The app changes or removes an event under a file's uid only when this device added it, from the
-sheet or the card (`SavedDate.written`), for a mail of the same sender. Any other counts as being in the calendar: the item says
-`In your calendar`, nothing is written, and `Remove from calendar` is not offered.
+sheet or the card (`SavedDate.written`), for a mail of the same sender. Any other counts as being in
+the calendar: the item says `In your calendar`, nothing is written, and `Remove from calendar` is
+not offered. A mail without the file remembers the uid with the date it saved, so this holds after
+the mail with the file is gone. For an event added from the sheet the device also keeps the server's
+id (`SavedDate.eventId`), so one the user imported after deleting it is theirs. The card keeps no
+id.
+
+**Changed meanwhile.** A change of an event names the state of the calendar it was read at
+(`ifInState`). When the server answers `stateMismatch`, the event is looked up once more, so one
+that another device just turned into a meeting is left alone.
 
 **A meeting or a series.** An event that has participants or repeats is one the user made their own.
 The app changes nothing about it: **Change date** leaves it, **Remove from calendar** is not

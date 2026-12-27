@@ -90,7 +90,8 @@ class DateEvents(
             val done = calendar.save(date, entry)
             if (done != null) {
                 val zone = (entry.span as? DateSpan.Timed)?.zone?.id
-                record(dated.date, SavedDate(done.uid, dated.date, zone, written = done.written))
+                val saved = SavedDate(done.uid, dated.date, zone, written = done.written, eventId = done.eventId)
+                record(dated.date, saved)
                 changes.count(dated.mail)
             } else {
                 // The calendars may have changed since they were read, as when one became read-only.

@@ -75,6 +75,21 @@ class FiledBookingEventsTest {
         }
 
     @Test
+    fun aFileTheUserImportedStaysTheirsOnceItsMailIsGone() =
+        bookings(IMPORTED) {
+            arrive(CONFIRMATION, concert, file)
+            arrive(REMINDER, concert)
+            open(REMINDER, day = 12)
+            drop(CONFIRMATION)
+
+            open(REMINDER, day = 12)
+            remove(REMINDER, day = 12)
+            move(REMINDER, day = 12, to = 14)
+
+            assertEquals(listOf(12), eventDays())
+        }
+
+    @Test
     fun anotherSendersFileOfTheSameUidLeavesTheEvent() =
         bookings {
             arrive(CONFIRMATION, concert, file)
@@ -85,6 +100,33 @@ class FiledBookingEventsTest {
             arrive(REMINDER, data, later, sender = "stranger.example")
             open(REMINDER, day = 19)
             save(REMINDER, day = 19)
+
+            assertEquals(listOf(12), eventDays())
+        }
+
+    @Test
+    fun theReminderStillTakesOutTheAddedEventOnceTheConfirmationIsGone() =
+        bookings {
+            arrive(CONFIRMATION, concert, file)
+            save(CONFIRMATION, day = 12)
+            arrive(REMINDER, concert)
+            open(REMINDER, day = 12)
+            drop(CONFIRMATION)
+
+            remove(REMINDER, day = 12)
+
+            assertEquals(emptyList(), eventDays())
+        }
+
+    @Test
+    fun aTicketImportedAgainAfterTheAddedEventWasDeletedStaysTheUsers() =
+        bookings {
+            arrive(CONFIRMATION, concert, file)
+            save(CONFIRMATION, day = 12)
+            calendarHolds(IMPORTED)
+
+            open(CONFIRMATION, day = 12)
+            remove(CONFIRMATION, day = 12)
 
             assertEquals(listOf(12), eventDays())
         }

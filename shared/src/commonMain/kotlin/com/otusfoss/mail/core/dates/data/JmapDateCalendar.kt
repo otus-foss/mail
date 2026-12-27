@@ -4,6 +4,7 @@ import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapFilter
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.anyOf
@@ -58,8 +59,9 @@ class JmapDateCalendar(
             // What the app may not change holds the date already and is not written over.
             if (found.event?.let { date.mayChange(it) } == false) return@change EventSave(found.uid, written = false)
             val free = date.date.kind.isDeadline
-            val saved = accepts(entry.saving(id, found.uid, found.event?.id, free))
-            EventSave(found.uid).takeIf { saved }
+            val stored = found.event?.id
+            val result = connection.call(entry.saving(id, found.uid, stored, free, found.state))
+            EventSave(found.uid, eventId = stored ?: result.createdId(CREATION)).takeIf { result.firstError == null }
         }
 
     override suspend fun move(
@@ -75,7 +77,7 @@ class JmapDateCalendar(
                 event.startsAs(target) -> EventMove.Moved
                 !date.mayChange(event) -> EventMove.Left
                 !event.startsAs(from.span(own)) -> EventMove.Left
-                accepts(moving(id, stored, target)) -> EventMove.Moved
+                accepts(moving(id, stored, target, found.state)) -> EventMove.Moved
                 else -> EventMove.Failed
             }
         }
@@ -86,12 +88,15 @@ class JmapDateCalendar(
             val stored = event?.id ?: return@change EventRemoval.Removed
             when {
                 !date.mayChange(event) -> EventRemoval.Kept
-                accepts(removing(id, stored)) -> EventRemoval.Removed
+                accepts(removing(id, stored, found.state)) -> EventRemoval.Removed
                 else -> EventRemoval.Failed
             }
         }
 
-    /** [run] on what the server holds now for [date]; [otherwise] when that cannot be read or changed. */
+    /**
+     * [run] on what the server holds now for [date]; [otherwise] when that cannot be read or changed.
+     * A change names the state it read, so one that another device overtook is looked at again.
+     */
     private suspend fun <T> change(
         date: CalendarDate,
         otherwise: T,
@@ -99,7 +104,12 @@ class JmapDateCalendar(
     ): T =
         jmapCallOr(otherwise) {
             val account = connections.calendarAccount(date.mail.loginId) ?: return otherwise
-            account.run(account.lookUp(date))
+            try {
+                account.run(account.lookUp(date))
+            } catch (expected: JmapException.MethodError) {
+                if (expected.type != "stateMismatch") throw expected
+                account.run(account.lookUp(date))
+            }
         }
 
     private suspend fun MailAccount.lookUp(date: CalendarDate): Found {
@@ -113,7 +123,8 @@ class JmapDateCalendar(
                 events = events(id, anyOf(known.map { JmapFilter.Condition(uidIs(it)) }))
             }
         val event = date.eventIn(response[events].list, uids, date.date.span(zoneOf(date)))
-        return Found(event?.uid ?: date.uid ?: date.newUid(id), response[calendars].list, event)
+        val state = response[events].state
+        return Found(event?.uid ?: date.uid ?: date.newUid(id), response[calendars].list, event, state)
     }
 
     private fun CalendarEvent?.stateAt(date: CalendarDate): EventState =
@@ -125,10 +136,12 @@ class JmapDateCalendar(
 
     /**
      * Whether [event] is the app's to change for this date. One under the file's uid is only once
-     * this device added it, since the user may have imported the file themselves.
+     * this device added that very event, since the user may have imported the file themselves.
      */
-    private fun CalendarDate.mayChange(event: CalendarEvent): Boolean =
-        event.isOurs && (written || event.uid != date.uid)
+    private fun CalendarDate.mayChange(event: CalendarEvent): Boolean {
+        val added = written && (writtenAs.isEmpty() || event.id in writtenAs)
+        return event.isOurs && (added || event.uid != date.uid)
+    }
 
     /**
      * The zone [date]'s times are of: its saved event's, else this device's. An event in UTC names no
@@ -141,6 +154,8 @@ class JmapDateCalendar(
         val uid: String,
         val calendars: List<Calendar>,
         val event: CalendarEvent?,
+        /** The state the event was read at. */
+        val state: String,
     )
 }
 
