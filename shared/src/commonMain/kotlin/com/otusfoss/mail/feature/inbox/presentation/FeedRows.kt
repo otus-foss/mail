@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.threadKey
 import com.otusfoss.mail.core.reminders.domain.unreminded
 import com.otusfoss.mail.feature.inbox.domain.FoundMail
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 
 /**
  * The rows a feed shows, with the changes made to them on the device, and the lists it showed
@@ -45,19 +46,21 @@ internal class FeedRows(
         found: FoundMail?,
     ) {
         val edited = pending.publish(list, load.number, load.scope)
-        messages = edited.withOthers(of(found), found?.search)
+        messages = edited.withOthers(of(found), found?.search, found?.threads.orEmpty())
         recent.keep(load.scope, load.query, edited)
         listedThreads = list.map { it.threadKey }.toSet()
         poolIsOld = false
     }
 
-    /** Shows [incoming], what [load] read of a search's mail, with the rows the search keeps. */
+    /** Shows [incoming], what [load] read of the mail for the [asked] search, with the rows the search keeps. */
     fun showPool(
         incoming: List<MailMessage>,
         load: FeedLoad,
         found: FoundMail?,
+        asked: InboxSearch?,
     ) {
-        messages = pending.publish(incoming.withOthers(kept(found), found?.search), load.number, load.scope)
+        val threads = found?.takeIf { asked != null && it.appliesTo(asked) }?.threads.orEmpty()
+        messages = pending.publish(incoming.withOthers(kept(found), asked, threads), load.number, load.scope)
     }
 
     private fun of(found: FoundMail?): List<MailMessage> = messages.filter { it.threadKey in found?.threads.orEmpty() }

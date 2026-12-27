@@ -74,6 +74,10 @@ private class SearchableMessage(
         }
 }
 
+/** Whether the text the device has of the message holds [search]'s terms. */
+internal fun MailMessage.holdsTerms(search: InboxSearch): Boolean =
+    SearchableMessage(this).holds(search.terms.map { it.lowercase() }, search.field)
+
 /** Whether the message meets everything [search] asks but its terms. */
 internal fun MailMessage.meets(search: InboxSearch): Boolean =
     (search.senders.isEmpty() || sender.address in search.senders) &&

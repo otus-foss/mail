@@ -14,6 +14,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxStorage
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
+import com.otusfoss.mail.feature.inbox.domain.holdsTerms
 import com.otusfoss.mail.feature.inbox.domain.meets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -155,16 +156,22 @@ internal class FeedSearch(
 }
 
 /**
- * These rows, and those of [others] whose conversation none of these shows. A row that fails [search]
- * gives way to the one of [others] that meets it. The list shows a conversation by its newest email,
- * which can be from somebody else than the one searched for.
+ * These rows, and those of [others] whose conversation none of these shows. The list shows a conversation
+ * by its newest email, which can be from somebody else than the one searched for, or lack the words. So a
+ * row gives way to the one of [others] that meets [search] where it fails it itself, or where the server
+ * [found] its conversation and the row's text does not hold the terms.
  */
 internal fun List<MailMessage>.withOthers(
     others: List<MailMessage>,
     search: InboxSearch?,
+    found: Set<String> = others.map { it.threadKey }.toSet(),
 ): List<MailMessage> {
     val shown = map { it.threadKey }.toSet()
-    val meeting = search?.let { asked -> others.filter { it.meets(asked) }.associateBy { it.threadKey } }.orEmpty()
-    return map { row -> meeting[row.threadKey].takeUnless { search == null || row.meets(search) } ?: row } +
-        others.filterNot { it.threadKey in shown }
+    val all = others.filterNot { it.threadKey in shown }
+    if (search == null) return this + all
+    val meeting = others.filter { it.meets(search) }.associateBy { it.threadKey }
+    val givesWay = { row: MailMessage ->
+        !row.meets(search) || (row.threadKey in found && !row.holdsTerms(search))
+    }
+    return map { row -> meeting[row.threadKey]?.takeIf { givesWay(row) } ?: row } + all
 }
