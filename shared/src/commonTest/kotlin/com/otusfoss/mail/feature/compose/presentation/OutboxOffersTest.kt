@@ -1,9 +1,13 @@
 package com.otusfoss.mail.feature.compose.presentation
 
 import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.messages.data.DeviceDrafts
+import com.otusfoss.mail.core.messages.data.FakeDraftServer
+import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.DraftSender
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SentMessage
+import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
 import com.otusfoss.mail.feature.compose.domain.OutboxProblem
@@ -12,13 +16,21 @@ import com.otusfoss.mail.feature.compose.domain.OutboxStore
 import com.otusfoss.mail.testing.DAY_FIRST
 import com.otusfoss.mail.testing.OutgoingMailFixture
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.time.Duration.Companion.days
 
 /** What the outbox keeps and offers when no page or toast of the message is left. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -33,7 +45,14 @@ internal class OutboxOffersTest : OutgoingMailFixture() {
         )
 
     private fun TestScope.start(outbox: MailOutbox) {
-        OutgoingMail(backgroundScope, toasts, scheduled, outbox, { DAY_FIRST }) { hold }.resume { opened += it }
+        OutgoingMail(
+            backgroundScope,
+            toasts,
+            scheduled,
+            outbox,
+            { DAY_FIRST },
+            { NOW },
+        ) { hold }.resume { opened += it }
         runCurrent()
     }
 
@@ -85,6 +104,73 @@ internal class OutboxOffersTest : OutgoingMailFixture() {
             saved.complete(Unit)
             runCurrent()
             assertEquals(listOf<String?>("d2"), sentCopies)
+        }
+
+    @Test
+    fun anOpenedRefusalIsKeptOnTheDeviceBeforeItLeavesTheOutbox() =
+        runTest {
+            failure = SendFailure.Recipients
+            val store = DeviceStore(InMemoryStringMapStore(), WaitingDraftStore)
+            val waiting = DeviceDrafts(FakeDraftServer(), store, io = EmptyCoroutineContext)
+            val outbox =
+                MailOutbox(
+                    DeviceStore(memory, OutboxStore),
+                    OutboxServer(sender, checker, scheduled),
+                    io = EmptyCoroutineContext,
+                    drafts = waiting.outbox,
+                )
+            outbox.add(draft.copy(emailId = null), null, due = NOW)
+            start(outbox)
+            assertNotNull(toasts.messages.single().action).onClick()
+            runCurrent()
+
+            val opened = (opened.single() as ComposeRequest.Resume).draft
+            assertEquals(
+                opened.emailId,
+                waiting.list
+                    .waiting("a1")
+                    .single()
+                    .id,
+            )
+            assertEquals(emptyList(), outboxProblems())
+        }
+
+    @Test
+    fun aRefusedScheduledMessageOpensWithItsTime() =
+        runTest {
+            val later = NOW + 1.days
+            failure = SendFailure.Recipients
+            outbox().send(outbox().add(draft, null, due = NOW, sendAt = later))
+            start(outbox())
+            assertNotNull(toasts.messages.single().action).onClick()
+            runCurrent()
+
+            val zone = TimeZone.currentSystemDefault()
+            assertEquals(later.toLocalDateTime(zone), (opened.single() as ComposeRequest.Resume).sendAt)
+        }
+
+    @Test
+    fun undoStaysWrittenDownWhenTheAppEndsBeforeTheServerAnswers() =
+        runTest {
+            serverDelaySeconds = 60
+            val answer = CompletableDeferred<Unit>()
+            val process = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+            val slow =
+                DraftSender { _, _, time ->
+                    runs += time
+                    answer.await()
+                    Result.success(SentMessage("a1", "e9", "s1"))
+                }
+            OutgoingMail(process, toasts, scheduled, outbox(slow), { DAY_FIRST }) { hold }.send(message)
+            runCurrent()
+            assertNotNull(toasts.messages.single().action).onClick()
+            runCurrent()
+            process.cancel()
+            runCurrent()
+
+            outbox().resume()
+            assertEquals(1, runs.size, "Only the hold that was already on its way")
+            assertEquals(emptyList(), outboxProblems())
         }
 
     private val sentCopies = mutableListOf<String?>()

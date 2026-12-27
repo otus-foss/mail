@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 internal class OutboxDrafts(
     private val shelf: WaitingDraftShelf,
     private val turns: LoginLocks,
+    private val kept: suspend (Draft) -> String?,
 ) : HandedDrafts {
     override suspend fun forSending(draft: Draft): Draft =
         turns.of(draft.accountId).withLock {
@@ -21,6 +22,8 @@ internal class OutboxDrafts(
             draft.emailId?.let { shelf.all()[it] }?.let { shelf.arrive(it.id, it.draft.emailId) }
         }
     }
+
+    override suspend fun keep(draft: Draft): String? = kept(draft)
 
     override suspend fun takenBack(draft: Draft) {
         val id = draft.emailId?.takeIf(::isDeviceDraftId) ?: return

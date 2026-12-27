@@ -332,7 +332,8 @@ off, the message goes at once. The draft goes into the outbox at once, so closin
 nothing. The send then waits for any save in progress, so it knows the draft's saved copy, and
 sends it through `JmapDraftSender`. The toast turns into "Sent", or into "Couldn't send" with Retry,
 which stays until it is handled. Offline, it says "Will send when online" with Retry instead, since
-the outbox sends it once the network is back.
+the outbox sends it once the network is back. A send or schedule that nobody can confirm offers Open
+instead of Retry.
 
 ### Outbox
 
@@ -366,11 +367,13 @@ gets its own Message-ID, `<id>@otus.mail`, which every try reuses.
   and "Couldn't send" shows only once the server says it did not go.
 - A message the server holds for Undo stays until the hold is over, with the ids of its copy and
   its submission. Undo and the swipe that sends it at once are written to it before their request
-  goes out. When the app closes or the server cannot be reached first, the next start or
-  `OutboxWorker` finishes them from that record.
+  goes out, and Undo before anything else waits for the server. When the app closes or the server
+  cannot be reached first, the next start or `OutboxWorker` finishes them from that record. A
+  message taken back that the server never got, and that no page opened yet, stays in Drafts.
 - A refused message stays too. An error the server gives for this one message counts as a refusal
   whatever its type, unless it names trouble of the server itself, such as `serverFail`. After a restart a "Couldn't send" toast offers to open it, and
-  opening it takes it out of the outbox once its page shows. A message that an app start or the
+  opening it keeps it on the device as a draft and takes it out of the outbox once its page shows.
+  A scheduled time still ahead stays with it. A message that an app start or the
   background job tried and the server refused had no toast of its own, so it is offered the same
   way the next time Mail opens, also in the process that job left running. A send or lookup that fails in an
   unexpected way, rather than with an answer from the server, counts as a server problem or an
@@ -552,9 +555,10 @@ one already went.
   change scheduled mail" toast offers Open, which shows the edit again. If it already went, Send
   saves the edit as a new draft and says "Already sent. Edit saved as draft" with Open; when the
   server cannot say, the toast starts "Couldn't confirm the send". Send never sends that edit by
-  itself. Discard throws away only the edit: the scheduled mail and its send stay as they were,
-  and an "Edit discarded" toast offers Undo, which opens the edit again. Leaving Write any other
-  way also drops the changes and keeps the send.
+  itself. Until the server has answered the cancel, the device also keeps the edit as a draft of
+  its own, so it survives the app ending. Discard throws away only the edit: the scheduled mail
+  and its send stay as they were, and an "Edit discarded" toast offers Undo, which opens the edit
+  again. Leaving Write any other way also drops the changes and keeps the send.
 - **Send now** cancels the send and sends the copy as it is, dated now, through the usual send
   with its "Sending…" toast and Undo. If loading or the cancel fails, a sticky "Couldn't change
   scheduled mail" toast offers Retry and nothing is sent.

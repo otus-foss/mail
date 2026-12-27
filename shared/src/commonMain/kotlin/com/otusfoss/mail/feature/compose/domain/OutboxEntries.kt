@@ -2,6 +2,8 @@ package com.otusfoss.mail.feature.compose.domain
 
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.core.storage.readSettingAside
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -23,21 +25,31 @@ internal class OutboxEntries(
         return withContext(io) { saved.readSettingAside(OutboxStore.ENTRIES).orEmpty() }
     }
 
-    suspend fun save(entries: List<OutboxEntry>) {
-        memory = entries
-        val saved = store ?: return
-        withContext(io) { saved.update { it + OutboxStore.ENTRIES.entry(entries) } }
-    }
-
     suspend fun find(id: String): OutboxEntry? = all().firstOrNull { it.id == id }
 
-    suspend fun add(entry: OutboxEntry) = save(all() + entry)
+    // Undo writes while a send holds the outbox, so each change reads and writes in one turn.
+    private val writing = Mutex()
 
-    suspend fun replace(entry: OutboxEntry) = save(all().map { if (it.id == entry.id) entry else it })
+    suspend fun add(entry: OutboxEntry) = change { it + entry }
+
+    /** Replaces the entry with [entry]'s id. One taken back stays so: a send that started before writes too. */
+    suspend fun replace(entry: OutboxEntry) =
+        change { all ->
+            all.map { if (it.id == entry.id) entry.copy(withdrawn = entry.withdrawn || it.withdrawn) else it }
+        }
 
     suspend fun remove(id: String) = removeIf { it.id == id }
 
-    suspend fun removeIf(predicate: (OutboxEntry) -> Boolean) = save(all().filterNot(predicate))
+    suspend fun removeIf(predicate: (OutboxEntry) -> Boolean) = change { it.filterNot(predicate) }
+
+    /** Replaces the messages with what [edit] makes of them, and saves that. */
+    suspend fun change(edit: (List<OutboxEntry>) -> List<OutboxEntry>) {
+        writing.withLock {
+            val entries = edit(all())
+            memory = entries
+            store?.let { saved -> withContext(io) { saved.update { it + OutboxStore.ENTRIES.entry(entries) } } }
+        }
+    }
 
     /**
      * [result] of a step on message [id] whose caller shows its failure. A message that failure
@@ -78,6 +90,10 @@ internal suspend fun OutboxEntries.replaceCopy(
     val entry = find(id)?.takeUnless { it.attempted } ?: return
     replace(entry.copy(draft = entry.draft.copy(emailId = emailId), deviceDraftId = deviceDraftId))
 }
+
+/** Marks message [id] as taken back, whatever else a send under way writes of it. */
+internal suspend fun OutboxEntries.withdraw(id: String) =
+    change { all -> all.map { if (it.id == id) it.copy(withdrawn = true) else it } }
 
 /** Keeps [entry] with [problem], for the user. */
 internal suspend fun OutboxEntries.fail(

@@ -45,7 +45,7 @@ class MailOutbox(
     private val wake: (Instant) -> Unit = {},
     private val now: () -> Instant = { Clock.System.now() },
     io: CoroutineContext = Dispatchers.IO,
-    private val drafts: HandedDrafts = HandedDrafts.None,
+    internal val drafts: HandedDrafts = HandedDrafts.None,
     reminders: Reminders? = null,
 ) {
     // One send at a time, so Undo, a retry, and a background run never send the same message twice.
@@ -55,6 +55,9 @@ class MailOutbox(
     private val sends = OutboxSends(entries, reminding, server.sender, server.checker, wake, now)
     private val holds = OutboxHolds(entries, reminding, server.scheduled, server.checker, wake, now)
     private val dropped = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Keeps each Undo the moment it is tapped, before the server hears of it. */
+    val undos = OutboxUndos(entries, wake, now)
 
     /** The reminders of the messages it sent. */
     val reminders = SentReminders(lock, entries, reminding)
@@ -87,7 +90,7 @@ class MailOutbox(
                 deviceDraftId = draft.emailId?.takeIf(::isDeviceDraftId),
                 replyWait = replyWait,
             )
-        lock.withLock { entries.add(entry) }
+        lock.withLock { entries.add(entry.copy(withdrawn = id in undos)) }
         // Later than the app itself sends it, so a background run only takes over from a closed app.
         wake(due + BACKGROUND_DELAY)
         val latest = saved()
@@ -163,7 +166,13 @@ class MailOutbox(
      */
     suspend fun resume() {
         entries.all().forEach { listed ->
-            lock.withLock { entries.find(listed.id)?.let { step(it, it.due <= now(), sends, holds, reminding) } }
+            lock.withLock {
+                val entry = entries.find(listed.id) ?: return@withLock
+                step(entry, entry.due <= now(), sends, holds, reminding)
+                // The app ended before Undo could open the draft, so the device keeps what the server never got.
+                val stopped = entry.held == null && holds.takenBack(entry.id) == SendCancel.Stopped
+                if (stopped && entry.id !in undos) drafts.keep(entry.draft)
+            }
         }
     }
 
@@ -208,7 +217,7 @@ private suspend fun step(
         entry.onlyReminds -> reminding.leave(entry)
         entry.mayHaveGone -> sends.confirm(entry)
         entry.problem != null -> Unit
-        entry.withdrawn -> if (due) holds.withdraw(entry)
+        entry.withdrawn -> holds.withdraw(entry)
         entry.held != null -> holds.resume(entry)
         due -> sends.deliver(entry, holdUntil = null)
     }

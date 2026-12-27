@@ -12,7 +12,6 @@ import com.otusfoss.mail.core.messages.domain.SendException
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
-import com.otusfoss.mail.feature.compose.domain.OutboxEntry
 import com.otusfoss.mail.feature.compose.domain.OutboxProblem
 import com.otusfoss.mail.feature.compose.domain.holdsUntil
 import com.otusfoss.mail.feature.compose.domain.newOutboxId
@@ -82,6 +81,8 @@ internal class OutgoingMail(
             UiAction("Undo") {
                 onDevice.cancel()
                 scope.launch {
+                    // Kept before anything waits for the server, so it stays taken back if the app ends.
+                    outbox.undos.keep(id)
                     val sent = held.await()?.getOrNull()
                     undo.takeBack(outgoing, sent, id) { outbox.cancel(id) }
                 }
@@ -125,7 +126,8 @@ internal class OutgoingMail(
             outbox.resume()
             outbox.offers().forEach { entry ->
                 if (entry.onlyReminds) return@forEach reminders.offer(entry, now())
-                val action = scope.openAction(outbox, entry.id) { open(entry.reopen()) }
+                val action =
+                    UiAction("Open") { scope.launch { outbox.openKept(entry.id, entry.reopen(now()), open) } }
                 toasts.show(ToastMessage(entry.problem.offerText(), action, entry.id, sticky = true))
             }
         }
@@ -159,6 +161,8 @@ internal class OutgoingMail(
                 reminders.scheduled(id)
             },
             onFailure = { error ->
+                // A retry would ask the same question again, and the message may already be scheduled.
+                if (error.isUnconfirmed()) return failed(outgoing, id, error)
                 val retry = UiAction("Retry") { scope.launch { schedule(outgoing, id, at) } }
                 val text = if (error.isOffline()) "Will schedule when online" else "Couldn't schedule"
                 if (!error.isRemoval()) toasts.show(ToastMessage(text, retry, id, sticky = true))
@@ -182,7 +186,8 @@ internal class OutgoingMail(
         return outbox
             .send(id, holdUntil = now() + wait)
             .takeUnless { it.exceptionOrNull()?.isOffline() == true }
-            ?.onSuccess { outgoing.draft.sent() }
+            // Without a copy nothing went: Undo came before the request.
+            ?.onSuccess { if (it != null) outgoing.draft.sent() }
             ?.onFailure { failed(outgoing, id, it) }
     }
 
@@ -205,8 +210,9 @@ internal class OutgoingMail(
         if (error.isRemoval()) return toasts.dismiss(id)
         val copy = held.emailId.takeUnless { error.isUnconfirmed() }
         val open =
-            scope.openAction(outbox, id) {
-                outgoing.open(outgoing.reopen.copy(draft = outgoing.reopen.draft.copy(emailId = copy)))
+            UiAction("Open") {
+                val request = outgoing.reopen.copy(draft = outgoing.reopen.draft.copy(emailId = copy))
+                scope.launch { outbox.openKept(id, request, outgoing.open) }
             }
         toasts.show(ToastMessage(if (copy == null) UNCONFIRMED else "Couldn't send", open, id, sticky = true))
     }
@@ -238,7 +244,7 @@ internal class OutgoingMail(
         val unconfirmed = error.isUnconfirmed()
         val action =
             if (unconfirmed) {
-                scope.openAction(outbox, id) { outgoing.open(outgoing.reopenSaved()) }
+                UiAction("Open") { scope.launch { outbox.openKept(id, outgoing.reopenSaved(), outgoing.open) } }
             } else {
                 UiAction("Retry") { scope.launch { deliver(outgoing, id) } }
             }
@@ -267,26 +273,6 @@ private fun Result<*>.isOffline() = exceptionOrNull()?.isOffline() == true
 private fun Throwable.isUnconfirmed() = sendFailure == SendFailure.Unconfirmed
 
 private fun Throwable.isRemoval() = sendFailure == SendFailure.AccountRemoved
-
-/** Shows the message [id] with [open], and takes it out of [outbox] once a page has it. */
-private fun CoroutineScope.openAction(
-    outbox: MailOutbox,
-    id: String,
-    open: suspend () -> Unit,
-) = UiAction("Open") {
-    launch {
-        open()
-        outbox.drop(id)
-    }
-}
-
-/** What opens a message the outbox kept, as a new one with the choices it had. */
-private fun OutboxEntry.reopen() =
-    ComposeRequest.Resume(
-        draft.copy(messageId = null),
-        ComposeRequest.New(draft.accountId),
-        replyWait = replyWait,
-    )
 
 private const val WILL_SEND = "Will send when online"
 private const val UNCONFIRMED = "Couldn't confirm sending"

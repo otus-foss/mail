@@ -50,7 +50,7 @@ class DeviceDrafts(
         DeviceDraftList(shelf) { loginId, id -> turns.of(loginId).withLock { discard(loginId, id, shelf.all()[id]) } }
 
     /** Hands waiting drafts to the outbox as they are sent, and takes them back on Undo. */
-    val outbox: HandedDrafts = OutboxDrafts(shelf, turns)
+    val outbox: HandedDrafts = OutboxDrafts(shelf, turns, ::keep)
 
     override suspend fun withCurrentId(
         accountId: String,
