@@ -6,6 +6,7 @@ import com.otusfoss.core.jscontact.EmailAddress
 import com.otusfoss.core.jscontact.Name
 import com.otusfoss.core.jscontact.PersonalInfo
 import com.otusfoss.core.jscontact.PersonalInfoKind
+import com.otusfoss.core.jscontact.Phone
 import com.otusfoss.core.jscontact.Relation
 import com.otusfoss.core.jscontact.RelationType
 import kotlinx.serialization.json.JsonObject
@@ -120,4 +121,22 @@ class MergePlanTest {
         setOf("ada@home.test", "ada@work.test"),
         home,
     )
+
+    @Test
+    fun numbersThatDifferOnlyInTheirLettersBothStay() {
+        val numbers = listOf("1-800-FLOWERS", "1 800 flowers", "tel:1800-FLOWERS", "1-800-CONTACTS")
+        val cards =
+            numbers.mapIndexed { index, number ->
+                val card = Card(phones = mapOf("p" to Phone(number)))
+                ContactCard(CardKey("ada", "a", "$index"), card, listOf(BookKey("ada", "a", "home")))
+            }
+        val merged = MergePlan(cards, cards.first().key, emptySet(), BookKey("ada", "a", "home")).merged()
+        assertEquals(
+            listOf("1-800-FLOWERS", "1-800-CONTACTS"),
+            merged.phones
+                .orEmpty()
+                .values
+                .map { it.number },
+        )
+    }
 }

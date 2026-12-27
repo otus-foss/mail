@@ -103,8 +103,9 @@ private fun List<Card>.withFreeUids(
 }
 
 /**
- * This card with what [file] adds: each property it lacks, and the addresses and numbers it does
- * not have yet, under keys it does not use. Its books and everything it has stay as they are.
+ * This card with what [file] adds: each property it lacks, and the addresses, numbers,
+ * organizations, titles, notes and other entries it does not have yet, under keys it does not use.
+ * Its books and everything it has stay as they are, and the address Mail fills in stays the same.
  */
 private fun Card.mergedWith(file: Card): Card {
     val known =
@@ -119,19 +120,33 @@ private fun Card.mergedWith(file: Card): Card {
             .values
             .filter { EmailAddressKey(it.address) !in known }
             .distinctBy { EmailAddressKey(it.address) }
+            .map { it.copy(pref = null) }
     val newPhones =
         file.phones
             .orEmpty()
             .values
-            .filter { phone -> phones.orEmpty().values.none { it.number.digits() == phone.number.digits() } }
-            .distinctBy { it.number.digits() }
+            .filter { phone -> phones.orEmpty().values.none { it.number.dialled() == phone.number.dialled() } }
+            .distinctBy { it.number.dialled() }
+            .map { it.copy(pref = null) }
+    val ownEmails = emails.orEmpty().let { if (newEmails.isEmpty()) it else it.pinned(primaryEmailId) }
     val emailKeys = freeKeys("i", emails.orEmpty().keys).iterator()
     val phoneKeys = freeKeys("i", phones.orEmpty().keys).iterator()
     return filledFrom(file).copy(
         name = name ?: file.name,
-        emails = (emails.orEmpty() + newEmails.associateBy { emailKeys.next() }).takeIf { it.isNotEmpty() },
+        emails = (ownEmails + newEmails.associateBy { emailKeys.next() }).takeIf { it.isNotEmpty() },
         phones = (phones.orEmpty() + newPhones.associateBy { phoneKeys.next() }).takeIf { it.isNotEmpty() },
+        organizations =
+            organizations.unitedWith(file.organizations) { organization ->
+                organization.name?.lowercase() to organization.units?.map { it.name.lowercase() }
+            },
+        titles = titles.unitedWith(file.titles) { it.name.lowercase() },
+        notes = notes.unitedWith(file.notes) { it.note.trim() },
+        addresses =
+            addresses.unitedWith(file.addresses) { address ->
+                address.full?.lowercase() ?: address.components?.map { it.value.lowercase() }
+            },
+        nicknames = nicknames.unitedWith(file.nicknames) { it.name.lowercase() },
+        links = links.unitedWith(file.links) { it.uri },
+        onlineServices = onlineServices.unitedWith(file.onlineServices) { it.uri to it.user },
     )
 }
-
-private fun String.digits() = filter(Char::isDigit)

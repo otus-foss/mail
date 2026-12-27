@@ -51,7 +51,7 @@ data class MergePlan(
                     it.card.phones
                         .orEmpty()
                         .values
-                }.distinctBy { it.number.filter(Char::isDigit) }
+                }.distinctBy { it.number.dialled() }
                 .mapIndexed { index, phone -> "p${index + 1}" to phone }
                 .toMap()
         val merged =
@@ -87,6 +87,15 @@ data class MergePlan(
         }
     }
 }
+
+/**
+ * What two spellings of one number share: its digits, its letters, as in 1-800-FLOWERS, and `*`
+ * and `#`, without the spacing around them or a `tel:` in front.
+ */
+internal fun String.dialled(): String =
+    lowercase()
+        .removePrefix("tel:")
+        .filter { it.isLetterOrDigit() || it == '*' || it == '#' }
 
 /** Each address on these cards once, compared without case, as the first card with it spells it. */
 private fun List<ContactCard>.addressChoices(): List<Pair<ContactCard, String>> =
@@ -154,11 +163,18 @@ private fun <K, V> Map<K, V>?.joinedWith(
         }
     }
 
-private fun <T> Map<String, T>?.unitedWith(other: Map<String, T>?): Map<String, T>? =
+/**
+ * This map with each value of [other] it lacks, two values being one when [content] is equal, under
+ * the value's own key, or a free one when this map uses it.
+ */
+internal fun <T> Map<String, T>?.unitedWith(
+    other: Map<String, T>?,
+    content: (T) -> Any? = { it },
+): Map<String, T>? =
     other
         .orEmpty()
         .entries
-        .filterNot { (_, value) -> this?.containsValue(value) == true }
+        .filterNot { (_, value) -> this?.values?.any { content(it) == content(value) } == true }
         .fold(this ?: other?.let { emptyMap() }) { united, (key, value) ->
             val taken = united.orEmpty().keys
             united.orEmpty() + ((key.takeUnless { it in taken } ?: freeKeys("$key-", taken).first()) to value)
