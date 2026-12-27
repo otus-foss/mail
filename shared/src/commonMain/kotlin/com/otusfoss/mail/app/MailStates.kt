@@ -1,6 +1,5 @@
 package com.otusfoss.mail.app
 
-import com.otusfoss.core.accounts.data.LoginOfferedAccounts
 import com.otusfoss.core.accounts.domain.ownAddresses
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.avatar.AvatarOptions
@@ -128,14 +127,7 @@ internal class MailStates(
 
     val contributors: ContributorsState get() = services.contributors
 
-    val accounts: AccountsState =
-        AccountsState(
-            services.kept.accounts,
-            scope,
-            services.signIns,
-            services.host.calendarLogins?.let(::LoginOfferedAccounts),
-            ::reloadForAccounts,
-        )
+    val accounts: AccountsState = services.kept.accounts(::reloadForAccounts)
 
     /** Null where the platform has no instant pushes, which hides the Notifications page. */
     val notifications =
@@ -176,14 +168,6 @@ internal class MailStates(
         contacts.reload()
         folders.reload()
         addressPins.reload()
-    }
-
-    /** Catches up with a removal that another screen asked for and left, as on rotation. */
-    suspend fun followLeftRemovals() {
-        services.kept.removalsLeft.changes.collect {
-            reloadForAccounts()
-            accounts.reload()
-        }
     }
 
     /** The message's body without waiting for its inline images, which a reply does not quote. */

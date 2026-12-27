@@ -43,7 +43,6 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.SenderRuleSheets
 import com.otusfoss.mail.feature.inbox.presentation.components.LaunchCover
 import com.otusfoss.mail.feature.updates.domain.InstalledBuild
-import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
 import com.otusfoss.mail.feature.updates.presentation.NightlyUpdateState
 import com.otusfoss.mail.feature.updates.presentation.components.BuildFooter
 import com.otusfoss.mail.feature.updates.presentation.components.UpdateSheets
@@ -117,7 +116,7 @@ fun App(
                 )
             }
         }
-        AppSheets(states, nightly.takeIf { updateOpen }, scope) { updateOpen = false }
+        AppSheets(states, nightly.takeIf { updateOpen }) { updateOpen = false }
     }
 }
 
@@ -165,7 +164,6 @@ private fun AppTheme(
 private fun AppSheets(
     states: MailStates,
     nightly: NightlyUpdateState?,
-    scope: CoroutineScope,
     onUpdateClosed: () -> Unit,
 ) {
     ReminderSheet(states.list.reminders.choice)
@@ -181,7 +179,7 @@ private fun AppSheets(
         states.folders.all.refresh()
         states.list.refreshAll()
     }
-    if (nightly != null) InstallingUpdateSheets(nightly, states.moveToasts.toasts, scope, onUpdateClosed)
+    if (nightly != null) InstallingUpdateSheets(nightly, states.moveToasts.toasts, states.work, onUpdateClosed)
 }
 
 /**
@@ -209,7 +207,7 @@ private fun rememberNightlyUpdate(
     services: MailServices,
     build: InstalledBuild?,
 ): NightlyUpdateState? {
-    val nightly = remember(services, build) { services.nightlyState(build) }
+    val nightly = remember(services, build) { services.kept.nightly(build) }
     LaunchedEffect(nightly) {
         nightly ?: return@LaunchedEffect
         services.visibility.shown
@@ -219,14 +217,10 @@ private fun rememberNightlyUpdate(
     return nightly
 }
 
-private fun MailServices.nightlyState(build: InstalledBuild?): NightlyUpdateState? =
-    build
-        ?.takeIf { it.channel == ReleaseChannel.Nightly }
-        ?.let { installed -> nightly.installer?.let { NightlyUpdateState(nightly.feed, installed.versionCode, it) } }
-
 /**
  * The [UpdateSheets], which install [nightly] in [scope] and say in [toasts] when that fails. The
- * sheet closes as the download starts, so the download runs in a scope that outlives it.
+ * sheet closes as the download starts, so the download runs in the process's scope, which also
+ * outlives a recreated activity.
  */
 @Composable
 private fun InstallingUpdateSheets(

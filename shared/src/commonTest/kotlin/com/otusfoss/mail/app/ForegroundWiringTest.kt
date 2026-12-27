@@ -15,10 +15,10 @@ import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.mailMessage
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -31,7 +31,8 @@ class ForegroundWiringTest {
         MailServices(
             adaLogins(),
             host = MailPlatform(network = TestNetwork()),
-            main = Dispatchers.Unconfined,
+            // Never runs, so loading the accounts asks the server nothing while a request is counted.
+            main = StandardTestDispatcher(),
             domains = testSuffixes(),
             createClient = { JmapClient(server.engine) },
         )

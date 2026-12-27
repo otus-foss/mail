@@ -106,7 +106,7 @@ class MailServices(
     internal val host: MailPlatform = MailPlatform(),
     /** Where saved logins and waiting changes are read and written, off the main thread. */
     internal val io: CoroutineContext = Dispatchers.IO,
-    /** Where the dates in mail change: the main thread. */
+    /** The main thread, where [work] runs and the dates in mail change. A test has none. */
     internal val main: CoroutineContext = Dispatchers.Main,
     internal val domains: PublicSuffixDomainResolver = PublicSuffixDomainResolver(),
     /** The time the screens read, which moves while Mail is in [visibility]. A test brings its own. */
@@ -242,7 +242,7 @@ class MailServices(
      * window ends. They belong to the process, so a toast shown before the activity was recreated, as
      * on rotation, still shows and still finishes its work. Pages it opens go through [requests].
      */
-    internal val work: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
+    internal val work: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + main) }
     internal val moveToasts by lazy { MoveToasts(ToastState(), work) }
     val requests by lazy { MailRequests(work) }
 

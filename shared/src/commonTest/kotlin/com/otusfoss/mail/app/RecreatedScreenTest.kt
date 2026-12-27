@@ -1,5 +1,7 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.accounts.domain.JmapAccountDraft
+import com.otusfoss.core.accounts.presentation.ConnectStatus
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
@@ -23,7 +25,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -35,7 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
-/** A rotated screen gets new states while the saves, Undo, and removals of the old one still run. */
+/** A rotated screen gets new states while the saves, sign-ins, and removals of the old one still run. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecreatedScreenTest {
     private val signatureSent = CompletableDeferred<Unit>()
@@ -107,21 +108,31 @@ class RecreatedScreenTest {
     @Test
     fun aConfirmedRemovalFinishesThoughItsScreenGoes() =
         runTest {
-            var left = 0
-            backgroundScope.launch(Dispatchers.Unconfined) {
-                services.kept.removalsLeft.changes
-                    .collect { left++ }
-            }
-            val screen = screenScope()
-            screen.launch { services.kept.accounts.remove("ada") }
+            val gone = screenScope()
+            screen(gone).accounts.remove("ada")
             forgetting.await()
+            val next = screen(screenScope())
 
-            screen.cancel()
+            gone.cancel()
             forgotten.complete(Unit)
 
-            withContext(Dispatchers.Default) { withTimeout(10.seconds) { while (left == 0) delay(10) } }
-            assertEquals(emptyList(), logins.logins())
+            await { logins.logins().isEmpty() && next.accounts.accounts.isEmpty() }
         }
+
+    @Test
+    fun aSignInStartedBeforeARotationStillRunsAfterIt() =
+        runTest {
+            val gone = screenScope()
+            screen(gone).accounts.connect(
+                JmapAccountDraft("https://mail.example.org/.well-known/jmap", "ada@example.org", "secret"),
+            )
+            gone.cancel()
+
+            assertEquals(ConnectStatus.Connecting, screen(screenScope()).accounts.status)
+        }
+
+    private suspend fun await(state: () -> Boolean) =
+        withContext(Dispatchers.Default) { withTimeout(10.seconds) { while (!state()) delay(10) } }
 
     private fun template(
         id: String,

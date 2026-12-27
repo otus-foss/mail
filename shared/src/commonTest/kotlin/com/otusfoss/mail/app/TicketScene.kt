@@ -24,6 +24,7 @@ import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.inbox.domain.upcomingFirst
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.stalwartLike
@@ -61,11 +62,17 @@ internal class TicketScene(
             main = Dispatchers.Unconfined,
             domains = testSuffixes(),
             createClient = {
+                // The fake server takes one request at a time.
                 JmapClient(
-                    stalwartLike {
-                        device.held(it)
-                        server.answer(it)
-                    },
+                    stalwartLike(
+                        STALWART_SESSION,
+                        emptyMap(),
+                        {
+                            device.held(it)
+                            server.answer(it)
+                        },
+                        Dispatchers.Default.limitedParallelism(1),
+                    ),
                 )
             },
         )

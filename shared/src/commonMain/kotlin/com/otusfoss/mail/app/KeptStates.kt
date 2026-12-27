@@ -1,17 +1,18 @@
 package com.otusfoss.mail.app
 
-import com.otusfoss.core.accounts.domain.AccountRepository
+import com.otusfoss.core.accounts.data.LoginOfferedAccounts
+import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
 import com.otusfoss.mail.feature.compose.presentation.SignaturesState
 import com.otusfoss.mail.feature.contacts.presentation.ContactSync
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
+import com.otusfoss.mail.feature.updates.domain.InstalledBuild
+import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
+import com.otusfoss.mail.feature.updates.presentation.NightlyUpdateState
 
 /**
- * What a recreated screen, as after a rotation, shares with the one before it, whose saves, Undo, or
- * account removal may still run. One per [MailServices].
+ * What a recreated screen, as after a rotation, shares with the one before it, whose saves, Undo,
+ * sign-in, account removal, or download may still run. One per [MailServices].
  */
 internal class KeptStates(
     private val services: MailServices,
@@ -34,28 +35,34 @@ internal class KeptStates(
         return signatureState
     }
 
-    /** A removal ended after the screen that asked for it had gone. */
-    val removalsLeft = ServerChanges()
-
-    /** The accounts, whose confirmed removal finishes though the screen that asked for it goes. */
-    val accounts: AccountRepository by lazy {
-        KeptRemovals(services.accounts, services.work, removalsLeft::changed)
-    }
-}
-
-/** Removes accounts in [work]; [left] runs when a removal ends that its caller no longer waits for. */
-private class KeptRemovals(
-    private val accounts: AccountRepository,
-    private val work: CoroutineScope,
-    private val left: () -> Unit,
-) : AccountRepository by accounts {
-    override suspend fun remove(id: String) {
-        val removal = work.async { accounts.remove(id) }
-        try {
-            removal.await()
-        } catch (expected: CancellationException) {
-            removal.invokeOnCompletion { left() }
-            throw expected
+    private var accountsChanged: () -> Unit = {}
+    private val accountsState =
+        lazy {
+            val offered = services.host.calendarLogins?.let(::LoginOfferedAccounts)
+            AccountsState(services.accounts, services.work, services.signIns, offered) { accountsChanged() }
         }
+
+    /**
+     * The accounts, whose sign-in or confirmed removal goes on though the screen goes. [onChange]
+     * reloads the screen that asks. A screen that takes over reads the saved accounts again.
+     */
+    fun accounts(onChange: () -> Unit): AccountsState {
+        accountsChanged = onChange
+        if (accountsState.isInitialized()) accountsState.value.reload()
+        return accountsState.value
+    }
+
+    private var nightly: NightlyUpdateState? = null
+
+    /** The newer nightly of [build], whose download goes on though the screen goes; null where none installs. */
+    fun nightly(build: InstalledBuild?): NightlyUpdateState? {
+        val installed = build?.takeIf { it.channel == ReleaseChannel.Nightly } ?: return null
+        if (nightly == null) {
+            nightly =
+                services.nightly.installer?.let {
+                    NightlyUpdateState(services.nightly.feed, installed.versionCode, it)
+                }
+        }
+        return nightly
     }
 }
