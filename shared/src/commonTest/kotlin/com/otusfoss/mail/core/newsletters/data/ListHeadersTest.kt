@@ -78,4 +78,11 @@ class ListHeadersTest {
         val mixed = script.copy(listUnsubscribe = script.listUnsubscribe.orEmpty() + " http://lists.example.org/u ")
         assertEquals(Unsubscribe(web = "http://lists.example.org/u"), mixed.unsubscribe())
     }
+
+    @Test
+    fun aQuotedListNameMayHoldAngleBrackets() {
+        val header = "\"C++ <vector>\" <daily.lists.example.org>"
+        assertEquals("daily.lists.example.org", listIdentifier(header))
+        assertEquals("C++ <vector>", listName(header))
+    }
 }

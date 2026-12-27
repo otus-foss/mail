@@ -29,16 +29,16 @@ internal fun EmailObject.unsubscribe(): Unsubscribe? {
 /** The list's name from a `List-Id` such as `"Weekly digest" <weekly.example.org>`; null when it has none. */
 internal fun listName(listId: String?): String? =
     listId
-        ?.substringBefore('<')
+        ?.substringBeforeLast('<')
         ?.trim()
         ?.trim('"')
         ?.displayLine()
         ?.ifBlank { null }
 
-/** The id inside a `List-Id`'s angle brackets (RFC 2919), such as `weekly.example.org`. */
+/** The id in a `List-Id`'s last angle brackets (RFC 2919), since a quoted name may hold some too. */
 internal fun listIdentifier(listId: String?): String? =
     listId
-        ?.substringAfter('<', missingDelimiterValue = "")
+        ?.substringAfterLast('<', missingDelimiterValue = "")
         ?.substringBefore('>')
         ?.trim()
         ?.ifBlank { null }
