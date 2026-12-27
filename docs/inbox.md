@@ -33,7 +33,8 @@ the app.
   [open message and selection](#open-message-and-selection).
 - Search mode, query, and filters use saveable screen state.
 - Pulling the message area down past a fixed 80 dp threshold reloads the inbox, in both Inbox and
-  search modes. The design-system `PullToRefresh` component uses Compose Material's pull gesture
+  search modes. F5, the refresh key, Ctrl or Command with R, and a Refresh action on each row do
+  the same without a pull. The design-system `PullToRefresh` component uses Compose Material's pull gesture
   with the `RefreshIndicator` element: a pill-styled `bgDark` circle with a `strokeBgDark` outline
   that slides down with the pull, with a `text1` arc that grows and turns with the distance and
   spins while the feed loads. While rows are shown, a load behind them, such as the sync at launch,

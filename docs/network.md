@@ -332,7 +332,7 @@ Only the Android nightly build checks for updates. Other builds never do
 
 - **Host:** `api.github.com`, for `/repos/otus-foss/<repository>/contributors` of `mail`, `calendar`,
   `core`, and `relay-server`, and `avatars.githubusercontent.com` for each person's picture. An answer
-  cannot name another host for a picture.
+  cannot name another host for a picture, and a redirect to another host is not followed.
 - **When:** only when the page opens, once per run of the app, and again on **Try again** after a failure.
 - **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or setting
   leaves the device.
