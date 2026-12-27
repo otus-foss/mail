@@ -512,7 +512,11 @@ filter button moves into the header beside the search prompt and the list starts
 header; search still shows its own filters.
 
 Dragging the panel down opens its quick view. TalkBack and Switch Access open it with the filter
-button's **Open quick view** action.
+button's **Open quick view** action. On a hardware keyboard, **Alt and the down arrow** open it while
+something on the page has the focus, and the focus moves to its first control. **Alt and the up
+arrow** or **Escape** close it, and the focus goes back to where it was. The keys do nothing during a
+search, while rows are selected, under the account switcher, or when the quick view holds no modules
+and no Jump to.
 
 - A filter pill turns its filter on and off: **Unread**, **Attachments**, or **Flagged** (the
   `$flagged` keyword). The **Unread** pill counts the unread mail among what the list shows.

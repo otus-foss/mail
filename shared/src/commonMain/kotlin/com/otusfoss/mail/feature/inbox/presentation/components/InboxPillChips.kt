@@ -1,12 +1,14 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.CountBadge
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanelScope
+import com.otusfoss.core.designsystem.shared.panels.components.expansionReturnPoint
 import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.categories.presentation.icon
 import com.otusfoss.mail.core.categories.presentation.label
@@ -67,7 +69,8 @@ private fun ContextPanelScope.FilterPill(
     if (filters.applied.has(pill)) return
     item(pill) {
         val count = unreadBadge.takeIf { pill == InboxPill.Filter.Unread }
-        Chip(pill.label, { filters.onChange(filters.applied.with(pill, on = true)) }) {
+        val onClick = { filters.onChange(filters.applied.with(pill, on = true)) }
+        Chip(pill.label, onClick, Modifier.expansionReturnPoint()) {
             if (count != null) CountBadge(count) else Symbol(pill.icon)
         }
     }
@@ -90,7 +93,8 @@ internal fun FolderPillChip(
     selected: Boolean,
     onFolder: (InboxPill.FolderPill?) -> Unit,
 ) {
-    Chip(option.label, { onFolder(option.pill.takeUnless { selected }) }, selected = selected) {
+    val onClick = { onFolder(option.pill.takeUnless { selected }) }
+    Chip(option.label, onClick, Modifier.expansionReturnPoint(), selected = selected) {
         Symbol(option.icon)
     }
 }
@@ -108,6 +112,7 @@ private fun ContextPanelScope.CategoryPills(tabs: CategoryTabs) {
             Chip(
                 category.label,
                 { tabs.press(category) },
+                Modifier.expansionReturnPoint(),
                 selected = category == tabs.selected,
                 role = ChipRole.Radio,
             ) {
