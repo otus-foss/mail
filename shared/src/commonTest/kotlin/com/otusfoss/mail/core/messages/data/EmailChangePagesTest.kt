@@ -32,6 +32,15 @@ class EmailChangePagesTest {
         }
 
     @Test
+    fun readingFurtherAsksTheSamePagesUpToTheLimit() =
+        runTest {
+            // Pages of 3,000 leave less than a large one before the limit.
+            val log = FakeChangeLog(size = 10_000, cap = 3_000)
+            log.read(upTo = 200_000)
+            assertEquals(listOf(5_000, 5_000, 4_000, 1_000), log.asked)
+        }
+
+    @Test
     fun aServerThatRefusesLargePagesIsAskedForSmallOnes() =
         runTest {
             listOf("invalidArguments", "requestTooLarge").forEach { refusal ->
@@ -80,10 +89,15 @@ class EmailChangePagesTest {
             assertEquals(100, requests)
         }
 
-    private suspend fun FakeChangeLog.read() = read(::answer)
+    private suspend fun FakeChangeLog.read(upTo: Int = 10_000) = read(upTo, ::answer)
 
-    private suspend fun read(answer: (String) -> String?): List<ChangesResult>? =
-        adaConnections { checkNotNull(answer(it)) }.mailAccount(ADA_LOGIN).emailChangePages("s0", limit = 10_000)
+    private suspend fun read(
+        upTo: Int = 10_000,
+        answer: (String) -> String?,
+    ): List<ChangesResult>? =
+        adaConnections { checkNotNull(answer(it)) }
+            .mailAccount(ADA_LOGIN)
+            .emailChangePages("s0", limit = 10_000, upTo = upTo)
 
     private fun page(more: Boolean) =
         """{"methodResponses": [["Email/changes", {"oldState": "s0", "newState": "s1",
