@@ -25,6 +25,7 @@ import com.otusfoss.core.designsystem.shared.onboarding.components.PresetChoice
 import com.otusfoss.core.designsystem.shared.onboarding.components.PresetMark
 import com.otusfoss.core.designsystem.shared.pages.components.pageCardInset
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.PhotoCleaning
@@ -35,15 +36,16 @@ import com.otusfoss.mail.core.settings.presentation.title
 /**
  * What [this] preset decides, read from the settings it fills in, so the marks cannot drift from
  * the preset: remote images, where sender icons come from, what alerts show, the details photos
- * keep, and whether the screen stays out of screenshots. Each names its value in a word.
+ * keep, and, where [device] can do it, whether the screen stays out of screenshots. Each names its value
+ * in a word.
  */
-private fun PrivacyPreset.marks(): List<PresetMark> {
+private fun PrivacyPreset.marks(device: DevicePrivacy): List<PresetMark> {
     val filled = applyTo(MailBehavior())
     val images = filled.read.remoteImages != RemoteImages.Never
     val icons = filled.avatars.websiteIcons
     val details = filled.write.photoCleaning != PhotoCleaning.Always
     val screenHidden = filled.privacy.screenSecurity
-    return listOf(
+    return listOfNotNull(
         PresetMark(Res.drawable.symbol_image, images, "Images", if (images) "Contacts" else "Never"),
         PresetMark(Res.drawable.symbol_public, icons, "Icons", if (icons) filled.avatars.iconSource.name else "Off"),
         PresetMark(
@@ -53,7 +55,8 @@ private fun PrivacyPreset.marks(): List<PresetMark> {
             if (hidesAlertContent) "Hidden" else "Shown",
         ),
         PresetMark(Res.drawable.symbol_photo_camera, details, "Photos", if (details) "Ask" else "Cleaned"),
-        PresetMark(Res.drawable.symbol_smartphone, !screenHidden, "Screen", if (screenHidden) "Hidden" else "Shown"),
+        PresetMark(Res.drawable.symbol_smartphone, !screenHidden, "Screen", if (screenHidden) "Hidden" else "Shown")
+            .takeIf { device.screen },
     )
 }
 
@@ -66,6 +69,7 @@ private fun PrivacyPreset.marks(): List<PresetMark> {
 @Composable
 internal fun ColumnScope.PrivacyStep(
     state: MailBehaviorState,
+    device: DevicePrivacy,
     settings: @Composable () -> Unit,
     onPreset: (PrivacyPreset) -> Unit,
     onNext: () -> Unit,
@@ -100,7 +104,7 @@ internal fun ColumnScope.PrivacyStep(
                 PresetCard(
                     PresetChoice(
                         preset.title,
-                        preset.marks(),
+                        preset.marks(device),
                         note = "Edited".takeIf { selected && preset.applyTo(state.behavior) != state.behavior },
                     ),
                     selected,

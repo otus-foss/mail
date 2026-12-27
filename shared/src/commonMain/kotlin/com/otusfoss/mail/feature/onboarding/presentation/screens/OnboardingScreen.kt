@@ -73,7 +73,7 @@ fun OnboardingScreen(
             }
 
             OnboardingStep.Privacy -> {
-                PrivacyStep(behavior, slots.privacySettings, slots.onPreset) {
+                PrivacyStep(behavior, slots.device, slots.privacySettings, slots.onPreset) {
                     go(if (delivery == null) OnboardingStep.Look else OnboardingStep.Notifications)
                 }
             }

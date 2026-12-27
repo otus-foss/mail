@@ -72,6 +72,7 @@ internal fun OnboardingPage(
         states.behavior,
         settings.theme,
         OnboardingSlots(
+            device = states.devicePrivacy,
             privacySettings = { FirstRunPrivacyRows(states.behavior, states.devicePrivacy) },
             onPreset = states::applyAlertPreset,
             delivery =

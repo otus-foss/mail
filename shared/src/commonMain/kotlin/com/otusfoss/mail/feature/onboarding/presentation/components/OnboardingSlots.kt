@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.onboarding.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
+import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.settings.domain.PrivacyPreset
 
 /**
@@ -12,7 +13,7 @@ import com.otusfoss.mail.core.settings.domain.PrivacyPreset
  * skips that step. [onDeliveryAccepted] puts the service shown as chosen in use when the user
  * agrees with the step's main button. [allowNotifications] asks the device for permission to show
  * alerts, or is null where there is nothing to ask. [themeControls] sit above the themes and hand
- * colors to try to the phone preview.
+ * colors to try to the phone preview. [device] names the protections the platform offers.
  */
 class OnboardingSlots(
     val privacySettings: @Composable () -> Unit,
@@ -22,4 +23,5 @@ class OnboardingSlots(
     val onDeliveryAccepted: () -> Unit,
     val allowNotifications: (() -> Unit)?,
     val themeControls: @Composable (onTry: (ThemeChoice) -> Unit) -> Unit,
+    val device: DevicePrivacy = DevicePrivacy(),
 )

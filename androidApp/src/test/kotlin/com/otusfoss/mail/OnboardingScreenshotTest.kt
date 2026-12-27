@@ -122,6 +122,7 @@ class OnboardingScreenshotTest {
                     behavior,
                     theme,
                     OnboardingSlots(
+                        device = DevicePrivacy(screen = true),
                         privacySettings = { FirstRunPrivacyRows(behavior, DevicePrivacy()) },
                         onPreset = {},
                         delivery = { DeliveryChoices(notifications, private = true) },
