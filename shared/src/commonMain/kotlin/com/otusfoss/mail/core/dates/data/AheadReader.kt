@@ -147,12 +147,12 @@ internal class AheadReader(
             }
         if (!mayRead(older)) return false
         val kept = account.readIds(loginId, ids)
-        // None of those that came could be kept, which points at the server or the device.
-        val unkept = if (kept.isEmpty()) bodies.found.keys else emptySet()
+        // A body that came and whose record could not be kept stays queued.
+        val unkept = bodies.found.keys - kept
         val passedOver = if (kept.isEmpty()) emptySet() else failures.gaveBody(loginId)
         val later = failures.stillQueued(loginId, bodies.unreadable + unkept)
         place.finish(ids - later + passedOver)
-        // Bodies that came and could not be kept end the turn too.
+        // Bodies that came and of which none could be kept end the turn too.
         return kept.isNotEmpty() || (unkept.isEmpty() && failures.mayGoOn(loginId, later))
     }
 

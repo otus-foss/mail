@@ -1,9 +1,12 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.mail.core.dates.domain.DateJudge
+import com.otusfoss.mail.core.dates.domain.Judgement
 import com.otusfoss.mail.core.dates.domain.WordJudge
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
 
 /** Mail read ahead with a judge, one that comes later, and one that takes another's place. */
 class JudgedAheadTest {
@@ -64,5 +67,29 @@ class JudgedAheadTest {
 
             assertEquals(before, server.bodyAsks().size)
             assertEquals(mapOf("m1" to 1), judges())
+        }
+
+    @Test
+    fun aMailWhoseRecordCouldNotBeSavedStaysQueued() =
+        runTest {
+            var locked = false
+            harness.judge =
+                object : DateJudge by WordJudge() {
+                    override fun judge(text: String): List<Judgement?> {
+                        if ("second" in text && !locked) {
+                            locked = true
+                            harness.stored.nextWriteFails = true
+                        }
+                        return WordJudge().judge(text)
+                    }
+                }
+            server.add(party("m1"))
+            server.add(aheadMail("m2", ago = 2.days, text = "Come to our second party 29 January 2027"))
+
+            harness.ahead().pass()
+            assertEquals(setOf("m1"), harness.read())
+            harness.ahead().pass()
+
+            assertEquals(setOf("m1", "m2"), harness.read())
         }
 }

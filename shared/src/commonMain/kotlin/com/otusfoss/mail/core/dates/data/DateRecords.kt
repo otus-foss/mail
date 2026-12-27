@@ -118,21 +118,28 @@ class DateRecords(
 
     /**
      * Keeps what the server [read] in the calendar files of these mails in the records that still
-     * wait for it, and hands those to [found], in one step as [read] does.
+     * wait for it, and hands those to [found], in one step as [read] does. False when they could not
+     * be saved, so that the saved records still wait.
      */
     suspend fun addFiles(
         loginId: String,
         read: Map<String, FoundDates>,
         found: suspend (Map<String, DateRecord>) -> Unit,
-    ) = inOneStep(loginId) { account ->
-        val records =
-            account
-                .objects(loginId, CacheKind.Dates, DateRecord.serializer(), read.keys.toList())
-                .filterValues { it.awaitsFile }
-                .mapValues { (id, record) -> record.withFile(read.getValue(id)) }
-        quietly(Unit) { account.keep(loginId, records) }
-        if (records.isNotEmpty()) found(records)
-    }
+    ): Boolean =
+        inOneStep(loginId) { account ->
+            val records =
+                account
+                    .objects(loginId, CacheKind.Dates, DateRecord.serializer(), read.keys.toList())
+                    .filterValues { it.awaitsFile }
+                    .mapValues { (id, record) -> record.withFile(read.getValue(id)) }
+            val saved =
+                quietly(false) {
+                    account.keep(loginId, records)
+                    true
+                }
+            if (records.isNotEmpty()) found(records)
+            saved
+        }
 
     /** Runs [step] while [loginId] is held, and waits for it. Cancelling the wait leaves it running. */
     private suspend fun <T> inOneStep(

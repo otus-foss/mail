@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.data
 
+import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.mail.EmailBodyPart
@@ -251,5 +252,24 @@ class DateFilesTest {
             files.retry()
 
             assertTrue(server.requests.isEmpty())
+        }
+
+    @Test
+    fun aFileWhoseRecordCouldNotBeSavedIsAskedAboutAgain() =
+        runTest {
+            val broken = BrokenCache(cache)
+            val kept = AccountMailCache(broken)
+            val records = dateRecords(kept)
+            lateinit var files: DateFiles
+            files =
+                DateFiles(records, JmapCalendarFiles(server.connections), found = { id, read -> files.note(id, read) })
+            files.note("ada", records.read(kept, "ada", listOf(ticketMail())))
+            broken.nextWriteFails = true
+
+            files.read("ada", listOf("m1"))
+            assertTrue(cache.records().getValue("m1").awaitsFile)
+            files.retry()
+
+            assertEquals(listOf("2027-03-12"), days())
         }
 }

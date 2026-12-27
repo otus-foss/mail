@@ -135,6 +135,7 @@ every third pass from its start, however slow the other servers are.
   skipped. After a wait for such a network, mail that arrived meanwhile and was not worth reading
   has its envelope asked for once more.
 - **After that.** It reads what `Email/changes` names as created. A login more than 500 mails
+  The network is asked about before each page of this listing.
   behind, or whose server forgot the state, is asked with `Email/query` for what arrived since the
   newest mail seen, again at most 500, newest first, of the last 180 days. Older ones beyond that
   are not read ahead. At most 2,000 new mails wait to be read per login; past that, those waiting
@@ -158,8 +159,10 @@ every third pass from its start, however slow the other servers are.
 - **What is kept.** The date record, not the body, so reading ahead does not fill the cache. Each
   login's place is a value in the cache beside its records, and moves after each batch, so a restart
   goes on from there. Each body's record is kept as soon as its request is answered, also when it
-  was asked alone, so a pass that is cut keeps it. A cache that is lost takes both with it, and a
-  first pass starts again. That pass skips mail that has a record of the current finder.
+  was asked alone, so a pass that is cut keeps it. A mail whose record could not be saved stays
+  queued, and a calendar file whose reading could not be saved is asked about again. A cache that
+  is lost takes both with it, and a first pass starts again. That pass skips mail that has a record
+  of the current finder.
 - **A mail that fails.** When a request's answer is too large, does not read, never comes, or is
   `serverFail` or an HTTP error, its mails are asked one by one. A refused sign-in (401, 403) is no
   mail's fault, and 429 asks for fewer requests: either ends that login's turn, with no mail counted

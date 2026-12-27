@@ -96,10 +96,18 @@ internal class BrokenCache(
         kind: CacheKind,
     ): Set<String> = if (readsFail) broken() else stored.ids(loginId, kind)
 
+    /** Fails the next write alone, as a database that is locked for a moment. */
+    var nextWriteFails = false
+
     override suspend fun write(
         loginId: String,
         changes: CacheWrite.() -> Unit,
-    ) = if (writesFail) broken() else stored.write(loginId, changes)
+    ) {
+        val fails = writesFail || nextWriteFails
+        nextWriteFails = false
+        if (fails) broken()
+        stored.write(loginId, changes)
+    }
 
     private fun broken(): Nothing =
         throw CacheStorageException(IllegalStateException("The database is locked"), transient = true)
