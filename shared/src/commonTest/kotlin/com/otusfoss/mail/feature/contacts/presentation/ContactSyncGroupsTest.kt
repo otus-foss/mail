@@ -1,9 +1,12 @@
 package com.otusfoss.mail.feature.contacts.presentation
 
 import com.otusfoss.core.jscontact.Card
+import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
+import com.otusfoss.mail.feature.contacts.domain.ContactStore
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
 import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import com.otusfoss.mail.feature.contacts.presentation.FakeCardServer.Companion.card
@@ -57,6 +60,9 @@ class ContactSyncGroupsTest {
             assertEquals(listOf("Ada", "Alan", "Grace"), server.names)
             assertEquals(listOf("Grace", "delete Grace").associateWith { ContactWriteFailure.Refused }, sync.refused)
             assertEquals(sync.refused.keys, sync.edits.ids())
+
+            send(sync, listOf(ContactEdit.Delete("1", creates("Grace").single().key)))
+            assertEquals(setOf("delete Grace"), sync.edits.ids(), "Deleting a refused card drops it")
         }
 
     @Test
@@ -209,6 +215,44 @@ class ContactSyncGroupsTest {
             var shown = ContactsSnapshot(emptyList(), loaded, hasContacts = true)
             sync.flush { shown = it(shown) }
             assertEquals(server.cards.keys.toList(), shown.cards.map { it.key })
+        }
+
+    @Test
+    fun deletingACardWhoseAnswerWasLostDeletesItOnTheServerToo() =
+        runTest {
+            server.beforeAnswer = { throw failure(ContactWriteFailure.Offline) }
+            val sync = sync(server)
+            val (ada, grace) = creates("Ada", "Grace")
+            send(sync, listOf(ada, grace))
+            server.beforeAnswer = {}
+            send(sync, listOf(ContactEdit.Delete("1", grace.key)))
+            assertEquals(listOf("Ada"), server.names)
+            assertTrue(sync.edits.isEmpty())
+        }
+
+    @Test
+    fun readingTheStoreAgainWhileSendingStoresNoCardTwice() =
+        runTest {
+            val server = FakeCardServer(limit = 2)
+            val sync = ContactSync(server, DeviceStore(InMemoryStringMapStore(), ContactStore), this)
+            server.beforeRequest = { if (it == "create Alan, Joan") sync.reload() }
+            send(sync, creates("Ada", "Grace", "Alan", "Joan", "Radia"))
+            assertEquals(listOf("Ada", "Alan", "Grace", "Joan", "Radia"), server.names)
+            assertTrue(sync.edits.isEmpty())
+        }
+
+    @Test
+    fun aBatchThatNeverGetsThroughGoesAgainInSmallerOnes() =
+        runTest {
+            server.beforeRequest = {
+                if (it.startsWith("create") && it.count { c -> c == ',' } >= RETRY_BATCH) {
+                    throw failure(ContactWriteFailure.Offline)
+                }
+            }
+            val sync = sync(server)
+            send(sync, creates(*Array(2 * RETRY_BATCH) { "Card $it" }))
+            sync.flush {}
+            assertEquals(2 * RETRY_BATCH, server.cards.size)
         }
 
     private fun contact(

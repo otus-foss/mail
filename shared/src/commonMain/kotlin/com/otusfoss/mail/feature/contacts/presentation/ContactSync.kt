@@ -27,6 +27,9 @@ import kotlinx.coroutines.sync.withLock
  */
 internal const val SAVE_BATCH = 250
 
+/** How many new cards go together after a larger request with them may have been too slow. */
+internal const val RETRY_BATCH = 25
+
 /** How [ContactSync] tells the contact list about the changes the server accepted. */
 internal typealias SentChange = ((ContactsSnapshot) -> ContactsSnapshot) -> Unit
 
@@ -81,6 +84,7 @@ internal class ContactSync(
                 .toSet()
         refused = refused.filterKeys { id -> edits.any { it.id == id } }
         tries.keep(edits)
+        groups.reloaded()
     }
 
     /** Queues [changes] and saves the queue once, so a large import does not save it per card. */
@@ -89,7 +93,10 @@ internal class ContactSync(
         flushed: () -> Unit = {},
         sent: SentChange,
     ) {
-        edits = enqueueAll(edits, changes, inFlight)
+        // The server may hold a card kept as sent, so its delete must go there too.
+        val sentBefore = edits.filter { it is ContactEdit.Create && it.sent != null && it.id !in refused }.ids()
+        val apart = if (changes.any { it is ContactEdit.Delete }) inFlight + sentBefore else inFlight
+        edits = enqueueAll(edits, changes, apart)
         save()
         scope.launch { flush(flushed, sent) }
     }
