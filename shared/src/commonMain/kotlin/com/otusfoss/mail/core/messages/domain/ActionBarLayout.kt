@@ -174,7 +174,7 @@ data class ActionBarLayout(
     companion object {
         const val MAX_SECONDARY = 3
 
-        /** A button earlier versions had. A bar saved with it keeps its other buttons. */
+        /** A button earlier versions had. A bar saved with it keeps its other buttons; as the main one it gives way. */
         private const val REMOVED_ZEN = "zen"
 
         /** A saved layout for [place]; anything it cannot offer, or a malformed value, reads as the default. */
@@ -184,7 +184,9 @@ data class ActionBarLayout(
         ): ActionBarLayout {
             val default = place.defaultLayout
             val parts = value?.split("|")?.takeIf { it.size == 2 } ?: return default
-            val names = parts[0].split(",").filter { it.isNotEmpty() && it != REMOVED_ZEN } + parts[1]
+            val kept = parts[0].split(",").filter { it.isNotEmpty() && it != REMOVED_ZEN }
+            val main = default.primary.storageValue
+            val names = if (parts[1] == REMOVED_ZEN) kept - main + main else kept + parts[1]
             val actions = names.mapNotNull(BarButton::fromStorageValue).filter(place::offers)
             val valid = actions.size == names.size && actions.size <= MAX_SECONDARY + 1 && actions.distinct() == actions
             return if (valid) ActionBarLayout(actions.dropLast(1), actions.last()) else default
