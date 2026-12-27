@@ -164,6 +164,19 @@ class FolderCleaningTest {
         }
 
     @Test
+    fun aListOfOneAddressCannotBeEmptiedAndTakesTheUsualBar() =
+        runTest {
+            val (spam) = cleanup(MailScope.Role(MailboxRole.Junk))
+            showFrom = MailScopeChoice.Address("ada", "ada@example.org")
+            assertNull(spam.emptying())
+            assertNull(spam.barRole())
+            assertEquals(MailboxRole.Junk, spam.listRole(), "Selected and open messages keep their bars")
+            showFrom = MailScopeChoice.Account("ada")
+            assertNotNull(spam.emptying())
+            assertEquals(MailboxRole.Junk, spam.barRole())
+        }
+
+    @Test
     fun deletedMessagesLeaveAndKeptOnesComeBackWithANotice() =
         runTest {
             val (cleanup, feed) = cleanup(MailScope.Role(MailboxRole.Junk), message("m1", "j"), message("m2", "j"))

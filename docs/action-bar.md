@@ -385,6 +385,10 @@ per-folder bars: the slot picker lists the folder actions in their groups like a
 outside their folders they stay in their slots, disabled. This keeps one saved bar per place.
 Drafts has no bar of its own: tapping a draft [opens it in Write](compose.md#opening-a-saved-draft).
 
+While "Show mail from" shows one address, a Spam or Trash list cannot be emptied, because a folder
+has no address and emptying it would delete mail the page does not show. The list offers no Empty
+and takes the usual message list bar. Selected and open messages keep the folder's bars.
+
 - **Not spam** moves a message from Spam to its account's inbox. Where the Spam folder allows
   marks (`maySetKeywords`), the same `Email/set` patch sets `$notjunk` and clears `$junk`.
 - **Restore** moves a message from Trash to its account's inbox. The server keeps no record of

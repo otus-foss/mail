@@ -152,7 +152,7 @@ private fun InboxBar(
     val list = ListSubject(results, account, state::startSearch, page.onFilters, page.onCompose, extras)
     val subject = ActionSubject(actions, list = list)
     MailActionBar(
-        actions.saved().barFor(ActionBarPlace.Inbox, actions.cleanup?.listRole?.invoke(), subject::offer),
+        actions.saved().barFor(ActionBarPlace.Inbox, actions.cleanup?.barRole?.invoke(), subject::offer),
         onAction = { it.run() },
     )
 }

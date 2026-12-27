@@ -36,7 +36,16 @@ internal class FolderCleaning(
             },
             canDelete = ::canDelete,
             onDelete = { edits.delete(feed, it) },
-            emptying = { emptying(feed, shownFolders(feed.mailScope, showFrom())) },
+            emptying = {
+                showFrom()
+                    .takeUnless { it is MailScopeChoice.Address }
+                    ?.let { emptying(feed, shownFolders(feed.mailScope, it)) }
+            },
+            barRole = {
+                // Without Empty, a Spam or Trash bar has no main button, so the usual one shows.
+                listRole(shownFolders(feed.mailScope, showFrom()))
+                    .takeUnless { it?.isBin == true && showFrom() is MailScopeChoice.Address }
+            },
         )
 
     private fun role(message: MailMessage): MailboxRole? =
@@ -54,7 +63,10 @@ internal class FolderCleaning(
             role(message)?.isBin == true &&
             folders.rightsOf(message).mayRemoveItems
 
-    /** Empties a Spam or Trash list's folders that let their messages leave; no other list. */
+    /**
+     * Empties a Spam or Trash list's folders that let their messages leave; no other list. A list of
+     * one address is not offered this, since a folder has no address and would lose unshown mail.
+     */
     private fun emptying(
         feed: EditedList,
         shown: List<MailFolder>,
