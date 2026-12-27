@@ -412,7 +412,8 @@ sender; their avatars follow the Website icons switch like everywhere else.
     credentials. Mail follows no redirect and does not read the answer's body.
   - **Not checked:** the DKIM signature RFC 8058 asks senders for. A forged message can therefore
     make the device send this POST, which the user does not see, to any public name on port 443
-    with a trusted certificate. A name that resolves into the user's network still passes.
+    with a trusted certificate. On Android a name that resolves into the user's network gets no
+    request, which counts as one that did not go through; iOS does not check where a name leads.
 - **Web page.** A list with neither route opens its page in another app, like any link. When the
   request does not go through, Mail asks first and opens the page only on Open site.
 
