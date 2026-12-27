@@ -76,10 +76,16 @@ class FolderColorsState(
         colors = saved() ?: colors
     }
 
-    /** Starts from the stored colors, so it never writes back an account removed since the last read. */
-    fun update(change: (FolderColors) -> FolderColors) {
+    /**
+     * Starts from the stored colors, so it never writes back an account removed since the last read.
+     * With [onlyStored], as for an import, it throws when the device cannot store them, which then stay.
+     */
+    fun update(
+        onlyStored: Boolean = false,
+        change: (FolderColors) -> FolderColors,
+    ) {
         val next = change(saved() ?: colors)
-        store?.write(next.names)
+        if (onlyStored) check(store?.commit(next.names) != false) else store?.write(next.names)
         colors = next
     }
 

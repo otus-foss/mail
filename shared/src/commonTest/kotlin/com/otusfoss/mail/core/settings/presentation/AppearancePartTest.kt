@@ -78,6 +78,15 @@ class AppearancePartTest {
         assertEquals(ThemeChoice(), here.theme.choice)
     }
 
+    @Test
+    fun aMergePastThePagesLimitFailsTheImport() {
+        val full = ThemeChoice(customThemes = List(100) { CustomTheme(it + 1, ThemeBase.Black, name = "$it") })
+        val here = Looks(full)
+        val file = device.export(Looks(ThemeChoice(customThemes = listOf(dusk))).part)
+        assertFalse(device.import(file, here.part))
+        assertEquals(full, here.theme.choice)
+    }
+
     private fun fileWith(theme: String) =
         SettingsFile(
             accounts = emptyList(),

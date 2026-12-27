@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.settings.presentation
 
+import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.settings.domain.AddressPins
 import com.otusfoss.mail.core.settingsfile.domain.FileIds
@@ -30,19 +31,17 @@ class AddressPinPart(
         target: ImportTarget,
     ): List<SettingsChange> {
         val pins = saved.flatMap { (id, addresses) -> target.logins[id]?.let { pinsOf(it, addresses) }.orEmpty() }
+        // An entry that is not a list cannot be read, so that account keeps its pins.
+        val unread = saved.filterValues { it !is JsonArray }.keys.mapNotNull(target.logins::get)
         return listOf(
             SettingsChange {
                 val before = state.pins
-                state.update { here ->
-                    pins.fold(here.keptBy(target)) { all, pin ->
-                        if (pin in
-                            all
-                        ) {
-                            all
-                        } else {
-                            all.toggled(pin)
-                        }
-                    }
+                state.update(onlyStored = true) { here ->
+                    val kept = target.kept(here.byLogin()) { it }.keys + unread
+                    AddressPins(
+                        (here.pins.filter { it.accountId in kept } + pins)
+                            .distinctBy { it.accountId to EmailAddressKey(it.address) },
+                    )
                 }
                 val undo = { state.update { before } }
                 undo
@@ -59,6 +58,4 @@ class AddressPinPart(
             .mapNotNull { (it as? JsonPrimitive)?.content }
             .filter { address -> '@' in address && address.none(Char::isWhitespace) }
             .map { MailScopeChoice.Address(loginId, it) }
-
-    private fun AddressPins.keptBy(target: ImportTarget): AddressPins = AddressPins.of(target.kept(byLogin()) { it })
 }

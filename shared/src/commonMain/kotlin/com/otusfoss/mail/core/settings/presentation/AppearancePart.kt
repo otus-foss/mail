@@ -63,6 +63,8 @@ private fun ThemeChoice.taking(
     val added = new.mapIndexed { index, theme -> theme.id to theme.copy(id = free + index) }.toMap()
     val ids =
         known.associate { it.id to here.getValue(it.copy(id = 0)).id } + added.mapValues { (_, theme) -> theme.id }
+    // Checked again after the merge, so the collection stays one that an export restores.
+    require(customThemes.size + added.size <= MAX_CUSTOM_THEMES)
     return file.copy(customThemes = customThemes + added.values, customId = ids[file.customId])
 }
 
