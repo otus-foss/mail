@@ -97,4 +97,10 @@ class DateSpanTest {
         assertEquals(timed(LocalDateTime(2027, 3, 19, 21, 30), 150), span.movedTo(later, LocalTime(21, 30)))
         assertEquals(DateSpan.Days(later, 4), DateSpan.Days(friday, 4).movedTo(later, LocalTime(9, 0)))
     }
+
+    @Test
+    fun anAssumedHourStaysAnHourWhenTheClocksGoBack() {
+        val night = event(LocalDate(2027, 10, 31), LocalTime(2, 30))
+        assertEquals(60, (night.span(zurich) as DateSpan.Timed).minutes)
+    }
 }

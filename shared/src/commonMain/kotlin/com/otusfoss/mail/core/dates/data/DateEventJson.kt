@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /**
  * The `CalendarEvent/set` that writes [entry]: a new event of [uid], or the new title, time, and
@@ -67,8 +68,17 @@ internal fun CalendarEvent.startsAs(span: DateSpan): Boolean =
         // A whole day is the same day in every zone.
         is DateSpan.Days -> allDay && period(TimeZone.UTC)?.start?.date == span.firstDay
 
-        is DateSpan.Timed -> !allDay && period(span.zone)?.start == span.start
+        is DateSpan.Timed -> !allDay && startsAt(span.zone) == span.starts
     }
+
+/**
+ * The moment a timed event starts, one without a time zone on the clock of [zone]. Its local time in
+ * another zone would not tell the two of an hour apart that the clocks pass twice.
+ */
+private fun CalendarEvent.startsAt(zone: TimeZone): Instant? {
+    val clock = if (timeZone == null) zone else UTC
+    return period(clock)?.start?.toInstant(clock)
+}
 
 private fun updating(
     accountId: String,
