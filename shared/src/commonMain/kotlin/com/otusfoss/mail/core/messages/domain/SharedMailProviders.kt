@@ -1,4 +1,4 @@
-package com.otusfoss.mail.feature.read.domain
+package com.otusfoss.mail.core.messages.domain
 
 /**
  * The registrable domains of the common providers where anyone can get an address, so an address

@@ -379,8 +379,9 @@ sender; their avatars follow the Website icons switch like everywhere else.
   host never sees the device.
   - **Only for a confirmed sender:** the user's server must have reported a DMARC pass for the
     From domain (see [Remote content in messages](#remote-content-in-messages)), and the address
-    must be on that domain's registrable domain. `List-Id` does not count, since the sender writes
-    it. An address on the registrable domain of any of the user's own addresses never gets mail.
+    must be on that domain's registrable domain. At a shared mail provider, such as `gmail.com`, it
+    must be the sender's own address. `List-Id` does not count, since the sender writes it. An
+    address on the registrable domain of any of the user's own addresses never gets mail.
     When these checks fail, Mail uses the next route below and never sends.
   - **Sends:** one plain mail with the subject `unsubscribe` to the first address before the
     link's `?`, from the address the list reached. The link's subject, body, and further addresses

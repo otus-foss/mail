@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.read.domain
 
 import com.otusfoss.core.avatar.WebSite
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.SHARED_MAIL_PROVIDERS
 import com.otusfoss.mail.core.messages.domain.isVerified
 
 /** An address as [text], and where in it stands the [site], the domain someone had to register. */

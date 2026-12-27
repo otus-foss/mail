@@ -124,6 +124,20 @@ class ListUnsubscriberTest {
         }
 
     @Test
+    fun atASharedMailProviderOnlyTheSendersOwnAddressGetsMail() =
+        runTest {
+            val club =
+                newsletter.copy(sender = MailSender("Choir", "choir@gmail.com", brandDomain = "gmail.com"))
+            val stranger = Unsubscribe(web, mail = "mailto:someone.else@gmail.com")
+            assertEquals(UnsubscribeResult.OpenLink(web), unsubscriber.unsubscribe(club, stranger))
+            assertTrue(sent.isEmpty(), "Another person at the provider gets no mail: $sent")
+
+            val own = Unsubscribe(web, mail = "mailto:Choir@gmail.com")
+            assertEquals(UnsubscribeResult.Done, unsubscriber.unsubscribe(club, own))
+            assertEquals(listOf("Choir@gmail.com"), sent.single().to.map { it.address })
+        }
+
+    @Test
     fun aConfirmedSendersOwnListAddressGetsTheFixedSubject() =
         runTest {
             val how = Unsubscribe(web, mail = "mailto:leave@lists.sentry.example?subject=Approved%20invoice")
