@@ -33,8 +33,10 @@ internal class AccountServices(
     logins: LoginStore,
     lifecycles: List<LoginLifecycle>,
     signIn: BrowserSignIn?,
+    removals: StringMapStore,
 ) {
-    private val jmap = JmapAccountRepository(client, connections, logins, MailAccountService, lifecycles)
+    private val jmap =
+        JmapAccountRepository(client, connections, logins, MailAccountService, lifecycles, removals = removals)
     val repository: AccountRepository get() = jmap
     val signIns: ProviderSignIns? =
         signIn?.let { OAuthSignIns(it.client, OAuthClient(client), jmap, logins, it.store, it.browser) }

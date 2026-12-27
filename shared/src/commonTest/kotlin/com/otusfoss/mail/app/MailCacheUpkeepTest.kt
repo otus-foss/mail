@@ -2,6 +2,7 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
@@ -33,6 +34,25 @@ class MailCacheUpkeepTest {
 
             assertEquals(emptyMap(), cache.readAll("ada", CacheKind.Email))
             assertEquals(mapOf("e1" to "bob"), cache.readAll("bob", CacheKind.Email))
+        }
+
+    @Test
+    fun aRemovalAnEarlierProcessLeftIsFinished() =
+        runTest {
+            val logins = InMemoryLoginStore()
+            logins.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
+            val cache = InMemoryMailCache()
+            cache.write("ada") { put(CacheKind.Email, "e1", "ada") }
+            val removals = InMemoryStringMapStore().apply { write(mapOf("ada" to "")) }
+
+            MailServices(
+                logins,
+                stores = MailDeviceStores(cache = cache, removals = removals),
+            ).accounts.finishRemovals()
+
+            assertEquals(emptyList(), logins.logins())
+            assertEquals(emptyMap(), cache.readAll("ada", CacheKind.Email))
+            assertEquals(emptyMap(), removals.read())
         }
 
     @Test

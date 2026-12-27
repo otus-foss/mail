@@ -267,8 +267,9 @@ more.
 - Android keeps the queue in the `otus_mail_pending_changes` shared preferences file, written at
   once, and `OutboxWorker` sends it once the network is back. iOS keeps it in a file, described
   below.
-- Removing an account drops its changes once its login is deleted. A removal that stops before that,
-  such as when the app closes, leaves the account signed in with everything that waits. Deleting, muting, and
+- Removing an account drops its changes once its login is deleted. A removal that fails before that
+  leaves the account signed in with everything that waits. One that the app closes in the middle of
+  is finished at the next start, as is a clean-up that failed. Deleting, muting, and
   newsletter cleanup still need the server at once.
 
 A draft waits too. `DeviceDrafts` wraps the server's drafts: a save the server cannot be reached
@@ -385,6 +386,10 @@ before the login itself goes. Removal also cancels in-flight cache work for that
 Each operation uses an account generation, so an old request cannot repopulate the cache after
 removal or write into a later connection with the same login ID. Reconnecting a login only
 starts a new generation and keeps its cached mail.
+
+The sealed `removals` store names the accounts whose removal is under way, and the next start
+finishes one that the app did not live to finish; see Core's
+[shared features](https://github.com/otus-foss/core/blob/main/docs/shared-features.md).
 
 If credential deletion or its preceding cleanup fails, the retained login can start new cache
 operations again. Requests from before the attempted removal remain canceled and cannot write

@@ -29,6 +29,8 @@ internal fun AppEffects(
     show: (MailPage) -> Unit,
 ) {
     LoadEffects(states, behaviorState, start, current, show)
+    // In work, which outlives the screen, as a removal the user starts does.
+    LaunchedEffect(services) { services.work.launch { services.accounts.finishRemovals() } }
     LaunchedEffect(services) { services.clock.followWhileShown(services.visibility.shown) }
     val inbox = current() == MailPage.Inbox
     // Reload whenever the inbox is shown, including at launch.

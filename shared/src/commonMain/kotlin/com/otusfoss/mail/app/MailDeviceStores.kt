@@ -72,6 +72,8 @@ class MailDeviceStores(
     val unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
     val templates: DeviceStore<String, String>? = null,
     val dateModel: DateModelFile = DateModelFile(InMemoryDownloadFolder()),
+    /** The account removals under way, which the next start finishes. */
+    val removals: StringMapStore = InMemoryStringMapStore(),
 ) {
     /** The mailing lists the user left, which the Read view and the Subscriptions page share. */
     internal val unsubscriptions by lazy { Unsubscriptions(unsubscribed) }
@@ -146,6 +148,7 @@ class MailDeviceStores(
                 opened(UnsubscribedStore),
                 opened(TemplateStore),
                 DateModelFile(models),
+                open("removals", true),
             )
         }
     }

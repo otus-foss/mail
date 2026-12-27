@@ -152,7 +152,7 @@ class MailServices(
         val followers =
             listOf(changes, compose.drafts, folderChanges, reminders.kept, device, accountCache) +
                 listOf(dates, retention, avatars)
-        AccountServices(client, connections, logins, followers, host.signIn)
+        AccountServices(client, connections, logins, followers, host.signIn, stores.removals)
     }
     internal val accounts: AccountRepository get() = accountServices.repository
     internal val signIns: ProviderSignIns? get() = accountServices.signIns
