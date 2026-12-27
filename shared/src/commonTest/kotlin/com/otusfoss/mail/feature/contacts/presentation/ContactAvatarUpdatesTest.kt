@@ -126,6 +126,15 @@ class ContactAvatarUpdatesTest {
         }
 
     @Test
+    fun anOwnPhotoKeptAsABlobWinsOverASharedInlineOne() {
+        val inline = photoCard(CardKey("ada", "shared", "c2"), sharedBook, "photo", "Ag==")
+        val media = mapOf("p" to Media(MediaKind.Photo, blobId = "b1"))
+        val own = ContactCard(CardKey("ada", "a", "c1"), inline.card.copy(media = media), listOf(ownBook))
+        val contacts = snapshot(listOf(personal, team), own, inline)
+        assertEquals(ShownAvatar(link = "b1"), contactPhotos(contacts, allAccounts = false)[boss])
+    }
+
+    @Test
     fun ownPhotoWinsOverSharedAvatarCard() {
         val contacts =
             snapshot(

@@ -104,7 +104,9 @@ user may write that nobody shared with them; a card whose book is unknown is not
 card counts as an avatar card, so a shared book or another login cannot replace the photo or style
 the user picked. A Website style counts only on an own card of the same login, because it fetches
 the website icon with Website icons off. A color with letters or an icon counts on any card, as in
-core's server lookup, and draws nothing from the network.
+core's server lookup, and draws nothing from the network. A photo an own card of the login keeps as a
+link or a blob counts before the cards after it, so Mail asks the server for it instead of showing a
+shared card's inline photo.
 
 `InboxFeedState` restores local avatars before publishing refreshed messages, then resolves new
 senders progressively. Reloading with the same Website icons setting does not clear avatars or

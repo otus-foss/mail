@@ -135,9 +135,10 @@ internal data class ShownAvatar(
  * may write and that nobody shared with them; only own cards count as avatar cards, so a shared
  * book or another login cannot replace the user's choice. A Website style counts only on an own
  * card of the same login, since it fetches the website icon with Website icons off. Other styles
- * draw nothing from the network and count on any card, as in core's server lookup. An address whose
- * cards have no style and no inline photo has only where a photo stored as a link or a blob is, so
- * it is still found on the server, or null without one.
+ * draw nothing from the network and count on any card, as in core's server lookup. An address has
+ * only where a photo stored as a link or a blob is, so it is still found on the server, when an own
+ * card of the login holds it before any card with a style or inline photo, or when no card has one
+ * of those; null without any.
  */
 internal fun contactPhotos(
     snapshot: ContactsSnapshot,
@@ -165,7 +166,7 @@ internal fun contactPhotos(
                             .sortedWith(
                                 compareBy({ it.loginId != login }, { !it.own }, { !(it.own && it.card.isAvatarCard) }),
                             ).let { cards ->
-                                cards.firstNotNullOfOrNull { it.shownTo(login) }
+                                cards.firstNotNullOfOrNull { it.shownTo(login) ?: it.ownLink(login) }
                                     ?: cards.firstNotNullOfOrNull { it.linked() }
                             }
                 }
@@ -183,6 +184,9 @@ private class PhotoEntry(
             ?.takeIf { it.mark != AvatarMark.Website || (own && loginId == login) }
             ?.let { ShownAvatar(style = it) }
             ?: card.photo?.takeIf { it.inlineBytes() != null }?.let { ShownAvatar(photo = it) }
+
+    /** [linked] for a card the server lookup of [login] reads, so no later card may show instead. */
+    fun ownLink(login: String): ShownAvatar? = if (own && loginId == login) linked() else null
 
     fun linked(): ShownAvatar? =
         card.photo
