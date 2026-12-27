@@ -133,14 +133,20 @@ private suspend fun ByteReadChannel.readCapped(
 }
 
 /**
- * Sent on every request, in this order. The User-Agent is a bare `Mozilla/5.0`: it names no app,
- * version, platform, or device, so a sender cannot tell Otus or its platform from it, and it matches
- * what privacy image proxies send, such as Apple Mail's, so it blends with them; some image hosts
- * refuse a request with no User-Agent at all. `identity` keeps compressed bodies from being expanded.
+ * The User-Agent for requests that would otherwise send the platform's own: it names no app,
+ * version, platform, or device.
+ */
+const val GENERIC_USER_AGENT = "Mozilla/5.0"
+
+/**
+ * Sent on every request, in this order. With [GENERIC_USER_AGENT] a sender cannot tell Otus or its
+ * platform from it, and it matches what privacy image proxies send, such as Apple Mail's, so it
+ * blends with them; some image hosts refuse a request with no User-Agent at all. `identity` keeps
+ * compressed bodies from being expanded.
  */
 internal val FIXED_HEADERS: List<Pair<String, String>> =
     listOf(
-        HttpHeaders.UserAgent to "Mozilla/5.0",
+        HttpHeaders.UserAgent to GENERIC_USER_AGENT,
         HttpHeaders.Accept to "image/avif,image/webp,image/png,image/jpeg,image/gif",
         HttpHeaders.AcceptLanguage to "en",
         HttpHeaders.AcceptEncoding to IDENTITY,

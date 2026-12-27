@@ -322,7 +322,8 @@ Only the Android nightly build checks for updates. Other builds never do
   ([`AndroidUpdateInstaller.kt`](../androidApp/src/main/kotlin/com/otusfoss/mail/AndroidUpdateInstaller.kt)).
 - **When:** the release list each time Mail comes on screen; the APK only after a tap on
   **Install update**.
-- **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or
+- **Sends:** the device's IP address and the HTTP client's default headers. The APK download sends
+  `Mozilla/5.0` as its User-Agent, which names no model or Android version. No token, account, or
   installed version leaves the device; the comparison runs locally.
 - **Off:** not a setting. Install a non-nightly build. See [nightly builds](nightly.md).
 
