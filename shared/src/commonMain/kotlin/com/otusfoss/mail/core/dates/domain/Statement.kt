@@ -121,6 +121,7 @@ private val CONDITION =
                 listOf("provided (?:that|your|the|you)", "when", "where", "whenever", "wherever", "once") +
                 listOf("as soon as", "falls", "sofern", "sollten?", "wenn", "im falle?", "für den fall") +
                 listOf("ob", "sobald", "wann immer", "solange", "dans le cas où", "au cas où", "en cas de") +
+                listOf("bei (?:verspätung|nichterscheinen|verhinderung)") +
                 listOf("lorsqu\\p{L}{0,3}", "quand", "dès qu\\p{L}{0,3}", "une fois") +
                 // "Außer eine Vorstellung fällt aus": what follows is the exception, and no news.
                 listOf("außer (?:wenn|falls|bei|eine)", "es sei denn", "sauf si", "sauf s'il", "salvo che") +

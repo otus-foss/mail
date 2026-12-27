@@ -56,6 +56,53 @@ class HunchSmallPrintDatesTest {
         )
 
     @Test
+    fun whatComesOfBeingLateCallsNothingOff() =
+        verify(
+            shows(
+                "Event 2027-01-28 14:30",
+                "Your appointment is on 28 January at 14:30. Patients who arrive late may have their appointment " +
+                    "cancelled.",
+                "Your appointment is on 28 January at 14:30. Failure to confirm may result in your appointment " +
+                    "being cancelled.",
+                "Your appointment is on 28 January at 14:30. We may contact you to reschedule missed appointments.",
+                "Your appointment is on 28 January at 14:30. We may have to cancel your appointment in an emergency.",
+            ),
+            shows(
+                "Event 2027-01-28 14:00",
+                "Ihr Termin ist am 28. Januar um 14 Uhr. Bei Verspätung kann der Termin eventuell nicht stattfinden.",
+            ),
+            shows(
+                "Event 2027-01-28 10:30",
+                "Votre rendez-vous est le 28 janvier à 10h30. En cas de retard, le rendez-vous pourrait être annulé.",
+            ),
+            shows(
+                "Event 2027-01-28 15:00",
+                "Il suo appuntamento è il 28 gennaio alle 15:00. In caso di ritardo l'appuntamento potrebbe essere " +
+                    "annullato.",
+            ),
+        )
+
+    @Test
+    fun aChangeThatIsNotAllowedLeavesTheVisit() =
+        verify(
+            shows(
+                "Event 2027-01-28 14:30",
+                "Your appointment is on 28 January at 14:30. This appointment may not be rescheduled online.",
+                "Your appointment is on 28 January at 14:30. It may not be possible to reschedule it.",
+            ),
+            shows(
+                "Event 2027-01-28 10:30",
+                "Votre rendez-vous est le 28 janvier à 10h30. Ce rendez-vous ne peut pas être annulé en ligne.",
+            ),
+            shows(
+                "Event 2027-01-28 15:00",
+                "Il suo appuntamento è il 28 gennaio alle 15:00. L'appuntamento non può essere annullato online.",
+                "Il suo appuntamento è il 28 gennaio alle 15:00. Potrebbe non essere possibile spostare " +
+                    "l'appuntamento.",
+            ),
+        )
+
+    @Test
     fun whatGoesForAnyBookingLeavesThisOne() =
         verify(
             shows(

@@ -610,7 +610,8 @@ A visit is left open by:
   ("we may need a new date");
 - the sender not knowing whether the day works: "I'm not sure Thursday still works", "ich weiss noch
   nicht, ob es am Donnerstag klappt";
-- somebody who may not make it or may be away, or a day that is "looking doubtful".
+- somebody who may not make it or may be away, or a day that is "looking doubtful" or "may not be
+  possible".
 
 A bill is left open when it is called wrong, when the reader is told not to pay it yet, when a
 corrected one is to follow, or when its due date is being changed. A new bill alone replaces nothing,
@@ -619,7 +620,9 @@ sender is extending trials.
 
 These leave the date: a question, a condition ("if you need to move it"), an offer to the reader
 ("you could also reschedule online"), how things go in general ("occasionally we might have to",
-"events may be cancelled"), what it may cost the reader ("cancelling may result in a fee"), and a
+"events may be cancelled"), what comes of being late or of not confirming ("patients who arrive late
+may have their appointment cancelled"), a change that is not allowed ("this appointment may not be
+rescheduled"), what it may cost the reader ("cancelling may result in a fee"), and a
 doubt about something else ("we might move our reception desk", "we may ask you to move your car",
 "the party may move indoors"). A delay, certain or only possible, moves the hour and leaves the day.
 A wrong payment leaves the bill, since the bill is what stands.

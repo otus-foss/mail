@@ -226,6 +226,8 @@ class HunchDatesTest {
                 "I may not make it on Thursday.",
                 "Something has come up, can we find another time?",
                 "Thursday is looking doubtful on our side.",
+                "Thursday may not be possible after all.",
+                "Thursday might not work for me.",
                 "We may need to reschedule your appointment.",
                 "Our dentist might be away on Thursday, we will confirm tomorrow.",
                 "Unfortunately the clinic has to cancel Thursday.",
@@ -233,17 +235,20 @@ class HunchDatesTest {
             goes(
                 "Ihr Termin ist am 28. Januar um 14 Uhr.",
                 "Ich weiss noch nicht, ob es am Donnerstag klappt.",
+                "Am Donnerstag geht es vielleicht doch nicht.",
                 "Möglicherweise müssen wir den Termin verschieben.",
             ),
             goes(
                 "Votre rendez-vous est fixé au jeudi 28 janvier à 10h30.",
                 "Il se peut que nous devions reporter votre rendez-vous.",
                 "Je ne suis pas sûr que jeudi soit encore possible.",
+                "Jeudi ne sera peut-être pas possible.",
             ),
             goes(
                 "Il suo appuntamento è fissato per giovedì 28 gennaio alle 15:00.",
                 "Forse dobbiamo spostare l'appuntamento di giovedì.",
                 "Non sono sicuro che giovedì vada ancora bene.",
+                "Giovedì potrebbe non essere possibile.",
             ),
         )
     }

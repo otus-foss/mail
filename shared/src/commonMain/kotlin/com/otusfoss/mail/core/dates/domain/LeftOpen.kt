@@ -50,6 +50,8 @@ private fun statesADoubt(sentence: String): Boolean =
         !AN_OFFER.containsMatchIn(sentence) &&
         !READER_COULD.containsMatchIn(sentence) &&
         !NOW_AND_THEN.containsMatchIn(sentence) &&
+        !IN_THAT_CASE.containsMatchIn(sentence) &&
+        !MUST_STAY.containsMatchIn(sentence) &&
         !ANY_OF_THEM_MAY.containsMatchIn(sentence)
 
 private fun words(pattern: String): Regex = foldedRegex("""(?<![\p{L}])(?:$pattern)(?![\p{L}])""")
@@ -66,6 +68,22 @@ private val NOW_AND_THEN =
     words(
         """occasionally|sometimes|from time to time|reserve the right|manchmal|gelegentlich|vorbehalten|""" +
             """parfois|à tout moment|a volte|talvolta|ci riserviamo""",
+    )
+
+/** "Patients who arrive late may be rescheduled" is of whoever does that, and no news of this visit. */
+private val IN_THAT_CASE =
+    words(
+        """arriv(?:e|es|ing) late|late arrivals?|fail(?:ure|ing) to|no.shows|unconfirmed|""" +
+            """missed (?:appointment|booking|visit|lesson|session)s?|(?:patients|guests|customers|clients|""" +
+            """those|anyone) who|in an emergency|im notfall|""" +
+            """(?:patienten|gäste|kunden), die|les (?:patients|clients) qui|i (?:pazienti|clienti) che""",
+    )
+
+/** "This appointment may not be rescheduled" forbids the change. */
+private val MUST_STAY =
+    words(
+        """may not be $CALL_WORDS|(?:ne )?(?:peut|peuvent) (?:pas|plus) être|non (?:può|possono) (?:più )?essere|""" +
+            """not be possible to|pas (?:être )?possible de|non (?:\p{L}{1,8} )?possibile (?:di |\p{L}+re )\p{L}+""",
     )
 
 /** "Events may be cancelled" is of any of them, while "your lessons may be cancelled" is not. */
@@ -107,17 +125,21 @@ private val HOLDS =
             """possibile|avrà luogo|ci sar(?:ò|emo)""",
     )
 
-/** Whoever would not be there, or would not make it. */
+/** Whoever would not be there or make it, or a day that would not do. "Not possible to move it" keeps the day. */
 private val FAILS =
     words(
-        """(?:not|nicht|pas|non) (?:\p{L}{1,10} )?(?:make|manage|schaffen|pouvoir|riuscire)|""" +
+        """not (?:be possible(?! to )|work out|work for (?:me|us)|happen|go ahead|take place)|""" +
+            """(?:geht|klappt) (?:\p{L}+ ){0,3}?nicht|nicht (?:klappen|gehen|stattfinden)|""" +
+            """pas (?:être )?possible(?! de )|non (?:\p{L}{1,8} )?possibile(?! (?:di |\p{L}+re ))|""" +
+            """(?:not|nicht|pas|non) (?:\p{L}{1,10} )?(?:make|manage|schaffen|pouvoir|riuscire)|""" +
             """be (?:away|off|out(?! of)|ill|sick|absent)|(?:away|absent) (?:on|that)|weg sein|nicht da sein|""" +
             """verhindert|absente?|assente|malat[oa]""",
     )
 
 private val DOUBTFUL =
     words(
-        """(?:looking|looks|is|seems) (?:\p{L}{1,10} )?(?:doubtful|uncertain|unlikely|shaky|up in the air)|""" +
+        """$NAMED_DAY (?:might|may) not (?:work|suit)|""" +
+            """(?:looking|looks|is|seems) (?:\p{L}{1,10} )?(?:doubtful|uncertain|unlikely|shaky|up in the air)|""" +
             """(?:ist|bleibt|steht) (?:\p{L}{1,10} )?(?:fraglich|unsicher|in frage|auf der kippe)|""" +
             """(?:est|reste) (?:\p{L}{1,10} )?(?:incertaine?|compromise?)|(?:è|resta) (?:\p{L}{1,10} )?in forse""",
     )

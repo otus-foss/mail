@@ -76,7 +76,8 @@ private val IN_A_PERIOD =
 /** "Bei Sturm müssen wir absagen" is of any storm, and "wegen des Sturms" of this one. */
 private val IN_THAT_WEATHER =
     foldedRegex(
-        """(?<![\p{L}])bei (?:schlechtem wetter|sturm|gewitter|regen|schnee|unwetter|glatteis|nebel)(?![\p{L}])""",
+        """(?<![\p{L}])(?:bei (?:schlechtem wetter|sturm|gewitter|regen|schnee|unwetter|glatteis|nebel)|""" +
+            """in (?:bad|poor|severe) weather|par mauvais temps)(?![\p{L}])""",
     )
 
 private val WOULD =
