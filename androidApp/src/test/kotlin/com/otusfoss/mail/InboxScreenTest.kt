@@ -31,6 +31,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.RowFolder
 import com.otusfoss.mail.core.messages.presentation.components.LocalToday
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
 import org.junit.Rule
@@ -149,6 +150,21 @@ class InboxScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Couldn't load mail").assertIsDisplayed()
         compose.onNodeWithText("No matching mail").assertDoesNotExist()
+    }
+
+    @Test
+    fun theUnreadPillCountsOnlyTheUnreadMailAViewShows() {
+        val unread = previewText.copy(attributes = previewText.attributes.copy(unread = true), conversation = null)
+        val messages =
+            listOf("Invoice", "Lunch", "Notes").mapIndexed { index, subject ->
+                unread.copy(id = "$index", emailId = "$index", subject = subject, body = "")
+            }
+        compose.show {
+            OtusTheme {
+                InboxScreen(messages, context = inboxContext { defaultSearch = InboxSearch(query = "invoice") })
+            }
+        }
+        compose.onNode(hasText("Unread") and hasText("1")).assertIsDisplayed()
     }
 
     @Test

@@ -72,7 +72,7 @@ fun InboxScreen(
     val headerActions = rememberHeaderActions(state, page, filters, loaded, rows, onOpenNavigation, dateFormatter)
     rows.KeepSelectionListed(sorted.listed, state.matching)
     val selecting = rows.panelSelection(sorted.listed, state.matching)
-    val unreadCount = rememberUnreadCount(sorted.listed, status.loading)
+    val unreadCount = rememberUnreadCount(sorted.listed, state, status.loading)
     ProvideTextStyle(panelTextStyle()) {
         SlidingOverlay(
             rows.opened,
