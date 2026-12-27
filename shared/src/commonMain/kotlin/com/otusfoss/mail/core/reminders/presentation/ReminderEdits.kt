@@ -4,6 +4,7 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.presentation.EditObserver
 import com.otusfoss.mail.core.messages.presentation.MailEdit
 import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.reminders.domain.ReminderReason
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.reminders.domain.isAbout
@@ -72,9 +73,12 @@ private fun MailEdit.isLike(other: MailEdit): Boolean =
         leaves == other.leaves &&
         discards == other.discards
 
-/** A row that leaves its list takes its whole conversation along; other edits only change their own emails. */
+/**
+ * A row that leaves its list takes its whole conversation along; other edits only change their own
+ * emails. A reply check of discarded mail follows its own email, which deleting a row can leave.
+ */
 private fun Reminder.isPartOf(edit: MailEdit): Boolean =
-    if (edit.leaves != null) {
+    if (edit.leaves != null && (reason == ReminderReason.Asked || !edit.discards)) {
         isAbout(edit.message)
     } else {
         loginId == edit.message.location.accountId && emailId in edit.emailIds

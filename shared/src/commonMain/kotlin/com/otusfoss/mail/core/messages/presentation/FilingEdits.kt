@@ -15,11 +15,12 @@ internal fun leaveEdit(
     feed: EditedList,
     message: MailMessage,
     discards: Boolean = false,
+    emailIds: Set<String> = message.memberMailboxes.keys,
     filed: ((MailMessage) -> MailMessage)? = null,
 ): MailEdit =
     MailEdit(
         message,
-        message.memberMailboxes.keys,
+        emailIds,
         leaves = feed.mailScope,
         row = filed,
         undo = filed?.let { takingBack(message, it(message)) } ?: { it },

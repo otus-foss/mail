@@ -76,7 +76,8 @@ sent mail then has a reminder like any other, with its own reason. It differs in
 ## When a reminder ends
 
 - Deleting the mail, or moving it to Trash or Spam, drops its reminder without a word. Undo brings it
-  back, as does a change the server refuses.
+  back, as does a change the server refuses. Delete forever keeps the reply check of a sent mail that
+  stays outside Trash and Spam.
 - Mail that came back drops it once it leaves the Inbox, here or on another device.
 - Archive on mail that came back and lies outside the Inbox only takes it off the list and drops
   it, with **Undo**. When its [ticket holds it on top](inbox.md#putting-a-ticket-away), the same
