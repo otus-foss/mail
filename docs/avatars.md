@@ -12,9 +12,8 @@ and iOS entry points supply a `FileAvatarStore` in the app's private cache direc
 ## Website icons
 
 The **Website icons** switch under Settings › Privacy & security decides whether
-avatars may load images from servers other than the user's own. A contact styled to show its website
-is the exception (see [Mail integration](#mail-integration)); change its style too. The switch is
-off by default and is saved
+avatars may load images from servers other than the user's own. The switch is off by default and is
+saved
 with the other behavior settings in `MailBehavior.websiteIcons`, under a key of its own since it
 turned off by default: the earlier key held on for anyone who saved any setting. `avatarOptions` (in core's `avatar`)
 turns it into `AvatarOptions`: while it is on, `externalContactImages` and `domainIcons` are
@@ -74,8 +73,10 @@ the server's domain, as for the cached rows at launch, only a field the JMAP hos
 wrote counts.
 
 Turned off, Mail loads contact photos stored as JMAP blobs or embedded data URIs, which come from
-the user's own JMAP server, and the website icon of a contact styled to show it; other senders show
-initials. Contact cache keys include the
+the user's own JMAP server; other senders show initials. A contact styled to show its website shows
+its card's photo if it has one, else initials, until the switch is on again, and the style stays
+saved. The avatar editor of a contact or an own address offers **Website icon** only while the switch
+is on, or for an avatar that already uses it. Contact cache keys include the
 external-image option, and website icons are otherwise looked up only while
 `domainIcons` is on, so icons saved earlier are neither shown nor fetched again while the switch is
 off. Turning it back on
@@ -113,8 +114,9 @@ own cards first, then its cards in shared or read-only books, then, while Photos
 is on, other logins' own cards and then their other cards. An own card is in at least one book the
 user may write that nobody shared with them; a card whose book is unknown is not own. Only an own
 card counts as an avatar card, so a shared book or another login cannot replace the photo or style
-the user picked. A Website style counts only on an own card of the same login, because it fetches
-the website icon with Website icons off. A color with letters or an icon counts on any card, as in
+the user picked. A Website style counts only on an own card of the same login, because it asks a
+website. A card with both a Website style and a photo is left to the server lookup, which knows the
+switch. A color with letters or an icon counts on any card, as in
 core's server lookup, and draws nothing from the network. A photo an own card of the login keeps as a
 link or a blob counts before the cards after it, so Mail asks the server for it instead of showing a
 shared card's inline photo.

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.otusfoss.core.avatar.ui.presentation.components.LocalWebsiteIcons
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
@@ -79,7 +80,7 @@ fun App(
     // A launch that may open on the first run plays no launch animation, over it or after a rotation.
     val firstRun = rememberSaveable { !behaviorState.behavior.onboarded }
     val iconStyle = settings.appIcon?.style ?: AppIconStyle.Accent
-    AppTheme(settings, dateFormatter, services.clock) {
+    AppTheme(settings, dateFormatter, services.clock, behaviorState.behavior.avatars.websiteIcons) {
         Box(Modifier.fillMaxSize()) {
             if (onboarding) {
                 // Another account is added where accounts live, not by running the setup again.
@@ -150,12 +151,13 @@ private fun SaveableStateHolder.PageState(
     SaveableStateProvider(shown.stateKey, content)
 }
 
-/** The theme, font, motion speed, date format, time, and bottom clearance every page reads. */
+/** The theme, font, motion speed, date format, time, website icons, and bottom clearance every page reads. */
 @Composable
 private fun AppTheme(
     settings: SharedSettings,
     dateFormatter: DateFormatter,
     clock: MailClock,
+    websiteIcons: Boolean,
     content: @Composable () -> Unit,
 ) {
     OtusTheme(settings.theme.palette, settings.font.font) {
@@ -163,6 +165,7 @@ private fun AppTheme(
             LocalMotionScale provides settings.animation.speed.scale,
             LocalDateFormatter provides dateFormatter,
             LocalMailClock provides clock,
+            LocalWebsiteIcons provides websiteIcons,
             LocalBottomClearance provides remember { BottomClearance() },
             content = content,
         )

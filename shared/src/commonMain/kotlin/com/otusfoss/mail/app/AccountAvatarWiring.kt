@@ -26,7 +26,7 @@ internal fun avatarService(
 ): AvatarService {
     val images = HttpAvatarImageLoader()
     return AvatarService(
-        JmapContactAvatarSource(connections, images),
+        JmapContactAvatarSource(connections, images, websiteSwitch = true),
         images,
         domains = domains,
         cacheConfig = AvatarCacheConfig(store = store),

@@ -28,6 +28,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -210,6 +211,15 @@ class ContactAvatarUpdatesTest {
         val letters = AvatarMark.Letters("TB")
         assertEquals(AvatarStyle("Blue", letters), contactPhotos(styled(letters), allAccounts = false)[boss]?.style)
         assertNull(contactPhotos(styled(AvatarMark.Website), allAccounts = false)[boss])
+    }
+
+    @Test
+    fun aWebsiteStyleOnACardWithAPhotoIsLeftToTheServerLookup() {
+        val card = photoCard(CardKey("ada", "a", "c1"), ownBook, "photo", "AQ==")
+        val styled = card.copy(card = card.card.withAvatarStyle(AvatarStyle("Blue", AvatarMark.Website)))
+        val shown = contactPhotos(snapshot(listOf(personal), styled), allAccounts = false)[boss]
+        assertNull(shown?.style, "Only the server lookup knows whether website icons are on")
+        assertNotNull(shown?.link)
     }
 
     private fun shownBytes(

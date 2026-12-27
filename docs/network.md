@@ -21,10 +21,10 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
 | The Otus relay, `relay.otusfoss.com` | Image tunnels from the background prefetch or a tap on Load images; Privacy Pass tokens at random times | Off | Load images through › not Otus relay |
 | The user's own relay | Image tunnels from the background prefetch or a tap on Load images; Test connection on a tap | Off | Load images through › not My own relay |
-| Sender websites | Inbox avatars | Off | Website icons switch, with [one exception](#avatars) |
+| Sender websites | Inbox avatars | Off | Website icons switch |
 | Contact card photo hosts | Avatars of contacts with linked photos | Off | Website icons switch |
-| `icons.duckduckgo.com` | Inbox avatars with that source | Off | Icons from, or Website icons, with [one exception](#avatars) |
-| The user's Bulwark server | Inbox avatars with that source | Off | Icons from, or Website icons, with [one exception](#avatars) |
+| `icons.duckduckgo.com` | Inbox avatars with that source | Off | Icons from, or Website icons |
+| The user's Bulwark server | Inbox avatars with that source | Off | Icons from, or Website icons |
 | Google, through Play services | Android push with Google chosen | Off | Notifications › Off |
 | A UnifiedPush app's server | Android push with that app chosen | Off | Notifications › Off |
 | The APNs bridge and Apple | iOS push with Apple Push chosen | Off | Notifications › Off |
@@ -246,9 +246,8 @@ Printing on Android renders in a separate WebView with network loads off
 ## Avatars
 
 Avatars always try contact photos on the user's own JMAP server. Every other avatar source waits for
-Settings › Privacy & security › **Website icons**, which is off by default, with one exception: a
-contact in one of your own address books whose avatar style is **Website** fetches its site's icon
-anyway, from the source last picked in **Icons from**
+Settings › Privacy & security › **Website icons**, which is off by default, also for a contact whose
+avatar style is **Website**
 ([`MailBehavior.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/settings/domain/MailBehavior.kt),
 and core's `avatarOptions` in `avatar`).
 These requests carry no credentials or cookies, accept only public HTTPS hosts on port 443, and
@@ -273,8 +272,7 @@ See [website icons](avatars.md#website-icons) and Core's
   the sender's BIMI record itself. The address must be public HTTPS on port 443, and Otus sends it
   no credentials.
 
-**Off:** turn Website icons off, and give any contact with the **Website** style another style.
-Choosing another icon source only changes who is asked.
+**Off:** turn Website icons off. Choosing another icon source only changes who is asked.
 
 ## Push
 
