@@ -77,6 +77,8 @@ class ExistingMailTest {
             RuleCondition.Text(TextField.Subject, TextOperator.Matches, "Invoice #*"),
             RuleCondition.Header("X-Project", HeaderOperator.Is, "website"),
             RuleCondition.Text(TextField.Subject, TextOperator.StartsWith, "[Acme]", negated = true),
+            RuleCondition.Header("X-Project", HeaderOperator.Contains, "web", negated = true),
+            RuleCondition.MailingList("news.example", negated = true),
         ).forEach { assertNull(emailFilter(FolderRule(listOf(agency, it)), listOf("I")), "$it") }
     }
 

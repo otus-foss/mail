@@ -523,8 +523,10 @@ The query maps conditions to `Email/query` filters (RFC 8621, section 4.4.1): ad
 `to`, or `cc` text, subject and body "contains" to `subject` and `body`, headers "contains" and
 lists to `header`, sizes to `minSize` and `maxSize`, and negation to `NOT`. JMAP searches text, so
 "jana@x" also finds "ojana@x". The switch stays hidden when the rule has a condition without a
-filter (the part before the @, "starts with", wildcards, header "is", When, Spam), when the server
-can't be read, or when nothing matches. The move sheet's **Also sort future mail** offers the same
+filter (the part before the @, "starts with", wildcards, header "is", a header or list the rule
+excludes, When, Spam), when the server can't be read, or when nothing matches. An excluded header
+has no filter because a server can fail to find mail by a header it holds, as Stalwart can, and
+`NOT` would then match the excluded mail. The move sheet's **Also sort future mail** offers the same
 move for older mail after it saves its rule.
 
 ## Rules page and v3 rules
