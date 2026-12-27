@@ -27,6 +27,8 @@ internal fun ruledOut(
         if (sentences.any(::saysPlanEnds)) add(DateKind.Renewal)
         if (fromList || saysNotBooked(title, lines)) add(DateKind.Event)
         if (fromList && !LIST_TOPIC.containsMatchIn(title)) addAll(DateKind.entries)
+        // A visit is judged with its days, in [saysOff].
+        addAll(leftOpen(sentences) - DateKind.Event)
     }
 }
 
@@ -76,7 +78,8 @@ internal fun saysOff(
             .distinctBy { it.wordsAndDays }
     // The cancelled train and the one the reader was put on may run on one day, and the new one stays.
     val replaced = saysRebooked(body) && !leavesTheDayOpen(body.map { it.words })
-    val calling = if (replaced) emptyList() else heading + body.filter { saysCalledOff(it.words) }
+    val off = body.filter { saysCalledOff(it.words) || leavesTheVisitOpen(it.words) }
+    val calling = if (replaced) emptyList() else heading + off
     return Taken.of(callOffTheVisit(calledOffForTheReader(calling, body), title, body), arrived)
 }
 

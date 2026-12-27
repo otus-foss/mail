@@ -8,17 +8,19 @@ import com.otusfoss.mail.core.text.foldedRegex
  */
 
 /** Whether the folded [sentence], in a later mail, gives the visit up in one of these ways. */
-internal fun saysItIsGivenUp(sentence: String): Boolean =
-    mayGiveUp(sentence) &&
-        !sentence.endsWith('?') &&
-        !NOT_THIS_ONE.containsMatchIn(sentence) &&
-        !OF_A_LIST.containsMatchIn(sentence) &&
+internal fun saysItIsGivenUp(sentence: String): Boolean {
+    // "Something has come up, can we find another time?" is news first and a question after.
+    val news = if (sentence.endsWith('?')) sentence.substringBeforeLast(", ", "") else sentence
+    return mayGiveUp(news) &&
+        !NOT_THIS_ONE.containsMatchIn(news) &&
+        !OF_A_LIST.containsMatchIn(news) &&
         (
-            sentence.takesAway() ||
-                SAID_OFF.any { it.containsMatchIn(sentence) } ||
-                (A_CANCELLATION.containsMatchIn(sentence) && sentence.affirms(TAKEN_NOTE_OF))
+            news.takesAway() ||
+                SAID_OFF.any { it.containsMatchIn(news) } ||
+                (A_CANCELLATION.containsMatchIn(news) && news.affirms(TAKEN_NOTE_OF))
         ) &&
-        !sentence.isSupposed()
+        !news.isSupposed()
+}
 
 /** Whether [text], folded, may hold such a sentence, so that most mails are not read for it. */
 internal fun mayGiveUp(text: String): Boolean = GIVEN_UP_STEMS.any { it in text }

@@ -27,6 +27,12 @@ class DateJudgeTest {
     }
 
     @Test
+    fun aDayThatTheMailLeavesOpenIsNoneHoweverSureTheJudgeIs() {
+        assertEquals("", read(dates("Our party 29 January 2027. We might have to move it.")))
+        assertEquals("", read(dates("Tell me by 29 January 2027. The due date is being changed.")))
+    }
+
+    @Test
     fun anEventHasTheTimeBesideItsDay() {
         assertEquals("Event 2027-01-29 19:30", read(dates("Our party 29 January 2027 at 19:30")))
         assertEquals("Due 2027-01-29", read(dates("Tell me by 29 January 2027, 19:30")))

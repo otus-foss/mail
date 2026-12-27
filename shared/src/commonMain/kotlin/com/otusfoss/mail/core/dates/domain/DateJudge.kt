@@ -30,12 +30,16 @@ private class JudgedDay(
 internal fun DateJudge.datesIn(
     mail: DateMail,
     passages: List<Passage>,
-): List<MailDate> =
-    passages
+): List<MailDate> {
+    // A day that the mail leaves open is none, however sure the judge is of it.
+    val open = leftOpen(mail.sentences())
+    return passages
         .flatMap(::judged)
+        .filterNot { it.kind in open }
         .groupBy { it.kind }
         .map { (_, days) -> days.first().kind.let { kind -> days.map { it.day }.soonest().asDate(kind, mail) } }
         .soonestFirst()
+}
 
 /** The [passage]'s own days that are for something. Its text can also hold the marks of days of other passages. */
 private fun DateJudge.judged(passage: Passage): List<JudgedDay> {

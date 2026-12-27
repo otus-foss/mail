@@ -7,7 +7,7 @@ import kotlinx.datetime.LocalDate
 /** Whether [text] holds a word of any of the ways in which a visit goes. */
 internal fun maySpeakOfAVisit(text: String): Boolean =
     mayCallOff(text) || mayTakeAServiceOff(text) || mayFailADay(text) || mayGiveUp(text) ||
-        mayGiveAnotherDay(text) || mayTellOfTrouble(text)
+        mayGiveAnotherDay(text) || mayTellOfTrouble(text) || mayLeaveOpen(text)
 
 /**
  * The visits and bookings that do not happen as they stood: cancelled, moved or "fällt aus". Unlike
@@ -66,7 +66,7 @@ private fun callsAVisitOff(
 ): Boolean {
     val words = asDone(sentence)
     val known = saysCalledOff(words) && (namesAVisit(words) || (booked && saysItsStateIsOff(words)))
-    return known || mayBeOff(sentence)
+    return known || mayBeOff(sentence) || leavesTheVisitOpen(sentence)
 }
 
 private fun isInTrouble(mail: List<Said>): Boolean =

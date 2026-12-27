@@ -119,7 +119,8 @@ private val INVITES_ANYONE =
             listOf("wöchentlich", "kommen sie vorbei", "reservez", "inscrivez", "disponibles?", "places restantes") +
             listOf(
                 "portes ouvertes",
-                "(?<!vous )venez",
+                // "Venez comme vous êtes" says how to come.
+                "(?<!vous )venez(?! comme)",
                 "chaque",
                 "tous les",
                 "prenota (?:ora|subito|il|la|un)",

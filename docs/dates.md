@@ -7,6 +7,26 @@ and what counts. `core/dates/domain` holds what such a date is (`MailDate`). The
 dates it finds, and the open mail shows them. What the finder's words do not cover, above all mail
 from people, an optional [model](date-model.md) can judge.
 
+## When a date shows
+
+A date shows only when all three hold. There is no mark for a date the app is unsure of. It shows or
+it does not.
+
+1. **Something says what the date is for.** A phrase, a label, a sentence, a statement of the whole
+   mail, booking data, a calendar file, or the [date model](date-model.md) above its own limit. One
+   such sign is enough, also an indirect one. A date that merely stands in a mail has none.
+2. **The day reads one way.** Two possible days, such as a `10/12/2027` that nothing settles, or two
+   mentions of one kind that name different days with nothing that says which holds, give none.
+3. **Nothing leaves open whether it still holds.** When the same mail or a newer mail of the
+   conversation says that this visit, bill or plan changes, ends or is in doubt, and nobody can tell
+   what holds now, the date goes. A sentence about something else, or one that says the date stays,
+   leaves it.
+
+A word the finder does not know is no doubt by itself, so a date with a clear sign stays beside an
+unknown sentence.
+
+## Reading a body
+
 `MailDateReader` in `core/dates/data` reads a body as the device keeps it and returns `FoundDates`.
 It does not check who sent the mail; its caller does.
 
@@ -287,7 +307,8 @@ word for calling off or moving takes the visit back, when it is the sender's new
 the thing done) and nothing clears it. A mail's own date does not ask here. It is cleared by:
 
 - a condition, a rule for anybody, an offer to the reader ("you can cancel online", "it can be
-  cancelled online"), a possibility, a denial and a question;
+  cancelled online"), a denial and a question. A possibility clears a word that is about something
+  else, and one about the visit itself [leaves it open](date-words.md#left-open);
 - **another thing** (`OtherThing.kt`): the word is done to something named with "the", "my", "our"
   and the like that is no visit ("I moved the sofa", "we are postponing the fence"). The reader's
   own ("your check"), a name and a pronoun are none. A bill, a payment or an order takes no visit
@@ -322,8 +343,10 @@ Many senders use no such word at all. A later mail also takes the visit back whe
 A sentence that keeps the visit outweighs a call-off without a day: "yours stays as it is", "the
 time is the same", "looking forward to it", "see you on Thursday" (`Standing.kt`).
 
-Wordings that none of these knows still leave an old date on screen. A mail that names the new day
-in a form that the finder reads is always right, since the newest date shows.
+A doubt with no new day takes the date back too: "we might have to move Thursday" or "I'm not sure
+Thursday still works" ([Left open](date-words.md#left-open)). A sentence that none of these knows is
+no doubt by itself, so the older date stays. A mail that names the new day in a form that the finder
+reads is always right, since the newest date shows.
 
 A newer mail also takes back:
 
@@ -331,6 +354,8 @@ A newer mail also takes back:
   rules of [Paid](date-words.md#paid). A failed or part payment, a rest that is still open, a
   deposit and a payment in advance take nothing. "Thank you in advance" only closes a mail. Neither do thanks for another month's bill, when both
   mails name the month.
+- **A bill, a renewal or a trial's end** that it [leaves open](date-words.md#left-open), as with
+  "please don't pay yet" or "the date may change".
 - **The renewal and the trial's end**, when it says that a plan or a trial was cancelled or has
   ended, or no longer renews ("verlängert sich nicht mehr"). "You can cancel" and a changed or
   upgraded plan do not.
@@ -663,7 +688,9 @@ own.
 
 ## Trying to break it
 
-`BreakingDatesTest` holds sentences that look like a date and mean something else, and
+`HunchDatesTest` holds short mails and conversations on both sides of the [three
+points](#when-a-date-shows). `BreakingDatesTest` holds sentences that look like a date and mean
+something else, and
 `HostileDatesTest` holds input made to slow or crash the finder. The four `…CorpusTest` classes hold
 whole mails in each language, every bill with the footers senders put under one. When a real mail
 reads wrongly, add it with made-up names to the corpus of its language, and fix the rule rather than

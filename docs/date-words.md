@@ -452,7 +452,8 @@ whether the sender can be trusted.
       a setting beside it, and "the late fee has been cancelled" says nothing of the visit. A sender
       who asks for another day and says why (illness, "unfortunately")
       calls it off too, while "To arrange another day, call us" does not. A fee for missed visits
-      is no such reason. A delay leaves the day. A
+      is no such reason. A delay that happens leaves the day, and one that only may happen
+      [leaves it open](#left-open). A
       practice that moved and the sender's own party silence nothing;
     - an event from a request, an offer, a quote, a price alert, a basket, a booking left unfinished
       or one that waits for a yes. The subject or heading must say so, or a sentence about this
@@ -531,9 +532,10 @@ the parts of a verb ("fällt … aus", "sagen … ab", "call … off", `NotHappe
 aus" and "ab wann" are no such verb. After the clause of a "cannot" stands only a reason, so "uns
 fehlt noch ein Teil" is no part paid.
 
-A reader who must or may cancel is none of these. Neither is a possibility ("we may have to"), a
-rule with its notice ("24 hours", "vorher", "without a deposit"), a denial, or a sentence that says
-the reader's visit is not affected.
+A reader who must or may cancel is none of these, and neither is a rule with its notice ("24 hours",
+"vorher", "without a deposit"), a denial, or a sentence that says the reader's visit is not
+affected. A possibility ("we may have to") calls nothing off, and [leaves the date
+open](#left-open).
 
 What a sentence calls off can also be something else (`AnotherVisit.kt`): an older visit ("your last
 appointment", but not "your last appointment on 12 March", which names the one that is off), somebody else's ("den Termin von Herrn Meier", "has cancelled his lesson"), an
@@ -595,6 +597,32 @@ and in a later one:
   the sunshade"), and trouble in the mail takes nothing either;
 - the mail states that the reader was **rebooked**, not only supposes it, and leaves no day open: the cancelled train and the
   new one may run on one day, and the new one stays. This holds for the mail's own dates only.
+
+## Left open
+
+A date also goes when a sentence leaves open whether it still holds and names nothing that holds
+instead (`LeftOpen.kt`). The mail that states the date, a later mail of the conversation, and the
+[date model](date-model.md) all ask.
+
+A visit is left open by:
+
+- a change that only may come: "we might have to move it", "Eventuell müssen wir ihn verschieben",
+  "nous devrons peut-être le reporter", "forse dovremo spostarlo", or a new day that may be needed
+  ("we may need a new date");
+- the sender not knowing whether the day works: "I'm not sure Thursday still works", "ich weiss noch
+  nicht, ob es am Donnerstag klappt";
+- somebody who may not make it or may be away, or a day that is "looking doubtful";
+- a delay that may hit the reader's own booking ("there may be a delay with your booking").
+
+A bill is left open when it is called wrong, when the reader is told not to pay it yet, when a
+corrected one is to follow, or when its due date is being changed. A renewal is left open when its
+date may change, and a trial when the sender is extending trials.
+
+These leave the date: a question, a condition ("if you need to move it"), an offer to the reader
+("you could also reschedule online"), how things go in general ("occasionally we might have to",
+"events may be cancelled"), and a doubt about something else ("we might move our reception desk",
+"we may ask you to move your car", "there may be a delay with your parcel"). A wrong payment leaves
+the bill, since the bill is what stands.
 
 ## Paid
 

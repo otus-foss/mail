@@ -89,7 +89,7 @@ private val HOSTED =
     foldedRegex(
         """(?<![\p{L}])(?:wir feiern|we(?:'re| are) (?:celebrating|eating|having (?:dinner|lunch|brunch|drinks|""" +
             """a party))(?= at (?:ours|mine|our))|die (?:party|feier) steigt|(?:dinner|lunch|brunch|drinks|""" +
-            """the party) is at (?:ours|mine|our place)|on (?:mange|fête ça|dîne) (?:chez (?:nous|moi))|""" +
+            """the party) (?:is )?at (?:ours|mine|our place)|on (?:mange|fête ça|dîne) (?:chez (?:nous|moi))|""" +
             """(?:si mangia|cena|pranzo|festa) da (?:noi|me))(?![\p{L}])""",
     )
 

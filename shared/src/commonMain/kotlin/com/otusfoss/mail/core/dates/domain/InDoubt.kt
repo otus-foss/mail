@@ -67,7 +67,7 @@ private fun isNoNews(sentence: String): Boolean =
         NOT_AT_ALL.containsMatchIn(FALLS_THROUGH.replace(sentence, "")) ||
         sentence.split(',', ':').any { CALLING.containsMatchIn(it) && AN_OFFER.containsMatchIn(it) }
 
-private fun isOfSomethingElse(sentence: String): Boolean =
+internal fun isOfSomethingElse(sentence: String): Boolean =
     ANOTHERS.containsMatchIn(sentence) ||
         isOnlyAFailure(sentence) ||
         isAboutAnother(sentence) ||
@@ -83,7 +83,7 @@ private const val MUST_FALL_OUT =
 /** "Merci d'avance", "dix minutes en avance": the noun, which moves nothing. */
 private const val NOT_THE_NOUN = """(?<!(?:d'|l'|en |par ))"""
 
-private const val CALL_WORDS =
+internal const val CALL_WORDS =
     """(?:cancel(?:led|ed|ling|ing)?|released|postpon(?:e|ed|ing)|reschedul(?:e|ed|ing)|""" +
         """rearrang(?:e|ed|ing)|""" +
         """call(?:ed|ing)?(?=[^.!?]{0,30}? off(?![\p{L}])| (?:your|our|the)$SAME_SENTENCE{0,60}? off$ENDS_HERE)|""" +
@@ -142,11 +142,12 @@ private val FOR_EVERY_ONE =
             """(?! (?:di|du|de|am|vom|on|for) $NAMED_DAY)""",
     )
 
-private val BY_THE_SENDER =
+internal val BY_THE_SENDER =
     foldedRegex(
         """(?<![\p{L}])(?:j'(?=\p{L})|(?:i|i'm|i've|i'd|we|we're|we've|ich|wir|je|nous|""" +
             """devo|dobbiamo|preferisco|tocca|""" +
-            """abbiamo|ho|annullo|disdico|rimando|rinvio|sposto|spostiamo|rimandiamo|annulliamo|rinviamo|""" +
+            """abbiamo|ho|dovremo|potremmo|potrei|annullo|disdico|rimando|rinvio|sposto|spostiamo|""" +
+            """rimandiamo|annulliamo|rinviamo|""" +
             """anticipiamo)(?![\p{L}]))""",
     )
 
@@ -169,6 +170,8 @@ private val DONE =
             """$PARTICIPLE(?: [^ .!?]{1,20}){0,3}? $AUXILIARY|""" +
             """(?:is|are)(?: now)? off(?! (?:sick|ill|work|duty|today|on|for|until))|salta(?:no)?|slitta(?:no)?|""" +
             """(?:has|have) had to (?:cancel|postpone)|(?:a|ont) dû (?:annuler|reporter)|""" +
+            // "The clinic has to cancel Thursday", where the reader is not the one who must.
+            """(?<!you )(?:has|have) to (?:cancel|postpone|reschedule)(?= (?:your|our|$NAMED_DAY))|""" +
             """(?:ha|hanno) dovuto (?:annullare|rinviare)|""" +
             """fällt|fallen|findet|finden|$MUST_FALL_OUT|""" +
             """wird(?: \p{L}{1,14}){0,4}? nichts)(?![\p{L}])""",

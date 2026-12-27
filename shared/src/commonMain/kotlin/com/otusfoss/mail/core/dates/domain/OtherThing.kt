@@ -108,7 +108,7 @@ private val ARTICLE =
             """my|our|his|her|their|""" +
             """der|die|das|den|dem|ein|eine[mnrs]?|mein(?:e[mnrs]?)?|unser(?:e[mnrs]?)?|sein(?:e[mnrs]?)?|""" +
             """le|la|les|un|une|ce|cet|cette|mon|ma|mes|notre|nos|son|sa|ses|leur|""" +
-            """il(?! (?:a|est|sera|y)(?![\p{L}]))|lo|""" +
+            """il(?! (?:a|est|sera|y|se|me|vous|nous|faut)(?![\p{L}]))|lo|""" +
             """i(?= \p{L}{2,}i(?![\p{L}]))|gli|uno|una|mi[oa]|nostr[oaie]|miei)""" +
             """(?![\p{L}])|(?<![\p{L}])l'(?!(?:ho|ha|hai|abbiamo|ai|avons|avez)(?![\p{L}]))""",
     )

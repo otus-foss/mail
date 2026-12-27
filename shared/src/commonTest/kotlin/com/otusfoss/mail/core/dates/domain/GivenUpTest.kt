@@ -78,8 +78,10 @@ class GivenUpTest {
             "We have taken your booking fee.",
             "J'ai libéré la salle.",
             "La ringrazio, ho liberato il parcheggio.",
-            "We may need a new date.",
         )
+
+    @Test
+    fun aDateThatMayNotHoldIsGivenUp() = visitTakenBack("We may need a new date.")
 
     @Test
     fun aDenialFurtherOffTakesNothingBack() =

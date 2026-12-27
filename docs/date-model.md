@@ -26,6 +26,9 @@ The file says how sure the model has to be of a day, and that is set high, since
 worse than none. Of several days of one kind, the soonest counts. An event's time is read beside its
 day, by the finder's rules; when it stands elsewhere in the mail, the date has no time.
 
+The finder's doubts hold for the model too: a mail that [leaves a kind
+open](date-words.md#left-open) gets no date of that kind, however sure the model is.
+
 In a [conversation](dates.md#which-date-shows), a date from the model takes the place of older ones as
 a date in words does, but not of one the user set.
 

@@ -76,11 +76,12 @@ internal fun withdrawals(mail: DateMail): List<Withdrawal> {
             deadlineTakenBack(title, news, lines, sentences, paidOn = saysPaidOn(mail))
                 ?.copy(billed = paidMonth(title, body.distinctSentences())),
         ) +
-        plans.map { Withdrawal(it) }
+        (leftOpen(sentences) - DateKind.Event + plans).map { Withdrawal(it) }
 }
 
 private fun maySpeakOfADeadline(text: String): Boolean =
-    speaksOfABill(text) || namesMoney(text) || mayTakeBackAPaper(text) || A_PLAN.containsMatchIn(text)
+    speaksOfABill(text) || namesMoney(text) || mayTakeBackAPaper(text) || A_PLAN.containsMatchIn(text) ||
+        mayLeaveOpen(text)
 
 /**
  * What the mail takes back of a deadline, when it says that a bill is cancelled, credited or paid, or

@@ -13,6 +13,8 @@ class TakenBackInDoubtTest {
             "Ich sage den Kurs ab, die Halle steht unter Wasser.",
             "Nous sommes au regret d'annuler votre soin.",
             "Vi ho spostati da martedì a mercoledì.",
+            // A doubt with no new day: nobody can tell what holds.
+            "I might have to move it, we will see.",
         )
 
     @Test
@@ -43,7 +45,6 @@ class TakenBackInDoubtTest {
             "Should we have to postpone, we ring you.",
             "Vous pouvez déplacer l'heure de votre visite en ligne.",
             "Wir müssen die Stunde zum Glück nicht absagen.",
-            "I might have to move it, we will see.",
             "Ha già annullato l'altra iscrizione?",
             "We never cancel for a bit of drizzle.",
         )
