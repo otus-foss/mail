@@ -51,8 +51,9 @@ fun OnboardingScreen(
     val back =
         previousStep(step, hasDelivery = delivery != null)?.let { previous ->
             {
-                // Otherwise the finished sign-in would send the user straight on again.
-                if (previous == OnboardingStep.Connect) accounts.cancelConnect()
+                // Otherwise a finished sign-in would send the user straight on again, and leaving the
+                // sign-in for Welcome would still save the account.
+                if (step == OnboardingStep.Connect || previous == OnboardingStep.Connect) accounts.cancelConnect()
                 go(previous)
             }
         }
