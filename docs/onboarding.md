@@ -68,7 +68,8 @@ hold what other features draw: the privacy rows (`privacyRows`), the delivery ch
 
 `PrivacyPreset.applyTo` returns the saved settings with one preset's values. It is a pure function,
 so the first run, the Preset row on Settings › Privacy & security, and the "Edited" note all use it:
-settings match a preset while `preset.applyTo(behavior) == behavior`.
+settings match a preset while `preset.applyTo(behavior) == behavior`. Coming back to the Privacy
+step keeps the pick without filling it in again.
 
 | Setting | Full privacy | Convenient |
 | --- | --- | --- |

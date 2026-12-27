@@ -61,24 +61,24 @@ private fun PrivacyPreset.marks(device: DevicePrivacy): List<PresetMark> {
 }
 
 /**
- * Picks the privacy preset to start from. Picking one fills in its settings at once, through
- * [state] and [onPreset]; "See settings" picks the card too and shows [settings], the rows it
- * filled in, which change the saved settings directly. A card whose settings were changed since
- * says "Edited". The button names the pick, and waits for one.
+ * Picks the privacy preset to start from; [picked] is the name of the one picked. Picking one fills
+ * in its settings at once, through [state] and [onPreset]; "See settings" picks the card too and
+ * shows [settings], the rows it filled in, which change the saved settings directly. A card whose
+ * settings were changed since says "Edited". The button names the pick, and waits for one.
  */
 @Composable
 internal fun ColumnScope.PrivacyStep(
     state: MailBehaviorState,
     device: DevicePrivacy,
+    picked: String?,
     settings: @Composable () -> Unit,
     onPreset: (PrivacyPreset) -> Unit,
     onNext: () -> Unit,
 ) {
-    // Saved by name, so the pick survives a recreated activity.
-    var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     val pick = { preset: PrivacyPreset ->
-        picked = preset.name
+        // The open rows change the picked preset's settings, so another pick closes them.
+        expanded = expanded.takeIf { it == preset.name }
         state.update(preset::applyTo)
         onPreset(preset)
     }
