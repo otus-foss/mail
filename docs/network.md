@@ -164,6 +164,10 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
   [`HtmlView.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/commonMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/HtmlView.kt),
   [`HtmlView.android.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/androidMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/HtmlView.android.kt),
   [`HtmlView.ios.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/iosMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/HtmlView.ios.kt).
+- **Local network:** on Android the view does not request a web address whose name or IP address is
+  in the local network. The view follows redirects and resolves names itself, so a public host that
+  redirects there, or a name whose answer changes between the check and the load, still gets through.
+  iOS has no check.
 - **Off:** Load images › **Never**. A blocked message's content-security policy allows only
   `data:` images, and Android's `blockNetworkLoads` and an iOS content rule list block every
   request beneath it.
@@ -256,7 +260,10 @@ avatar style is **Website**
 ([`MailBehavior.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/settings/domain/MailBehavior.kt),
 and core's `avatarOptions` in `avatar`).
 These requests carry no credentials or cookies, accept only public HTTPS hosts on port 443, and
-check every redirect
+check every redirect. A sender's website is asked only under an ending of the public part of the
+Public Suffix List, and never at `fritz.box`, `speedport.ip`, or `mshome.net`. On Android a name that
+resolves into the local network is refused as the request connects, except your Bulwark server's. iOS
+cannot check addresses
 ([`HttpAvatarImageLoader.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/HttpAvatarImageLoader.kt)).
 See [website icons](avatars.md#website-icons) and Core's
 [avatar guide](https://github.com/otus-foss/core/blob/main/docs/avatar.md).
@@ -274,8 +281,8 @@ See [website icons](avatars.md#website-icons) and Core's
   and the device's IP address; sender websites receive nothing.
 - **Bulwark.** The address saved in **Icons from**, at `/api/favicon?domain={domain}` and
   `/api/bimi?domain={domain}`. Only that server sees the device; it fetches from DuckDuckGo and
-  the sender's BIMI record itself. The address must be public HTTPS on port 443, and Otus sends it
-  no credentials.
+  the sender's BIMI record itself. The address needs a public name and HTTPS on port 443, the server
+  may be in your home network, and Otus sends it no credentials.
 
 **Off:** turn Website icons off. Choosing another icon source only changes who is asked.
 

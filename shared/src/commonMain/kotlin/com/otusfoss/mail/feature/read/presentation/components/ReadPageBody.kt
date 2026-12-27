@@ -41,6 +41,7 @@ import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.typography.TypeScale
+import com.otusfoss.core.jmap.leadsIntoLocalNetwork
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.quotes.QuoteLevelText
@@ -184,6 +185,7 @@ private fun HtmlBody(
         maxTop = room.maxTop,
         scroll = scroll,
         preview = preview,
+        refusesRemote = ::leadsIntoLocalNetwork,
     )
     links.Sheet()
 }
