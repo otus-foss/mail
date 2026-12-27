@@ -59,8 +59,10 @@ scrolls down past the header's room. Scrolling up brings back the full header, a
 files and the messages stay pinned under it until the page is back at its top.
 
 Pulling the header down opens the panel, at either size. The expanded stop shows who the mail is from
-and went to, its date, and its folders. Only people have a label. The add button after the folders opens
-the Folders sheet. It is absent where the server allows one folder per mail, and for scheduled mail.
+and went to, its date, and its folders. Only people have a label. A tap on the folders, or on the add
+button after them, opens the Folders sheet. Where the server allows one folder per mail there is no add
+button, and a tap on the folder opens Move to. Scheduled mail stays where it waits, so its folders take
+no tap.
 
 The full stop adds how the mail was delivered, its file list, more mail from the sender, and its source.
 Files are not on the expanded stop, since their word is on the page.

@@ -2,6 +2,8 @@ package com.otusfoss.mail
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -95,24 +97,27 @@ class ReadQuickViewTest {
     }
 
     @Test
-    fun aServerWithOneFolderPerMailOffersNoAddButton() {
+    fun aServerWithOneFolderPerMailOffersNoAddButtonAndItsFolderOpensMoveTo() {
         showThread(oneFolderEach = true)
         compose.waitFor { exists("Let's lock it in") }
         pull(QUICK_PULL)
         compose.onNodeWithText("Inbox").assertIsDisplayed()
         compose.onNodeWithContentDescription("Add to a folder").assertDoesNotExist()
         compose.screenshot("read/quick_view_one_folder")
+        compose.onNode(hasText("Inbox") and hasClickAction()).performClick()
+        compose.onNodeWithText("Move to").assertIsDisplayed()
     }
 
     /** Another folder would leave its send running, so it would go out from there. */
     @Test
-    fun scheduledMailOffersNoFolderToAdd() {
+    fun scheduledMailOffersNoFolderToChange() {
         val row = fixtures.threadRow
         showThread(row.copy(location = row.location.copy(mailboxRole = MailboxRole.Scheduled)))
         compose.waitFor { exists("Let's lock it in") }
         pull(QUICK_PULL)
         compose.onNodeWithText("From").assertIsDisplayed()
         compose.onNodeWithContentDescription("Add to a folder").assertDoesNotExist()
+        compose.onNode(hasText("Inbox") and hasClickAction()).assertDoesNotExist()
     }
 
     private companion object {

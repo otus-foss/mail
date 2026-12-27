@@ -31,6 +31,7 @@ import com.otusfoss.core.designsystem.theme.tokens.layout.QuickViewTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.presentation.actions.offerMove
 import com.otusfoss.mail.core.messages.presentation.actions.waitsInScheduled
 import com.otusfoss.mail.core.messages.presentation.attachmentSummary
 import com.otusfoss.mail.core.messages.presentation.fullLabel
@@ -77,15 +78,26 @@ internal class ReadRoom(
     }
 
     /**
-     * What a tap in the details does. The add button is absent where the server allows one folder per
-     * mail, and for scheduled mail, which stays where it waits.
+     * What a tap in the details does. Scheduled mail stays where it waits, so its folders take no tap.
+     * Where the server allows one folder per mail, a tap on the folder moves the mail instead of
+     * adding folders.
      */
     fun detailActions(): DetailActions {
-        val folders = { state.sheet = ReadSheet.Folders }
-        val adds = !parts.read.folders.oneEach(page) && !parts.row.waitsInScheduled
         val showPerson = { person: MailSender -> state.sheet = ReadSheet.Person(person) }
-        return DetailActions(folders, folders.takeIf { adds }, showPerson.takeIf { parts.read.services.person != null })
+        val onPerson = showPerson.takeIf { parts.read.services.person != null }
+        val folders = { state.sheet = ReadSheet.Folders }
+        return when {
+            parts.row.waitsInScheduled -> DetailActions(onFolders = null, onAdd = null, onPerson)
+            parts.read.folders.oneEach(page) -> DetailActions(move(), onAdd = null, onPerson)
+            else -> DetailActions(folders, onAdd = folders, onPerson)
+        }
     }
+
+    /** Move as the menu offers it, for the whole conversation; null where it has nowhere to go. */
+    private fun move(): (() -> Unit)? =
+        parts.actions
+            ?.offerMove(listOf(parts.row), parts.moveChoice::choose)
+            ?.let { offered -> { parts.perform(offered) } }
 
     /** The page's files as the panel shows them; null until its body loads and when it has none. */
     fun files(): PanelFiles? {
