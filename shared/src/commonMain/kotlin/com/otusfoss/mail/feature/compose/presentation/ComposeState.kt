@@ -4,10 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.mail.compose.elements.RichText
-import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
-import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
@@ -207,7 +205,7 @@ class ComposeState(
     /** Saves what is new and hands the stored copy to [use] before a later save can replace it. */
     suspend fun withSaved(use: (suspend (MessageKey) -> Unit)? = null) {
         saving.withLock {
-            store()
+            if (!store()) return
             val copy = stored?.key ?: return
             if (use != null) drafts.withCurrentId(copy.loginId, copy.emailId) { use(copy.copy(emailId = it)) }
         }
@@ -266,18 +264,20 @@ class ComposeState(
             }
     }
 
-    /** Saves what is new, while [saving] is held. */
-    private suspend fun store() {
-        val savedId = copies.replacedIn(draft.accountId)
-        val current = draft.withTyped(recipients).copy(emailId = savedId, signature = signature)
+    /** Saves what is new, while [saving] is held. False when the save failed. */
+    private suspend fun store(): Boolean {
+        // Taken before the lookup suspends, so the copy to replace and the text are of one account.
+        val written = draft.withTyped(recipients).copy(signature = signature)
+        val current = written.copy(emailId = copies.replacedIn(written.accountId))
         val unchanged =
             if (stored == null) {
                 !edited
             } else {
                 savedHere && current.copy(emailId = null) == stored?.copy(emailId = null)
             }
-        if (finished || unchanged || asOpened) return
-        drafts.save(current).fold(
+        if (finished || unchanged || asOpened) return true
+        val result = drafts.save(current)
+        result.fold(
             onSuccess = { id ->
                 val previous = stored
                 copies.add(current.copy(emailId = id))
@@ -291,9 +291,14 @@ class ComposeState(
                 copies.discardLeft()
             },
             onFailure = {
-                notice = ((it as? DraftException)?.failure ?: DraftFailure.Mail(MailFailure.ServerProblem)).notice
+                val failure = it.draftFailure
+                notice = failure.notice
+                // Nobody reads the notice of a closed page, so the device keeps what was written.
+                val lost = closed && !finished && failure is DraftFailure.Mail
+                if (lost && copies.keep(current)) savedHere = false
             },
         )
+        return result.isSuccess
     }
 }
 

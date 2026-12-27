@@ -15,6 +15,12 @@ interface DraftRepository {
     suspend fun save(draft: Draft): Result<String>
 
     /**
+     * Keeps [draft] on the device for a later try, as when a save fails that no page is left to
+     * report, and returns its id there; null where drafts are not kept on the device.
+     */
+    suspend fun keep(draft: Draft): String? = null
+
+    /**
      * Runs [use] with the id the draft [emailId] has now, which differs once a draft kept on the
      * device reached the server. The draft gets no other id until [use] returns.
      */

@@ -256,7 +256,8 @@ more.
 A draft waits too. `DeviceDrafts` wraps the server's drafts: a save the server cannot be reached
 for keeps the draft in the `waiting_drafts` store and counts as made, under a device id that starts
 with `device-draft:`, which no JMAP id can. Later saves replace the waiting copy; a save, a discard,
-or a send made with that id acts on the server's copy the draft replaces, if it has one.
+or a send made with that id acts on the server's copy the draft replaces, if it has one. A save the
+server refuses after Write closed keeps the draft the same way.
 
 - The Drafts list shows each waiting draft as a row, in place of the copy it replaces, and opens
   it from the device. Deleting it drops it. It is in no folder yet, so it cannot be moved, and

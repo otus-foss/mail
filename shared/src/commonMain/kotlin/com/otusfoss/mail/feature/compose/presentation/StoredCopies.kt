@@ -47,6 +47,13 @@ internal class StoredCopies(
         newest = copy
     }
 
+    /** Keeps [copy] on the device and takes it as the newest; false where nothing can keep it. */
+    suspend fun keep(copy: Draft): Boolean {
+        val id = drafts.keep(copy) ?: return false
+        add(copy.copy(emailId = id))
+        return true
+    }
+
     /** Deletes the copies left in other accounts, except those a file of the draft still comes from. */
     suspend fun discardLeft() {
         val (needed, spent) = left.partition { copy -> attachments().any { it.uploadedTo(copy.accountId) } }

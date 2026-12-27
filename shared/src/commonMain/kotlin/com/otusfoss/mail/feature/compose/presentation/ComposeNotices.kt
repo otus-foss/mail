@@ -1,7 +1,12 @@
 package com.otusfoss.mail.feature.compose.presentation
 
 import com.otusfoss.mail.core.mail.MailFailure
+import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
+
+/** Why a save failed; a server problem when it did not say. */
+internal val Throwable.draftFailure: DraftFailure
+    get() = (this as? DraftException)?.failure ?: DraftFailure.Mail(MailFailure.ServerProblem)
 
 /** What the compose page says under its header when a save fails. */
 internal val DraftFailure.notice: String

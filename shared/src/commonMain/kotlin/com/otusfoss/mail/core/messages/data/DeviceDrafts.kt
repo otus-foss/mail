@@ -74,9 +74,7 @@ class DeviceDrafts(
                 ).then { server.save(copy.copy(emailId = it)) }
             when {
                 result.isUnreachable -> {
-                    val kept = shelf.keep(waiting?.id ?: newId(), copy.withoutUnuploaded())
-                    follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), kept)
-                    Result.success(kept)
+                    Result.success(wait(draft, copy, waiting))
                 }
 
                 result.isSuccess -> {
@@ -91,6 +89,12 @@ class DeviceDrafts(
                     result
                 }
             }
+        }
+
+    override suspend fun keep(draft: Draft): String =
+        turns.of(draft.accountId).withLock {
+            val waiting = draft.emailId?.let { shelf.all()[it] }?.takeUnless { it.discarded }
+            wait(draft, draft.copy(emailId = shelf.serverCopy(draft.emailId, waiting)), waiting)
         }
 
     override suspend fun discard(
@@ -119,6 +123,20 @@ class DeviceDrafts(
     /** Drops [loginId]'s waiting drafts, which must not wait for the account to be added again. */
     override suspend fun removed(loginId: String) {
         turns.of(loginId).withLock { shelf.change { all -> all.filterValues { it.loginId != loginId } } }
+    }
+
+    /**
+     * Keeps [copy], which names the server's copy [draft] replaces, under [waiting]'s id or a new
+     * one, and returns that id.
+     */
+    private suspend fun wait(
+        draft: Draft,
+        copy: Draft,
+        waiting: WaitingDraft?,
+    ): String {
+        val kept = shelf.keep(waiting?.id ?: newId(), copy.withoutUnuploaded())
+        follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), kept)
+        return kept
     }
 
     /** Sends [due] in order; true when the server could not be reached. */

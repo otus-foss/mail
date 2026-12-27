@@ -289,19 +289,21 @@ over it.
 
 ### Saving
 
-`ComposeState` saves the draft two seconds after the last change, and again when the page
-closes. A draft nobody changed is never saved. Each save replaces the previous copy in Drafts and
-remembers the new Email id. Saves run one at a time, so each save knows the copy it replaces. A change,
-closing the page, or a discard during a save lets that save finish and keep its new id, so the
-next save replaces that copy and a discard deletes it. A failed save keeps the previous copy and
-its id, so the next save replaces it, and shows a notice under the panel until a later save
-succeeds. The notice opens and closes its own room, so the page slides. It says why: no Drafts folder or no permission. When the server cannot be
-reached, the draft is kept on the device instead and the save counts as made; the notice says "You're
-offline. The draft is kept on this device and saves to Drafts when you're back online." See
-[changes waiting for the server](storage.md#changes-waiting-for-the-server). Each
-copy gets its own Message-ID. A save that gets no answer may still have stored its copy, so while
-the app runs it remembers that Message-ID, and the next save in that account looks for it in
-Drafts with the `header` filter and destroys what it finds, other than the copy it just stored.
+`ComposeState` saves the draft two seconds after the last change, and again when the page closes. A
+draft nobody changed is never saved. Each save replaces the previous copy in Drafts and remembers
+the new Email id. Saves run one at a time, so each save knows the copy it replaces. A change,
+closing the page, or a discard during a save lets that save finish and keep its new id, so the next
+save replaces that copy and a discard deletes it. A failed save keeps the previous copy and its id,
+so the next save replaces it, and shows a notice under the panel until a later save succeeds. When
+the page has closed and the server refuses the save, the draft is kept on the device like one
+written offline, so it shows in Drafts and nothing written is lost. The notice opens and closes its
+own room, so the page slides. It says why: no Drafts folder or no permission. When the server cannot
+be reached, the draft is kept on the device instead and the save counts as made; the notice says
+"You're offline. The draft is kept on this device and saves to Drafts when you're back online." See
+[changes waiting for the server](storage.md#changes-waiting-for-the-server). Each copy gets its own
+Message-ID. A save that gets no answer may still have stored its copy, so while the app runs it
+remembers that Message-ID, and the next save in that account looks for it in Drafts with the
+`header` filter and destroys what it finds, other than the copy it just stored.
 
 A server may name a file by the message that holds it, as Stalwart does, so the ids Write opened a
 draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids

@@ -1,8 +1,10 @@
 package com.otusfoss.mail.feature.compose.presentation
 
 import com.otusfoss.mail.core.mail.MailFailure
+import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.DraftAttachment
 import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.DraftFollower
@@ -154,6 +156,28 @@ class ComposeMigrationTest {
             assertEquals(listOf("a to b" to "moved", "a" to "1"), drafts.removed)
         }
 
+    @Test
+    fun switchingFromWhileTheOldCopyIsLookedUpKeepsItsIdInItsAccount() =
+        runTest {
+            val drafts = Copies()
+            val state = state(drafts)
+            // A file of Work keeps the copy there after the draft moved to Home.
+            val file = DraftAttachment("f", "plan.pdf", "application/pdf", 2, AttachmentBlob("a", "blob"))
+            state.edit { it.copy(attachments = listOf(file)) }
+            advanceTimeBy(DELAY + 1)
+            state.chooseFrom(home)
+            advanceTimeBy(DELAY + 1)
+
+            val answer = CompletableDeferred<Unit>()
+            drafts.lookup = answer
+            state.chooseFrom(work)
+            advanceTimeBy(DELAY + 1)
+            state.chooseFrom(home)
+            answer.complete(Unit)
+            runCurrent()
+            assertEquals(listOf("a" to null, "b" to null, "a" to "1"), drafts.writes.map { it.accountId to it.emailId })
+        }
+
     private fun TestScope.state(
         drafts: DraftRepository,
         follower: DraftFollower = DraftFollower { _, _ -> },
@@ -175,6 +199,7 @@ class ComposeMigrationTest {
         val removed = mutableListOf<Pair<String, String>>()
         var fail: String? = null
         var waitFor: Pair<String, CompletableDeferred<Unit>>? = null
+        var lookup: CompletableDeferred<Unit>? = null
 
         override suspend fun identities(accountId: String): List<SendIdentity> = emptyList()
 
@@ -188,6 +213,14 @@ class ComposeMigrationTest {
             waitFor?.takeIf { it.first == draft.accountId }?.second?.await()
             draft.emailId?.let { copies.remove(draft.accountId to it) }
             return Result.success(id)
+        }
+
+        override suspend fun isDraft(
+            accountId: String,
+            emailId: String,
+        ): Result<Boolean> {
+            lookup?.await()
+            return Result.success(true)
         }
 
         override suspend fun discard(
