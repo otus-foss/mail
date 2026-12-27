@@ -256,8 +256,10 @@ whether the sender can be trusted.
     vom 3. bis 10. Juli", `StayedDays.kt`): the booked thing right before the days, or at most three
     words between them in a sentence that says it is confirmed or held, at most 31 nights, and
     nothing in the sentence that reads as a term, such as free, possible, closed, an offer or a
-    fair. A car, a house or a studio needs that "confirmed or held" however close it stands. A
-    host's "we have you", "nous vous attendons" or "vi aspettiamo" right before the days counts too,
+    fair, or that asks to confirm the stay. A "Check-out:" line that repeats the last day of such a
+    stay leaves the date on the first. A car, a house or a studio needs that "confirmed or held"
+    however close it stands. A host's "we have you", "nous vous attendons" or "vi aspettiamo" right
+    before the days counts too,
     and so does "you arrive on … and stay until …". Such a sentence, one that confirms the reader's
     own stay or its days, and a line that only says "Reservation confirmed" settle the mail without
     a further word, unless they ask for the confirmation or make it a condition. The last day of

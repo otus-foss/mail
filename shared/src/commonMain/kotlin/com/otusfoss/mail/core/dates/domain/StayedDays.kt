@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.openingGroup
 import com.otusfoss.mail.core.text.wordsBefore
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
 /*
@@ -12,11 +13,20 @@ import kotlinx.datetime.daysUntil
  * an absence is none.
  */
 
-/** The first days of the stays [lines] write. */
+/** The first days of the stays [lines] write; with [endingOn], only of those that end on such a day. */
 internal fun writtenStays(
     lines: List<DateLine>,
     context: SourceContext,
-): List<Mention> = lines.distinct().flatMap { line -> line.dates.indices.mapNotNull { line.stayTo(it, context) } }
+    endingOn: Set<LocalDate>? = null,
+): List<Mention> =
+    lines.distinct().flatMap { line ->
+        line.dates.indices
+            .filter { endingOn == null || line.dates[it].isOneOf(endingOn) }
+            .mapNotNull { line.stayTo(it, context) }
+    }
+
+private fun WrittenDate.isOneOf(days: Set<LocalDate>): Boolean =
+    readings.any { reading -> days.any { reading.near(it) == it } }
 
 /** The start of the stay whose last day is the date at [index]. */
 private fun DateLine.stayTo(
@@ -71,7 +81,7 @@ internal fun DateLine.dayNumberBefore(last: WrittenDate): WrittenDate? {
 
 /** Whether the sentence tells of a stay, and not of what may be done or had between two days. */
 private fun statesAStay(sentence: String): Boolean =
-    nothingIsOff(sentence) && !sentence.trimEnd().endsWith('?') &&
+    nothingIsOff(sentence) && !sentence.trimEnd().endsWith('?') && !ASKS_TO_CONFIRM.containsMatchIn(sentence) &&
         !TERMS.containsMatchIn(STILL_HELD.replace(sentence, " "))
 
 private fun Mention.lastsUntil(
@@ -183,6 +193,17 @@ private val HELD =
     foldedRegex(
         """(?<![\p{L}])(?:confirm\p{L}{0,4}|bestätig\p{L}{0,4}|conferm\p{L}{0,6}|booked|reserved|gebucht|""" +
             """reserviert|réservée?|prenotat[oa]|vous attend|wartet auf|awaits|ti aspetta|vi aspetta)(?![\p{L}])""",
+    )
+
+/** "Please confirm your stay" and "if you confirm your booking": the stay is not held yet. */
+private val ASKS_TO_CONFIRM =
+    foldedRegex(
+        """(?:^(?:to )?|(?<![\p{L}])(?:please|kindly|if you|once you|until you|need to|must|remember to|""" +
+            """veuillez|merci de|prière de|si vous|pour|si prega di|preghiamo di|se|per|bitte) )""" +
+            """(?:confirm|confirmer|confirmez|confermare|conferma|confermi|bestätigen sie|bestätige) """ +
+            """(?:your|the|this|ihren?|ihre|deinen?|deine|votre|ta|ton|il (?:suo|tuo)|la (?:sua|tua)) """ +
+            """(?:\p{L}{1,14} )?(?:stay|booking|reservation|dates|room|aufenthalt|buchung|reservierung|zimmer|""" +
+            """séjour|réservation|chambre|soggiorno|prenotazione|camera)(?![\p{L}])""",
     )
 
 /** What may be done, had or paid between two days is a term, not a stay. */

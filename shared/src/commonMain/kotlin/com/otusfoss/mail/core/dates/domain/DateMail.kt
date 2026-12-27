@@ -76,8 +76,7 @@ private fun isGone(
     firstDay: LocalDate?,
 ): Boolean {
     if (off == null) return !visit.anew || visit.days.any(again::contains)
-    val endsAStay = A_LAST_DAY.containsMatchIn(visit.words.text.folded())
-    return off.takes(if (endsAStay) visit.days + listOfNotNull(firstDay) else visit.days)
+    return off.takes(if (visit.endsAStay()) visit.days + listOfNotNull(firstDay) else visit.days)
 }
 
 private val A_LAST_DAY = Regex("""(?<![\p{L}])(?:check[- ]?out|abreise)(?![\p{L}])""")
@@ -94,12 +93,30 @@ private fun stated(
                     lines.distinct().any { SUBSCRIPTION.containsMatchIn(it.folded) }
             mentions(lines, context.renewing(renews))
         }
-    val all = if (said.any { it.kind == DateKind.Event }) said else said + visitsOfTheMail(sources, context)
+    val all =
+        if (said.any { it.kind == DateKind.Event }) {
+            said.fromTheStaysFirstDay(sources.flatten(), context)
+        } else {
+            said + visitsOfTheMail(sources, context)
+        }
     // The blocks are read for their times only when a visit still lacks one.
     if (all.none { it.kind == DateKind.Event && it.time == null }) return all
     val times = timesUnderDays(sources.flatten(), context)
     return all.map { it.timedBy(times) }
 }
+
+/** "Check-out: 10 March" under "your room from 3 to 10 March" repeats the stay's end, so it starts on the 3rd. */
+private fun List<Mention>.fromTheStaysFirstDay(
+    lines: List<DateLine>,
+    context: SourceContext,
+): List<Mention> {
+    val (visits, others) = partition { it.kind == DateKind.Event }
+    if (!visits.all { it.endsAStay() }) return this
+    val stays = writtenStays(lines, context, visits.flatMapTo(mutableSetOf()) { it.days })
+    return if (stays.isEmpty()) this else others + stays
+}
+
+private fun Mention.endsAStay(): Boolean = A_LAST_DAY.containsMatchIn(words.text.folded())
 
 /** The visit the mail as a whole tells of, or else the new day it gives one. */
 private fun visitsOfTheMail(

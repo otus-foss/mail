@@ -55,4 +55,22 @@ class StayedDaysTest {
             mail("Votre réservation", "Votre chambre sera en travaux du 3 au 10 juillet."),
             mail("Your booking", "Our booking desk is away from 3 to 10 July 2027."),
         )
+
+    @Test
+    fun aStayTheReaderIsAskedToConfirmGivesNothing() =
+        check(
+            mail("Your booking", "Please confirm your stay from 12 to 15 March 2027."),
+            mail("Your booking", "If you confirm your stay from 12 to 15 March 2027, we will prepare the room."),
+            mail("Ihre Buchung", "Bitte bestätigen Sie Ihren Aufenthalt vom 3. bis 10. Juli 2027."),
+        )
+
+    @Test
+    fun aCheckOutThatRepeatsAStaysEndStartsOnItsFirstDay() =
+        check(
+            mail(
+                "Your booking",
+                "Your room from 3 to 10 March 2027 is confirmed.\nCheck-out: 10 March 2027 at 11:00",
+                "Event 2027-03-03",
+            ),
+        )
 }
