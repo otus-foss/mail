@@ -21,6 +21,17 @@ internal fun MailDates.datesFrom(day: LocalDate): Map<MessageKey, List<MailDate>
         .mapValues { (_, dates) -> dates.filter { it.day >= day } }
         .filterValues { it.isNotEmpty() }
 
+/**
+ * The days that mail which arrived after one of [mails] names, past ones too: a newer day of a
+ * conversation replaces a coming one, also once it is over.
+ */
+internal fun MailDates.namedSince(mails: Set<MessageKey>): Map<MessageKey, List<MailDate>> {
+    val oldest = mails.mapNotNull { shown.records[it]?.arrived }.minOrNull() ?: return emptyMap()
+    return shown.records
+        .filterValues { it.arrived > oldest && it.found.dates.isNotEmpty() }
+        .mapValues { it.value.found.dates }
+}
+
 /** What each mail takes back from the older mail of its conversation, for those that do. */
 internal val MailDates.withdrawing: Map<MessageKey, List<Withdrawal>>
     get() = shown.records.mapValues { it.value.found.withdrawals }.filterValues { it.isNotEmpty() }

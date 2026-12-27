@@ -67,4 +67,17 @@ class FoundDateChangesTest {
 
             assertEquals(1, found)
         }
+
+    @Test
+    fun aNewerMailCountsAlsoWhenItsDayIsOver() =
+        runTest {
+            read("ticket", 12)
+            backgroundScope.launch { dates.foundChangesFrom(LocalDate(2027, 3, 10)).collect { found++ } }
+            settle()
+
+            dates.add("ada", mapOf("newer" to record(2, leg(5, booking = null))))
+            settle()
+
+            assertEquals(1, found)
+        }
 }
