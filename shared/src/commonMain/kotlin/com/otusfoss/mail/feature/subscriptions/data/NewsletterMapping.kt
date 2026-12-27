@@ -43,6 +43,8 @@ internal class NewsletterOwner(
     val serverSite: String,
     val zone: TimeZone,
     private val addresses: ListAddresses,
+    /** The user's own addresses in this account, which Mail never sends an unsubscribe request to. */
+    private val own: List<String>,
 ) {
     private val place = MailLocation("", login.name, login.id, login.username)
 
@@ -56,6 +58,7 @@ internal class NewsletterOwner(
             listIdentifier(email.listId),
             listName(email.listId),
             email.unsubscribe()?.usable(message.sender),
+            email.deliveredAddresses,
         )
     }
 
@@ -64,7 +67,7 @@ internal class NewsletterOwner(
      * that [ListAddresses] refuses, so a row with only that offers no Unsubscribe.
      */
     private suspend fun Unsubscribe.usable(sender: MailSender): Unsubscribe? {
-        val mail = mail?.takeIf { addresses.find(it, sender, listOf(login.username)) != null }
+        val mail = mail?.takeIf { addresses.find(it, sender, own) != null }
         return copy(mail = mail).takeIf { mail != null || web != null }
     }
 }

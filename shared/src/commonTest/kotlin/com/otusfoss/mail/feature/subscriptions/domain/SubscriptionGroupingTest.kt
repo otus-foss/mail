@@ -23,6 +23,8 @@ class SubscriptionGroupingTest {
         account: String = "ada",
         leave: String? = "https://shop.example.org/u",
         to: String = "$account@example.org",
+        cc: String? = null,
+        deliveredTo: String? = null,
     ) = NewsletterMail(
         MailMessage(
             "$account/$id",
@@ -32,12 +34,13 @@ class SubscriptionGroupingTest {
             ReceivedAt("2026-12-$day", "08:00"),
             MailLocation("", account, account, "$account@example.org"),
             emailId = id,
-            to = listOf(MailSender("", to, account)),
+            to = listOfNotNull(to, cc).map { MailSender("", it, account) },
         ),
         Instant.parse("2026-12-${day.toString().padStart(2, '0')}T08:00:00Z"),
         listId,
         listName,
         leave?.let { Unsubscribe(web = it) },
+        listOfNotNull(deliveredTo),
     )
 
     @Test
@@ -109,6 +112,49 @@ class SubscriptionGroupingTest {
                 ?.web,
         )
         assertEquals(rows, rows.within(MailScopeChoice.All))
+    }
+
+    /** Both copies name both addresses; only the delivery headers say which one each reached. */
+    @Test
+    fun aChosenAddressCountsOnlyTheMailDeliveredToIt() {
+        fun copy(
+            id: String,
+            day: Int,
+            reached: String,
+        ) = mail(id, day, to = "work@example.org", cc = "home@example.org", deliveredTo = reached)
+        val rows = listOf(copy("1", 3, "work@example.org"), copy("2", 8, "home@example.org")).subscriptions()
+        val work = rows.within(MailScopeChoice.Address("ada", "Work@example.org")).single()
+        assertEquals(listOf("1"), work.mails.map { it.message.emailId })
+    }
+
+    @Test
+    fun theDeliveryHeadersOfAnAliasOrABccStillCountItsAddress() {
+        val alias = mail("1", day = 3, to = "work@example.org", deliveredTo = "ada@example.org")
+        val bcc = mail("2", day = 3, to = "list@example.org", deliveredTo = "work@example.org")
+        val scope = MailScopeChoice.Address("ada", "work@example.org")
+        assertEquals(listOf(true, true), listOf(alias, bcc).map { scope.counts(it) })
+    }
+
+    @Test
+    fun whatTheAddressSentDoesNotCount() {
+        val sent = mail("1", day = 3, address = "work@example.org", to = "list@example.org")
+        assertEquals(false, MailScopeChoice.Address("ada", "work@example.org").counts(sent))
+    }
+
+    @Test
+    fun theWayOutComesFromTheDomainThatSentMostOfTheRow() {
+        val stranger =
+            mail("3", day = 9, address = "x@stranger.test", listId = "news.example.org", leave = "https://s.test/u")
+        val issues = (1..2).map { mail("$it", day = it + 1, listId = "news.example.org") }
+        assertEquals(
+            "2",
+            (issues + stranger)
+                .subscriptions()
+                .single()
+                .leavable
+                ?.message
+                ?.emailId,
+        )
     }
 
     @Test

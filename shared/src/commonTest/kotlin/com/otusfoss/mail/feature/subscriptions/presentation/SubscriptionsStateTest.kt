@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.avatar.AvatarService
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
 import com.otusfoss.mail.core.newsletters.domain.Unsubscriber
@@ -18,7 +19,8 @@ import com.otusfoss.mail.feature.subscriptions.domain.SubscriptionSource
 import com.otusfoss.mail.feature.subscriptions.domain.subscriptions
 import com.otusfoss.mail.testing.ADA_INBOX
 import com.otusfoss.mail.testing.mailMessage
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,10 +73,20 @@ class SubscriptionsStateTest {
             assertEquals(emptyList(), state.subscriptions)
         }
 
+    @Test
+    fun loginsThatCannotBeReadKeepTheRowsShown() =
+        runTest {
+            val state = state(SubscriptionLoad(listOf(ada).subscriptions()), null)
+            state.load()
+            state.load()
+            assertEquals(1, state.subscriptions?.size)
+            assertEquals(true, state.failed(MailScopeChoice.All))
+        }
+
     private var accountIds by mutableStateOf(setOf("ada", "bob"))
 
-    /** The page's state over a source whose loads give [loads] in turn. */
-    private fun state(vararg loads: SubscriptionLoad): SubscriptionsState {
+    /** The page's state over a source whose loads give [loads] in turn, failing for a null one. */
+    private fun state(vararg loads: SubscriptionLoad?): SubscriptionsState {
         val left = loads.toMutableList()
         val toasts = ToastState()
         val unsubscriptions = Unsubscriptions()
@@ -82,7 +94,10 @@ class SubscriptionsStateTest {
             object : SubscriptionSource {
                 override suspend fun cached() = emptyList<Subscription>()
 
-                override fun load() = flowOf(left.removeAt(0))
+                override fun load(): Flow<SubscriptionLoad> {
+                    val next = left.removeAt(0)
+                    return flow { emit(next ?: throw LoginStoreException("unreadable")) }
+                }
 
                 override suspend fun reread(mail: NewsletterMail) = null
             },
