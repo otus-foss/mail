@@ -511,7 +511,8 @@ A visit is also called off without a sentence that says "is cancelled" (`SenderC
 - the **visit had to go**: "has had to be cancelled", "muss ausfallen", "a dû être annulé", "deve
   essere annullato";
 - the reader is told to **stay away** from a closed house: "do not come on 11 March, we are closed".
-  Without the closing it may only say not to come by car.
+  Without the closing it may only say not to come by car, and "not by car" says that also beside a
+  closed car park.
 
 "We are moving your appointment" and its kin take the old day back too. A meal the sender shares
 with the reader ("our lunch") is a visit. What does not take place on a written day is one, whatever
@@ -554,7 +555,7 @@ A later mail also takes a visit back in these ways:
 
 - a train, coach, flight, ferry, departure, or other **service** is withdrawn, suspended, not
   running, or "supprimé", with a day, a time, or a word of the reader's beside it (`ServiceOff.kt`).
-  What is served on board, and "many" or "some" of the services, say nothing of the reader's;
+  A phone or internet service is none, and "your service" alone needs a day or a time. What is served on board, and "many" or "some" of the services, say nothing of the reader's;
 - a **table or a place is given back** ("I've let your table go", "ho disdetto il tavolo"). "Nothing
   more for you to do" beside it denies nothing;
 - somebody else who **cannot come**, or an **extra** of the evening (a support act, the cloakroom),

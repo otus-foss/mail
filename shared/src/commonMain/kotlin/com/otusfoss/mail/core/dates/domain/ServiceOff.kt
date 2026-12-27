@@ -13,8 +13,13 @@ internal fun saysTheServiceIsOff(sentence: String): Boolean =
         !ON_BOARD.containsMatchIn(sentence) &&
         // "Many trains are off on 8 July" does not say that the reader's is.
         !SOME_OF_THEM.containsMatchIn(sentence) &&
+        !OF_A_PHONE.containsMatchIn(sentence) &&
         // "The 10 bus is not running at the moment" is how to get there.
-        OF_THIS_TRIP.containsMatchIn(sentence)
+        (ITS_DAY_OR_TIME.containsMatchIn(sentence) || namesTheReaders(sentence))
+
+/** "Your service is suspended", with no day and no time, may be about a phone or an account. */
+private fun namesTheReaders(sentence: String): Boolean =
+    OF_THE_READERS.containsMatchIn(sentence) && !JUST_A_SERVICE.containsMatchIn(sentence)
 
 /**
  * Whether [text], folded, holds such a sentence. A lift that is "suspended" must not open the mail to
@@ -58,11 +63,22 @@ private val SOME_OF_THEM =
             """certaines|quelques|alcuni|alcune|diversi|molti|molte)(?![\p{L}])""",
     )
 
-/** A day, a time or a word of the reader's. */
-private val OF_THIS_TRIP =
+private val ITS_DAY_OR_TIME =
+    foldedRegex("""(?<![\p{L}])(?:$NAMED_DAY|\d{1,2}[:.h]\d{2}|\d{1,2}(?:st|nd|rd|th|\.)? $MONTH)(?![\p{L}])""")
+
+/** A word of the reader's. */
+private val OF_THE_READERS =
     foldedRegex(
-        """(?<![\p{L}])(?:$NAMED_DAY|\d{1,2}[:.h]\d{2}|\d{1,2}(?:st|nd|rd|th|\.)? $MONTH|you|your|ihre[mnr]?|""" +
-            """votre|vôtre|vos|il suo|la sua|booked|gebucht|réservée?|prenotat[oa])(?![\p{L}])""",
+        """(?<![\p{L}])(?:you|your|ihre[mnr]?|votre|vôtre|vos|il suo|la sua|booked|gebucht|réservée?|""" +
+            """prenotat[oa])(?![\p{L}])""",
+    )
+
+private val JUST_A_SERVICE = foldedRegex("""(?<![\p{L}])your (?:service|connection)(?![\p{L}]| to | from )""")
+
+private val OF_A_PHONE =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:mobile|phone|broadband|internet|roaming|data) (?:service|connection)|""" +
+            """service (?:mobile|téléphonique|internet))(?![\p{L}])""",
     )
 
 /** What is sold, served or fitted on the way is no service one travels on. */

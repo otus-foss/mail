@@ -16,9 +16,18 @@ internal fun saysSenderCallsOff(sentence: String): Boolean {
         (saysMustCallOff(said) || saysCannotKeep(said) || saysHadToGo(said) || saysStayAway(said))
 }
 
-/** "Do not come on 11 March, we are closed". Without the closing it may only say not to come by car. */
+/** "Do not come on 11 March, we are closed". "Not by car" says how to get there, also when a car park is shut. */
 private fun saysStayAway(sentence: String): Boolean =
-    STAY_AWAY.containsMatchIn(sentence) && CLOSED.containsMatchIn(sentence) && !sentence.isSupposed()
+    STAY_AWAY.containsMatchIn(sentence) &&
+        CLOSED.containsMatchIn(sentence) &&
+        !BY_CAR.containsMatchIn(sentence) &&
+        !sentence.isSupposed()
+
+private val BY_CAR =
+    foldedRegex(
+        """(?<![\p{L}])(?:by car|mit dem (?:auto|wagen|pkw)|en voiture|in (?:auto|macchina)|""" +
+            """con (?:la (?:macchina|vostra auto|sua auto)|l'auto))(?![\p{L}])""",
+    )
 
 private val STAY_AWAY =
     foldedRegex(

@@ -92,6 +92,11 @@ private val SETTLED_SUBJECT =
             """prenotazione|iscrizione|confermat[oa]|conferma|invito|i (?:tuoi|suoi) (?:biglietti|posti))""",
     )
 
+/** "You've got a message" books nothing. */
+private const val GOT_BOOKED =
+    """(?:booking|reservation|appointment|interview|consultation|viewing|place|seats?|table|tickets?|spot|""" +
+        """slot|class|lesson|session|visit)"""
+
 private val SETTLED_FOR_READER =
     foldedRegex(
         """(?<![\p{L}])(?:""" +
@@ -101,7 +106,7 @@ private val SETTLED_FOR_READER =
             """you(?:'re| are| have been|'ve been) (?:all |now |already )?(?:booked|registered|enrolled|confirmed|""" +
             """signed up|invited|""" +
             """down for|on the (?:list|guest list)|in (?:the|our) (?:diary|calendar|book) for)|""" +
-            """you(?:'ve| have) (?:booked|registered|signed up|got (?:a|your))|""" +
+            """you(?:'ve| have) (?:booked|registered|signed up|got (?:a|your) (?:\p{L}{1,14} )?$GOT_BOOKED)|""" +
             """you(?:'re| are) (?:in(?=[:,!.])|going(?=[:!.]|$))|""" +
             """we(?:'ve| have) (?:booked|registered|reserved|entered|put|signed|saved|added) (?:you|your)|""" +
             """(?:look|looking) forward to (?:seeing|welcoming|""" +
