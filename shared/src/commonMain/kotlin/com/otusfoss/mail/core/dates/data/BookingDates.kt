@@ -68,7 +68,7 @@ internal fun bookingDates(
         reservations
             .filter {
                 it.status == BookingStatus.CalledOff || withdrawn.takes(read[it]?.day ?: it.booked.start?.day)
-            }.mapNotNull { it.calledOff() }
+            }.mapNotNull { it.calledOff(read[it]) }
             .distinct()
             // A booking that keeps a date that day, as read or as the item writes it, still stands.
             .filterNot { off ->
@@ -130,6 +130,8 @@ private fun Reservation.readAsInstants(
     read: Reading,
 ): Boolean = read.instant && booked.end?.let { clock.read(it, other = booked.start, type)?.instant } == true
 
-private fun Reservation.calledOff(): CalledOff? = key?.let { CalledOff(it, booked.start?.day) }
+/** The day is the one of the time the text confirms, which can be the next one, else the item's. */
+private fun Reservation.calledOff(read: MailDate?): CalledOff? =
+    key?.let { CalledOff(it, read?.takeIf { date -> date.time != null }?.day ?: booked.start?.day) }
 
 private const val MAX_RESERVATIONS = 50

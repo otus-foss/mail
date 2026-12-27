@@ -76,7 +76,9 @@ user made meanwhile groups it again.
 `datesThatCount` takes dates back that a later mail moved or called off. The two mails must be on
 the same login, from the same verified sender, and name the same booking. A date the later mail
 repeats stays, such as the other leg of a round trip. A booking that is confirmed again after it was
-called off shows the new date.
+called off shows the new date. A later mail that gives a booked day without a time, as a reminder
+that prints the day alone, has the time that the newest earlier mail of the booking gave that day, so
+neither mail loses it. It keeps the day alone when the earlier mail gave the day two times.
 
 A sender is the domain it registered, by the Public Suffix List, so `info.airline.example` and
 `airline.example` are one. Two shops on a platform whose domain the list names as a public suffix
@@ -575,8 +577,8 @@ start and title, such as two passengers on a flight, make one date.
 `booking` names the same booking in a later mail: the `reservationNumber`, else the `reservationId`,
 with the leg of the trip. A flight's leg is the digits of its number, without the airline's code and
 leading zeros. A train's or bus's leg is its number. Without a leg the title stands in, and with
-neither there is no key. `calledOff` names the key and the day the item writes, and leaves out a
-booking that keeps a date that day in the same mail.
+neither there is no key. `calledOff` names the key and the day of the time the text confirms, else
+the day the item writes, and leaves out a booking that keeps a date that day in the same mail.
 
 ## Calendar files
 

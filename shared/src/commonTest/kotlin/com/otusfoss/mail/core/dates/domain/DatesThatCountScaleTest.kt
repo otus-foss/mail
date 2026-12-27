@@ -64,6 +64,31 @@ class DatesThatCountScaleTest {
         return moved || calledOff
     }
 
+    /** A booked date without a time takes the one the newest earlier mail of the booking gave its day. */
+    private fun timed(records: Map<MessageKey, DateRecord>): Map<MessageKey, DateRecord> =
+        records.mapValues { (mail, record) ->
+            val dates =
+                record.found.dates.map { date ->
+                    val sameDay = { other: MailDate -> other.booking == date.booking && other.day == date.day }
+                    val keeps =
+                        date.time != null || date.booking == null ||
+                            record.found.dates.any { sameDay(it) && it.time != null }
+                    val earlier =
+                        records
+                            .filter { (from, other) -> from.loginId == mail.loginId && other.arrived < record.arrived }
+                            .values
+                            .flatMap { other ->
+                                other.found.dates
+                                    .filter { sameDay(it) && it.time != null }
+                                    .map { other.arrived to it }
+                            }
+                    val newest = earlier.maxOfOrNull { it.first }
+                    val hour = earlier.filter { it.first == newest }.map { it.second }.distinctBy { it.time }
+                    hour.singleOrNull()?.takeUnless { keeps } ?: date
+                }
+            record.copy(found = record.found.copy(dates = dates))
+        }
+
     @Test
     fun theSweepAgreesWithTheRulesOnRandomMail() {
         val random = Random(20_270_104)
@@ -85,7 +110,7 @@ class DatesThatCountScaleTest {
                     mailOf("m$index", listOf("ada", "ada", "bob").random(random)) to
                         record(random.nextLong(0, 5), *dates.toTypedArray(), calls = calls, sender = RAIL)
                 }
-            assertEquals(plainly(records), datesThatCount(records, emptyMap()), "round $round: $records")
+            assertEquals(plainly(timed(records)), datesThatCount(records, emptyMap()), "round $round: $records")
         }
     }
 }

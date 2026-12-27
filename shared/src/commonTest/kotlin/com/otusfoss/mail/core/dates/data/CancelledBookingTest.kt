@@ -168,4 +168,17 @@ class CancelledBookingTest {
 
         assertEquals("1 dates, 1 off", shown("Hotel booking cancelled", "Your hotel booking is off.", hotelOff))
     }
+
+    @Test
+    fun aShowCalledOffAfterMidnightIsOnTheDayItsClockNames() {
+        val late =
+            concert(
+                "2027-03-12T23:30:00Z",
+                ""","reservationNumber":"A1","reservationStatus":"https://schema.org/ReservationCancelled"""",
+            )
+
+        val off = read(words = "13 March 2027 00:30", html = late).calledOff.single()
+
+        assertEquals("2027-03-13", off.day.toString())
+    }
 }
