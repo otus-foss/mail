@@ -240,7 +240,7 @@ private val ANOTHER_WAY =
     )
 
 /** A page or a signature that is missing, or a paper that is still to come. */
-private val STILL_WANTED =
+internal val STILL_WANTED =
     foldedRegex(
         """(?<![\p{L}])(?:missing|fehlt|fehlen|fehlende[rsnm]?|manquant\p{L}{0,2}|il (?:nous )?(?:manque|reste)|""" +
             """manque(?:nt)?|manca(?:no|nte)?|still (?:need|needs|needed|due|required|have to|must)|still to |""" +

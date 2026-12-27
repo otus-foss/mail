@@ -117,3 +117,11 @@ private val PAYING =
             """bezahlt|überwiesen|überweisung|gutgeschrieben|beglichen|paiement|règlement|réglée?|payée?|""" +
             """pagamento|pagat[oa]|versamento|saldat[oa])(?![\p{L}])""",
     )
+
+/** "La facture de décembre est réglée" under the subject "Facture de janvier": the month is another. */
+internal fun namesAnotherMonth(
+    sentence: String,
+    title: String,
+): Boolean = MONTHS_BILL.find(sentence)?.let { NAMED_MONTH.find(it.value) }?.let { it.value !in title } == true
+
+private val NAMED_MONTH = foldedRegex("""(?<![\p{L}])$MONTH(?![\p{L}])""")

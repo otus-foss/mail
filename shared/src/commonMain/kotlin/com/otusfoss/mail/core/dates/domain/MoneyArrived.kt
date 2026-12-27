@@ -154,7 +154,8 @@ private val MONEY_NAMED =
 
 private val NOTHING_TO_DO =
     foldedRegex(
-        """(?<![\p{L}])(?:nothing (?:more |else |further )?(?:for you |you (?:need|have) )?to do|no further action|""" +
+        """(?<![\p{L}])(?:nothing (?:more |else |further )?(?:for you |you (?:need|have) )?to do(?! with)|""" +
+            """no further action|""" +
             """(?:don't|do not) (?:need|have) to do anything|all (?:good|sorted|settled) (?:on|at) our|""" +
             """nichts (?:mehr |weiter )?(?:zu tun|zu unternehmen|tun|unternehmen)|(?:damit|""" +
             """somit) ist alles erledigt|""" +

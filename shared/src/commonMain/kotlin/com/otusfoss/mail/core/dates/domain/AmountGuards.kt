@@ -46,7 +46,9 @@ internal class Money(
     val asksToPay: Boolean by lazy { REQUEST.findAll(page).any { !isDenied(it.range.first) } }
 
     /** An amount above zero beside a label for what is owed or for a new bill, or a request to pay. */
-    val asksForMoney: Boolean get() = asksToPay || figures.any { it.aboveZero }
+    val asksForMoney: Boolean get() = asksToPay || asksForASum
+
+    val asksForASum: Boolean get() = figures.any { it.aboveZero }
 
     /** Whether an amount is called open or due, which a new bill's total alone does not say. */
     val owesAnAmount: Boolean by lazy {
@@ -194,7 +196,7 @@ private const val AMOUNT =
         """(?:$SPACED|\d[\d.,']{0,14}?)(?:[.,]\d{2}(?![\d.,])(?: ?(?:[$€£]|(?:chf|eur|usd|gbp)(?![\p{L}])))?|""" +
         """ ?(?:[$€£]|chf|eur|usd|gbp)))"""
 
-private val SUM_NAMED = Regex(AMOUNT)
+internal val SUM_NAMED = Regex(AMOUNT)
 
 private const val BEFORE_AMOUNT = """[ \n]?:?[ \n]?($AMOUNT)"""
 
@@ -266,7 +268,7 @@ private val REQUEST =
 private val STILL_OPEN =
     Regex(
         """($AMOUNT)(?: is| are| remains?)?(?: still)? (?:open|outstanding|owing|to be paid|left to pay|noch offen|""" +
-            """offen|reste(?:nt)? a payer|restent? dus?|(?:ancora )?da pagare)(?![\p{L}])""",
+            """offen|reste(?:nt)? a payer|restent? dus?|(?:ancora )?da pagare|short|zu wenig)(?![\p{L}])""",
     )
 
 private val REST_OPEN =

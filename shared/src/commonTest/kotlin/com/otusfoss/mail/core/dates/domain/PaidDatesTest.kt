@@ -1,6 +1,9 @@
 package com.otusfoss.mail.core.dates.domain
 
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private const val DUE = "Due 2027-01-29"
 private const val PLEASE = "Please pay by 29 January."
@@ -170,6 +173,67 @@ class PaidDatesTest {
                 "Due 2027-02-26",
             ),
         )
+
+    @Test
+    fun aPaymentOfLessThanTheSumAskedForLeavesTheBill() =
+        check(
+            mail(
+                "Receipt after",
+                "We have received your payment of £20.00 for this invoice.\nBalance due: £80.00\n$PRINTED",
+                DUE,
+            ),
+            mail(
+                "Receipt before",
+                "Amount due: £100.00\nWe received your payment of £20 for this bill.\n$PRINTED",
+                DUE,
+            ),
+            mail("Scheduled", "Amount due: £100.00\nYour payment of £10 is scheduled.\n$PRINTED", DUE),
+            mail(
+                "Asked below",
+                "We received your payment of £20.00 for your invoice.\nPlease pay the balance of £80.00 by 29 January.",
+                DUE,
+            ),
+            mail("No sum", "We have received your payment for this invoice.\nBalance due: £80.00\n$PRINTED", DUE),
+            mail(
+                "Rechnung 42",
+                "Wir haben Ihre Zahlung für diese Rechnung erhalten: CHF 20.00.\nOffener Betrag: CHF 80.00\n" +
+                    "Zahlbar bis: 29.01.2027",
+                DUE,
+            ),
+            mail("In full", "Amount due: £84.00\nWe received your payment of £84.00 for this invoice.\n$PRINTED"),
+        )
+
+    @Test
+    fun anotherMonthsReceiptLeavesTheBillAskedFor() {
+        val asked = "Montant à payer : 120,00 €\nÉchéance : 29/01/2027"
+        check(
+            mail("Facture de janvier", "La facture de décembre est réglée.\n$asked", DUE),
+            mail("Facture de janvier ", "La facture de janvier est réglée.\n$asked"),
+        )
+    }
+
+    @Test
+    fun aReceiptForAnotherNumberLeavesTheBillOfTheSubject() {
+        fun takesBack(
+            subject: String,
+            text: String,
+        ) = withdrawals(subject, listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Due }
+
+        assertFalse(takesBack("Re: Invoice 2041", "We have received your payment for invoice 1999."))
+        assertFalse(takesBack("Re: Rechnung 2041", "Wir haben Ihre Zahlung für Rechnung 1999 erhalten."))
+        assertTrue(takesBack("Re: Invoice 2041", "We have received your payment for invoice 2041."))
+    }
+
+    @Test
+    fun aReplyThatSaysSomethingIsStillOwedLeavesTheDeadline() {
+        fun takesBack(text: String) =
+            withdrawals("School trip", listOf(text), LocalDate(2027, 1, 20)).any { it.kind == DateKind.Due }
+
+        assertFalse(takesBack("Thank you for your payment. Unfortunately it was £10.00 short."))
+        assertFalse(takesBack("We have received your payment for the trip. The form is still missing."))
+        assertFalse(takesBack("Your refund for the lamp has been paid. Invoice 1021 has nothing to do with it."))
+        assertTrue(takesBack("We have received your payment for the trip. Thank you."))
+    }
 
     @Test
     fun anEarlierBillsBlockMayHaveManyRows() =

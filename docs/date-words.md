@@ -607,7 +607,8 @@ this bill is paid:
 - by the sum it asks for, told in the past below that sum ("£84.17 went through"). The sum may be
   told below the payment as well, and thousands may be set apart by a space. Money that went back or
   paid something else does not count, and neither does a payment that falls short or leaves a
-  labelled rest ("Remaining balance: 40.00");
+  labelled rest ("Remaining balance: 40.00"). A payment for "this invoice" falls short when it names
+  none of the sums asked for, or names no sum and an amount is asked for below it;
 - by its state ("Payment status: Completed", "No payment needed"), though not by "no payment is due
   today" or "for shipping";
 - by a payment the reader has set up ("your payment is scheduled"), unless the mail asks to pay.
@@ -626,7 +627,9 @@ another time ("last month", a month, "Quittung Dezember") is about an earlier bi
 or a payment that stands before the amount owed now, or a paid day before the bill's own day. A
 subject follows the same rules and gives way to a body that asks for money. "Not paid" is the
 opposite of paid. In a later mail, the subject of a reply or a forward states nothing: "Re: Payment
-received" may answer anything. It still tells which bill the mail is about.
+received" may answer anything. It still tells which bill the mail is about. A sentence that numbers another bill than the
+subject does is not about this one, and beside money that is asked for, a month's receipt counts only
+for the month the subject names.
 
 A later mail of the conversation can say it in more ways (`MoneyArrived.kt`): the reader's money
 came in ("your transfer landed", "your £185.70 landed", "I've seen your transfer"), an insurer paid,
@@ -640,7 +643,7 @@ clear?"), a payment that is only supposed or still owed ("may have been paid alr
 be received"), a message about the payment ("we received your question about the payment"), "not
 yet", money that goes to the reader, a part of the sum, a sum that is wrong ("but it is 20 short"), something on
 top, one thing that is free ("nothing to pay for delivery, the rest is as invoiced"), and another
-month's bill do not count.
+month's bill do not count, and nothing is taken back where a paper is still missing.
 
 The month a bill is for need not be the month it is due in: a premium for May may be due on 30
 April. A due date keeps that month when its mail names one (`BilledMonth.kt`: "Prämienrechnung Mai

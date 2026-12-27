@@ -229,4 +229,15 @@ class MailDateReaderTest {
         val ahead = "Invoice 42\nPaid on: 3 February 2027\nDue date: 29 January 2027"
         assertEquals(1, real.read(dateMail(plain = ahead)).dates.size)
     }
+
+    @Test
+    fun aQuestionOrARequestInTheOtherPartKeepsTheBill() {
+        val real = MailDateReader(zone = { TimeZone.of("Europe/Zurich") })
+        val due = "Due date: 29 January 2027"
+        val asked = dateMail(plain = "Paid on 3 January 2027?\n$due")
+        val inHtml =
+            dateMail(plain = "Paid on: 3 January 2027\n$due", html = "<p>Please pay £84.00 by 29 January 2027.</p>")
+
+        listOf(asked, inHtml).forEach { assertEquals(listOf("Due 2027-01-29"), real.read(it).kinds()) }
+    }
 }

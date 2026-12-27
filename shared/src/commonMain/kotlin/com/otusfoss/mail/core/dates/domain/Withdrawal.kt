@@ -104,8 +104,7 @@ private fun deadlineTakenBack(
             (!whole.replacesItsBill() && whole.sentences.any { saysTheBillIsGone(it.words, title) }) ||
             (
                 sentences.none { UNSETTLED.containsMatchIn(THANKS_AHEAD.replace(it, " ")) } &&
-                    !body.leavesARest &&
-                    body.sentences.none { saysOnlyOneThingIsFree(it.words) } &&
+                    !body.leavesSomethingOpen() &&
                     (
                         paidOn ||
                             saysPaid(title, body, dueAhead = ASKS_TO_PAY.containsMatchIn(whole.page), news) ||
@@ -119,10 +118,17 @@ private fun deadlineTakenBack(
         .takeIf { !body.asksForMoney && saysThePaperIsSettled(said) }
 }
 
+/** A rest of the money, one free thing beside the bill, or a paper that "is still missing". */
+private fun Money.leavesSomethingOpen(): Boolean =
+    leavesARest ||
+        sentences.any {
+            saysOnlyOneThingIsFree(it.words) || (STILL_WANTED.containsMatchIn(it.words) && namesAPaper(it.words))
+        }
+
 private fun Money.saysMoneyIsIn(
     title: String,
     namesMoney: Boolean,
-): Boolean = sentences.any { saysTheMoneyIsIn(it.words, title, namesMoney) }
+): Boolean = sentences.any { !numbersAnotherBill(it.words, title) && saysTheMoneyIsIn(it.words, title, namesMoney) }
 
 /** Whether a plan or a trial is over. A changed plan goes on. */
 private fun endsAPlan(sentences: List<String>): Boolean =

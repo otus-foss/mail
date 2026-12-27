@@ -54,6 +54,15 @@ internal fun isAboutThisBill(
     return named.isEmpty() || (money.numbered.keys.all { it in named } && billNumbers(title).all { it in named })
 }
 
+/** "Payment for invoice 1999" under "Re: Invoice 2041" is of another bill than the subject's. */
+internal fun numbersAnotherBill(
+    sentence: String,
+    title: String,
+): Boolean {
+    val ours = billNumbers(title)
+    return ours.isNotEmpty() && billNumbers(sentence).let { named -> named.isNotEmpty() && named.none(ours::contains) }
+}
+
 /**
  * Whether [nothing] says that the whole bill is not to be paid at all. What is free "for delivery",
  * and what is not due "today" or "at this time", leaves the bill standing.

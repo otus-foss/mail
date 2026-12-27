@@ -16,7 +16,11 @@ internal fun saysPaid(
     news: String = title,
 ): Boolean {
     val spoken =
-        body.sentences.filter { speaksOfABill(it.words) && !MESSAGE_ABOUT_PAYING.containsMatchIn(it.words) }
+        body.sentences.filter {
+            speaksOfABill(it.words) &&
+                !MESSAGE_ABOUT_PAYING.containsMatchIn(it.words) &&
+                !numbersAnotherBill(it.words, title)
+        }
     val heading = news.takeIf(::speaksOfABill).orEmpty()
 
     return spoken.any { saysThisIsPaid(it, title, body) } ||
@@ -33,9 +37,14 @@ private fun saysThisIsPaid(
     body: Money,
 ): Boolean {
     val words = sentence.words
-    return saysThisBillInTheBody(words) ||
-        saysABillWasPaid(words, title, body) ||
-        (isAboutThisBill(words, title, body) && saysItsPaymentArrivedOrIsSet(words, body)) ||
+    return (saysThisBillInTheBody(words) && !(body.asksForMoney && namesAnotherMonth(words, title))) ||
+        (
+            !paysOnlyAPart(sentence, body) &&
+                (
+                    saysABillWasPaid(words, title, body) ||
+                        (isAboutThisBill(words, title, body) && saysItsPaymentArrivedOrIsSet(words, body))
+                )
+        ) ||
         (isAboutThisBill(words, title, body) && saysItsSumWasPaid(sentence, body)) ||
         (!body.owedAfter(sentence.end) && saysItsStateIsPaid(words))
 }
