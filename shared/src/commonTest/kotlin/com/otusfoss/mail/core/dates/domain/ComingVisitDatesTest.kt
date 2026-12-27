@@ -73,4 +73,13 @@ class ComingVisitDatesTest {
             tuesday("same line", "La tua prenotazione è confermata: 4 febbraio 2027 alle 10:00.", AT_TEN),
             tuesday("cancelled", "Your booking is cancelled, not confirmed:\n4 February 2027, 10:00"),
         )
+
+    @Test
+    fun writingOrCheckingPapersBringsNobody() =
+        check(
+            tuesday("write", "Our team will write to you on 4 February 2027."),
+            tuesday("documents", "We will check your documents on 4 February 2027."),
+            tuesday("Unterlagen", "Wir prüfen Ihre Unterlagen am 4. Februar 2027."),
+            tuesday("repair", "We will repair your boiler on 4 February 2027.", DAY),
+        )
 }

@@ -32,6 +32,7 @@ internal fun isClosedThen(sentence: String): Boolean =
 private fun saysClosed(sentence: String): Boolean =
     CLOSED_THEN.containsMatchIn(sentence) &&
         !LEAVES_THE_PLACE_OPEN.containsMatchIn(sentence) &&
+        !CLOSES_NO_PLACE.containsMatchIn(sentence) &&
         !sentence.endsWith('?') &&
         !sentence.isSupposed()
 
@@ -143,6 +144,15 @@ private val CLOSED_THEN =
         """(?<![\p{L}])(?:closed|(?:to|will|'ll) (?:shut|close)|geschlossen|(?:haben|bleibt|bleiben|ist|sind) """ +
             """(?:[^,.!?]{0,40}? )?zu(?= ?(?:[.,;!]|$))|""" +
             """fermée?s?|chius[oiae])(?![\p{L}])""",
+    )
+
+/** A sign-up or a record that closes, and not the sender's place: "registration is closed on 28 January". */
+private val CLOSES_NO_PLACE =
+    foldedRegex(
+        """(?<![\p{L}])(?:registration|bookings?|applications?|enrol?lment|ticket|dossier|inscriptions?|""" +
+            """iscrizion[ei]|\p{L}{0,12}anmeldung)""" +
+            """(?: (?!(?:we|wir|nous)(?![\p{L}]))[\p{L}\d.'-]{1,14}){0,5}? """ +
+            """(?:closed|close|shut|geschlossen|fermée?s?|chius[oiae])(?![\p{L}])""",
     )
 
 /** Another place, a part of the day, or a day on which it is open after all. */

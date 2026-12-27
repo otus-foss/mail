@@ -26,6 +26,12 @@ internal class DateLine(
     /** The folded words of the sentence around [range]. */
     fun sentenceText(range: IntRange): String = folded.substring(sentence(range))
 
+    /** The one of [sentences] that holds [range], however long it is. */
+    fun wholeSentence(range: IntRange): String {
+        val start = ends.getOrElse(ends.firstFrom(range.first + 1) - 1) { 0 }
+        return folded.substring(start, ends.getOrElse(ends.firstFrom(range.last + 1)) { text.length }).trim()
+    }
+
     private val said by lazy {
         (listOf(0) + ends + text.length)
             .zipWithNext { start, end -> folded.substring(start, end).trim() }

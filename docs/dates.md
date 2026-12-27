@@ -295,7 +295,8 @@ Many senders use no such word at all. A later mail also takes the visit back whe
 - **says no to a day** (`DayFails.kt`): "Thursday isn't going to work", "am 28. geht es nicht". Only
   small words may stand between the day and the "no", so a lift that is out of order on Thursday
   leaves the visit. "No lesson tomorrow" says it too. A sender's place that is closed on a day, or
-  until further notice, counts too; a closed car park or a closed afternoon does not;
+  until further notice, counts too; a closed car park, a closed afternoon or a closed registration does
+  not;
 - **gives the visit up** (`GivenUp.kt`): it takes note of the reader's cancellation, took the reader
   off the list, gave the place to someone else, or says that something came up;
 - **gives another day** (`AnotherDay.kt`): "as discussed, we'll see you on Thursday 4 February". The

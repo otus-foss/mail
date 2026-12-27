@@ -224,7 +224,8 @@ private fun isForSomethingElse(words: String): Boolean = OTHER_PURPOSE.containsM
 
 private val OTHER_PURPOSE =
     wholeWords(
-        listOf("(?:call|ring|phone|text|email|e-mail|contact) (?:you|us|me)", "rufen (?:wir )?(?:sie|dich)") +
+        listOf("(?:call|ring|phone|text|email|e-mail|contact|writ(?:e|ing) to) (?:you|us|me)") +
+            listOf("rufen (?:wir )?(?:sie|dich)") +
             listOf("anrufen", "rappellerons", "appellerons", "chiameremo", "contatteremo", "send(?:ing|s)?", "sent") +
             listOf(
                 "senden",

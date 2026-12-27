@@ -224,7 +224,8 @@ whether the sender can be trusted.
     "unser", "notre" or "il nostro" with a name, a coming, and where to ("in your flat", "zu Ihnen",
     "chez vous", "da lei"). So is a sender who comes ("we'll come to you", "wir kommen … zu Ihnen",
     never "come back to you", "to you for advice" or "zu euch nach" a town) or does the job ("Vengo
-    io a montarla", "Wir montieren Ihre Küche"). "New" in such a sentence advertises nothing, and
+    io a montarla", "Wir montieren Ihre Küche"). Checking the reader's things ("we will check your
+    documents") brings nobody, and neither does writing to them. "New" in such a sentence advertises nothing, and
     "Passt Ihnen der Tag nicht?" below is small print.
 
     Other ways to say a visit: the reader is put down for it ("we've got you down", "habe ich Sie …
