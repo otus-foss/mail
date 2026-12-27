@@ -64,7 +64,7 @@ internal fun InviteLookup.invite(
 
 /**
  * The [events] of a day that belong to the user's shown [InviteLookup.calendars], by start, without
- * the invite itself, whole days, and what was cancelled or declined.
+ * the invite itself, whole days, drafts, and what was cancelled or declined.
  */
 internal fun InviteLookup.dayEvents(
     events: List<CalendarEvent>,
@@ -74,7 +74,7 @@ internal fun InviteLookup.dayEvents(
     // The invite itself can be under its booking's uid rather than the file's.
     val own = setOfNotNull(file.parsed.uid, file.stored?.uid)
     return events
-        .filter { it.uid !in own && !it.allDay && !it.isCancelled }
+        .filter { it.uid !in own && !it.allDay && !it.isCancelled && !it.isDraft }
         .filter {
             it.participation(file.identities)?.value?.participationStatus != InviteAnswer.Declined.status.value
         }.mapNotNull { event ->
