@@ -34,6 +34,8 @@ internal class ActionSubject(
     val draft: DraftSubject? = null,
     val onChosen: () -> Unit = {},
     val dayBefore: (() -> ReadyTime?)? = null,
+    /** What Remind me sets its time on. */
+    val reminded: List<MailMessage> = messages,
 )
 
 /** How Move picks a folder, through [choose], and where Suggested move goes, the [suggestion]. */
@@ -149,7 +151,7 @@ private fun ActionSubject.offerOnMessages(action: MailAction): OfferedAction? =
         MailAction.Read -> marks?.offer(messages, MessageFlag.Read)
         MailAction.Flag -> marks?.offer(messages, MessageFlag.Flagged)
         MailAction.ReadLater -> actions?.offerReadLater(messages)
-        MailAction.RemindMe -> actions?.offerRemindMe(messages, dayBefore, onChosen)
+        MailAction.RemindMe -> actions?.offerRemindMe(reminded, dayBefore, onChosen)
         MailAction.Archive -> actions?.offerArchive(messages)
         MailAction.Trash, MailAction.Spam -> actions?.offerFiling(targetsOf(action), action.shortcut, action)
         MailAction.NotSpam -> actions?.offerNotSpam(messages)

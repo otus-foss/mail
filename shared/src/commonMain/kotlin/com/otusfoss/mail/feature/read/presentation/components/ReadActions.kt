@@ -57,6 +57,7 @@ internal fun rememberReadActions(
             moves = MoveOptions(parts.moveChoice::choose, suggestion),
             page = PageSubject(page, role, replies.onCompose, forward, replies.scheduled, extras),
             onChosen = parts::close,
+            reminded = listOf(row.remindedFrom(page)),
             dayBefore = {
                 val read = parts.read
                 parts.state
@@ -70,6 +71,13 @@ internal fun rememberReadActions(
         saved?.barFor(ActionBarPlace.Message, role, subject::offer, page.replyAction(replies.own)),
     )
 }
+
+/**
+ * The conversation as Remind me on [page] names it: by that mail, so another mail's reply check is
+ * neither shown nor replaced. A row of grouped parcels keeps its own mail, which hides them all.
+ */
+private fun MailMessage.remindedFrom(page: MailMessage): MailMessage =
+    if (shipmentPages.isEmpty()) copy(emailId = page.emailId) else this
 
 /** The [bar], with the big button saying who the reply to the [page] goes to, leaving out the [own] addresses. */
 @Composable

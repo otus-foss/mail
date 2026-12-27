@@ -65,6 +65,7 @@ class ReadPageActionsTest {
         row: MailMessage,
         pages: List<MailMessage> = listOf(row),
         older: Int = OLDER,
+        reminders: ScreenReminders? = null,
     ) {
         // Work that waits for a toast runs at once, so the test sees when it was sent.
         val context =
@@ -80,7 +81,9 @@ class ReadPageActionsTest {
                 effects = ReadEffects(toasts, { work -> runBlocking { work() } }, CopiedCodes(), left)
                 services = categorizing(services)
             }
-        val actions = fixtures.actions(targets = listOf(MoveTarget("tr", listOf("Trash"), MailboxRole.Trash)))
+        val actions =
+            reminders?.actions
+                ?: fixtures.actions(targets = listOf(MoveTarget("tr", listOf("Trash"), MailboxRole.Trash)))
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
@@ -137,6 +140,17 @@ class ReadPageActionsTest {
         compose.onNode(hasText("Newsletters", substring = true) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf(fixtures.radia.address), categorized)
+    }
+
+    @Test
+    fun remindMeOnAnOlderPageNamesThatPagesMail() {
+        val reminders = ScreenReminders()
+        show(fixtures.threadRow, fixtures.thread, reminders = reminders)
+        compose.waitForShown("6 messages").performClick()
+        compose.onNode(hasText("Radia Perlman", substring = true) and isSelectable()).performClick()
+        compose.waitForShown("4 of 6")
+        menu("Remind me")
+        assertEquals(listOf("r"), reminders.asked)
     }
 
     @Test
