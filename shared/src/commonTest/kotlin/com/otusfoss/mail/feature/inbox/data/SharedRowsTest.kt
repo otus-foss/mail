@@ -100,8 +100,17 @@ class SharedRowsTest {
             source.messages(inbox)
             assertEquals(listOf("new", "m1"), offline(MailScope.Inbox).ids)
             ownFolders = false
-            assertEquals(listOf("m1"), offline(MailScope.Inbox).ids, "As without the setting")
+            assertEquals(listOf("new", "m1"), offline(MailScope.Inbox).ids, "Not older than before")
             assertEquals(listOf("new", "m1"), source.messages(MailScope.Inbox).ids)
+        }
+
+    @Test
+    fun turningOwnFoldersOffOfflineLeavesNoPageEmpty() =
+        runTest {
+            source.messages(inbox)
+            ownFolders = false
+            assertEquals(listOf("m1"), offline(MailScope.Inbox).ids)
+            assertEquals(listOf("m2"), offline(receipts).ids)
         }
 
     @Test

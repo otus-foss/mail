@@ -153,7 +153,7 @@ unfiltered listings of its mailboxes that loaded after it, or of all of them whe
 listing of its own. A folder read only with the Inbox therefore opens offline with the rows the
 Inbox loaded, which can be fewer than a page. When the folder's own listing is older, mail between
 it and the rows the Inbox loaded can be missing until the folder loads. The same rows fill a filter
-before the server answers.
+before the server answers. After the setting goes off, lists offline still use what that Inbox loaded.
 
 A refresh (`messages`) takes these requests per login:
 

@@ -35,16 +35,16 @@ import kotlin.time.Clock
 
 /**
  * Loads all or named mailboxes of each login, or chosen folders, through [cache]: a load brings the
- * cache up to date with the server and then reads the lists from it, so [cached] shows the same rows
- * without the server. Logins load in parallel and fail alone; a failed login still shows what the
- * cache holds. Each list loads [limit] conversations at a time. [sites] holds each login's server
- * domain, which a sender's DMARC result must come from to show a brand logo; a load finds it, and the
- * cached list reads only what is already known. While [ownFolders] says the Inbox shows the user's
- * own folders, a folder also shows the rows the Inbox loaded, and the other way round. Each load of a
- * login runs inside the change queue's sync of it (see [EmailChangeQueue.syncing]), so [waiting]
- * marks and moves go first and still show after it. The lists read the folders [mailboxes] keeps. The
- * drafts that wait on the device show in each login's Drafts list, and a load first stores them on
- * the server.
+ * cache up to date with the server and then reads the lists from it, so [cached] shows the same
+ * rows without the server. Logins load in parallel and fail alone; a failed login still shows what
+ * the cache holds. Each list loads [limit] conversations at a time. [sites] holds each login's
+ * server domain, which a sender's DMARC result must come from to show a brand logo; a load finds
+ * it, and the cached list reads only what is already known. Each load of a login runs inside
+ * the change queue's sync of it (see [EmailChangeQueue.syncing]), so [waiting] marks and moves go
+ * first and still show after it. The lists read the folders [mailboxes] keeps. The drafts that
+ * wait on the device show in each login's Drafts list, and a load first stores them on the server.
+ * While [ownFolders] says the Inbox shows the user's own folders, a folder also shows the rows the
+ * Inbox loaded, and the other way round.
  */
 class JmapMailSource(
     private val connections: JmapConnections,

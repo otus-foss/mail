@@ -32,12 +32,14 @@ internal suspend fun MailCache.folderLists(
  * that share a mailbox with it and loaded after it, or all of them when it is [unanswered] by the
  * [saved] lists. An Inbox with the user's own folders is one list on the server, so a folder read only
  * with it has no list of its own, and a folder's own list can be older than what the Inbox loaded.
+ * With [among], only lists with these keys count.
  */
 internal suspend fun MailCache.listsBeside(
     loginId: String,
     lists: List<ListingQuery>,
     saved: Map<String, Listing>,
     unanswered: List<ListingQuery>,
+    among: Set<String>? = null,
 ): Map<String, List<ListBeside>> {
     if (lists.isEmpty()) return emptyMap()
     val use = listingUse(loginId)
@@ -46,7 +48,7 @@ internal suspend fun MailCache.listsBeside(
         val order = own.key.removeSuffix(own.filter.toJson().toString())
         own.key to
             use
-                .filter { (key, loaded) -> key != own.key && loaded >= since }
+                .filter { (key, loaded) -> key != own.key && loaded >= since && (among == null || key in among) }
                 .filterKeys { key -> unfilteredMailboxes(key, order).any { it in own.mailboxIds } }
                 .keys
                 .mapNotNull { value(loginId, it)?.decodedOrNull(Listing.serializer()) }
