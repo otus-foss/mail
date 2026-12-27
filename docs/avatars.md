@@ -12,7 +12,9 @@ and iOS entry points supply a `FileAvatarStore` in the app's private cache direc
 ## Website icons
 
 The **Website icons** switch under Settings › Privacy & security decides whether
-avatars may load images from servers other than the user's own. It is off by default and is saved
+avatars may load images from servers other than the user's own. A contact styled to show its website
+is the exception (see [Mail integration](#mail-integration)); change its style too. The switch is
+off by default and is saved
 with the other behavior settings in `MailBehavior.websiteIcons`, under a key of its own since it
 turned off by default: the earlier key held on for anyone who saved any setting. `avatarOptions` (in core's `avatar`)
 turns it into `AvatarOptions`: while it is on, `externalContactImages` and `domainIcons` are
@@ -60,10 +62,12 @@ its parts cannot be told apart. The domain goes to `MailSender.brandDomain` and 
 Email objects cached before the inbox requested the field, or that hold it under the older
 `asText` name, decode without it, so their senders show the icon until the message changes.
 
-Turned off, Mail loads only contact photos stored as JMAP blobs or embedded data URIs, which come
-from the user's own JMAP server; other senders show initials. Contact cache keys include the
-external-image option, and website icons are looked up only while `domainIcons` is on, so icons
-saved earlier are neither shown nor fetched again while the switch is off. Turning it back on
+Turned off, Mail loads contact photos stored as JMAP blobs or embedded data URIs, which come from
+the user's own JMAP server, and the website icon of a contact styled to show it; other senders show
+initials. Contact cache keys include the
+external-image option, and website icons are otherwise looked up only while
+`domainIcons` is on, so icons saved earlier are neither shown nor fetched again while the switch is
+off. Turning it back on
 reuses them. Each inbox or folder load reads the switch once. Changing the switch reloads the
 inbox at once, which stops the lookups still running from its previous load. Folder pages and the
 Folders page look up avatars only while they are open. Avatars shown under the old setting are not
@@ -72,12 +76,13 @@ when the Folders page opens.
 
 ## Mail integration
 
-`MailServices` wires `JmapContactPhotoSource` to the existing JMAP connections and login store.
+`avatarService` wires Core's `JmapContactAvatarSource` to the existing JMAP connections.
 It checks both session and account contacts capabilities, selects the primary contacts account or
-the first supported one within that login, and reads subscribed, readable address books. A filtered
+the first supported one within that login, and reads the readable address books that are subscribed
+or writable. A filtered
 `ContactCard/query` feeds `ContactCard/get` through a result reference. Results are checked locally
-for exact email membership and address-book membership. The query inspects at most 32 candidates.
-It does not synchronize an entire address book.
+for exact email membership and address-book membership. The query reads pages of 32 candidates until
+it finds a usable photo or reaches an empty page. It does not synchronize an entire address book.
 
 Photos precede logos; lower JSContact `pref` values precede higher ones. Blob IDs use the session's
 advertised `downloadUrl` template and trusted origins. Embedded Base64 data URIs are also supported.

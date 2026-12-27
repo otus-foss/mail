@@ -54,8 +54,10 @@ Tapping a row opens the message as a page over the list (`MessageScreen`), and t
 system Back close it. See [Read view](read-view.md) for the header and what is above the text. The
 text body shows at once. Its text can be selected, and web and mail addresses in it are links
 (`LinkedText`), which open at once. When the message has an HTML body, it replaces the text in the
-shared `HtmlView`, which scrolls on its own. Remote images stay hidden until the user taps
-**Show images** above the text. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast
+shared `HtmlView`, which scrolls on its own. Remote images that the [image
+rules](network.md#remote-content-in-messages) block stay hidden until the user taps **Show images**
+above the text; the others load when the message opens. A tap on a blocked image's placeholder only
+asks, with an "Images blocked" toast
 whose **Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
 open, accessibility services skip the list under it.
 
