@@ -1,11 +1,14 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,7 +77,8 @@ internal fun ReadHeader(
 /**
  * The subject beside the chevron, up to [FOLDED_LINES] lines; when it is longer, a tap shows all of
  * it, growing the panel on the layout-change motion, and another tap folds it again. It closes to one
- * line with the panel's [collapse].
+ * line with the panel's [collapse], unless a tap asked for all of it; a panel that shrinks again folds
+ * it.
  */
 @Composable
 private fun ExpandableSubject(
@@ -83,9 +87,12 @@ private fun ExpandableSubject(
 ) {
     var expanded by remember(subject) { mutableStateOf(false) }
     var long by remember(subject) { mutableStateOf(false) }
+    val shrunk by remember(collapse) { derivedStateOf { collapse() > 0f } }
+    LaunchedEffect(shrunk) { if (shrunk) expanded = false }
+    val folded by animateFloatAsState(if (expanded) 0f else 1f, motionTween(), label = "Subject")
     CollapsingTitle(
         subject,
-        collapse,
+        { collapse() * folded },
         Modifier
             .padding(start = PanelTokens.titleStart)
             .clickable(
