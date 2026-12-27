@@ -50,6 +50,17 @@ class ReminderChoiceTest {
         }
 
     @Test
+    fun aTimeInTheRepeatedHourIsSetAheadNotAnHourAgo() =
+        runTest {
+            now = Instant.parse("2026-10-25T01:10:00Z")
+            val choice = ReminderChoice(reminders, this, toasts, { dates }, { now }) { TimeZone.of("Europe/Zurich") }
+
+            choice.remind(listOf(lunch), LocalDateTime(2026, 10, 25, 2, 15))
+
+            assertEquals(listOf(Instant.parse("2026-10-25T01:15:00Z")), all().map { it.at })
+        }
+
+    @Test
     fun aConversationHasOneReminderWhicheverEmailItsRowShows() =
         runTest {
             val choice = choice()

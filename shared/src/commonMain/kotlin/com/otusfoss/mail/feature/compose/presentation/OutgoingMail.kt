@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SendException
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SentMessage
+import com.otusfoss.mail.core.messages.domain.instantAhead
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
 import com.otusfoss.mail.feature.compose.domain.OutboxProblem
 import com.otusfoss.mail.feature.compose.domain.holdsUntil
@@ -22,8 +23,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -111,8 +110,8 @@ internal class OutgoingMail(
         at: LocalDateTime,
     ) {
         scope.launch {
-            val id = park(outgoing, newOutboxId(), now(), at.toInstant(TimeZone.currentSystemDefault()))
-            schedule(outgoing, id, at)
+            val time = at.instantAhead(now())
+            schedule(outgoing, park(outgoing, newOutboxId(), now(), time), at, time)
         }
     }
 
@@ -148,6 +147,7 @@ internal class OutgoingMail(
         outgoing: Outgoing,
         id: String,
         at: LocalDateTime,
+        time: Instant,
     ) {
         outbox.send(id).fold(
             onSuccess = { sent ->
@@ -155,7 +155,7 @@ internal class OutgoingMail(
                 outgoing.filed()
                 val cancel = sent?.let { UiAction("Undo") { scope.launch { unschedule(outgoing, it) } } }
                 // A message whose time had passed went at once, and nothing is left to undo.
-                val waits = holdsUntil(at.toInstant(TimeZone.currentSystemDefault()), now())
+                val waits = holdsUntil(time, now())
                 if (!waits) return reminders.sent(id)
                 toasts.show(ToastMessage(dates().scheduledToast(at, outgoing.scheduledBefore), cancel))
                 reminders.scheduled(id)
@@ -163,7 +163,7 @@ internal class OutgoingMail(
             onFailure = { error ->
                 // A retry would ask the same question again, and the message may already be scheduled.
                 if (error.isUnconfirmed()) return failed(outgoing, id, error)
-                val retry = UiAction("Retry") { scope.launch { schedule(outgoing, id, at) } }
+                val retry = UiAction("Retry") { scope.launch { schedule(outgoing, id, at, time) } }
                 val text = if (error.isOffline()) "Will schedule when online" else "Couldn't schedule"
                 if (!error.isRemoval()) toasts.show(ToastMessage(text, retry, id, sticky = true))
             },

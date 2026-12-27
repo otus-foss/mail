@@ -5,13 +5,13 @@ import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.SentMessage
+import com.otusfoss.mail.core.messages.domain.instantAhead
 import com.otusfoss.mail.core.messages.domain.remindAt
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.ReminderReason
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
@@ -72,7 +72,7 @@ internal fun OutboxEntry.reminding(
     if (replyWait == null || emailId == null) return this
     val zone = TimeZone.currentSystemDefault()
     val sentAt = sendAt?.takeIf { holdsUntil(it, submitted) } ?: submitted
-    val remindAt = replyWait.remindAt(sentAt.toLocalDateTime(zone)).toInstant(zone)
+    val remindAt = replyWait.remindAt(sentAt.toLocalDateTime(zone)).instantAhead(sentAt, zone)
     return copy(
         reminder =
             Reminder(

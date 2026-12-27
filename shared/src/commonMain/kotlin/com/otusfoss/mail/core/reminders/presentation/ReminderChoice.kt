@@ -8,6 +8,7 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.instantAhead
 import com.otusfoss.mail.core.messages.domain.memberMailboxes
 import com.otusfoss.mail.core.messages.presentation.components.ReadyTime
 import com.otusfoss.mail.core.reminders.domain.Reminder
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -100,13 +100,14 @@ internal class ReminderChoice(
         at: LocalDateTime?,
     ) {
         val setMillis = now().toEpochMilliseconds()
+        val time = at?.instantAhead(now(), zone())
         val replaced =
             messages.mapNotNull { message ->
                 val saved = reminders.load().values
                 // Removing takes only the one the sheet showed: the conversation may have another.
                 val earlier =
                     if (at == null) listOfNotNull(saved.shownFor(message)) else saved.filter { it.isSetOn(message) }
-                val next = at?.toInstant(zone())?.let { message.reminder(it.toEpochMilliseconds(), setMillis) }
+                val next = time?.let { message.reminder(it.toEpochMilliseconds(), setMillis) }
                 if (next != null && !reminders.set(next)) return toasts.show(ToastMessage(NO_REMINDER))
                 earlier.filter { it.mail != next?.mail }.forEach { reminders.drop(it.mail) }
                 next?.let { set -> set to earlier.filterNot { it.isSentIn(message) } }
@@ -135,7 +136,7 @@ internal class ReminderChoice(
         withSaved: suspend (suspend (MessageKey) -> Unit) -> Unit,
         at: LocalDateTime?,
     ) {
-        val atMillis = at?.toInstant(zone())?.toEpochMilliseconds()
+        val atMillis = at?.instantAhead(now(), zone())?.toEpochMilliseconds()
         val setMillis = now().toEpochMilliseconds()
         withSaved { mail ->
             if (atMillis == null) {
