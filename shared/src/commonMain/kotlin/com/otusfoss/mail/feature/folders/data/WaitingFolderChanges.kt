@@ -120,8 +120,8 @@ class WaitingFolderChanges(
     }
 
     /**
-     * Sends every login's waiting changes. True when the server could not be reached, so what is
-     * left waits for the network; a sign-in to fix waits for the user instead.
+     * Sends every login's waiting changes. True when the server could not take some now, so they
+     * need another try; a sign-in to fix waits for the user instead.
      */
     suspend fun flush(): Boolean =
         saved()
@@ -131,8 +131,8 @@ class WaitingFolderChanges(
                     connections.mailAccount(loginId)?.let { send(it) }
                     false
                 } catch (failure: JmapException) {
-                    failure.category == JmapErrorCategory.Offline ||
-                        (failure as? JmapException.MethodError)?.isTemporary == true
+                    // The same failures that keep a change waiting in sendOne.
+                    (failure.waits || failure.unclear) && failure.category !in SIGN_IN_CATEGORIES
                 } catch (expected: LoginStoreException) {
                     // The saved logins cannot be read now; they go with the next load.
                     false
@@ -204,4 +204,6 @@ private const val SERVER_ERROR = 500
 
 private val TRY_LATER_STATUSES = setOf(REQUEST_TIMEOUT, TOO_MANY_REQUESTS) + (BAD_GATEWAY..GATEWAY_TIMEOUT)
 
-private val WAITING_CATEGORIES = setOf(JmapErrorCategory.Offline, JmapErrorCategory.Auth, JmapErrorCategory.Credentials)
+private val SIGN_IN_CATEGORIES = setOf(JmapErrorCategory.Auth, JmapErrorCategory.Credentials)
+
+private val WAITING_CATEGORIES = SIGN_IN_CATEGORIES + JmapErrorCategory.Offline

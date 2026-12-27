@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** A folder change made offline outlasts one unclear or busy answer and goes once the server takes it. */
@@ -25,13 +26,14 @@ class FolderChangeFailuresTest {
     private val sets = mutableListOf<String>()
     private var down = false
     private var failure: Pair<HttpStatusCode, String>? = null
+    private lateinit var waiting: WaitingFolderChanges
     private val repository = repository()
 
     private fun repository(): JmapFolderRepository {
         val connections = JmapConnections(JmapClient(stalwartAnswering(api = ::answer)), adaLogins())
         val mailboxes = Mailboxes(cache)
         val store = DeviceStore(map, FolderChangeStore)
-        val waiting = WaitingFolderChanges(connections, mailboxes, store, {}, Dispatchers.Unconfined)
+        waiting = WaitingFolderChanges(connections, mailboxes, store, {}, Dispatchers.Unconfined)
         return JmapFolderRepository(connections, mailboxes, waiting)
     }
 
@@ -52,6 +54,22 @@ class FolderChangeFailuresTest {
     fun aRenameMadeOfflineOutlastsAConcurrencyLimit() =
         runTest {
             assertTheRenameOutlasts(HttpStatusCode.BadRequest to LIMIT)
+        }
+
+    @Test
+    fun aBusyServerAsksForAnotherTryInTheBackground() =
+        runTest {
+            val folder = requireNotNull(repository.accounts().single().folder("r"))
+            down = true
+            repository.rename(folder, "Bills")
+            down = false
+
+            failure = HttpStatusCode.TooManyRequests to ""
+            assertTrue(waiting.flush())
+            failure = HttpStatusCode.ServiceUnavailable to ""
+            assertTrue(waiting.flush())
+            failure = HttpStatusCode.Unauthorized to ""
+            assertFalse(waiting.flush(), "A sign-in waits for the user")
         }
 
     private suspend fun assertTheRenameOutlasts(failed: Pair<HttpStatusCode, String>) {
