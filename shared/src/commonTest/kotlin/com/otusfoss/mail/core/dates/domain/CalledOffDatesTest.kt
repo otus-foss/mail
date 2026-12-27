@@ -207,4 +207,10 @@ class CalledOffDatesTest {
                     "Check-in: 12 March 2027\nCheck-out: 15 March 2027",
             ),
         )
+
+    @Test
+    fun onlyAStatedRebookingKeepsTheCancelledDeparture() {
+        val flight = "Your flight is on 12 March 2027 at 09:00.\nWe have cancelled your flight."
+        check(mail("Your flight", "$flight\nIf you have rebooked, ignore this notice."))
+    }
 }

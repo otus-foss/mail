@@ -580,7 +580,7 @@ and in a later one:
 - another sentence says that **the rest stands** ("everything else stays as booked", "alle anderen
   Abende finden statt"). What then names another thing and no day takes nothing ("we have to cancel
   the sunshade"), and trouble in the mail takes nothing either;
-- the mail says that the reader was **rebooked** and leaves no day open: the cancelled train and the
+- the mail states that the reader was **rebooked**, not only supposes it, and leaves no day open: the cancelled train and the
   new one may run on one day, and the new one stays. This holds for the mail's own dates only.
 
 ## Paid

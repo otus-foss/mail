@@ -99,6 +99,10 @@ internal fun speaksOfAPlan(words: String): Boolean = LOOSE.containsMatchIn(NO_PL
 /** "Ihr Abo verlängert sich am 29.01.2027 nicht mehr": German puts its "not" last, but before a condition. */
 internal fun saysItWillNotExtend(sentence: String): Boolean = NOT_EXTENDED.containsMatchIn(sentence)
 
+/** As news that takes the renewal of an older mail back. With "sondern" the plan goes on another way. */
+internal fun statesItExtendsNoMore(sentence: String): Boolean =
+    "sondern" !in sentence && sentence.statesAny(NOT_EXTENDED)
+
 private val NOT_EXTENDED =
     foldedRegex(
         """(?<![\p{L}])(?:verlängert|erneuert) sich""" +

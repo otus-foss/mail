@@ -43,8 +43,7 @@ internal fun saysTheRestStands(sentence: String): Boolean =
 internal fun saysTheReadersStands(mail: List<Said>): Boolean = mail.any { saysTheReadersStands(it.words) }
 
 /** Whether the mail says that the reader was put on another train or flight. */
-internal fun saysRebooked(mail: List<Said>): Boolean =
-    mail.any { said -> REBOOKED.findAll(said.words).any { !said.words.negates(it.range) } }
+internal fun saysRebooked(mail: List<Said>): Boolean = mail.any { it.words.affirms(REBOOKED) }
 
 /** "There is no class in the holidays", "we would only cancel in a storm". */
 internal fun isARule(sentence: String): Boolean =

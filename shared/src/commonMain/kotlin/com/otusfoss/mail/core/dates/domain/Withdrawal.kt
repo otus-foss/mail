@@ -130,7 +130,8 @@ private fun endsAPlan(sentences: List<String>): Boolean =
         (
             endsByItsState(sentences) ||
                 sentences.any {
-                    (A_PLAN.containsMatchIn(it) && (saysEnded(it) || saysPlanEnds(it))) || it.statesAny(HAS_ENDED)
+                    (A_PLAN.containsMatchIn(it) && (saysEnded(it) || saysPlanEnds(it))) ||
+                        it.statesAny(HAS_ENDED) || statesItExtendsNoMore(it)
                 }
         )
 

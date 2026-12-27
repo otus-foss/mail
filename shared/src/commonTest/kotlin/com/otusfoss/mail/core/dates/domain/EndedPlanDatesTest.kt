@@ -1,6 +1,9 @@
 package com.otusfoss.mail.core.dates.domain
 
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private const val RENEWS = "Your subscription renews on 29 January."
 private const val RENEWAL = "Renewal 2027-01-29"
@@ -109,4 +112,14 @@ class EndedPlanDatesTest {
             mail("Contratto di lavoro", "Il suo periodo di prova termina il 12 marzo 2027."),
             mail("Votre essai", "Votre période d'essai se termine le 12 mars 2027.", "TrialEnd 2027-03-12"),
         )
+
+    @Test
+    fun aLaterMailThatSaysSoTakesTheRenewalBack() {
+        fun endsIt(text: String) =
+            withdrawals("Ihr Abo", listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Renewal }
+
+        assertTrue(endsIt("Ihr Abo verlängert sich am 29.01.2027 nicht mehr."))
+        assertFalse(endsIt("Wenn Sie heute kündigen, verlängert sich Ihr Abo nicht mehr."))
+        assertFalse(endsIt("Ihr Abo verlängert sich nicht mehr jährlich, sondern monatlich."))
+    }
 }
