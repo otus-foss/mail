@@ -16,7 +16,7 @@ import kotlinx.datetime.TimeZone
 
 /**
  * A mail source over [connections] as the app builds one: its changes wait in [queue], and its
- * folders are the ones [cache] keeps.
+ * folders are the ones [cache] keeps. [ownFolders] is the setting that shows them in the Inbox.
  */
 internal fun mailSource(
     connections: JmapConnections,
@@ -24,7 +24,9 @@ internal fun mailSource(
     limit: Int = PAGE,
     zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     queue: EmailChangeQueue = EmailChangeQueue(connections, cache, store = null),
-): JmapMailSource = JmapMailSource(connections, cache, WaitingMail(queue), Mailboxes(cache), limit, zone)
+    ownFolders: () -> Boolean = { false },
+): JmapMailSource =
+    JmapMailSource(connections, cache, WaitingMail(queue), Mailboxes(cache), limit, zone, ownFolders = ownFolders)
 
 /** A mail source that reads this server, which offers [session], for the saved logins of [store], in UTC. */
 internal fun FakeMailServer.source(
@@ -34,10 +36,11 @@ internal fun FakeMailServer.source(
     queue: EmailChangeQueue? = null,
     session: String = STALWART_SESSION,
     zone: TimeZone = TimeZone.UTC,
+    ownFolders: () -> Boolean = { false },
 ): JmapMailSource {
     val connections = connections(store, session)
     val changes = queue ?: EmailChangeQueue(connections, cache, store = null)
-    return mailSource(connections, cache, limit, { zone }, changes)
+    return mailSource(connections, cache, limit, { zone }, changes, ownFolders)
 }
 
 /** Connections to this server, which offers [session], for the saved logins of [store]. */

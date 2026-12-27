@@ -104,13 +104,17 @@ internal class HeldMail(
 
 /**
  * Thread emails come from the member objects, or from row objects for emails that are rows too. A
- * thread mostly holds its own row, so the [rowIds] just read are not read again.
+ * thread mostly holds its own row, so the [rowIds] just read are not read again. With [shownIn], only
+ * the rows in one of those mailboxes count.
  */
 internal suspend fun MailCache.heldMail(
     loginId: String,
     rowIds: Set<String>,
+    shownIn: Set<String>? = null,
 ): HeldMail {
-    val rows = objects(loginId, CacheKind.Email, EmailObject.serializer(), rowIds)
+    val rows =
+        objects(loginId, CacheKind.Email, EmailObject.serializer(), rowIds)
+            .filterValues { row -> shownIn == null || row.boxes.any { it in shownIn } }
     val threadIds =
         rows.values
             .map { it.threadId }

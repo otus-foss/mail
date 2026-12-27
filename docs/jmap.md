@@ -143,10 +143,17 @@ would lose saved accounts.
 it. The cache holds, per login, the mailboxes, the row emails with every list property, the other
 thread emails with only their people, date, keywords, and mailboxes, the thread objects, the
 `Email` and `Thread` states, and the listings. A listing is one mailbox's query (the mailbox with
-the page's sort), or, once a filter narrows the page, one query over all of its mailboxes joined
-with `OR`, so a filter over many folders loads one page and not one per folder. It holds the row
-email ids loaded so far, in order, and whether the server has more. Each login keeps its 40 most
-recently loaded listings.
+the page's sort), or, once a filter narrows the page or the Inbox shows the user's own folders, one
+query over all of its mailboxes joined with `OR`, so many folders load one page and not one per
+folder. It holds the row email ids loaded so far, in order, and whether the server has more. Each
+login keeps its 40 most recently loaded listings.
+
+While the Inbox shows the user's own folders, an unfiltered listing also shows the rows of other
+unfiltered listings of its mailboxes that loaded after it, or of all of them when the device has no
+listing of its own. A folder read only with the Inbox therefore opens offline with the rows the
+Inbox loaded, which can be fewer than a page. When the folder's own listing is older, mail between
+it and the rows the Inbox loaded can be missing until the folder loads. The same rows fill a filter
+before the server answers.
 
 A refresh (`messages`) takes these requests per login:
 

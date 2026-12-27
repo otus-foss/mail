@@ -7,7 +7,8 @@ each login's mailboxes, listed emails, threads, and opened bodies in its mail ca
 with nothing shown yet shows the device's copy at once, keeps its loading state, and then shows
 the server's answer. A copy read after the server answered is dropped. Each mailbox loads 50
 conversations first, and scrolling within 10 rows of the end loads the next 50 of each mailbox that
-has more, with the pull-to-refresh spinner under the last row while it loads. A refresh keeps every
+has more, with the pull-to-refresh spinner under the last row while it loads. An Inbox that shows the
+user's own folders loads 50 of each account instead; see [JMAP](jmap.md). A refresh keeps every
 page loaded since the app started. A new start shows the first page again, and scrolling brings back
 the older rows the device has, also offline. A list the system closed while it was scrolled down
 opens at the same row. An opened message's body comes from the device when it has one, so it opens

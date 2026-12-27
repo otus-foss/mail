@@ -62,4 +62,12 @@ class MailPlatform(
 ) {
     /** Answers Settings' Test connection; nothing of it is built before the first tap. */
     internal val relayHealth: RelayHealth by lazy { relayHealth ?: RelayHttpHealth(platformRelayHttp()) }
+
+    /** Whether the saved settings show the user's own folders in the Inbox. */
+    internal fun ownFolders(): Boolean =
+        savedBehavior()
+            ?.behavior
+            ?.list
+            ?.inbox
+            ?.ownFolders == true
 }

@@ -180,7 +180,8 @@ class MailServices(
 
     /** [mail] without the Inbox's categories, for folder pages, which show none; see docs/categories.md. */
     internal val folderMail: MailSource by lazy {
-        JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites)
+        val waiting = WaitingMail(changes, compose.drafts)
+        JmapMailSource(connections, cache, waiting, mailboxes, sites = serverSites, ownFolders = host::ownFolders)
     }
     internal val trackForwards: Boolean get() = host.trackForwards
     internal val bodies: MessageBodies by lazy {
