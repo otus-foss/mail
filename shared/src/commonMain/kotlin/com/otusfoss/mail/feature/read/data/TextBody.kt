@@ -4,6 +4,7 @@ import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.findSignInCode
 import com.otusfoss.mail.core.dates.data.writtenBody
 import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.messages.data.GAP_NOTE
 import com.otusfoss.mail.core.messages.data.htmlBeside
 import com.otusfoss.mail.core.messages.data.textBodyValues
 import com.otusfoss.mail.core.messages.data.toMessageHtml
@@ -91,8 +92,6 @@ private fun MutableList<Parcel>.readTrackingButton(
     add(parcel)
 }
 
-/** Marks where a cut-off part stops when more of the body follows it. */
-private const val GAP_NOTE = "[Part of the message is missing here.]"
 private const val MAX_TRACKING_PARTS = 16
 private val DRAWN =
     Regex("""<(?:img|svg|video|audio|object|embed|canvas)\b|url\(|\sbackground=""", RegexOption.IGNORE_CASE)

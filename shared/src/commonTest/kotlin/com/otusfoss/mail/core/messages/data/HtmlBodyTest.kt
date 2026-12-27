@@ -48,6 +48,16 @@ class HtmlBodyTest {
     }
 
     @Test
+    fun aCutPartMarksWhereMoreOfTheBodyFollows() {
+        val cut = "text/html" to EmailBodyValue("<p>Agenda</p>", isTruncated = true)
+        val gap = "<div>[Part of the message is missing here.]</div>"
+        val more = html(cut, "text/html" to EmailBodyValue("<p>Thanks</p>"))!!
+        assertEquals("<p>Agenda</p>$gap\n<p>Thanks</p>", more.html)
+        assertTrue(more.truncated)
+        assertEquals("<p>Agenda</p>", html(cut)!!.html)
+    }
+
+    @Test
     fun findsRemoteImagesButNotLinks() {
         assertFalse(html("TEXT/HTML" to EmailBodyValue("<a href=\"https://otus.example\">Open</a>"))!!.remoteContent)
         listOf(

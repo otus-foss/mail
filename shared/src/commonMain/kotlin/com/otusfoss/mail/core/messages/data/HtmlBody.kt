@@ -7,7 +7,8 @@ import com.otusfoss.mail.core.text.escapeHtml
 /**
  * The [EmailObject.htmlBody] parts as one HTML document, or null when none of them is HTML, since
  * the text body already shows a plain message. Plain parts between HTML parts keep their line
- * breaks. Parts without a value, such as inline images, are left out.
+ * breaks. Parts without a value, such as inline images, are left out. A part cut off before another
+ * part's text ends with [GAP_NOTE].
  */
 internal fun EmailObject.toMessageHtml(): MessageHtml? {
     val html = htmlDocument() ?: return null
@@ -23,11 +24,17 @@ internal fun EmailObject.toMessageHtml(): MessageHtml? {
 internal fun EmailObject.htmlDocument(most: Int = Int.MAX_VALUE - 1): String? {
     val values = htmlBody.orEmpty().mapNotNull { part -> part.partId?.let(bodyValues::get)?.let { part to it } }
     if (values.none { it.first.isHtml }) return null
-    return values.joinToString("\n") { (part, value) ->
+    val last = values.indexOfLast { it.second.value.isNotBlank() }
+    return values.withIndex().joinToString("\n") { (index, found) ->
+        val (part, value) = found
         val text = value.value.take(most + 1)
-        if (part.isHtml) text else "<div $PLAIN_PART>${text.escapeHtml()}</div>"
+        val markup = if (part.isHtml) text else "<div $PLAIN_PART>${text.escapeHtml()}</div>"
+        if (value.isTruncated && index < last) "$markup<div>$GAP_NOTE</div>" else markup
     }
 }
+
+/** Marks where a cut-off part stops when more of the body follows it. */
+internal const val GAP_NOTE = "[Part of the message is missing here.]"
 
 /**
  * [html], this email's HTML body, read as text, with [onLink] getting its links; null without one,

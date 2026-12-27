@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -11,9 +12,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.mail.read.components.MailCard
 import com.otusfoss.core.designsystem.mail.read.components.MailWords
+import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
+import com.otusfoss.core.designsystem.theme.typography.TypeScale
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
@@ -82,6 +85,7 @@ internal class PageLines(
                 line * REPLY_ROOM to inSent(page),
                 line * UPDATES_ROOM to grouped,
                 line * WORD_ROWS to true,
+                line * CUT_ROWS to (content?.html?.truncated == true),
                 ReadTokens.fileRowHeight * files + ReadTokens.saveAllHeight to (files > 1),
             ).filter { (_, there) -> there }.fold(0.dp) { sum, (height) -> sum + height }
         return text * fontScale.coerceAtLeast(1f) + ReadTokens.itemMargin + ReadTokens.textGapUnderCard
@@ -94,6 +98,9 @@ private const val UPDATES_ROOM = 3
 
 /** Large text and narrow screens wrap the row of words. */
 private const val WORD_ROWS = 2
+
+/** So does the note over a cut-off message. */
+private const val CUT_ROWS = 2
 
 /** How many messages [row]'s Read view pages through; until the pages load, the row's count says. */
 internal fun ReadState.messageCount(row: MailMessage): Int =
@@ -119,8 +126,20 @@ internal fun ReadLines(
     LineSlot(facts.item) { MailCard(cardSides.padding(top = ReadTokens.itemMargin)) { PageItem(lines, page, it) } }
     LineSlot(words.ifEmpty { null }) { MailWords(it, grow.modifier) }
     FilesCard(lines, page, files, PageLine.Files, cardSides)
-    TextGap(underWords = words.isNotEmpty() && !lines.showsFiles(page, files, PageLine.Files))
+    // Plain text says this at its end; HTML cannot carry it, since its own styles could hide it.
+    val cut = (body as? PageBody.Loaded)?.content?.html?.truncated == true
+    LineSlot(CUT_NOTE.takeIf { cut }) { CutNote(it) }
+    TextGap(underWords = !cut && words.isNotEmpty() && !lines.showsFiles(page, files, PageLine.Files))
 }
+
+@Composable
+private fun CutNote(note: String) =
+    Text(
+        note,
+        Modifier.padding(start = textSide, top = Spacing.s, end = textSide),
+        color = OtusColors.text2,
+        fontSize = TypeScale.label,
+    )
 
 /** The space to the mail's text, less under the row of words, whose tap areas have air of their own. */
 @Composable

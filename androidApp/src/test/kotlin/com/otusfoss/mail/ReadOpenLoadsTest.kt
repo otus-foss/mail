@@ -194,6 +194,15 @@ class ReadOpenLoadsTest {
         assertEquals("Loads of the digest's page", 1, loadsOf("Your weekly digest"))
     }
 
+    @Test
+    fun anHtmlMailCutShortSaysSoOverItsText() {
+        open(fixtures.digest) {
+            val html = MessageHtml("<p>Your weekly digest</p>", remoteContent = false, truncated = true)
+            MessageContent(it.body, truncated = true, html = html)
+        }
+        compose.onNodeWithText("Only the start of this message was loaded.").assertIsDisplayed()
+    }
+
     /** The message is in Sent, whose pages report the recipients that [deliveries] says were not reached. */
     private fun ReadContextBuilder.sentWith(deliveries: Deliveries) {
         val sentFolder = MessageFolder("se", listOf("Sent"), role = MailboxRole.Sent)
