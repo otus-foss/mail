@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /** A reminder stays with its draft through every id the draft gets. */
@@ -57,6 +58,31 @@ class DraftFollowingTest {
             // The open page still names the draft by its device id.
             val next = drafts.save(hello.copy(emailId = offline, body = "At home")).getOrThrow()
             assertEquals(listOf(next), reminded())
+        }
+
+    @Test
+    fun aRefusedDiscardKeepsIt() =
+        runTest {
+            val stored = remindedAfter(drafts.save(hello).getOrThrow())
+            server.refused = "ada"
+
+            assertTrue(drafts.discard("ada", stored).isFailure)
+
+            assertEquals(listOf(stored), reminded())
+        }
+
+    @Test
+    fun aDiscardRefusedAfterWaitingKeepsIt() =
+        runTest {
+            val stored = remindedAfter(drafts.save(hello).getOrThrow())
+            server.failure = MailFailure.Unreachable
+            drafts.discard("ada", stored).getOrThrow()
+
+            server.failure = null
+            server.refused = "ada"
+            drafts.flush()
+
+            assertEquals(listOf(stored), reminded())
         }
 
     @Test

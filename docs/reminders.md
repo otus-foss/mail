@@ -79,7 +79,8 @@ sent mail then has a reminder like any other, with its own reason. It differs in
 - Archive on mail that came back and lies outside the Inbox only takes it off the list and drops
   it, with **Undo**. When its [ticket holds it on top](inbox.md#putting-a-ticket-away), the same
   Archive puts that away too.
-- A draft that was sent, scheduled, or discarded drops it. Undo of a send or a discard keeps it.
+- A draft that was sent, scheduled, or discarded drops it. Undo of a send or a discard keeps it, as
+  does a discard the server refuses.
 - Removing an account drops all of its reminders.
 - Setting a reminder again replaces the earlier one. A conversation has one reminder, and one more for
   each sent mail that waits for a reply.

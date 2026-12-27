@@ -158,11 +158,9 @@ class DeviceDrafts(
                 }
 
                 result.isSuccess || waiting.discarded -> {
-                    follower.follow(
-                        waiting.loginId,
-                        setOfNotNull(waiting.id, waiting.draft.emailId),
-                        result.getOrNull(),
-                    )
+                    // A refused discard leaves the server's copy, which keeps what the draft had.
+                    val left = if (result.isSuccess) result.getOrNull() else waiting.draft.emailId
+                    follower.follow(waiting.loginId, setOfNotNull(waiting.id, waiting.draft.emailId), left)
                     shelf.arrive(waiting.id, result.getOrNull())
                 }
             }
@@ -183,12 +181,14 @@ class DeviceDrafts(
     ): Result<Unit> {
         val replaced = shelf.serverCopy(id, waiting)
         val entry = waiting?.id ?: newId()
-        follower.follow(loginId, setOfNotNull(id, replaced), to = null)
         if (replaced != null) shelf.keep(entry, Draft(loginId, emailId = replaced), discarded = true)
+        // The server's copy keeps what the draft had until the server has destroyed it.
+        follower.follow(loginId, setOfNotNull(id, replaced), to = replaced)
         val result =
             copyStillDraft(loginId, replaced).then { copy ->
                 copy?.let { server.discard(loginId, it) } ?: Result.success(Unit)
             }
+        if (result.isSuccess) follower.follow(loginId, setOfNotNull(replaced), to = null)
         if (!result.isUnreachable) shelf.change { it - entry }
         return if (result.isUnreachable) Result.success(Unit) else result
     }
