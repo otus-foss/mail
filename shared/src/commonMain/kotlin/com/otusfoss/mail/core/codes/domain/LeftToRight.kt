@@ -15,6 +15,22 @@ internal fun leftToRight(text: String): String = "$LEFT_TO_RIGHT_ISOLATE$text$PO
 fun withCodeLeftToRight(
     text: String,
     code: String?,
+): String = withEachPlace(text, code) { written, _ -> leftToRight(written) }
+
+/**
+ * [text] with a dot for each letter or digit of [code] in each place that writes it, for words that
+ * show while the device is locked. The spaces and dashes of a code written in groups go too.
+ */
+fun withCodeHidden(
+    text: String,
+    code: String?,
+): String = withEachPlace(text, code) { _, characters -> HIDDEN.repeat(characters) }
+
+/** [text] with [write] in each place that writes [code], given those words and the code's length. */
+private fun withEachPlace(
+    text: String,
+    code: String?,
+    write: (String, Int) -> String,
 ): String {
     val characters = code.orEmpty().filter { it.isLetterOrDigit() }
     if (characters.isEmpty()) return text
@@ -31,12 +47,13 @@ fun withCodeLeftToRight(
         val rest =
             places.fold(0) { from, place ->
                 appendRange(text, from, place.first)
-                append(leftToRight(text.substring(place)))
+                append(write(text.substring(place), characters.length))
                 place.last + 1
             }
         appendRange(text, rest, text.length)
     }
 }
 
+private const val HIDDEN = "•"
 private const val LEFT_TO_RIGHT_ISOLATE = '\u2066'
 private const val POP_DIRECTIONAL_ISOLATE = '\u2069'

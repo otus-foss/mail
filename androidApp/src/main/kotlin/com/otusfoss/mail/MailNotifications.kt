@@ -1,6 +1,7 @@
 package com.otusfoss.mail
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.ForegroundInfo
+import com.otusfoss.mail.core.codes.domain.withCodeHidden
 import com.otusfoss.mail.core.codes.domain.withCodeLeftToRight
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.settings.domain.NOTIFICATION_ACTION_LIMIT
@@ -32,9 +34,10 @@ import com.otusfoss.core.designsystem.R as DesignR
  * Posts one notification per new message, grouped by account, showing what [previews] allows for
  * its account and addresses: by default the sender, subject and preview, never the account. On
  * the lock screen the device's setting decides whether such an alert shows in full or only "New
- * mail". [NotificationPreviews.Hidden] says only "New mail" everywhere, as does each account's
- * summary, which goes once its last message notification is cleared. Tapping an alert opens its message,
- * and an alert that shows the message offers the buttons the user chose, [chosenActions], that its
+ * mail", and an alert posted while the device is locked writes a one-time code as dots.
+ * [NotificationPreviews.Hidden] says only "New mail" everywhere, as does each account's summary,
+ * which goes once its last message notification is cleared. Tapping an alert opens its message, and
+ * an alert that shows the message offers the buttons the user chose, [chosenActions], that its
  * account can run; tapping a summary opens Mail. While codes [end][codesEnd], the alert of a code
  * that says how long it works goes when it ends, and one [posted][now] after that offers no copy.
  */
@@ -209,14 +212,18 @@ private fun Context.detailedMessage(
     buttons: Buttons,
     codeLeft: Duration?,
 ): NotificationCompat.Builder {
-    val subject = withCodeLeftToRight(mail.subject(this), mail.code)
+    // A locked device may show the whole alert, so the code waits for the unlock, as Copy code does.
+    val locked = getSystemService(KeyguardManager::class.java).isDeviceLocked
+
+    fun shown(words: String) = if (locked) withCodeHidden(words, mail.code) else withCodeLeftToRight(words, mail.code)
+    val subject = shown(mail.subject(this))
     return mailAlert(mail)
-        .setContentTitle(mail.sender)
+        .setContentTitle(shown(mail.sender))
         .setContentText(subject)
         // The header stays app name and time, unless a button failed.
         .setSubText(buttons.failed?.let(::alertFailure))
         .setStyle(
-            NotificationCompat.BigTextStyle().bigText("$subject\n${withCodeLeftToRight(mail.preview, mail.code)}"),
+            NotificationCompat.BigTextStyle().bigText("$subject\n${shown(mail.preview)}"),
         ).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setPublicVersion(newMail(mail).build())
         // Only an alert that shows the message offers to change it; the locked version has no buttons.

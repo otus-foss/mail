@@ -158,6 +158,13 @@ what they show, in a `ChoiceSheet` that applies a choice at once, saved by
 - **New mail only** shows only "New mail", locked or unlocked, without the sender, subject,
   or preview.
 
+An alert posted while the device is locked writes a [one-time code](codes.md) as dots, one for each
+letter or digit, wherever the alert shows it: title, subject and preview, and so the lines of a group
+too. **Copy code** stays and asks for the unlock. Unlocked, or without a lock, the alert shows the
+code. Mail decides when it posts the alert, so one posted before the lock keeps the code visible as
+far as Android's setting shows the alert, and one posted while locked keeps its dots after the
+unlock until Mail posts it again.
+
 **Accounts and addresses** opens a page that overrides the choice for one login's mail, or for
 that login's mail sent to one of its addresses. Mail counts as sent to an address when To or Cc
 names it, or when the topmost `Delivered-To` or `X-Original-To` header does, which covers Bcc and

@@ -111,8 +111,9 @@ Screens put a shown code between left-to-right isolate marks, so a right-to-left
 
 An alert finds its code in the subject and the preview alone, since it has no body. It shows the
 code only inside the sender's own words, and puts the same marks around it there, reading spaces,
-dashes and digits as the finder does. See [notifications](notifications.md#buttons) for how an
-alert ends with its code.
+dashes and digits as the finder does. An alert posted while the device is locked writes dots in
+those places instead. See [notifications](notifications.md#what-the-user-sees) for that, and
+[its buttons](notifications.md#buttons) for how an alert ends with its code.
 
 ## Not done yet
 
