@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.mail.core.mail.EmailAddress
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.EmailObject
@@ -36,6 +37,17 @@ class EmailBodyTest {
     @Test
     fun hiddenCharactersInReferencesAreRemovedToo() {
         assertEquals("PayPal", message("text/html" to EmailBodyValue("<p>Pay&#x202E;Pal&#8206;</p>")).text)
+    }
+
+    @Test
+    fun theDeliveryAddressStaysWithoutAWayToUnsubscribe() {
+        val email =
+            EmailObject(
+                id = "e1",
+                receivedAt = "2026-10-01T12:00:00Z",
+                deliveredTo = listOf(listOf(EmailAddress(email = "alias@otus.example"))),
+            )
+        assertEquals(listOf("alias@otus.example"), email.toMessageContent().deliveredTo)
     }
 
     @Test

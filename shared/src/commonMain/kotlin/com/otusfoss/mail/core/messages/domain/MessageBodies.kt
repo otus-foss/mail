@@ -21,6 +21,7 @@ data class MessageHtml(
  * [attachments] are its files, without the images its HTML shows inline, and [forwardFiles] is what
  * a forward attaches. [unsubscribe] is set for mail from a list that can be left, and [listName]
  * names that list when its header does. [signInCode] is the one-time code the message gives, if any.
+ * [deliveredTo] holds the addresses the mail was delivered to, from `Delivered-To` and `X-Original-To`.
  */
 data class MessageContent(
     val text: String,
@@ -32,6 +33,7 @@ data class MessageContent(
     val listName: String? = null,
     val signInCode: SignInCode? = null,
     val shipment: Shipment? = null,
+    val deliveredTo: List<String> = emptyList(),
 )
 
 /** Loads the full body of an open message, since the list loads only previews. */

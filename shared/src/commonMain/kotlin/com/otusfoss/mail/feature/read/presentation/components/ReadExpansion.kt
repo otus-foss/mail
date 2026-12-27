@@ -158,7 +158,6 @@ private fun ReadDetails(room: ReadRoom) {
     val delivered =
         room.parts
             .content(room.page)
-            ?.unsubscribe
             ?.deliveredTo
             .orEmpty()
     Column(Modifier.fillMaxWidth()) {

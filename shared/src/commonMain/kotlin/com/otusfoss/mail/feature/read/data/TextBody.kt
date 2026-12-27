@@ -46,6 +46,7 @@ internal fun EmailObject.toMessageContent(
         attachments = files(html?.html),
         forwardFiles = forwardFiles(html?.html),
         unsubscribe = unsubscribe(),
+        deliveredTo = deliveredAddresses,
         listName = listName(listId),
         signInCode = findSignInCode(CodeMail(subject.orEmpty(), sources, fromList = listId != null)),
         shipment =
