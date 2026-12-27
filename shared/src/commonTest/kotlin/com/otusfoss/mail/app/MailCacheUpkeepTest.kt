@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
 import com.otusfoss.mail.core.settings.domain.KeepMail
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
