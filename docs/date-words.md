@@ -561,7 +561,8 @@ this bill is paid:
   told below the payment as well, and thousands may be set apart by a space. Money that went back or
   paid something else does not count, and neither does a payment that falls short or leaves a
   labelled rest ("Remaining balance: 40.00");
-- by its state ("Payment status: Completed", "No payment needed");
+- by its state ("Payment status: Completed", "No payment needed"), though not by "no payment is due
+  today" or "for shipping";
 - by a payment the reader has set up ("your payment is scheduled"), unless the mail asks to pay.
 
 What a bill says beside itself is not about it. A block headed by the last bill ("Last month",

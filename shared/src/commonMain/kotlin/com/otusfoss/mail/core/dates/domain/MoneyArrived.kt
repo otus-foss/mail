@@ -265,7 +265,7 @@ private const val A_TIME_SPAN =
         """anno|mese|semestre"""
 
 /** "Nothing to pay for the materials" leaves the rest of the bill. */
-private val FOR_ONE_THING =
+internal val FOR_ONE_THING =
     foldedRegex(
         """(?<![\p{L}])(?:for|für|pour|per) (?:(?:the|die|den|das|le|la|les|il|lo|i|gli|this|diese[rsnm]?|cette|""" +
             """ce|questa|questo|your|ihre[nrs]?|votre|la sua|il suo) |l')?""" +

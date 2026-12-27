@@ -93,4 +93,18 @@ class OffBillDatesTest {
             "Invoice INV-0042 has been cancelled.\nInvoice INV-0043: CHF 80.00",
             "Gutschrift\nTreuebonus: CHF -10.00\nRechnungsbetrag: CHF 79.00",
         )
+
+    @Test
+    fun nothingDueTodayOrForOneThingKeepsTheBill() =
+        stands(
+            "No payment is due today.",
+            "No payment is required at this time.",
+            "Heute ist keine Zahlung erforderlich.",
+            "No payment is required for shipping.",
+            "You don't need to pay for delivery.",
+            "You don't need to pay at this time.",
+        )
+
+    @Test
+    fun aBillThatNeedsNoPaymentAtAllIsOff() = off("No payment is required.", "No payment is needed, thank you.")
 }

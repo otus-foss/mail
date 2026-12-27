@@ -89,7 +89,8 @@ private fun saysItsPaymentArrivedOrIsSet(
 
 /** A line that states this mail's payment: "PAID", "Payment status: Completed", "no payment needed". */
 private fun saysItsStateIsPaid(sentence: String): Boolean =
-    (says(sentence, STATE_OF_PAYMENT) || sentence.statesAny(NO_PAYMENT)) && !EARLIER_BILL.containsMatchIn(sentence)
+    (says(sentence, STATE_OF_PAYMENT) || sentence.statesNothingToPay(NO_PAYMENT)) &&
+        !EARLIER_BILL.containsMatchIn(sentence)
 
 /** Stated, and not turned round or only supposed: "has not been paid", "may have been paid". */
 internal fun says(

@@ -132,6 +132,16 @@ class MoneyArrivedTest {
     @Test
     fun aPaymentThatFallsShortLeavesTheBill() = billStays("We received your payment, but it is £20 short.")
 
+    @Test
+    fun aGermanSumThatHasNotComeLeavesTheBill() {
+        billStays(
+            "Ihre Zahlung über CHF 84.17 ist noch nicht eingegangen.",
+            "Ihre Zahlung von 84,17 € ist noch nicht bei uns eingegangen.",
+            "Ihre Zahlung von CHF 84.17 steht noch aus.",
+        )
+        billTakenBack("Ihre Zahlung über CHF 84.17 ist bei uns eingegangen.")
+    }
+
     private fun takesTheBillBack(text: String): Boolean =
         withdrawals("Hello", listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Due }
 

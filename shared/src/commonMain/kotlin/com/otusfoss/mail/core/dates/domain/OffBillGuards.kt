@@ -40,6 +40,20 @@ internal fun isAboutThisBill(
     return named.isEmpty() || (money.numbered.keys + billNumbers(title)).all { it in named }
 }
 
+/**
+ * Whether [nothing] says that the whole bill is not to be paid at all. What is free "for delivery",
+ * and what is not due "today" or "at this time", leaves the bill standing.
+ */
+internal fun String.statesNothingToPay(nothing: Regex): Boolean =
+    nothing.findAll(this).any { said ->
+        val after = said.range.last + 1
+        val oneThing = FOR_ONE_THING.find(this, after)?.takeIf { FEW_WORDS.matches(substring(after, it.range.first)) }
+        states(said.range) &&
+            oneThing == null &&
+            !NOT_DUE_NOW.matchesAt(this, after) &&
+            !FOR_TODAY.containsMatchIn(wordsBefore(said.range.first, TODAY_REACH))
+    }
+
 /** The numbers that [text], folded, gives its bills. */
 internal fun billNumbers(text: String): Set<String> = billNumbersIn(text).toSet()
 
@@ -56,7 +70,7 @@ internal val BILL_REPLACED =
 private fun takesTheBillBack(sentence: String): Boolean =
     speaksOfABill(sentence) &&
         (
-            (OWED_STEMS.any { it in sentence } && sentence.statesAny(NOTHING_TO_PAY)) ||
+            (OWED_STEMS.any { it in sentence } && sentence.statesNothingToPay(NOTHING_TO_PAY)) ||
                 (
                     CANCELLED_STEMS.any { it in sentence } &&
                         BILL_WAS_CANCELLED
@@ -141,3 +155,13 @@ private val CREDIT_NOTE =
 /** A line that is nothing but the name of a credit note and its number. */
 private val CREDIT_HEADING =
     Regex("""(?:ihre |your |votre )?(?:$CREDIT|avoir)(?: (?:n[or°]\.? ?|#)?[a-z]{0,5}-?\d[\w/-]{0,30})?""")
+
+private val FEW_WORDS = Regex("""(?: [^ .,;]{1,12}){0,2} """)
+
+private val NOT_DUE_NOW =
+    foldedRegex("""(?: [^ .,;]{1,12}){0,2}? (?:now|today|at this time|jetzt|heute|aujourd'hui|oggi)(?![\p{L}])""")
+
+private val FOR_TODAY =
+    foldedRegex("""(?<![\p{L}])(?:today|at this time|heute|aujourd'hui|oggi),?(?: (?:ist|est|e|there is))? $""")
+
+private const val TODAY_REACH = 24
