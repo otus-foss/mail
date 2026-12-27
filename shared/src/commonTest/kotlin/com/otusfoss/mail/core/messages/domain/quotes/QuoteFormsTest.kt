@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.messages.domain.quotes
 
+import com.otusfoss.mail.core.messages.domain.parseMessageDate
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -55,6 +57,14 @@ class QuoteFormsTest {
             "Here is what she wrote:",
             "As our friend at the desk of the hotel <desk@example.org> wrote:",
         ).forEach { assertNull(attributionHeader(it), it) }
+    }
+
+    @Test
+    fun aTuesdayShortenedAsMarchKeepsItsMonth() {
+        listOf("mar. 13 oct. 2026", "mar 13 ott 2026").forEach {
+            assertEquals(LocalDate(2026, 10, 13), parseMessageDate(it), it)
+        }
+        assertEquals(LocalDate(2026, 3, 10), parseMessageDate("Tue, Mar 10, 2026"))
     }
 
     @Test
