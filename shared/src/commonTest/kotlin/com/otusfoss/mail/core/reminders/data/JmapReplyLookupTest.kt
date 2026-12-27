@@ -31,11 +31,16 @@ class JmapReplyLookupTest {
     private suspend fun find(
         vararg thread: String,
         named: String = found(),
+        batch: String = found(),
     ): ReplyFinding {
         val connections =
             adaConnections { body ->
                 calls += body
-                if ("Thread/get" in body) threadAnswer(thread.toList()) else named
+                when {
+                    "Thread/get" in body -> threadAnswer(thread.toList())
+                    "Email/query" in body -> named
+                    else -> batch
+                }
             }
         return JmapReplyLookup(connections) { own }.find(MessageKey("ada", "e9"), reason)
     }
@@ -108,6 +113,28 @@ class JmapReplyLookupTest {
     @Test
     fun aFailedLookupIsUnknown() =
         runTest { assertEquals(ReplyFinding.Unknown, find(mail, named = failed("serverUnavailable"))) }
+
+    @Test
+    fun moreMatchesThanOneGetTakesAreReadInBatches() =
+        runTest {
+            val reply = email("e11", "ruby@example.org", more = """, "inReplyTo": ["m1@otus.mail"]""")
+            val batch = """{"methodResponses": [["Email/get", {"state": "e", "list": [$reply]}, "c0"]]}"""
+            assertEquals(ReplyFinding.Replied, find(mail, named = tooLarge, batch = batch))
+            assertTrue(""""ids":["e11"]""" in calls.last())
+        }
+
+    @Test
+    fun matchesTheServerWillNotGiveAreUnknown() =
+        runTest {
+            val refused = """{"methodResponses": [["error", {"type": "requestTooLarge"}, "c0"]]}"""
+            assertEquals(ReplyFinding.Unknown, find(mail, named = tooLarge, batch = refused))
+            assertEquals(ReplyFinding.Unknown, find(mail, named = failed("invalidArguments")))
+        }
+
+    private val tooLarge =
+        """{"methodResponses": [
+            ["Email/query", {"queryState": "q", "ids": ["e11"], "position": 0, "canCalculateChanges": false}, "c0"],
+            ["error", {"type": "requestTooLarge"}, "c1"]]}"""
 
     @Test
     fun aPossibleReplyIsUnknownWhileTheUsersAddressesAre() =
