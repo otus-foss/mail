@@ -229,7 +229,7 @@ private fun PlainBody(
             ) {
                 // An item, not padding, so the lines above the text know how far it scrolled under them.
                 item { Spacer(Modifier.height(room.calculateTopPadding())) }
-                items(page.chunks) { PlainText(it) }
+                items(page.chunks) { PlainText(it, opens = !preview) }
                 if (levels.isNotEmpty()) {
                     item {
                         QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1))
@@ -249,12 +249,15 @@ private fun bodySize(preview: Boolean): Modifier = if (preview) Modifier.fillMax
  * Arabic or Hebrew reads right to left; the full width lets it start at the right edge.
  */
 @Composable
-private fun PlainText(text: String) =
-    LinkedText(
-        text,
-        Modifier.fillMaxWidth(),
-        LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
-    )
+private fun PlainText(
+    text: String,
+    opens: Boolean,
+) = LinkedText(
+    text,
+    Modifier.fillMaxWidth(),
+    LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
+    opens,
+)
 
 /** This level as the fold shows it: the person's pill, when the quote names them, runs [showPerson]. */
 private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?): QuotedLevel =
