@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_POST_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
+import com.otusfoss.mail.core.mail.RECEIVED_PROPERTY
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -25,6 +26,7 @@ internal val BODY_PROPERTIES =
         // With the fields below, a saved body tells who sent it.
         "from",
         AUTHENTICATION_RESULTS_PROPERTY,
+        RECEIVED_PROPERTY,
         "textBody",
         "htmlBody",
         "bodyValues",

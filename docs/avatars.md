@@ -51,12 +51,29 @@ words, which could turn text the sender chose into a `"` or `;`.
 `dmarcPassDomain` reads only the topmost one, which the receiving server adds; a sender can add
 fields further down. That field counts only when its server id (RFC 8601 `authserv-id`) is the
 login's JMAP host, its parent domain, or another host of that domain, such as `mx.example.net`
-beside `mail.example.net`. A server that added no field would otherwise leave the sender's own on
-top. A server whose id names another domain shows no brand logos. A message counts when every
+beside `mail.example.net`. A server whose id names another domain shows no brand logos. A message
+counts when every
 `dmarc=` result in that field is `pass` and names the From domain in `header.from`. A `;` or space
 inside a comment or quoted string does not split, so an envelope address or a `reason` cannot
 smuggle in a pass. A field that ends inside a quoted string or comment counts as no pass, since
-its parts cannot be told apart. The domain goes to `MailSender.brandDomain` and on to
+its parts cannot be told apart.
+
+A server may judge nothing when one of its own users sends a mail, so every field in it is the
+sender's. Mail therefore also reads the `Received` lines, in `submittedBySignIn`. The first run of
+them that names the login's server after `by` is that server taking the mail in. No result counts
+when one of those lines records a sign-in (`with ESMTPA`, `ESMTPSA`, `UTF8SMTPA` or `UTF8SMTPSA`,
+or Postfix's `Authenticated sender`), or when the topmost line is `by localhost` with a sign-in,
+as Stalwart writes a mail submitted over JMAP. `LMTPA` is not a sign-in here, since a server such
+as Cyrus delivers to its own mailboxes that way. Lists, threads, bodies and background reads ask
+for these lines with the other properties. An email cached without them keeps its answer until it
+loads again.
+
+A server that adds no field and records no sign-in still leaves the sender's own field on top, and
+Mail believes it. Stalwart 1.2.2 does that by default for mail between its own users, because it
+adds `Received` only to mail that arrives on port 25. Its `addReceivedHeader` setting can add the
+line to submitted mail too, which closes this.
+
+The domain goes to `MailSender.brandDomain` and on to
 `AvatarRequest.brandDomain`; inbox lookups keep a sender's mail with and without a pass apart.
 Email objects cached before the inbox requested the field, or that hold it under the older
 `asText` name, decode without it, so their senders show the icon until the message changes.

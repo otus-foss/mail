@@ -74,10 +74,11 @@ sender as spam apply to the current email. Mute is available for server conversa
 
 ## What the checks mean
 
-Mail relies on the receiving server to add its own authentication result first. A server that
-doesn't do this can leave a forged result at the top. Mail excludes known marketplace aliases
-from shop trust, but other shops can still relay a seller's text. A tracking line cannot
-prove a parcel belongs to the recipient.
+Mail relies on the receiving server to add its own authentication result first, or to record that a
+signed-in user sent the mail, which makes it unconfirmed. A server that does neither can leave a
+forged result at the top (see [brand logos](avatars.md#brand-logos)). Mail excludes known
+marketplace aliases from shop trust, but other shops can still relay a seller's text. A tracking
+line cannot prove a parcel belongs to the recipient.
 
 Both shortcuts use a fixed HTTPS destination. Only letters and digits can enter the URL. A link in the
 message can help identify a carrier, but Mail discards the address. The original links in the

@@ -250,6 +250,7 @@ private fun EmailObject.namedBy(row: EmailObject?): EmailObject =
             from = from ?: row.from,
             subject = subject ?: row.subject,
             authenticationResults = authenticationResults ?: row.authenticationResults,
+            receivedFields = receivedFields ?: row.receivedFields,
         )
     }
 

@@ -54,6 +54,7 @@ val EMAIL_PROPERTIES =
         LIST_ID_PROPERTY,
         LIST_UNSUBSCRIBE_PROPERTY,
         AUTHENTICATION_RESULTS_PROPERTY,
+        RECEIVED_PROPERTY,
     ) + CATEGORY_HEADER_PROPERTIES
 
 /**
@@ -61,7 +62,7 @@ val EMAIL_PROPERTIES =
  * background reads before it asks for any body.
  */
 val ENVELOPE_PROPERTIES =
-    listOf("id", "mailboxIds", "keywords", "from", "receivedAt", AUTHENTICATION_RESULTS_PROPERTY)
+    listOf("id", "mailboxIds", "keywords", "from", "receivedAt", AUTHENTICATION_RESULTS_PROPERTY, RECEIVED_PROPERTY)
 
 /** Mailbox properties folders request (RFC 8621, section 2). */
 val MAILBOX_PROPERTIES =
@@ -154,6 +155,9 @@ data class EmailObject(
     /** Every `Authentication-Results` field (RFC 8601), raw and topmost first, which tell a DMARC pass. */
     @SerialName(AUTHENTICATION_RESULTS_PROPERTY)
     val authenticationResults: List<String>? = null,
+    /** Every `Received` line, raw and topmost first, which tell a mail a signed-in user sent. */
+    @SerialName(RECEIVED_PROPERTY)
+    val receivedFields: List<String>? = null,
     /** The automation and bulk headers the Inbox's categories read. */
     @SerialName(LIST_POST_PROPERTY)
     val listPost: String? = null,
@@ -224,6 +228,7 @@ data class EmailObject(
 /** The `Email/get` properties that read a mailing list's headers, which mark newsletters. */
 const val LIST_ID_PROPERTY = "header:List-Id:asText"
 const val AUTHENTICATION_RESULTS_PROPERTY = "header:Authentication-Results:asRaw:all"
+const val RECEIVED_PROPERTY = "header:Received:asRaw:all"
 const val LIST_UNSUBSCRIBE_PROPERTY = "header:List-Unsubscribe:asURLs"
 const val LIST_UNSUBSCRIBE_POST_PROPERTY = "header:List-Unsubscribe-Post:asText"
 

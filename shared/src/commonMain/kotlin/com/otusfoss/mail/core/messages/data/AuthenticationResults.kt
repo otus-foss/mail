@@ -6,11 +6,12 @@ package com.otusfoss.mail.core.messages.data
  * a sender can add fields further down, so only that one counts, and only when its server id is
  * [serverSite] or a host under it. [serverSite] is the registrable domain of the user's JMAP server,
  * or its whole host when it has none, such as an IP address. This trusts the server to add its own
- * field to all mail it delivers: on a server that adds none, a sender who names a host of the
- * user's domain is believed. A DMARC result other than a pass, or a pass for another From domain,
- * counts as none. Each field is the Raw form (RFC 8621 section 4.1.2.1), as the server wrote it,
- * since the Text form decodes encoded words and could turn sender text into a `"` or `;`. A field
- * that ends inside a quoted string or comment counts as none, since its parts cannot be told apart.
+ * field to all mail it delivers, or to record the sign-in ([submittedBySignIn]): where it does
+ * neither, a sender who names a host of the user's domain is believed. A DMARC result other than a
+ * pass, or a pass for another From domain, counts as none. Each field is the Raw form (RFC 8621
+ * section 4.1.2.1), as the server wrote it, since the Text form decodes encoded words and could
+ * turn sender text into a `"` or `;`. A field that ends inside a quoted string or comment counts as
+ * none, since its parts cannot be told apart.
  */
 internal fun dmarcPassDomain(
     fields: List<String>?,
@@ -63,7 +64,7 @@ private fun List<String>.says(
         drop(1).any { it.equals("header.from=$domain", ignoreCase = true) }
 
 /** Whether [serverId] is [serverSite] or a host under it, such as `mx` beside `mail`. */
-private fun isOwnServer(
+internal fun isOwnServer(
     serverId: String,
     serverSite: String,
 ): Boolean {

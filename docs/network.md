@@ -147,8 +147,10 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
 - **When:** when the message opens and Settings › Privacy & security › **Load images** allows it:
   **In your contacts** (the default) loads them for contacts, people the user wrote to, and
   allowed senders, but only when the user's own server confirmed the sender: its topmost
-  `Authentication-Results` field reports a DMARC pass for the From domain. Anyone can write any
-  From address, so mail that only claims to come from a contact waits for **Show images**. **Always**
+  `Authentication-Results` field reports a DMARC pass for the From domain, and its `Received` lines
+  do not show that a signed-in user sent it (see [brand logos](avatars.md#brand-logos)). Anyone can
+  write any From address, so mail that only claims to come from a contact waits for **Show images**.
+  **Always**
   loads them for everyone; **Never** for no one. Mail in Spam never loads them. **Show images**
   above the text loads them once. Source:
   [`ReadRules.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/messages/domain/ReadRules.kt),
@@ -199,7 +201,8 @@ loads nothing from the network; the images come from the device. See [image rela
   [`ImagePrefetcher.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/ImagePrefetcher.kt),
   [`JmapImageDiscovery.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/JmapImageDiscovery.kt).
 - **Sends:** the JMAP server gets `Email/changes` and `Email/get` for the new mail's sender, folders,
-  `Authentication-Results`, and HTML. The image hosts get only `https` requests through the relay,
+  `Authentication-Results`, `Received` lines and HTML. The image hosts get only `https` requests
+  through the relay,
   so they see the relay's address and the download time, not the device or the open time. There
   is never a direct fallback.
 - **Off:** Load images through › **Directly**, which also forgets the queue, or Load images ›

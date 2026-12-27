@@ -39,7 +39,7 @@ internal fun EmailObject.toMessage(
     val shortText = preview.displayText()
     return MailMessage(
         id = "$accountId/$id",
-        sender = from?.firstOrNull().toSender(accountId).checked(authenticationResults, serverSite),
+        sender = from?.firstOrNull().toSender(accountId).checked(judgedResults(serverSite), serverSite),
         subject = subject.orEmpty().displayLine(),
         body = shortText,
         received = receivedAt(receivedTime, zone),
@@ -72,7 +72,7 @@ internal fun EmailObject.toMessage(
 /**
  * The lowercase domain of this email's sender when the user's own server verified it, by
  * [dmarcPassDomain] with [serverSite]; null when it did not, so anyone could have written the
- * address. It needs `from` and the `Authentication-Results` fields.
+ * address. It needs `from`, the `Authentication-Results` fields and the `Received` lines.
  */
 internal fun EmailObject.verifiedDomain(serverSite: String): String? {
     val address =
@@ -82,7 +82,7 @@ internal fun EmailObject.verifiedDomain(serverSite: String): String? {
             .orEmpty()
             .displayAddress()
     // The address has to end in the very domain that passed, as MailSender.isVerified asks.
-    return dmarcPassDomain(authenticationResults, address, serverSite)
+    return dmarcPassDomain(judgedResults(serverSite), address, serverSite)
         ?.takeIf { address.endsWith("@$it", ignoreCase = true) }
 }
 
