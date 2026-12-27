@@ -7,6 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+private const val REPEATS = 50_000
+
 class ConversationPeopleTest {
     private val ada = MailSender("Ada", "ada@example.org")
     private val alias = MailSender("Ada", "Lovelace@Example.org")
@@ -36,6 +38,11 @@ class ConversationPeopleTest {
         last: ThreadEmail,
         senders: List<MailSender>,
     ) = MailConversation("t1", 3, last, senders, answered = false, members = emptyList())
+
+    @Test
+    fun aSubjectThatRepeatsAPrefixThousandsOfTimesIsReadWithoutOverflowing() {
+        assertEquals("Plans", threadSubject("Re: ".repeat(REPEATS) + "Plans"))
+    }
 
     private val received = ReceivedAt("2026-10-05", "10:00")
 
