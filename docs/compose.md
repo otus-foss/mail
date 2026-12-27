@@ -24,7 +24,9 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   "Re:" in any case. `inReplyTo` holds the original's Message-ID, and `references` holds its
   References followed by its Message-ID, so the reply stays in the thread. The body starts
   empty. The quote, kept apart from it in `Draft.quote`, is "On <date>, <name> wrote:" and the
-  original with each line quoted by "> ". When only the start of the original was loaded, the
+  original with each line quoted by "> ". The original is the text the reader sees: of a mail with
+  HTML that HTML's [visible text](jmap.md), of another its plain text. A forward and **Whole thread**
+  quote the same. When only the start of the original was loaded, the
   quote ends with "> [The rest of the original message is not included.]".
 - **Resume** opens a draft again as it was, such as after Undo on a discarded one, and counts as
   written, so it saves. Two kinds of Resume behave differently. A saved draft opened from a list
@@ -124,7 +126,7 @@ tap on it brings the panel back. The bar stays bright, so the user can send from
   11 Oct". Until the thread loads, or if it fails, the original alone shows.
 - Tapping the thread opens **Earlier in this thread**: each message with its sender, date, and
   preview, then **Quote in your reply** with **Whole thread**, **Latest only**, and **None**.
-  Whole thread, the default, quotes the original as it arrived. Latest only quotes its text up
+  Whole thread, the default, quotes all the text the original shows. Latest only quotes its text up
   to the first quoted line or "On … wrote:" or "Original message" marker. None sends no quote.
 - To, Cc, and Bcc fold into one line while the cursor is elsewhere, such as "Grace, Ada and 3
   others" with "1 in Bcc" after it. Tapping it shows every line, and going on to the subject or the

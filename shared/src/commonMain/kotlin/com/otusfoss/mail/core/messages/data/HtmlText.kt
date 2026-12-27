@@ -15,12 +15,15 @@ import com.otusfoss.mail.core.text.tagEnd
  * open at the end is dropped.
  *
  * With [markCells], which the date finder asks for and no text that is shown does, a tab stands
- * where a table's cell ends, an empty one and each column a `colspan` covers included.
+ * where a table's cell ends, an empty one and each column a `colspan` covers included. With
+ * [markQuotes], which a reply's text asks for, each line in a `blockquote` starts with a `>` for
+ * each one around it, as a plain part writes a quote.
  */
 internal fun String.htmlToText(
     onLink: ((address: String, label: String) -> Unit)? = null,
     markCells: Boolean = false,
-): String = seenByReader().asPlainText(PlainText(onLink, if (markCells) CellMarks() else null))
+    markQuotes: Boolean = false,
+): String = seenByReader().asPlainText(PlainText(onLink, if (markCells) CellMarks() else null, markQuotes))
 
 private fun String.asPlainText(text: PlainText): String {
     var index = 0
@@ -68,7 +71,9 @@ private fun String.reference(
 private class PlainText(
     private val onLink: ((String, String) -> Unit)?,
     private val cells: CellMarks?,
+    private val markQuotes: Boolean,
 ) {
+    private var quotes = 0
     private val text = StringBuilder()
     private var space = false
     private var breaks = 0
@@ -82,6 +87,7 @@ private class PlainText(
     ) {
         if (name in ROW_EDGES) cells?.endRow(text, onItsLine = breaks == 0, tableEdge = name == "table")
         if (name in CELLS && !closing) cells?.open(attributes)
+        if (name == "blockquote" && markQuotes) quotes = maxOf(0, quotes + if (closing) -1 else 1)
         when (name) {
             "a" -> anchor(closing, attributes)
             "br" -> lineBreak()
@@ -113,6 +119,8 @@ private class PlainText(
         } else {
             val marked = cells?.beforeText(text, onItsLine = breaks == 0) == true
             if (space && !marked) text.append(' ')
+            val startsQuotedLine = quotes > 0 && (text.isEmpty() || text.last() == '\n')
+            if (startsQuotedLine) text.append(">".repeat(minOf(quotes, DEEPEST_QUOTE))).append(' ')
             text.append(char)
             space = false
             breaks = 0
@@ -177,3 +185,6 @@ private val LINES =
 private val CELLS = setOf("td", "th")
 
 private val ROW_EDGES = setOf("tr", "table")
+
+/** Deeper quotes take no more marks, so a mail full of them stays about its own size as text. */
+private const val DEEPEST_QUOTE = 8

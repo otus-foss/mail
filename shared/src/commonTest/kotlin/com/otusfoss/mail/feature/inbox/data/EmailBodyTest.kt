@@ -59,6 +59,18 @@ class EmailBodyTest {
     }
 
     @Test
+    fun aReplyQuotesTheTextThatThePageShows() {
+        val html =
+            """<style>.x{display:none}</style><p>Shall we meet <a href="https://e.example">here</a>?</p>
+            <ul><li>Monday</li><li>Friday</li></ul><div class="x">Sheet</div><div style="opacity:0">Clear</div>
+            <p style="color:#fff">White</p><blockquote>On Monday you wrote:<blockquote>Hi</blockquote></blockquote>"""
+        val content = alternatives(plain = "Plain words that the page never shows.", html = html)
+        assertEquals("Shall we meet here?\n\nMonday\nFriday\n\n> On Monday you wrote:\n\n>> Hi", content.text)
+        // A page of pictures alone leaves nothing to quote, not the plain text beside it.
+        assertEquals("", alternatives(plain = "Unseen.", html = "<img src=\"a.png\">").text)
+    }
+
+    @Test
     fun onlyHtmlPartsLoseTheirMarkup() {
         // A mixed message: an HTML part, then a plain footer whose text looks like markup.
         val body =

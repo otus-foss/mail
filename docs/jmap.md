@@ -101,10 +101,16 @@ folder, and refuses to destroy from any other folder.
 The list shows each email's `preview`. An open message loads its body with a second `Email/get`
 (`JmapMessageBodies`): the `textBody` and `htmlBody` parts with `fetchTextBodyValues` and `fetchHTMLBodyValues`, and
 values up to 1 MB per part. The text shows the preview at once and then the full text, which replies and
-forwards quote. The text is the `textBody` parts' values (RFC 8621, section 4.1.4), with each
-part's `type`. When a message has no plain alternative, that part is `text/html`, read as plain text. It drops comments and the content of `script`, `style`, `title`, and `template`, breaks
-lines at blocks and `<br>`, removes other tags, and decodes character references, in one pass that
-tolerates broken markup. A part longer than the limit comes back cut off with `isTruncated`. When
+forwards quote. A message with a `text/html` part has the text that its HTML shows: the `htmlBody`
+parts, HTML read as plain text, with each line of a `blockquote` marked by ">". Its plain alternative
+is not quoted, since the reader does not see it. A message without HTML has its `textBody` parts'
+values (RFC 8621, section 4.1.4), with each part's `type`.
+
+Reading HTML as text drops what the reader does not see, by Core's
+[rule for hidden text](https://github.com/otus-foss/core/blob/main/docs/designsystem.md#what-a-reader-does-not-see),
+comments, and the content of `script`, `style`, `title`, and `template`. It breaks lines at blocks
+and `<br>`, removes other tags, and decodes character references, in one pass that tolerates broken
+markup. A part longer than the limit comes back cut off with `isTruncated`. When
 another part's text follows the cut, the body says "[Part of the message is missing here.]" where
 the part stops. When the cut is at the end, the message has `bodyTruncated`: the open message says
 only its start was loaded, and a reply or forward ends the quoted text with "[The rest of the
@@ -113,7 +119,8 @@ original message is not included.]".
 When an `htmlBody` part is `text/html`, the reader shows the HTML body instead of the text; otherwise
 it keeps the text body. Plain parts between HTML parts keep their line breaks, and parts without a
 value, such as inline `cid:` images, are left out. A blank text or HTML alternative gives way to the
-one that has something to show. A cut HTML part is marked like a cut text part, and the open message
+one that has something to show. HTML of pictures alone shows as it is, and a reply to it quotes no
+words. A cut HTML part is marked like a cut text part, and the open message
 says above the HTML that only its start was loaded. The files are the `attachments` and the images,
 sound, and video a mixed body holds between its text, without the images the HTML shows by `cid:`. A
 failed load also keeps the text body. The body shows as soon as it is read, from the device or the
