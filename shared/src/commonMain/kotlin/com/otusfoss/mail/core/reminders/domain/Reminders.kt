@@ -33,3 +33,6 @@ interface Reminders : DraftFollower {
 
 /** Drops the reminder of [mail], if it has one. */
 suspend fun Reminders.drop(mail: MessageKey) = change(mail) { null }
+
+/** Drops [read], unless its mail's reminder was set again since it was read. */
+suspend fun Reminders.drop(read: Reminder) = change(read.mail) { kept -> kept.takeUnless { it == read } }

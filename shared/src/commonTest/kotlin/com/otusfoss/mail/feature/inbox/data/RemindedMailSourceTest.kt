@@ -2,12 +2,14 @@ package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.listedAt
 import com.otusfoss.mail.core.reminders.data.DeviceReminders
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.ReminderReturn
+import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
@@ -17,11 +19,14 @@ import com.otusfoss.mail.feature.inbox.domain.SearchableMail
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.at
 import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.reminder
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -173,6 +178,56 @@ class RemindedMailSourceTest {
             assertEquals(setOf("m1", "r1"), found.ids().toSet())
             assertEquals(setOf(MessageKey(ADA_LOGIN.id, "gone")), found.gone)
             assertEquals(setOf("m1", "r1"), source.rowsOf(mails, cached = true).ids().toSet())
+        }
+
+    @Test
+    fun aReturnedMailDeletedElsewhereLeavesItsConversationAsItWas() =
+        runTest {
+            server.add(emailAt("m0", 7).replace("t-m0", "t-m2"))
+            reminders.set(returned("m2", hour = 10))
+            assertEquals(listOf("m2", "m1"), inbox())
+            server.destroy("m2")
+
+            val rows = source.messages(MailScope.Inbox, MailQuery()).messages
+
+            assertEquals(listOf("m1" to null, "m0" to null), rows.map { it.emailId to it.returnedLine })
+            assertEquals(emptySet(), reminders.load().keys)
+        }
+
+    @Test
+    fun aReturnedMailFiledIntoAShownFolderLosesItsReminder() =
+        runTest {
+            val scope = MailScope.Roles(listOf(MailboxRole.Inbox), ownFolders = true)
+            val list = RemindedMailSource(server.source(adaLogins()), reminders, zone = { TimeZone.UTC }) { scope }
+            reminders.set(returned("m1", hour = 10, opened = true))
+            assertEquals(listOf("m1", "m2", "r1"), list.messages(scope, MailQuery()).ids())
+            server.update("m1") { it.at("mailboxIds/a", JsonNull).at("mailboxIds/r", JsonPrimitive(true)) }
+
+            assertEquals(listOf("m2", "m1", "r1"), list.messages(scope, MailQuery()).ids())
+            assertEquals(emptySet(), reminders.load().keys)
+        }
+
+    @Test
+    fun aReminderSetAgainWhileTheListChecksItsMailStays() =
+        runTest {
+            val again = waiting("r1").copy(setMillis = at(hour = 11))
+            val raced =
+                object : Reminders by reminders {
+                    override suspend fun change(
+                        mail: MessageKey,
+                        edit: (Reminder) -> Reminder?,
+                    ) {
+                        reminders.set(again)
+                        reminders.change(mail, edit)
+                    }
+                }
+            val list =
+                RemindedMailSource(server.source(adaLogins()), raced, zone = { TimeZone.UTC }) { MailScope.Inbox }
+            reminders.set(returned("r1", hour = 10))
+
+            list.messages(MailScope.Inbox, MailQuery())
+
+            assertEquals(listOf(again), reminders.load().values.toList())
         }
 
     private fun asksForR1() = server.fetchedIds().count { "r1" in it }

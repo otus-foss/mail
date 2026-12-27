@@ -56,6 +56,8 @@ sent mail then has a reminder like any other, with its own reason. It differs in
 
 - While it waits, nothing is hidden. The conversation stays in the Inbox and new mail in it behaves as
   always.
+- **Remind me** set on the conversation afterwards hides it as usual, but not past the check: once the
+  check brings the sent mail back, the conversation shows again, and the later reminder still comes.
 - When it comes back and its conversation is in the Inbox, the conversation moves up as its one row.
   Otherwise the sent mail has a row of its own.
 - At the time, the mail comes back only if nobody replied. A reply before then drops the reminder.
@@ -124,12 +126,13 @@ Two `MailSource` decorators in `feature/inbox/data` change the lists. `RemindedM
 places mail in the Inbox's own list only, and `RemindersSource` is the Reminders page, which shares
 `DevicePageSource` with [the Upcoming page](dates.md#the-upcoming-page).
 `RemindedMailSource` works on the rows of `DatedMailSource`, which puts
-[tickets on top](inbox.md#tickets-on-top), so a waiting ticket is hidden too. Both read
-single rows with `MailSource.rowsOf`, from the device's cache first and then from the server, and
-place them with `MailMessage.placedBy`, which `SearchableMail` sorts by. The Reminders page brings
-each login's mail up to date for them. The Inbox's own load has just done that, so there only mail
-the device lacks is asked for. A row shows from the Inbox, else the Archive, else another folder
-outside Trash and Spam, with Sent, Drafts, and Scheduled last.
+[tickets on top](inbox.md#tickets-on-top), so a waiting ticket is hidden too. Both read single rows
+with `MailSource.rowsOf`, from the device's cache first and then from the server. A reply check, and
+the test whether mail that came back has left the Inbox, ask for the mail's own row rather than its
+conversation's. Both sources place rows with `MailMessage.placedBy`, which `SearchableMail` sorts by.
+The Reminders page brings each login's mail up to date for them. The Inbox's own load has just done
+that, so there only mail the device lacks is asked for. A conversation's row shows from the Inbox,
+else the Archive, else another folder outside Trash and Spam, with Sent, Drafts, and Scheduled last.
 
 ## Notifications
 

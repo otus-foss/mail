@@ -1,5 +1,11 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.mail.core.cache.AccountMailCache
+import com.otusfoss.mail.core.cache.CacheKind
+import com.otusfoss.mail.core.cache.CacheStorageException
+import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.cache.RecoveringMailCache
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.listedAt
@@ -9,6 +15,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.SearchableMail
+import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
 import com.otusfoss.mail.testing.adaLogins
@@ -102,4 +109,62 @@ class RemindersSourceTest {
             assertEquals(1L, source.count(remindersScope, MailQuery()))
             assertEquals(listOf("m1"), source.messages(MailScope.Inbox, MailQuery()).messages.map { it.emailId })
         }
+
+    @Test
+    fun aReplyCheckIsListedWhileItsConversationIsInTheInbox() =
+        runTest {
+            val answer = emailAt("s1", 9, "s").replace("t-s1", "t-m1")
+            val server = FakeMailServer("$INBOX_AND_RECEIPTS, $SENT", emailAt("m1", 8) + ", " + answer)
+            val source = RemindersSource(server.source(adaLogins()), reminders) { zone }
+            reminders.set(noReplyReminder("s1", monday))
+            reminders.set(reminder("m1", monday + 1.days))
+
+            val rows = source.messages(remindersScope, MailQuery()).messages
+
+            assertEquals(listOf("s1", "m1"), rows.map { it.emailId })
+            assertEquals(rows, source.cached(remindersScope, MailQuery()).messages)
+        }
+
+    @Test
+    fun anAccountThatDidNotAnswerIsNamedWhileItsMailIsMissing() =
+        runTest {
+            reminders.set(reminder("m1", monday))
+            server.down = true
+
+            val page = source.messages(remindersScope, MailQuery())
+
+            assertEquals(emptyList(), page.messages)
+            assertEquals(listOf(ADA_LOGIN.name), page.unavailable.map { it.name })
+        }
+
+    @Test
+    fun aFailedCacheReadDropsNoReminder() =
+        runTest {
+            val disk = InMemoryMailCache()
+            var failed = false
+            val failing =
+                object : MailCache by disk {
+                    override suspend fun read(
+                        loginId: String,
+                        kind: CacheKind,
+                        ids: Collection<String>,
+                    ): Map<String, String> {
+                        val values = disk.read(loginId, kind, ids)
+                        if (kind != CacheKind.Email || "m1" !in values || failed) return values
+                        failed = true
+                        throw CacheStorageException(IllegalStateException("I/O"))
+                    }
+                }
+            reminders.set(reminder("m1", monday))
+            val source = server.source(adaLogins(), AccountMailCache(RecoveringMailCache(failing)))
+
+            RemindersSource(source, reminders) { zone }.messages(remindersScope, MailQuery())
+
+            assertEquals(true, failed)
+            assertEquals(listOf("m1"), reminders.load().keys.map { it.emailId })
+        }
+
+    private companion object {
+        const val SENT = """{"id": "s", "name": "Sent", "role": "sent"}"""
+    }
 }

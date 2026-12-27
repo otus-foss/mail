@@ -67,7 +67,8 @@ internal class JmapMailRows(
                     .awaitAll()
             }
         return InboxSnapshot(
-            rows.flatMap { it.messages.mergedByThread() },
+            // Mail asked for apart keeps its own row, also beside another of its conversation.
+            rows.flatMap { if (apart) it.messages else it.messages.mergedByThread() },
             unavailable = rows.flatMap { it.unavailable },
             accounts = logins.size,
             gone = rows.flatMap { it.gone }.toSet(),
