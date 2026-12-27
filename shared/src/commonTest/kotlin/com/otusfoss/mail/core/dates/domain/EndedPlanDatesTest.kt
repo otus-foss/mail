@@ -84,4 +84,14 @@ class EndedPlanDatesTest {
             mail("Ihr Abo", "Am 29.01.2027 verlängert sich Ihr Abo nicht mehr."),
             mail("Ihr Abo", "Ihr Abo verlängert sich am 29.01.2027, wenn Sie nicht kündigen.", RENEWAL),
         )
+
+    @Test
+    fun whatTheReaderCancelledBesideThePlanKeepsIt() =
+        check(
+            *listOf(
+                "You cancelled your order.",
+                "You've cancelled your last booking.",
+                "We've received your cancellation of your order.",
+            ).map { DateCase(it, "$it $RENEWS", RENEWAL) }.toTypedArray(),
+        )
 }

@@ -167,7 +167,8 @@ private val OFF_LABEL =
 /** "You've turned off auto-renew", "we've received your cancellation". */
 private val TURNED_OFF =
     wholeWords(
-        listOf("you(?:'ve| have)? cancell?ed", "we(?:'ve| have)? received your cancellation") +
+        listOf("you(?:'ve| have)? cancell?ed$NOT_AN_ORDER") +
+            listOf("we(?:'ve| have)? received your cancellation$NOT_AN_ORDER") +
             listOf("sorry to see you go") +
             listOf("we(?:'ve| have)? cancell?ed your$NAME (?:plan|subscription|membership|trial|contract)") +
             listOf(
@@ -185,7 +186,7 @@ private val TURNED_OFF =
             listOf("abbiamo ricevuto la (?:tua|sua) disdetta", "hai disattivato il rinnovo") +
             listOf("rinnovo automatico(?: è| è stato)? disattivato") +
             // The noun, with what says that it happened.
-            listOf("(?:confirm(?:s|ed|ing)?|confirmation of|processed) your cancellation") +
+            listOf("(?:confirm(?:s|ed|ing)?|confirmation of|processed) your cancellation$NOT_AN_ORDER") +
             listOf("your cancellation (?:is|has been) (?:confirmed|processed)") +
             listOf("cancell?ation confirmation (?:for|of) (?:your|the) (?:plan|subscription|membership|trial)") +
             listOf("(?:wir bestätigen|hiermit bestätigen wir)$NAME kündigung", "kündigungsbestätigung") +
@@ -201,6 +202,12 @@ private val TURNED_OFF =
             listOf("disdetta$NAME (?:confermata|registrata)", "conferma (?:di|della) disdetta") +
             listOf("abbiamo (?:annullato|disdetto) (?:il )?(?:tuo|suo)$NAME abbonamento"),
     )
+
+/** "You cancelled your order" ends no plan. */
+private const val NOT_AN_ORDER =
+    """(?! (?:of )?(?:your|the|this|that|an?|my) (?:[^ .,;:!?]{1,20} ){0,2}?""" +
+        """(?:order|booking|reservation|appointment|delivery|payment|ride|trip|flight|tickets?|item|lesson|class)""" +
+        """(?![\p{L}])(?! (?:plan|subscription|membership|pass)))"""
 
 private const val GERMAN_PLAN = """(?:\p{L}{0,20}abo|abonnement|mitgliedschaft|vertrag)"""
 

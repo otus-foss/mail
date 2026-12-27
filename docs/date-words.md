@@ -402,7 +402,8 @@ whether the sender can be trusted.
     - a due date in the minutes of a meeting, as the subject or a heading names them. "Recap" and
       "Zusammenfassung" name minutes only beside a word for a meeting;
     - a renewal or trial that was cancelled or will not renew, whoever ended it, also in a label
-      ("Auto-renewal: Off") or a noun ("la résiliation de votre abonnement"). A line such as
+      ("Auto-renewal: Off") or a noun ("la résiliation de votre abonnement"). An order or a booking
+      the reader cancelled ends no plan. A line such as
       "Status: Cancelled" counts in a mail that speaks of a plan. "You can turn off auto-renew" ends
       nothing;
     - an event that was cancelled, not confirmed, or said not to take place ("findet nicht statt",
