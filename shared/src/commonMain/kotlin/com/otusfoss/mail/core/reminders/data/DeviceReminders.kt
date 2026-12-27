@@ -54,9 +54,10 @@ class DeviceReminders(
     }
 
     /**
-     * Saves what [change] makes of the reminders, also for a caller that is cancelled meanwhile, and
-     * says whether the device stored it. [onlyStored] keeps the reminders as they were when it did not,
-     * so nothing reads one that would be gone after a restart.
+     * Saves what [change] makes of the reminders, also for a caller that is cancelled meanwhile. With
+     * [onlyStored] it keeps them as they were, and returns false, when the device could not store the
+     * change, so nothing reads one that would be gone after a restart. Other changes hold for this
+     * process even then, as a mail that came back must not alert again.
      */
     private suspend fun edit(
         onlyStored: Boolean = false,
@@ -67,14 +68,20 @@ class DeviceReminders(
                 val before = held()
                 val after = change(before)
                 if (after == before) return@withLock true
-                val stored = store == null || withContext(io) { store.commit(after) }
-                if (!stored && onlyStored) return@withLock false
+                val saved =
+                    store == null ||
+                        withContext(io) {
+                            if (onlyStored) return@withContext store.commit(after)
+                            store.write(after)
+                            true
+                        }
+                if (!saved) return@withLock false
                 kept.value = after
                 after.values
                     .filter { it.waits }
                     .minOfOrNull { it.at }
                     ?.let(wake)
-                stored
+                true
             }
         }
 
