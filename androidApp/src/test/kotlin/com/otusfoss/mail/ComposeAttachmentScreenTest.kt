@@ -42,6 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.lang.ref.WeakReference
 
 /**
  * The Write page with files attached: a photo shown in the message, a file uploaded, and one too
@@ -89,6 +90,20 @@ class ComposeAttachmentScreenTest {
         compose.onNodeWithText("Send as file").performClick()
         compose.onNodeWithText("Whiteboard.png").assertExists()
         compose.screenshot("compose/attachments")
+    }
+
+    @Test
+    fun aShownPhotoKeepsNoneOfItsFileBytes() {
+        val reads = mutableListOf<WeakReference<ByteArray>>()
+        val read = { photo.copyOf().also { reads += WeakReference(it) } }
+        open(listOf(PickedFile("Whiteboard.png", "image/png", photo.size.toLong()) { read() }))
+        attach("Whiteboard.png")
+        // Fails by timing out while the shown photo still holds what was read for it.
+        compose.waitUntil(DECODE_MILLIS) {
+            System.gc()
+            reads.all { it.get() == null }
+        }
+        compose.onNodeWithContentDescription("Whiteboard.png").assertExists()
     }
 
     @Test
