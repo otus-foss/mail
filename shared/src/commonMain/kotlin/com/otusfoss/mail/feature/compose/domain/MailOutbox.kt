@@ -64,7 +64,9 @@ class MailOutbox(
 
     /**
      * Keeps [draft] under [id] to go at [due], or at [sendAt] when the user chose a time, and
-     * returns the id. With a [replyWait] it comes back when nobody replies by then.
+     * returns the id. With a [replyWait] it comes back when nobody replies by then. While a save
+     * of the draft still runs, [saved] gives the draft once that ended, naming the copy it stored.
+     * The message is kept before that, so closing the app meanwhile loses none.
      */
     suspend fun add(
         draft: Draft,
@@ -73,11 +75,12 @@ class MailOutbox(
         sendAt: Instant? = null,
         id: String = newOutboxId(),
         replyWait: ReplyWait? = null,
+        saved: suspend () -> Draft = { draft },
     ): String {
         val entry =
             OutboxEntry(
                 id,
-                drafts.forSending(draft).copy(messageId = "$id@otus.mail"),
+                draft.copy(emailId = draft.emailId?.takeUnless(::isDeviceDraftId), messageId = "$id@otus.mail"),
                 answered,
                 due.toEpochMilliseconds(),
                 sendAt?.toEpochMilliseconds(),
@@ -85,9 +88,12 @@ class MailOutbox(
                 replyWait = replyWait,
             )
         lock.withLock { entries.add(entry) }
-        drafts.handedOver(draft)
         // Later than the app itself sends it, so a background run only takes over from a closed app.
         wake(due + BACKGROUND_DELAY)
+        val latest = saved()
+        val sending = drafts.forSending(latest)
+        lock.withLock { entries.replaceCopy(id, sending.emailId, latest.emailId?.takeIf(::isDeviceDraftId)) }
+        drafts.handedOver(latest)
         return id
     }
 

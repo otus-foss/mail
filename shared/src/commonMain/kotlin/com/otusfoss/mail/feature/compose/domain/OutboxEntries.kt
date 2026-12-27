@@ -69,6 +69,16 @@ internal class OutboxEntries(
     }
 }
 
+/** Has message [id], if no send of it started, replace the copy [emailId] of the draft [deviceDraftId]. */
+internal suspend fun OutboxEntries.replaceCopy(
+    id: String,
+    emailId: String?,
+    deviceDraftId: String?,
+) {
+    val entry = find(id)?.takeUnless { it.attempted } ?: return
+    replace(entry.copy(draft = entry.draft.copy(emailId = emailId), deviceDraftId = deviceDraftId))
+}
+
 /** Keeps [entry] with [problem], for the user. */
 internal suspend fun OutboxEntries.fail(
     entry: OutboxEntry,

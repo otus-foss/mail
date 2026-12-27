@@ -240,16 +240,7 @@ class ComposeState(
         finished = true
         pending?.cancel()
         val outgoing = draft.copy(signature = signature)
-        return OutgoingDraft(
-            ready = { saving.withLock { outgoing.copy(emailId = copies.idIn(outgoing.accountId)) } },
-            answered = request.answered(outgoing.accountId),
-            sent = {
-                // A copy saved in another account before the From address changed has no use now.
-                saving.withLock { copies.discard(except = outgoing.accountId) }
-                val from = outgoing.from
-                if (from != null) onSent(from)
-            },
-        )
+        return copies.handOver(outgoing, request.answered(outgoing.accountId), saving, onSent)
     }
 
     private fun scheduleSave() {

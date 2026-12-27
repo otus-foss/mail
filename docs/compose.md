@@ -315,12 +315,13 @@ waits for it. The ids are read once the send is canceled and its copy is a draft
 ### Sending
 
 Send closes the page at once and hands the draft to `OutgoingMail`. A "Sending…" toast with Undo
-stays for the **Undo send** delay in Settings › Mail behavior › Writing: 5, 10, 15, or 30 seconds, 15 by
-default, with the toast's ring draining over that time. With Undo send off, the message goes at
-once. The send waits for any save in progress, so it knows the draft's saved copy, puts the
-draft in the outbox, and sends it through `JmapDraftSender`. The toast turns into "Sent", or into
-"Couldn't send" with Retry, which stays until it is handled. Offline, it says "Will send when
-online" with Retry instead, since the outbox sends it once the network is back.
+stays for the **Undo send** delay in Settings › Mail behavior › Writing: 5, 10, 15, or 30 seconds,
+15 by default, with the toast's ring draining over that time. With Undo send off, the message goes
+at once. The draft goes into the outbox at once, so closing Mail loses nothing. The send then waits
+for any save in progress, so it knows the draft's saved copy, and sends it through
+`JmapDraftSender`. The toast turns into "Sent", or into "Couldn't send" with Retry, which stays
+until it is handled. Offline, it says "Will send when online" with Retry instead, since the outbox
+sends it once the network is back.
 
 ### Outbox
 

@@ -143,7 +143,8 @@ internal class OutgoingMail(
         sendAt: Instant? = null,
     ): String {
         val draft = outgoing.draft
-        return outbox.add(draft.ready(), draft.answered, due, sendAt, id, outgoing.reopen.replyWait)
+        val wait = outgoing.reopen.replyWait
+        return outbox.add(draft.atSend ?: draft.ready(), draft.answered, due, sendAt, id, wait, draft.ready)
     }
 
     private suspend fun schedule(
