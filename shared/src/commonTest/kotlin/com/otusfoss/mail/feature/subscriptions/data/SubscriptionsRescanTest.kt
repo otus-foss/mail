@@ -79,6 +79,23 @@ class SubscriptionsRescanTest : RescanFixture() {
         }
 
     @Test
+    fun aNewsletterAlsoPutInTrashIsHiddenOffline() =
+        runTest {
+            server.emails += (1 until 130).map { mail(it) }
+            server.emails += mail(0, "both")
+            load()
+            server.emails[server.emails.lastIndex] =
+                mail(0, "both").replace("""{"a": true}""", """{"a": true, "t": true}""")
+            server.changed()
+            assertTrue("both" in load().found.flatMap { row -> row.mails.map { it.message.emailId } })
+            server.read.clear()
+            load()
+            assertEquals(emptyList(), server.read)
+            server.down = true
+            assertTrue("both" !in load().found.flatMap { row -> row.mails.map { it.message.emailId } })
+        }
+
+    @Test
     fun theYearMovesOn() =
         runTest {
             server.emails += (0 until 140).map { mail(it, daysAgo = 330 + it % 33) }

@@ -93,11 +93,15 @@ internal class NewsletterServer {
 
     private fun all(): List<JsonObject> = emails.map { Json.parseToJsonElement(it).jsonObject }
 
-    /** Every condition is under one AND; header conditions come as their own OR. */
+    /** Every condition is under one AND; several header or `inMailbox` conditions come as their own OR. */
     private fun matching(filter: JsonObject): List<JsonObject> {
         val conditions = filter["conditions"]?.jsonArray?.map { it.jsonObject } ?: listOf(filter)
         val after = conditions.firstNotNullOf { it["after"] }.jsonPrimitive.content
         val bins = conditions.firstNotNullOfOrNull { it["inMailboxOtherThan"] }?.jsonArray.orEmpty()
+        val inBoxes =
+            conditions
+                .flatMap { one -> one["conditions"]?.jsonArray?.map { it.jsonObject } ?: listOf(one) }
+                .mapNotNull { it["inMailbox"] }
         val byHeader = "header" in filter.toString()
         if (byHeader && ignoresHeaders) return emptyList()
         return all()
@@ -107,6 +111,8 @@ internal class NewsletterServer {
                     .getValue("mailboxIds")
                     .jsonObject.keys
                     .any { box -> bins.none { it.text == box } }
+            }.filter { email ->
+                inBoxes.isEmpty() || inBoxes.any { it.text in email.getValue("mailboxIds").jsonObject }
             }.filter { !byHeader || LIST_HEADER in it }
             .sortedByDescending { it.text("receivedAt") }
     }

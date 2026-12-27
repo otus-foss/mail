@@ -10,6 +10,7 @@ import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.allOf
+import com.otusfoss.core.jmap.anyOf
 import com.otusfoss.core.jmap.filterCondition
 import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.json.types.toUtcDateSeconds
@@ -18,6 +19,7 @@ import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.FROM_A_LIST
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
+import com.otusfoss.mail.core.mail.inMailbox
 import com.otusfoss.mail.core.mail.unlessRefused
 import com.otusfoss.mail.core.messages.data.boxes
 import kotlinx.serialization.json.JsonArray
@@ -70,21 +72,31 @@ internal class NewsletterScan(
         lateinit var changes: JmapCall<ChangesResult>
         lateinit var sample: JmapCall<GetResult<EmailObject>>
         lateinit var query: JmapCall<QueryResult>
+        var binned: JmapCall<QueryResult>? = null
         val response =
             account.connection.send {
                 changes = call(ChangesMethod(EmailType, account.id, last.state, maxChanges = 1))
                 sample = call(GetMethod(EmailType, account.id, JmapIds.Of(last.sampleIds()), SAMPLE_PROPERTIES))
                 query = call(idQuery(FROM_A_LIST, position = 0))
+                if (bins.isNotEmpty()) binned = call(idQuery(anyOf(bins.map(::inMailbox)), position = 0))
             }
         val state =
             unlessRefused {
                 response[changes]
                 response[sample]
             }?.takeIf { last.names(it.list) }?.state
+        val alsoInBins =
+            unlessRefused {
+                binned
+                    ?.let { response[it] }
+                    ?.ids
+                    .orEmpty()
+                    .toSet()
+            }
         val listed = unlessRefused { response[query] }?.takeIf { it.ids.isNotEmpty() }
         val conditions = FROM_A_LIST.takeIf { listed != null }
         val ids = state?.let { unlessRefused { ids(conditions, listed ?: idPage(conditions, position = 0)) } }
-        return ids?.let { last.updated(state, it) }
+        return ids?.let { last.updated(state, it, alsoInBins.orEmpty()) }
     }
 
     /**
@@ -110,15 +122,16 @@ internal class NewsletterScan(
     }
 
     /**
-     * This scan with the mail of [ids], of which it reads what it does not hold. A newsletter that
-     * was also in Spam or Trash is read again, since [JmapSubscriptions.cached] hides it until it
-     * left there.
+     * This scan with the mail of [ids], of which it reads what it does not hold. [alsoInBins] is in
+     * [bins] beside its other folders. A newsletter that got or left a bin since is read again,
+     * since [JmapSubscriptions.cached] hides one by the folders it is kept with.
      */
     private suspend fun LastScan.updated(
         state: String,
         ids: List<String>,
+        alsoInBins: Set<String>,
     ): LastScan {
-        val held = newsletters.filterValues { email -> email.boxes.none { it in bins } }
+        val held = newsletters.filter { (id, email) -> email.boxes.any { it in bins } == (id in alsoInBins) }
         val read =
             ids
                 .filter { it !in held && it !in others }
