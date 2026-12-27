@@ -41,6 +41,10 @@ Choosing a service registers each account as its own instance, keyed by login id
 2. `PushSyncWorker` saves them and asks the account's server to push `EmailDelivery` and `Email`
    changes there, through `PushSubscriptions` from `com.otusfoss.core:jmap-push`. A subscription made with
    other types is replaced, which needs a new verification.
+   Each account's server knows the device by an id of its own, made from the account's login id and a
+   random secret that stays on the device, so two servers cannot tell that their accounts share a phone.
+   Releases that gave every account the same id have their subscriptions replaced at the first start
+   after the update, or at a later check for a server that cannot be reached then.
 3. The server sends a verification push; the worker sends its code back, and the account shows
    "Instant".
 4. Each push tells the open app, through `MailServices.serverChanges`, to reload the folders and,

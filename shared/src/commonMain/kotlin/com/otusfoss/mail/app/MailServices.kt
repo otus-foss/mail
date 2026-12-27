@@ -263,14 +263,14 @@ class MailServices(
 
     internal val kept by lazy { KeptStates(this) }
 
-    /** Create one per process. */
     override fun pushSubscriptions(
         states: StringMapStore,
-        deviceClientId: String,
+        deviceClientId: (loginId: String) -> String,
         push: MailPush,
+        formerId: String?,
         beforeCreate: suspend (String) -> Unit,
     ): PushSubscriptions =
-        PushSubscriptions(connections, states, deviceClientId, push.types, beforeCreate = beforeCreate)
+        PushSubscriptions(connections, states, deviceClientId, push.types, formerId, beforeCreate = beforeCreate)
 
     /**
      * Sends the messages the outbox kept that are due, the marks and moves that wait, the drafts

@@ -25,10 +25,11 @@ internal class ApplePushSession<S : PushServices>(
     val bridge = baseUrl.takeIf { it.isNotBlank() }?.let { ApplePushBridge(it, http) }
     val services: S by lazy(createServices)
     private val subscriptions: PushSubscriptions by lazy {
-        val saved = host.read("device")
-        val deviceId = saved ?: host.createIdentifier()
-        if (saved == null) check(host.write("device", deviceId))
-        services.pushSubscriptions(storage, "ios-$deviceId", MailPush.Deliveries) { login ->
+        val saved = host.read("install")
+        val secret = saved ?: host.createIdentifier()
+        if (saved == null) check(host.write("install", secret))
+        val deviceIds = { login: String -> deviceClientId("ios-", secret, login) }
+        services.pushSubscriptions(storage, deviceIds, MailPush.Deliveries) { login ->
             val registration = storage.registrations()[login]
             if (registration != null) checkNotNull(bridge).active(registration.route, value = false)
         }

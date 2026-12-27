@@ -13,7 +13,7 @@ by the pull request.
    secret. Mail sends that secret back, and only then can the route alert.
    The bridge receives no login name, server password, Web Push private key or authentication secret.
 3. Mail subscribes to `EmailDelivery` using the existing JMAP subscription library and Web Push
-   encryption keys. It leaves out `Email`, which Android adds to clear alerts for mail read
+   encryption keys, under a device id of its own for each login. It leaves out `Email`, which Android adds to clear alerts for mail read
    elsewhere, because the notification extension shows an alert for every notice. The server posts encrypted notices to the route's HTTPS endpoint.
 4. During subscription verification, the bridge buffers notices without sending an alert, also
    for a route that is still pending. Mail

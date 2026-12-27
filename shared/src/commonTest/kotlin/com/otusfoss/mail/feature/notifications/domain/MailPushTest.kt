@@ -40,7 +40,7 @@ class MailPushTest {
             MailServices(
                 logins,
                 createClient = { JmapClient(engine) },
-            ).pushSubscriptions(InMemoryStringMapStore(), "d", push)
+            ).pushSubscriptions(InMemoryStringMapStore(), { "d" }, push)
         subscriptions.setEndpoint(ADA_LOGIN.id, PushEndpoint("https://push.example/1", PushKeys("BKey", "c2Vj")))
         subscriptions.sync()
         return Json
