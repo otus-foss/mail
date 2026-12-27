@@ -32,6 +32,7 @@ class OffBillDatesTest {
             "Die Rechnung muss nicht mehr bezahlt werden.",
             "Cette facture n'est plus à payer.",
             "La fattura non va più pagata.",
+            "Für diese Rechnung müssen Sie nichts mehr bezahlen.",
         )
 
     @Test

@@ -141,7 +141,7 @@ private val BILL_WAS_CANCELLED =
 private val FOR_THE = foldedRegex("""(?<![\p{L}])(?:for|of|on|against|für|zu|zur|pour|per|sur)(?: \p{L}{1,8})? $""")
 
 private val NOTHING_TO_PAY =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:no longer needs? to be paid|""" +
             """(?:you )?(?:don't|do not) need to pay(?!(?: anything)? (?:until|before|yet|now|today))|""" +
             """(?:muss|braucht) nicht (?:mehr )?(?:be)?zahlt(?: werden)?|""" +

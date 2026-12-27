@@ -122,4 +122,8 @@ class ShapedVisitDatesTest {
             tuesday("salon", "Vos soldes privées : votre visite le 26 janvier 2027 à 9h."),
             tuesday("lista", "Sei in lista d'attesa per la lezione del 26 gennaio 2027 alle 9:00."),
         )
+
+    @Test
+    fun aMidiIsAPartOfTheDay() =
+        check(tuesday("midi", "Votre visite tombe le jeudi 4 février 2027 à midi.", "Event 2027-02-04"))
 }
