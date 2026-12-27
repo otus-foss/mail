@@ -221,7 +221,8 @@ Dragging the handle shows guides at each size, named under the image, and snaps 
 haptic tick. ⋯ opens the options above the bar: **Send as file**, which takes the image out of the body and gives it a chip,
 **Description**, its `alt` text, **Replace**, which picks another image for the same spot and
 size, **Remove image**, and Retry after a failed upload. A file image's chip offers **Show in
-message**, which puts it back at the cursor. The width and description go into the `<img>`
+message**, which puts it back at the cursor. When that image's upload failed, a tap on the chip retries and a long
+press opens **Retry upload** and **Show in message**. The width and description go into the `<img>`
 tag. Deleting the image with Backspace right after it removes the file too.
 
 The signature editor uses the same image bar, with Small, Medium, and Large and Remove image. A save or send puts each inline image beside the HTML in
