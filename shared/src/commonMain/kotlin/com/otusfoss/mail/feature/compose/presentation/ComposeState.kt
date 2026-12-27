@@ -28,10 +28,9 @@ import kotlinx.coroutines.withContext
 /**
  * The draft [request] starts in the [origin] account, as the user edits it. Each change saves to the
  * Drafts folder [saveDelayMillis] after the last one, and [close] saves at once. Saves run one at a
- * time, and a started save finishes, so each save knows the copy it replaces. A failed save shows a
- * [notice] until the next one succeeds. [handOff] hands the draft over for sending and reports the
- * address it went from to [onSent]. [scope] outlives the page, so a save started on closing finishes.
- */
+ * time, and a started save finishes, so each knows the copy it replaces. A failed save shows a
+ * [notice] until one succeeds. [handOff] hands the draft over for sending and reports the address it
+ * went from to [onSent]. [scope] outlives the page, so a save started on closing finishes. */
 class ComposeState(
     services: ComposeServices,
     private val scope: CoroutineScope,
@@ -67,6 +66,7 @@ class ComposeState(
             accountId = { draft.accountId },
             people = { draft.recipients(it) },
             change = { field, people -> edit { it.withRecipients(field, people) } },
+            restored = (request as? ComposeRequest.Resume)?.typed.orEmpty(),
         )
 
     val attachments =
@@ -134,8 +134,8 @@ class ComposeState(
     internal val saving = Mutex()
     private var pending: Job? = null
 
-    private val copies =
-        StoredCopies(drafts, { draft.attachments }, attachments.firstBlobs, start.takeIf { it.emailId != null })
+    internal val copies =
+        StoredCopies(drafts, { draft.attachments }, attachments.firstBlobs, request.storedCopies(start))
 
     /** The copy saved last; null before the first save. */
     internal val stored: Draft? get() = copies.newest

@@ -55,9 +55,10 @@ account. A new message from all accounts comes from the address used last, which
 its behavior settings as `recentFrom`. Otherwise the account's first identity is used. Choosing
 an identity of another account moves the draft: the next save stores it in that account's
 Drafts before deleting the old account's copy. A file only the server holds can be named by the
-copy it is in, so the old copy stays until the draft's files are in the new account. Another client
-may send that copy meanwhile, so Mail deletes or replaces it only while it is still a draft. If the
-destination save fails, the old copy remains. A save already running finishes before the move, so
+copy it is in, so the old copy stays until a stored copy in the new account has the draft's files.
+Another client may send that copy meanwhile, so Mail deletes or replaces it only while the server
+says it is still a draft. If it cannot say, the next save adds a copy beside it. If the destination
+save fails, the old copy remains. A save already running finishes before the move, so
 the latest saved copy is retained. Undo can reopen unsaved edits with an older saved copy ID. The
 first save after reopening persists those edits; later saves skip content already saved by that
 compose session.
@@ -164,8 +165,9 @@ the app's language. Each language also lists lookalikes that are skipped, such a
 `attachmentPhrases`, and add sentences that should and should not ask to the tests by language.
 
 **Discard** stops saving and closes the page with a "Draft discarded" toast. Undo opens the
-draft again as it was. The saved copy is deleted once the toast leaves without Undo. Discard
-cancels attachment work. Undo retains the picked-file handles and previews for this session,
+draft again as it was, with the text a recipient line still held and the copies it left in other
+accounts. The saved copy is deleted once the toast leaves without Undo. Discard cancels attachment
+work. Undo retains the picked-file handles and previews for this session,
 restarts pending uploads, and can upload the files again if the account changes.
 
 ### Attachments
@@ -293,7 +295,8 @@ over it.
 ### Saving
 
 `ComposeState` saves the draft two seconds after the last change, and again when the page closes. A
-draft nobody changed is never saved. Opening a saved draft from a list while a file of it still
+draft nobody changed is never saved. A whole address still being typed counts as a change, so it
+is saved without a comma too. Opening a saved draft from a list while a file of it still
 uploads carries on in the page that attached it, so the upload reaches that copy. Each save replaces
 the previous copy in Drafts and remembers the new Email id. Saves run one at a time, so each save
 knows the copy it replaces. A change, closing the page, or a discard during a save lets that save

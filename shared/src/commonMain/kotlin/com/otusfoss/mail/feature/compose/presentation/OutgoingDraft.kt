@@ -74,13 +74,14 @@ internal suspend fun Outgoing.reopenSaved(): ComposeRequest.Resume =
 fun ComposeState.reopening(): ComposeRequest.Resume {
     val resumed = request as? ComposeRequest.Resume
     return ComposeRequest.Resume(
-        draft.copy(signature = signature),
+        draft.withTyped(recipients).copy(signature = signature),
         resumed?.from ?: request,
         attachments.sourceFiles,
         sendAt,
         held = resumed?.held,
         replyWait = reminder.wait,
         fromChosen = fromChosen,
+        typed = recipients.leftoverText(),
     )
 }
 
@@ -93,5 +94,9 @@ internal fun ComposeState.stillAttachesTo(request: ComposeRequest): Boolean {
     return opened != null && attachments.busy && stored?.key == opened
 }
 
-/** [reopening] once any save in progress has ended, so it opens the copy saved last. */
-suspend fun ComposeState.reopeningSaved(): ComposeRequest.Resume = saving.withLock { reopening() }
+/**
+ * [reopening] once any save in progress has ended, so it opens the copy saved last and knows the
+ * copies left in other accounts.
+ */
+suspend fun ComposeState.reopeningSaved(): ComposeRequest.Resume =
+    saving.withLock { reopening().copy(copies = copies.all) }

@@ -16,7 +16,8 @@ import kotlinx.coroutines.CoroutineScope
 /**
  * The address each recipient line is typing, before it becomes a chip, and the people
  * [addressBook] suggests for it. [people] and [change] read and replace a line's chips in the
- * draft of [accountId]. [focus] takes the cursor to a line whose text needs the user.
+ * draft of [accountId]. [focus] takes the cursor to a line whose text needs the user. [restored] is
+ * the text the lines start with, in field order, such as after Undo of a discard.
  */
 class ComposeRecipients(
     addressBook: AddressBook,
@@ -25,11 +26,12 @@ class ComposeRecipients(
     accountId: () -> String,
     private val people: (RecipientField) -> List<MailSender>,
     private val change: (RecipientField, List<MailSender>) -> Unit,
+    restored: List<String> = emptyList(),
 ) {
-    var typed by mutableStateOf(RecipientField.entries.associateWith { "" })
+    var typed by mutableStateOf(RecipientField.entries.associateWith { restored.getOrNull(it.ordinal).orEmpty() })
         private set
 
-    private var left by mutableStateOf(emptySet<RecipientField>())
+    private var left by mutableStateOf(RecipientField.entries.filter { typed.getValue(it).isNotBlank() }.toSet())
 
     /** The lines the user left with text that is not an address, which would not get the message. */
     val unfinished: Set<RecipientField> get() = left.filter { typed.getValue(it).isNotBlank() }.toSet()
@@ -42,7 +44,10 @@ class ComposeRecipients(
         text: String,
     ) {
         write(field, text)
-        if (text.lastOrNull() in SEPARATORS) makeChips(field) else suggestions.suggest(field, text, people(field))
+        if (text.lastOrNull() in SEPARATORS) return makeChips(field)
+        suggestions.suggest(field, text, people(field))
+        // Handing back the same chips saves the draft, so a whole address is kept while the line has focus.
+        if (text.typedPeople().first.isNotEmpty()) change(field, people(field))
     }
 
     /**
@@ -126,6 +131,10 @@ class ComposeRecipients(
         val SEPARATORS = setOf(',', ';')
     }
 }
+
+/** What each line would keep as text once it is left, in field order. */
+internal fun ComposeRecipients.leftoverText(): List<String> =
+    typed.values.map { it.typedPeople().second.recipientText() }
 
 /** This draft with the addresses still typed in [lines], so a save keeps a chip taken back to edit. */
 internal fun Draft.withTyped(lines: ComposeRecipients): Draft =

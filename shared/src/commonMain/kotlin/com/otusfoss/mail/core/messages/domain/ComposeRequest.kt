@@ -42,7 +42,9 @@ sealed interface ComposeRequest {
      * its stored copy exactly, so leaving Write without a change saves nothing. One that edits a
      * scheduled send names it as [held]: the send keeps waiting unchanged until Send replaces it.
      * [replyWait] is how long the mail waits for a reply before it comes back. [fromChosen] unless
-     * Write picked the From address and the user has not.
+     * Write picked the From address and the user has not. Undo of a discard also gives back the text
+     * each recipient line still held, as [typed] in To, Cc, Bcc order, and the stored [copies] of the
+     * draft in every account, the newest last.
      */
     data class Resume(
         val draft: Draft,
@@ -53,6 +55,8 @@ sealed interface ComposeRequest {
         val held: SentMessage? = null,
         val replyWait: ReplyWait? = null,
         val fromChosen: Boolean = draft.from != null,
+        val typed: List<String> = emptyList(),
+        val copies: List<Draft> = emptyList(),
     ) : ComposeRequest
 }
 

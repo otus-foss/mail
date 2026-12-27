@@ -5,14 +5,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * Which lines of people the draft of [state] shows besides To: at first those that hold people.
+ * Which lines of people the draft of [state] shows besides To: at first those that hold people or text.
  * Adding or removing one opens the lines.
  */
 internal class CopyLines(
     private val state: ComposeState,
 ) {
-    var shown by mutableStateOf(RecipientField.entries.filter { state.draft.recipients(it).isNotEmpty() }.toSet())
+    var shown by mutableStateOf(RecipientField.entries.filter(::holds).toSet())
         private set
+
+    private fun holds(field: RecipientField): Boolean =
+        state.draft.recipients(field).isNotEmpty() ||
+            state.recipients.typed
+                .getValue(field)
+                .isNotEmpty()
 
     fun show(field: RecipientField) = open(shown + field)
 
