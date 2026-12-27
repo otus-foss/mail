@@ -36,3 +36,24 @@ internal fun <T> List<T>.sendingAs(
     return firstOrNull { EmailAddressKey(addressOf(it)) == wanted }
         ?: firstOrNull { domain.isNotEmpty() && EmailAddressKey(addressOf(it)) == EmailAddressKey("*@$domain") }
 }
+
+/**
+ * These identities as addresses to send from. A wildcard is none itself: it becomes each of the
+ * [wanted] addresses under it that no identity lists, after the listed ones, so those win.
+ */
+internal fun List<SendIdentity>.sendableAs(wanted: List<String>): List<SendIdentity> {
+    val (wildcards, listed) = partition { it.sender.address.startsWith("*@") }
+    val taken = listed.map { EmailAddressKey(it.sender.address) }.toSet()
+    val resolved =
+        wanted
+            .distinctBy { EmailAddressKey(it) }
+            .filterNot { EmailAddressKey(it) in taken }
+            .flatMap { address ->
+                wildcards
+                    .groupBy { it.accountId }
+                    .values
+                    .mapNotNull { own -> own.sendingAs(address) { it.sender.address } }
+                    .map { it.copy(sender = it.sender.copy(address = address.lowercase())) }
+            }
+    return listed + resolved
+}

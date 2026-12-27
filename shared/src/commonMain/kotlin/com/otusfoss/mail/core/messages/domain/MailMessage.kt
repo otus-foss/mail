@@ -4,6 +4,7 @@ import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.core.avatar.shownName
 import com.otusfoss.mail.core.categories.domain.CategoryVerdict
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -147,6 +148,16 @@ data class MailSender(
     @Transient val avatar: ResolvedAvatar? = null,
     val brandDomain: String? = null,
 )
+
+/**
+ * A Reply-To that gives the [sender]'s name to another address loses the name, so the reply shows
+ * the address it goes to.
+ */
+internal fun MailSender.unlessPosingAs(sender: MailSender): MailSender {
+    val borrowed =
+        name.equals(sender.name, ignoreCase = true) && EmailAddressKey(address) != EmailAddressKey(sender.address)
+    return if (borrowed) copy(name = "") else this
+}
 
 /** The sender's name, or the address when the name is blank. */
 internal val MailSender.shownName: String

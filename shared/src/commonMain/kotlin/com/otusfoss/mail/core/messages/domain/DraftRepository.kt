@@ -5,6 +5,9 @@ interface DraftRepository {
     /** Addresses the account may send from, from JMAP Identity/get; empty when the server has none. */
     suspend fun identities(accountId: String): List<SendIdentity>
 
+    /** Whether the last [identities] of [accountId] came back empty because its server gave no answer. */
+    fun identitiesMissing(accountId: String): Boolean = false
+
     /** The [identities] the device kept from the last load, without asking the server; empty before one. */
     suspend fun keptIdentities(accountId: String): List<SendIdentity> = emptyList()
 

@@ -19,7 +19,8 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   the addresses, subject, and text in `EXTRA_EMAIL`, `EXTRA_CC`, `EXTRA_BCC`, `EXTRA_SUBJECT`, and
   `EXTRA_TEXT`; those fill in what the link leaves out. The draft opens over the inbox in Mail's
   own task, so Back returns to the inbox, not to the app that sent the link.
-- **Reply** goes to the original's Reply-To addresses when present, otherwise its sender. The subject gets "Re: " unless it already starts with
+- **Reply** goes to the original's Reply-To addresses when present, otherwise its sender. A
+  Reply-To that uses the sender's name with another address is named by that address. The subject gets "Re: " unless it already starts with
   "Re:" in any case. `inReplyTo` holds the original's Message-ID, and `references` holds its
   References followed by its Message-ID, so the reply stays in the thread. The body starts
   empty. The quote, kept apart from it in `Draft.quote`, is "On <date>, <name> wrote:" and the
@@ -49,10 +50,17 @@ server gave its identity a new id. When that address is gone, another one of the
 its place, never one of another account. An answer that comes after the page closed changes
 nothing, except that the first one still gives a draft without a From address one of its own
 account. A reply or
-forward is sent from the address the original went to, preferring the original's account, and
-a follow-up from the one that sent it. A new message from one account's inbox comes from that
-account. A new message from all accounts comes from the address used last, which Mail keeps in
-its behavior settings as `recentFrom`. Otherwise the account's first identity is used. Choosing
+forward is sent from the address the original went to, and a follow-up from the one that sent it.
+While the original's account has addresses, only those count, since another account that lists the
+address would take the reply to its own server. A new message from one account's inbox comes from
+that account. A new message from all accounts comes from the address used last, which Mail keeps in
+its behavior settings as `recentFrom`, unless two accounts list it. Otherwise the account's first
+identity is used. When the account's server gives no answer and none of its addresses are kept, a
+draft that belongs to it waits without a From address rather than taking another account's.
+
+A catch-all identity, such as `*@example.org`, is not offered as it is. It sends as the addresses
+under it that the original went to, that the account signs in with, or that were used last.
+Choosing
 an identity of another account moves the draft: the next save stores it in that account's
 Drafts before deleting the old account's copy. A file only the server holds can be named by the
 copy it is in, so the old copy stays until a stored copy in the new account has the draft's files.
@@ -79,9 +87,10 @@ when the mail has something for it. A person leads back to their line, the files
 under the text, and the two times open their sheets. The mail stays where it is, dimmed, and Back or a
 tap on it brings the panel back. The bar stays bright, so the user can send from there.
 
-- The Send-from pill, while there is an address other than the current one, opens a dropdown with **Recent**, the last two addresses used, and then one
-  section per account. It has a search field once there are eight or more addresses. The current
-  address has a `bgRegular` fill without a checkmark.
+- The Send-from pill, while there is an address other than the current one, opens a dropdown with
+  **Recent**, the last two addresses used, and then one section per account. An address that two
+  accounts list is not under Recent, which names no account. It has a search field once there are
+  eight or more addresses. The current address has a `bgRegular` fill without a checkmark.
 - **To**, then **Cc** and **Bcc** while shown, hold recipient chips. A comma, a semicolon, Next,
   or leaving the line turns typed addresses into chips. Text that is not an address turns red once
   the user leaves the line, with "Finish this address to send" below it, and Send is disabled until

@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.messages.domain.Signature
 import com.otusfoss.mail.core.messages.domain.answered
 import com.otusfoss.mail.core.messages.domain.answeredOriginal
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
+import com.otusfoss.mail.core.messages.domain.sendableAs
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.compose.domain.startDraft
 import kotlinx.coroutines.CoroutineScope
@@ -157,8 +158,7 @@ class ComposeState(
     /**
      * Offers every account's identities and picks the one to send from, unless the one chosen is
      * still there. The thread and the people to suggest load meanwhile. Does nothing once they are
-     * there, so a page shown again keeps its signature. A closed page takes only the first that come,
-     * and from them only an address of the account it saved in.
+     * there, so a page shown again keeps its signature. A closed page takes only the first that come.
      */
     fun loadIdentities() {
         closed = false
@@ -167,14 +167,14 @@ class ComposeState(
         scope.launch { delayLimits = accounts.loadEach { it to (scheduled?.maxDelaySeconds(it) ?: 0L) }.toMap() }
         scope.launch {
             drafts.identitiesOf(accounts).takeWhile { !closed || identities.isEmpty() }.collect { loaded ->
-                val found = loaded.map(origin::withOwnAvatar)
+                val found = loaded.sendableAs(request.aliasCandidates(origin)).map(origin::withOwnAvatar)
                 val chosen = identities.firstOrNull { it.sender == draft.from }
                 if (identities.isEmpty()) signatureOn = request.startsSigned(origin.signatureInReplies, found)
                 identities = found
-                readdress(origin, found)
+                readdress(origin, loaded)
                 if (draft.from == null || chosen != null) {
-                    val offered = found.filter { !closed || it.accountId == draft.accountId }
-                    val identity = request.identityAmong(offered, chosen, fromChosen, origin.recentFrom)
+                    val mine = drafts.offered(found, request, draft.accountId, closed)
+                    val identity = request.identityAmong(mine, chosen, fromChosen, origin.recentFrom)
                     if (identity != null && identity.sender != draft.from) chooseFrom(identity, byUser = false)
                 }
                 launch { addressBook.prepare(draft.accountId) }

@@ -29,6 +29,8 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
@@ -48,6 +50,9 @@ internal class JmapDraftRepository(
     private val cache: MailCache,
     private val newMessageId: () -> String,
 ) : DraftRepository {
+    // The accounts whose identities could not be asked for and are not kept either.
+    private val unanswered = MutableStateFlow<Set<String>>(emptySet())
+
     /**
      * The server's identities, which the device keeps, so a message can be written and signed
      * offline. When the server does not answer, the kept ones come back.
@@ -55,12 +60,18 @@ internal class JmapDraftRepository(
     override suspend fun identities(accountId: String): List<SendIdentity> =
         cache.withAccount(accountId) { kept ->
             val loaded = jmapCallOr(null) { loadIdentities(accountId) }
-            try {
-                if (loaded == null) kept.identities(accountId) else loaded.also { kept.keepIdentities(accountId, it) }
-            } catch (expected: CacheStorageException) {
-                loaded.orEmpty()
-            }
+            val found =
+                try {
+                    loaded?.also { kept.keepIdentities(accountId, it) } ?: kept.identities(accountId)
+                } catch (expected: CacheStorageException) {
+                    loaded.orEmpty()
+                }
+            val missing = loaded == null && found.isEmpty()
+            unanswered.update { if (missing) it + accountId else it - accountId }
+            found
         }
+
+    override fun identitiesMissing(accountId: String): Boolean = accountId in unanswered.value
 
     override suspend fun keptIdentities(accountId: String): List<SendIdentity> =
         try {

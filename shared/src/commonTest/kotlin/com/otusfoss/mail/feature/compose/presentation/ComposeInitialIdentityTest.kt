@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ComposeInitialIdentityTest {
@@ -190,15 +191,47 @@ class ComposeInitialIdentityTest {
             assertEquals(listOf("work"), saved.saved.map { it.accountId })
         }
 
+    @Test
+    fun aReplyWaitsWhenItsAccountCannotBeAskedForAddresses() =
+        runTest {
+            val original =
+                OriginalMessage(
+                    "work",
+                    "m1",
+                    "Lunch",
+                    MailSender("Lee", "lee@example.com"),
+                    listOf(work.sender),
+                    emptyList(),
+                    sentLabel = "2026-10-11 12:30",
+                    body = "",
+                )
+            val state =
+                state(
+                    FakeDrafts(),
+                    request = ComposeRequest.Reply(original, false),
+                    served = listOf(home),
+                    down = "work",
+                )
+
+            state.loadIdentities()
+            runCurrent()
+
+            assertNull(state.draft.from)
+            assertEquals("work", state.draft.accountId)
+        }
+
     private fun TestScope.state(
         saved: FakeDrafts,
         loaded: CompletableDeferred<Unit> = CompletableDeferred(Unit),
         kept: List<SendIdentity> = emptyList(),
         request: ComposeRequest = ComposeRequest.New(),
         served: List<SendIdentity> = listOf(work, home),
+        down: String? = null,
     ): ComposeState {
         val drafts =
             object : DraftRepository by saved {
+                override fun identitiesMissing(accountId: String) = accountId == down
+
                 override suspend fun keptIdentities(accountId: String) = kept.filter { it.accountId == accountId }
 
                 override suspend fun identities(accountId: String): List<SendIdentity> {

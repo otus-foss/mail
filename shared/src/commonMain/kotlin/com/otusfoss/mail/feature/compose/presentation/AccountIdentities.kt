@@ -5,6 +5,8 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.SendIdentity
+import com.otusfoss.mail.core.messages.domain.accountId
+import com.otusfoss.mail.feature.compose.domain.addressedTo
 import com.otusfoss.mail.feature.compose.domain.preferredIdentity
 import com.otusfoss.mail.feature.compose.domain.startDraft
 import kotlinx.coroutines.async
@@ -40,10 +42,34 @@ internal fun ComposeRequest.identityAmong(
     val choices = if (byUser) own else found
     val preferred = preferredIdentity(choices.map { it.sender }, recent)
     val address = chosen?.let { EmailAddressKey(it.sender.address) }
-    return own.firstOrNull { it.id == chosen?.id }
-        ?: own.firstOrNull { EmailAddressKey(it.sender.address) == address }
+    // A wildcard's addresses share its identity id, so the address is what tells them apart.
+    val same = own.filter { EmailAddressKey(it.sender.address) == address }
+    return same.firstOrNull { it.id == chosen?.id }
+        ?: same.firstOrNull()
         ?: choices.firstOrNull { it.sender == preferred }
 }
+
+/**
+ * Those of [found] that Write may pick from for a draft in [accountId]. Only that account's once the
+ * page [closed], and while the account the [request] names gave no answer, which is no reason to
+ * send its mail from another one.
+ */
+internal fun DraftRepository.offered(
+    found: List<SendIdentity>,
+    request: ComposeRequest,
+    accountId: String,
+    closed: Boolean,
+): List<SendIdentity> {
+    val stays = closed || (request.accountId != null && identitiesMissing(accountId))
+    return found.filter { !stays || it.accountId == accountId }
+}
+
+/** The addresses a catch-all identity may send this request's draft from, the likeliest first. */
+internal fun ComposeRequest.aliasCandidates(origin: ComposeOrigin): List<String> =
+    addressedTo().map { it.address } +
+        listOfNotNull((this as? ComposeRequest.Resume)?.draft?.from?.address) +
+        origin.ownAddresses +
+        origin.recentFrom
 
 /** What [load] gives for each account's id, asked at the same time, in the accounts' order. */
 internal suspend fun <T> List<ComposeAccount>.loadEach(load: suspend (String) -> T): List<T> =
