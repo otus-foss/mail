@@ -95,7 +95,7 @@ internal class JmapMailSync(
         queries: List<ListingQuery>,
         older: Map<String, OlderRows>,
     ): Boolean {
-        if (older.isEmpty() || older.values.any { !it.held }) return false
+        if (older.isEmpty() || older.values.any { it.held < it.ids.size }) return false
         val rest = queries.filter { it.key !in older }
         val saved = cache.listings(loginId, rest)
         return rest.all { saved[it.key]?.hasMore == false }

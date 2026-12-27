@@ -1,9 +1,11 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
+import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
 import com.otusfoss.mail.testing.adaLogins
@@ -120,8 +122,50 @@ class ListLengthTest {
             val added = (1..5).map { "new$it" }
             added.asReversed().forEachIndexed { index, id -> server.add(mailAt(id, day = 11 + index, hour = 10)) }
             val source = restarted()
-            assertEquals(added.take(2), source.shown())
+            assertEquals(added + all.take(2), source.shown())
+            server.down = true
+            assertEquals(added + all, restarted().run { repeat(5) { next() }.let { kept() } })
+            server.down = false
             assertEquals(added + all, source.scrolledToTheEnd())
+        }
+
+    @Test
+    fun aRowAddedFurtherDownIsThereOffline() =
+        runTest {
+            scrolledBefore(follows = true)
+            server.add(mailAt("between", day = 10, hour = 12))
+            restarted().shown()
+            server.down = true
+            assertEquals(server.inboxRows(), restarted().run { repeat(5) { next() }.let { kept() } })
+        }
+
+    @Test
+    fun offlineTheListStopsAtMailTheDeviceLacks() =
+        runTest {
+            scrolledBefore(follows = true)
+            cache.write(ADA_LOGIN.id) { remove(CacheKind.Email, setOf("m7")) }
+            server.down = true
+            val source = restarted()
+            repeat(3) { source.next() }
+            val end = source.more(MailScope.Inbox, MailQuery())
+            assertEquals(all.take(6), end.messages.map { it.emailId })
+            assertTrue(end.hasMore, "It is not the end of the list")
+            server.down = false
+            assertEquals(all, source.scrolledToTheEnd())
+        }
+
+    @Test
+    fun aListTheServerCanFollowAgainIsAskedForWholeOnce() =
+        runTest {
+            scrolledBefore(follows = false)
+            server.followsQueries = true
+            val source = restarted()
+            source.shown()
+            val limits = server.calls("Email/query").takeLast(2).map { it["limit"] }
+            assertEquals(listOf(JsonPrimitive(2), JsonPrimitive(all.size)), limits)
+            val asked = server.calls("Email/query").size
+            assertEquals(listOf("m1", "m2"), source.shown())
+            assertEquals(asked, server.calls("Email/query").size)
         }
 
     @Test

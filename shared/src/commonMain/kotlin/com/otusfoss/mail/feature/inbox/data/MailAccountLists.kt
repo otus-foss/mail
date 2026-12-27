@@ -61,10 +61,17 @@ internal class MailAccountLists(
                 .map { it.query.key }
                 .zip(connection.refreshPages(accountId, open, page))
                 .toMap()
-        val listings = wanted.requests.map { it.query.key }.associateWith { answered[it] ?: loaded.getValue(it) }
+        val latest = wanted.requests.map { it.query.key }.associateWith { answered[it] ?: loaded.getValue(it) }
+        val listings = connection.settled(accountId, latest, wanted)
         val shown =
             listings.mapValues { (key, listing) -> lengths.refreshed(loginId, key, wanted.saved[key], listing) }
-        store(listings, listings.flatMap { (key, listing) -> listing.ids.take(shown.getValue(key)) }.toSet(), changes)
+        // New mail further down is fetched too, so scrolling offline later passes over none.
+        val rows =
+            listings.flatMap { (key, listing) ->
+                val known = wanted.saved[key]?.ids.orEmpty()
+                listing.ids.take(shown.getValue(key)) + (listing.ids - known.toSet())
+            }
+        store(listings, rows.toSet(), changes)
         shown.forEach { (key, rows) -> lengths.show(loginId, key, rows) }
     }
 
@@ -88,6 +95,7 @@ internal class MailAccountLists(
         val added = rows.flatMap { (key, ids) -> ids - shown[key]?.ids.orEmpty().toSet() }
         store(listings, (added + older.values.flatMap { it.ids }).toSet(), changes = null)
         rows.forEach { (key, ids) -> lengths.show(loginId, key, ids.size) }
+        older.forEach { (key, rows) -> lengths.show(loginId, key, rows.shown + rows.ids.size) }
     }
 
     /**

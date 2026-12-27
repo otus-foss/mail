@@ -44,7 +44,8 @@ internal class ListingQuery(
  * The row email ids of a list loaded so far, in its order, and whether the server has more.
  * [queryState] is the `Email/query` state the ids match, kept only when the server can say what
  * changed since (RFC 8620, section 5.6). [listed] is how many of the first ids the server just
- * listed, null when they were not listed again; it is not saved.
+ * listed, null when they were not listed again. While [open], asking for all the ids once settles
+ * what the older ones leave unsure. Neither is saved.
  */
 @Serializable
 internal data class Listing(
@@ -52,6 +53,7 @@ internal data class Listing(
     val hasMore: Boolean = false,
     val queryState: String? = null,
     @Transient val listed: Int? = null,
+    @Transient val open: Boolean = false,
 )
 
 /** The saved listings of [queries], by key. A listing that no longer decodes counts as missing. */

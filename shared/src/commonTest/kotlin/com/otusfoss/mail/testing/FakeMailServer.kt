@@ -52,6 +52,9 @@ internal class FakeMailServer(
     /** Whether requests fail as if the network were down. */
     var down = false
 
+    /** How many more requests get an answer before the network goes [down]. */
+    var answersLeft = Int.MAX_VALUE
+
     /** Emails whose `Email/set` updates the server refuses, with a `SetError` of [updateRefusal]. */
     var refusedUpdates: Set<String> = emptySet()
     var updateRefusal = "forbidden"
@@ -101,6 +104,7 @@ internal class FakeMailServer(
     }
 
     fun answer(body: String): String {
+        if (answersLeft-- <= 0) down = true
         if (down) throw IOException("The network is down")
         bodies += body
         val results = mutableMapOf<String, JsonObject>()
@@ -196,11 +200,7 @@ internal class FakeMailServer(
 
     /** The changes since a query state this server answered; ids that kept their place stay out. */
     private fun queryChanges(arguments: JsonObject): JsonObject? {
-        val since =
-            arguments
-                .getValue("sinceQueryState")
-                .jsonPrimitive.content
-                .removePrefix("q")
+        val since = arguments.since("sinceQueryState", "q")
         val old = queries["${arguments.listKey}@$since"] ?: return null
         val rows = rows(arguments)
         queries["${arguments.listKey}@$state"] = rows
@@ -243,12 +243,7 @@ internal class FakeMailServer(
         prefix: String,
         ids: (Change) -> Set<String>,
     ): JsonObject? {
-        val since =
-            arguments
-                .getValue("sinceState")
-                .jsonPrimitive.content
-                .removePrefix(prefix)
-                .toIntOrNull()
+        val since = arguments.since("sinceState", prefix).toIntOrNull()
         if (forgotStates || since == null || since > state) return null
         val later = log.filter { it.state > since }
         val destroyed = if (prefix == "e") later.flatMap { it.destroyed }.toSet() else emptySet()
