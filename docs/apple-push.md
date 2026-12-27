@@ -64,7 +64,8 @@ only critical errors, since rate-limit and upstream errors include the URL. The 
 the class of an unexpected error and answers storage errors with 503. Limit per IPv4 address
 and per IPv6 /64, since one host can usually use every address in its /64. The service limits each
 APNs token to 32 routes, the database to 10,000 routes, each active route to 32 pending messages,
-and each inactive route to 4. An example Nginx configuration is in `push_bridge/nginx.conf`; it
+and each inactive route to 4. Each process also lets one active
+route ring ten times a minute and answers 429 above that. An example Nginx configuration is in `push_bridge/nginx.conf`; it
 keys both limits on the IPv4 address or the IPv6 /64. Supply your certificate paths and domain.
 Do not expose the backend port directly. Public registration has no account login or Apple App
 Attest check; configure ingress limits before making it publicly reachable.
@@ -72,7 +73,9 @@ Attest check; configure ingress limits before making it publicly reachable.
 A route that is not active, such as a new one waiting for its verification push, expires one hour
 after its last update, so registrations nobody completes free their quota slot quickly. A route
 can become active only after a push has been delivered to it, such as the verification notice;
-until then a request to activate it leaves it inactive with the one-hour lifetime. Active
+until then a request to activate it leaves it inactive with the one-hour lifetime. Before a route
+first turns active, the bridge sends its device token a silent push, and deletes the route when
+APNs does not know the token, so made-up devices cannot hold routes for days. Active
 routes expire after eight days without upkeep. Ciphertext expires after at most one hour, or
 sooner when acknowledged. Deleting a route deletes its pending messages. APNs rejects an invalid
 device token with a permanent error; the bridge revokes that route. Transient APNs errors, and

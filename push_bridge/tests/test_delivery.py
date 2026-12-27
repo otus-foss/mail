@@ -136,6 +136,29 @@ class DeliveryTest(unittest.TestCase):
         self.assertEqual(self.request(path, "DELETE", secret=self.route["secret"])[0], 204)
         self.assertEqual(self.push()[0], 410)
 
+    def test_a_route_rings_only_a_few_times_a_minute(self):
+        self.activate()
+        with patch("push_bridge.application.time.time", return_value=600):
+            for _ in range(10):
+                self.assertEqual(self.push()[0], 201)
+                self.store.acknowledge(
+                    self.route["id"], self.store.messages(self.route["id"])[0]["id"]
+                )
+            self.assertEqual(self.push()[0], 429)
+        self.assertEqual(self.apns.send.call_count, 10)
+        with patch("push_bridge.application.time.time", return_value=660):
+            self.assertEqual(self.push()[0], 201)
+
+    def test_a_device_apple_does_not_know_never_gets_an_active_route(self):
+        path = "/v1/routes/" + self.route["id"]
+        self.apns.knows.return_value = False
+        self.assertEqual(self.push()[0], 201)
+        self.assertEqual(
+            self.request(path, "PATCH", b'{"active":true}', secret=self.route["secret"])[0], 410
+        )
+        self.assertIsNone(self.store.route(self.route["id"]))
+
+    @patch("push_bridge.application.MAX_ALERTS_PER_MINUTE", 100)
     def test_route_and_message_quotas_bound_storage(self):
         self.activate()
         for _ in range(32):

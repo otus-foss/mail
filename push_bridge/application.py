@@ -5,6 +5,8 @@ import json
 import logging
 import re
 import sqlite3
+import time
+from collections import Counter
 from http import HTTPStatus
 
 import httpx
@@ -18,6 +20,8 @@ MAX_BODY = 4096
 KEY_ID_LENGTH_OFFSET = 20
 SENDER_KEY_LENGTH = 65
 MIN_PUSH_BODY = KEY_ID_LENGTH_OFFSET + 1 + SENDER_KEY_LENGTH + 1 + 16
+# Whoever holds a route's address can make the phone ring, so each process caps how often.
+MAX_ALERTS_PER_MINUTE = 10
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +34,7 @@ class Problem(Exception):
 class Application:
     def __init__(self, store, apns):
         self.store, self.apns = store, apns
+        self.minute, self.alerts = 0, Counter()
 
     def __call__(self, environ, start_response):
         try:
@@ -99,6 +104,8 @@ class Application:
             active = json.loads(self.body(env))["active"]
             if not isinstance(active, bool):
                 raise Problem(400)
+            if active and route["delivered"] and not route["active"]:
+                self.verify_device(route)
             self.store.update(route_id, active)
             return self.reply(204)
         elif method == "DELETE":
@@ -118,6 +125,8 @@ class Application:
         payload = self.body(env)
         if len(payload) < MIN_PUSH_BODY or payload[KEY_ID_LENGTH_OFFSET] != SENDER_KEY_LENGTH:
             raise Problem(400)
+        if route["active"]:
+            self.count_alert(route_id)
         message = self.store.save(route_id, payload, max(1, ttl), active=bool(route["active"]))
         if route["active"]:
             try:
@@ -129,6 +138,20 @@ class Application:
                 self.store.delete(route_id)
                 raise Problem(410)
         return self.reply(201)
+
+    def verify_device(self, route):
+        """An active route holds its quota slot for days, so Apple has to know the device."""
+        if not self.apns.knows(route):
+            self.store.delete(route["id"])
+            raise Problem(410)
+
+    def count_alert(self, route_id):
+        minute = int(time.time() // 60)
+        if minute != self.minute:
+            self.minute, self.alerts = minute, Counter()
+        self.alerts[route_id] += 1
+        if self.alerts[route_id] > MAX_ALERTS_PER_MINUTE:
+            raise Problem(429)
 
     @staticmethod
     def body(env):
