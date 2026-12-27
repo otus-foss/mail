@@ -216,15 +216,21 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
 
 - The event on the server with the same `uid` is compared with the file by `sequence`, then
   `updated`, and the newer one shows. A higher sequence with a new time says where it moved from
-  and asks again.
+  and asks again. When nothing has the file's `uid`, the uids of the mail's
+  [booking](dates.md#the-calendar) are looked up.
+- Only a mail from the file's organizer asks for an answer, and changes or calls off an event that
+  somebody organizes. From anyone else an organized event shows as the calendar holds it, and any
+  other file is an event to keep, saved without its guests.
 - The event goes to the calendar that already has it, else the account's default, else the first
   the user can write to. The opened invitation names it, and tapping the name picks another. Once
   answered, the calendar stands under the time, where the invitation said before how it fits into the
   day.
 - Answering sets the user's `participationStatus` with `CalendarEvent/set` and
   `sendSchedulingMessages`, so the server replies to the organizer. An event stays in the calendar it
-  is in unless the user picks another. An event the user is not asked
-  about is only added.
+  is in unless the user picks another. An event the user is not asked about is only added. Nothing is
+  sent for a time the card did not show: it takes the new one and asks again.
+- **Remove** is offered for a called-off event, and for one this device added that nobody else is in
+  and that does not repeat.
 - `InvitationFile` in Core's `jmap-calendars` compares the file with the stored event and makes the
   change that saves an answer. Calendar uses it too: its Invitations list also has the invitations that
   are only in a mail. An answer in one app takes the question away in the other at its next sync.

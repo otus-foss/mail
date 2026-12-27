@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.mail.core.messages.domain.MailAttachment
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.feature.read.domain.EventClock
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
@@ -28,7 +29,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class JmapInvitesTest {
-    private val source = InviteFile(mailMessage("m1"), MailAttachment("invite.ics", "text/calendar", 900, "ics"))
+    private val martin = MailSender("Martin", "martin@example.org")
+    private val source =
+        InviteFile(mailMessage("m1", sender = martin), MailAttachment("invite.ics", "text/calendar", 900, "ics"))
 
     private fun invites(server: FakeCalendarServer) =
         JmapInvites(

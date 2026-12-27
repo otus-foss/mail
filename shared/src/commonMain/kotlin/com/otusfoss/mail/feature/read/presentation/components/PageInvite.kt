@@ -5,6 +5,9 @@ import androidx.compose.runtime.LaunchedEffect
 import com.otusfoss.core.designsystem.mail.read.components.InviteItem
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.calendars.presentation.components.CalendarSheet
+import com.otusfoss.mail.core.dates.domain.DatedMail
+import com.otusfoss.mail.core.dates.domain.isFromFileAlone
+import com.otusfoss.mail.core.dates.presentation.calendarDate
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.isInvite
@@ -24,7 +27,14 @@ internal fun pageInvite(
     if (file == null || lines.inJunk(page)) return null
     val invites = lines.act.invites
     val changes = lines.act.services.events.changes[page.key]
-    LaunchedEffect(invites, page.id, file.blobId, changes) { invites.load(InviteFile(page, file), changes) }
+    val dates = lines.act.dates
+    val bookings =
+        dates[page.key]
+            .filter { it.uid != null && it.booking != null && !it.isFromFileAlone }
+            .map { dates.calendarDate(DatedMail(page.key, it)) }
+    LaunchedEffect(invites, page.id, file.blobId, changes, bookings) {
+        invites.load(InviteFile(page, file, bookings), changes)
+    }
     return invites.of(page.id)
 }
 

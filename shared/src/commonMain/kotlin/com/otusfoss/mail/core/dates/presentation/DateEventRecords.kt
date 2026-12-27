@@ -113,7 +113,7 @@ private fun MailDates.fileUid(
 }
 
 /** Whether this device added the event of a file's [uid], from any mail of the login. */
-private fun MailDates.added(
+internal fun MailDates.added(
     loginId: String,
     uid: String?,
 ): Boolean =

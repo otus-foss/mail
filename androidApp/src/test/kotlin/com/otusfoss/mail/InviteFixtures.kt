@@ -112,6 +112,7 @@ internal class FakeInvites(
         source: InviteFile,
         calendarId: String?,
         answer: InviteAnswer?,
+        seen: Invite?,
     ) = send("$calendarId $answer")
 
     override suspend fun move(
@@ -119,7 +120,10 @@ internal class FakeInvites(
         calendarId: String,
     ) = send("move $calendarId")
 
-    override suspend fun remove(source: InviteFile) = send("remove")
+    override suspend fun remove(
+        source: InviteFile,
+        seen: Invite?,
+    ) = send("remove")
 
     private fun send(what: String): Boolean {
         sent += what
@@ -137,6 +141,7 @@ internal class HeldInvites(
         source: InviteFile,
         calendarId: String?,
         answer: InviteAnswer?,
+        seen: Invite?,
     ) = false
 
     override suspend fun move(
@@ -144,5 +149,8 @@ internal class HeldInvites(
         calendarId: String,
     ) = false
 
-    override suspend fun remove(source: InviteFile) = false
+    override suspend fun remove(
+        source: InviteFile,
+        seen: Invite?,
+    ) = false
 }

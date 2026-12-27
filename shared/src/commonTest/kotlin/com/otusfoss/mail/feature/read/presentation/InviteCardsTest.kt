@@ -69,6 +69,40 @@ class InviteCardsTest {
         }
 
     @Test
+    fun anAnswerRefusedForAMovedMeetingShowsTheNewTimeToAnswer() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val card = card(invites)
+            val noon = invite.copy(time = time.copy(start = LocalDateTime(2026, 10, 14, 12, 0)))
+            invites.found = noon
+
+            card.answer(InviteAnswer.Accepted)
+            runCurrent()
+            invites.settle(saved = false)
+            runCurrent()
+
+            assertEquals(noon, card.invite)
+            assertNull(card.unsent)
+        }
+
+    @Test
+    fun removeIsOfferedOnlyForAnEventThisDeviceAdded() =
+        runTest {
+            val invites = SlowInvites(invite.copy(stored = true))
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
+            val cards = InviteCards(invites, effects, added = { false })
+            cards.load(source)
+            val card = checkNotNull(cards.of("m1"))
+            assertEquals(false, card.mayRemove)
+
+            card.add()
+
+            assertEquals(true, card.mayRemove)
+            runCurrent()
+            invites.settle(saved = true)
+        }
+
+    @Test
     fun ofQuickAnswersOnlyTheFirstAndTheLastAreSent() =
         runTest {
             val invites = SlowInvites(invite)
@@ -247,6 +281,7 @@ private class SlowInvites(
         source: InviteFile,
         calendarId: String?,
         answer: InviteAnswer?,
+        seen: Invite?,
     ) = send("$calendarId $answer")
 
     override suspend fun move(
@@ -254,7 +289,10 @@ private class SlowInvites(
         calendarId: String,
     ) = send("move $calendarId")
 
-    override suspend fun remove(source: InviteFile) = send("remove")
+    override suspend fun remove(
+        source: InviteFile,
+        seen: Invite?,
+    ) = send("remove")
 
     private suspend fun send(what: String): Boolean {
         sent += what

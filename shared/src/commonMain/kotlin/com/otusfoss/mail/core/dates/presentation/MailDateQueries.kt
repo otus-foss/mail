@@ -43,3 +43,14 @@ internal fun MailDates.lastDay(
     val found = shown.records[mail]?.found?.dates
     return (named + found.orEmpty()).map { it.day }.plus(listOfNotNull(before?.until)).maxOrNull()
 }
+
+/**
+ * Whether this device added the event of [mail]'s calendar file, so that the card may take it out
+ * again. A mail that gives no date from its file has no record to ask, and counts as added.
+ */
+fun MailDates.addedFile(mail: MessageKey): Boolean {
+    val uids = get(mail).mapNotNull { it.uid }
+    return uids.isEmpty() ||
+        uids.any { added(mail.loginId, it) } ||
+        decisions[mail]?.events.orEmpty().any { it.written }
+}

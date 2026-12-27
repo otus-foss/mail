@@ -82,11 +82,11 @@ private fun InviteCardState.detail(): String? {
     }
 }
 
-private fun InviteCardState.footer(): InviteFooter =
+private fun InviteCardState.footer(): InviteFooter? =
     when {
         unsent != null -> InviteStep(UiAction("Try again", onClick = ::retry), note = "Your answer wasn't sent")
         invite.kind == InviteKind.Invitation -> InviteAnswers(InviteAnswer.entries.map { answerOption(it) })
-        invite.stored -> removal()
+        invite.stored -> removal().takeIf { mayRemove }
         else -> InviteStep(UiAction("Add", onClick = ::add))
     }
 
@@ -117,7 +117,8 @@ internal fun Invite.dayView(dates: InviteDates): InviteDay? {
     val own = DayEvent(title, place, time, calendar.color)
     return InviteDay(
         own.block(date, dates, proposed = !decided || answer == InviteAnswer.Declined),
-        events.map { it.block(date, dates) },
+        // A meeting past midnight is checked against the next day too, which this one day cannot show.
+        events.filter { it.time.start.date <= date }.map { it.block(date, dates) },
     ) { hour -> clockTime(LocalTime(hour, minute = 0)) }
 }
 

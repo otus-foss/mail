@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.dates.data.fileDates
 import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.dates.domain.CalendarEntry
 import com.otusfoss.mail.core.dates.domain.DateLookup
+import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.span
 import com.otusfoss.mail.core.messages.domain.MailAttachment
@@ -62,6 +63,20 @@ class FileEventSharingTest {
             val found = looked()
             assertEquals(EventState.AtDate to "t-1", found.event to found.uid)
             assertEquals("home", found.chosen.id)
+        }
+
+    @Test
+    fun aTicketOfABookingFindsTheEventItsConfirmationAdded() =
+        runTest {
+            val booked = date.copy(uid = null, booking = "QX4TZ9|Nachtfalter", source = DateSource.Booking)
+            val confirmation = CalendarDate(MessageKey(ADA_LOGIN.id, "m0"), booked, sender = "example.ch")
+            val entry = CalendarEntry("Nachtfalter", booked.span(ZURICH), "work")
+            checkNotNull(calendar.save(confirmation, entry))
+            val ticket = asked.copy(date = booked.copy(uid = "t-1"))
+
+            val card = checkNotNull(invites.find(source.copy(bookings = listOf(ticket))))
+
+            assertEquals(true, card.stored)
         }
 
     @Test

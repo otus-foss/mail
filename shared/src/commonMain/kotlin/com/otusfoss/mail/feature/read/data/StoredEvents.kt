@@ -1,9 +1,15 @@
 package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.core.jmap.JmapFilter
+import com.otusfoss.core.jmap.anyOf
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.isSameOccurrence
 import com.otusfoss.mail.core.calendars.data.events
 import com.otusfoss.mail.core.calendars.data.uidIs
+import com.otusfoss.mail.core.dates.data.eventIn
+import com.otusfoss.mail.core.dates.data.uids
+import com.otusfoss.mail.core.dates.domain.CalendarDate
+import com.otusfoss.mail.core.dates.domain.span
 import com.otusfoss.mail.core.mail.MailAccount
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -23,34 +29,67 @@ internal suspend fun MailAccount.storedCopy(
     zone: TimeZone,
 ): CalendarEvent? {
     val uid = uidIs(parsed.uid.orEmpty())
-    val occurrence = parsed.recurrenceId
-    return if (occurrence == null) {
+    return if (parsed.recurrenceId == null) {
         matching(JmapFilter.Condition(uid)).firstOrNull { it.recurrenceId == null }
     } else {
-        occurrence(uid, occurrence, zone)
+        occurrenceNear(uid, parsed, parsed.recurrenceId, zone)
+            ?: occurrenceNear(uid, parsed, movedStart(uid, parsed), zone)
     }
 }
 
-/** Every event of [day], each occurrence of a series on its own. */
-internal suspend fun MailAccount.eventsOn(
-    day: LocalDate,
+/**
+ * The event an earlier mail of one of these [bookings] added under the booking's own uid, which a
+ * later mail's calendar file does not name.
+ */
+internal suspend fun MailAccount.bookedCopy(
+    bookings: List<CalendarDate>,
     zone: TimeZone,
-): List<CalendarEvent> = events(JsonObject(emptyMap()), day, day.plus(1, DateTimeUnit.DAY), zone)
+): CalendarEvent? =
+    bookings.firstNotNullOfOrNull { date ->
+        val uids = date.uids(id)
+        val known = listOfNotNull(date.uid, uids.ofDay, uids.ofBooking).distinct()
+        val held = matching(anyOf(known.map { JmapFilter.Condition(uidIs(it)) }))
+        date.eventIn(held, uids, date.date.span(zone))
+    }
 
-/** The occurrence may have been moved before, so its neighborhood is searched, not its day. */
-private suspend fun MailAccount.occurrence(
+/** Every event from the start of [first] to the end of [last], each occurrence of a series on its own. */
+internal suspend fun MailAccount.eventsOn(
+    first: LocalDate,
+    last: LocalDate,
+    zone: TimeZone,
+): List<CalendarEvent> = events(JsonObject(emptyMap()), first, last.plus(1, DateTimeUnit.DAY), zone)
+
+/** The occurrence may have been moved before, so the neighborhood of [start] is searched, not its day. */
+private suspend fun MailAccount.occurrenceNear(
     uid: JsonObject,
-    recurrenceId: String,
+    parsed: CalendarEvent,
+    start: String?,
     zone: TimeZone,
 ): CalendarEvent? {
     // A date far past the year 9999 has no neighborhood: a month more is past what a date can hold.
-    val original =
+    val day =
         LocalDateTime.Formats.ISO
-            .parseOrNull(recurrenceId)
+            .parseOrNull(start.orEmpty())
+            ?.date
             ?.takeIf { it.year <= LAST_YEAR } ?: return null
-    val from = original.date.minus(1, DateTimeUnit.MONTH)
-    val until = original.date.plus(1, DateTimeUnit.MONTH)
-    return events(uid, from, until, zone).firstOrNull { it.recurrenceId == recurrenceId }
+    val from = day.minus(1, DateTimeUnit.MONTH)
+    val until = day.plus(1, DateTimeUnit.MONTH)
+    return events(uid, from, until, zone).firstOrNull { it.isSameOccurrence(parsed) }
+}
+
+/** Where the series under [uid] moved the occurrence that [parsed] names, which can be months away. */
+private suspend fun MailAccount.movedStart(
+    uid: JsonObject,
+    parsed: CalendarEvent,
+): String? {
+    val series = matching(JmapFilter.Condition(uid)).firstOrNull { it.recurrenceId == null }
+    val changed = series?.json?.get("recurrenceOverrides") as? JsonObject ?: return null
+    val patch =
+        changed.entries
+            .firstOrNull { (id, _) ->
+                CalendarEvent(JsonObject(series.json + ("recurrenceId" to JsonPrimitive(id)))).isSameOccurrence(parsed)
+            }?.value as? JsonObject
+    return (patch?.get("start") as? JsonPrimitive)?.content
 }
 
 /** The events that match [filter] from the start of [from] to that of [until], each occurrence on its own. */

@@ -17,11 +17,13 @@ import com.otusfoss.core.jmap.calendars.ParticipantIdentityType
 import com.otusfoss.core.jmap.calendars.singleEvent
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.calendars.data.calendarAccount
+import com.otusfoss.mail.core.dates.data.isOurs
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
 import com.otusfoss.mail.feature.read.domain.InviteFile
+import com.otusfoss.mail.feature.read.domain.InviteKind
 import com.otusfoss.mail.feature.read.domain.Invites
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -48,7 +50,7 @@ class JmapInvites(
             val invite = lookup.invite(now().toLocalDateTime(here), here) ?: return null
             if (invite.time.allDay) return invite
             // An invite can be answered without its day, so a server that cannot list one still shows it.
-            val day = jmapCallOr(null) { account.eventsOn(invite.time.start.date, here) }
+            val day = jmapCallOr(null) { account.eventsOn(invite.time.start.date, invite.time.end.date, here) }
             invite.copy(day = day?.let { lookup.dayEvents(it, here) })
         }
 
@@ -56,10 +58,12 @@ class JmapInvites(
         source: InviteFile,
         calendarId: String?,
         answer: InviteAnswer?,
+        seen: Invite?,
     ): Boolean =
         change(source) { accountId, lookup ->
-            val target = calendarId ?: lookup.calendar?.id
-            target?.let { id -> lookup.file.takeUnless { it.cancelled }?.set(accountId, id, answer) }
+            val target = calendarId ?: lookup.calendar?.id ?: return@change null
+            val moved = seen != null && seen.time != lookup.shown.time(zone())
+            lookup.file.takeUnless { it.cancelled || moved }?.set(accountId, target, answer)
         }
 
     override suspend fun move(
@@ -73,9 +77,14 @@ class JmapInvites(
                 ?.let { SetMethod(CalendarEventType, accountId, update = mapOf(it to target)) }
         }
 
-    override suspend fun remove(source: InviteFile): Boolean =
+    override suspend fun remove(
+        source: InviteFile,
+        seen: Invite?,
+    ): Boolean =
         change(source) { accountId, lookup ->
             lookup.file.stored
+                // A cancellation goes while it still stands; else only an event nobody else is in.
+                ?.takeIf { lookup.file.cancelled || (seen?.kind != InviteKind.Cancelled && it.isOurs) }
                 ?.id
                 ?.let { SetMethod(CalendarEventType, accountId, destroy = listOf(it)) }
         }
@@ -108,7 +117,11 @@ class JmapInvites(
                 identities = call(GetMethod(ParticipantIdentityType, id))
             }
         val parsed = response[events].singleEvent()?.takeIf { it.method in InviteLookup.METHODS } ?: return null
-        val file = InvitationFile(parsed, storedCopy(parsed, zone()), response[identities].list)
-        return InviteLookup(file, response[calendars].list).takeUnless { file.ownEvent }
+        val stored = storedCopy(parsed, zone()) ?: bookedCopy(source.bookings, zone())
+        val mine = response[identities].list
+        val file = InvitationFile(parsed.toldBy(source.message.sender.address, stored), stored, mine)
+        // Whether the user sent it is read off the file itself, whoever mailed it on.
+        return InviteLookup(file, response[calendars].list)
+            .takeUnless { InvitationFile(parsed, stored, mine).ownEvent }
     }
 }
