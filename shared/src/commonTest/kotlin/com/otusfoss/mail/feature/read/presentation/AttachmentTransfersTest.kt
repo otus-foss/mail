@@ -52,6 +52,20 @@ class AttachmentTransfersTest {
             assertEquals(listOf(stored), opened)
         }
 
+    @Test
+    fun withNowhereToPutAFileTheTapSaysSo() =
+        runTest {
+            val transfers = AttachmentTransfers(Downloads(), saved = null, toasts) { launch { it() } }
+
+            transfers.open(mailMessage("m1"), file)
+            transfers.save(mailMessage("m1"), listOf(file))
+
+            assertEquals(
+                listOf("Couldn't open report.pdf", "Couldn't save report.pdf"),
+                toasts.messages.map { it.text },
+            )
+        }
+
     private inner class Downloads : OfflineAttachments {
         override suspend fun fetch(
             message: MailMessage,

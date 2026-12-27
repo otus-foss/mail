@@ -61,7 +61,8 @@ internal class AttachmentTransfers(
         message: MailMessage,
         file: MailAttachment,
     ) {
-        val saved = saved ?: return
+        // Some platforms have nowhere to put a file yet, so the tap says that it did nothing.
+        val saved = saved ?: return toasts.show(notOpened(file, Any()))
         work {
             val group = Any()
             val stored = download(message, listOf(file), "Downloading ${file.name}", group).single()
@@ -83,7 +84,7 @@ internal class AttachmentTransfers(
         message: MailMessage,
         files: List<MailAttachment>,
     ) {
-        val saved = saved ?: return
+        val saved = saved ?: return toasts.show(ToastMessage(notSaved(files)))
         // A download can take a while, so the tap answers at once and the outcome replaces it.
         val group = Any()
         val saving = if (files.size == 1) "Saving ${files.single().name}" else "Saving ${files.size} files"
@@ -91,12 +92,7 @@ internal class AttachmentTransfers(
         work {
             val stored = download(message, files, saving, group)
             val failed = files.zip(stored).filterNot { (_, file) -> file != null && saved.save(file) }.map { it.first }
-            val text =
-                when {
-                    failed.isEmpty() -> "Saved to Downloads"
-                    failed.size == 1 -> "Couldn't save ${failed.single().name}"
-                    else -> "Couldn't save ${failed.size} files"
-                }
+            val text = if (failed.isEmpty()) "Saved to Downloads" else notSaved(failed)
             toasts.show(ToastMessage(text, group = group))
         }
     }
@@ -192,6 +188,9 @@ private fun notOpened(
     file: MailAttachment,
     group: Any,
 ) = ToastMessage("Couldn't open ${file.name}", group = group)
+
+private fun notSaved(files: List<MailAttachment>): String =
+    if (files.size == 1) "Couldn't save ${files.single().name}" else "Couldn't save ${files.size} files"
 
 /** [received] of [total] bytes in whole percent, at most 100. */
 private fun percent(
