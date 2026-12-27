@@ -100,8 +100,7 @@ internal suspend fun MailAccount.sendStates(emailIds: List<String>): Map<String,
                 )
             submissions = getFound(found, EmailSubmissionType, listOf("emailId", "undoStatus"))
         }
-    val query = response[found]
-    val cutShort = query.limit?.let { query.ids.size >= it } == true
+    val cutShort = response[found].isCutShort
     return response[submissions]
         .list
         .mapNotNull { submission ->

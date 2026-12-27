@@ -23,11 +23,13 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * What the server knows of a stored copy: the `undoStatus` of every submission of it, null where
- * the server left it out, and whether the copy is a draft, null when the copy is gone.
+ * the server left it out, and whether the copy is a draft, null when the copy is gone. [cutShort]
+ * when the server's limit may have left submissions out of [statuses].
  */
 internal data class CopyState(
     val statuses: List<String?>,
     val isDraft: Boolean?,
+    val cutShort: Boolean = false,
 ) {
     /** The submissions nobody canceled. */
     val live: List<String?> get() = statuses.filter { it != CANCELED }
@@ -41,7 +43,7 @@ internal data class CopyState(
         when {
             FINAL in statuses -> SendCancel.Final
             PENDING in statuses -> if (refusal == SendFailure.CannotUnsend) SendCancel.Final else SendCancel.Waiting
-            null in statuses -> SendCancel.Unknown
+            cutShort || null in statuses -> SendCancel.Unknown
             isDraft == true -> SendCancel.Stopped
             statuses.isNotEmpty() -> null
             else -> SendCancel.Unknown
@@ -61,12 +63,16 @@ internal suspend fun MailAccount.copyState(emailId: String): CopyState {
             found = call(GetMethod(EmailType, id, JmapIds.Of(listOf(emailId)), KEYWORD_PROPERTIES))
         }
     // The query's own error says why; the lookup that depends on it would only fail its reference.
-    response[query]
+    val cutShort = response[query].isCutShort
     return CopyState(
         response[submissions].list.map { it["undoStatus"]?.jsonPrimitive?.contentOrNull },
         response[found].list.singleOrNull()?.let { Keywords.DRAFT in it.keywords },
+        cutShort,
     )
 }
+
+/** Whether the server's limit may have left results out (RFC 8620, section 5.5). */
+internal val QueryResult.isCutShort: Boolean get() = limit?.let { ids.size >= it } == true
 
 internal const val CANCELED = "canceled"
 

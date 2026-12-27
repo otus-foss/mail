@@ -84,7 +84,9 @@ private suspend fun MailAccount.findCopy(
     val went = if (state.live.isEmpty()) sentAndForgotten else !(cancelHeld && cancelHeld(listOf(copy)))
     // Neither a copy nor a submission: the user may have deleted what went, so only they can tell.
     val nothingLeft = state.isDraft == null && state.statuses.isEmpty()
-    if (!went && nothingLeft && !cancelHeld) return SendCheck.Unconfirmable
+    val cannotTell = !went && nothingLeft && !cancelHeld
+    // A list the server cut short may leave out the submission that is still waiting.
+    if (cannotTell || (state.cutShort && state.live.isEmpty())) return SendCheck.Unconfirmable
     if (!went && state.isDraft != null) connection.call(SetMethod(EmailType, id, destroy = listOf(copy)))
     if (went) tidySent(draftId?.takeIf { it != copy }, answered, changes)
     return if (went) SendCheck.Sent else SendCheck.NotSent

@@ -45,6 +45,27 @@ class SendNowAgainTest {
             assertEquals(SendFailure.Unconfirmed, result.failure())
         }
 
+    /** A server with a low limit may answer a query with only the canceled one of two submissions. */
+    @Test
+    fun aCopyWithMoreSubmissionsThanTheAnswerHoldsIsNotSubmittedAgain() =
+        runTest {
+            val connections =
+                perMethodServer(calls) { method, arguments ->
+                    when (method) {
+                        "EmailSubmission/query" -> CUT_SHORT
+                        "EmailSubmission/get" -> CANCELED_HOLD
+                        "Email/get" -> """{"state": "e", "list": [$SENT_COPY], "notFound": []}"""
+                        "EmailSubmission/set" -> CANNOT_UNSEND
+                        else -> updated(arguments)
+                    }
+                }
+
+            val result = composeMail(connections).sender.sendNow(message)
+
+            assertTrue(calls.none(::submitsAgain), "The other submission may have sent it")
+            assertEquals(SendFailure.Unconfirmed, result.failure())
+        }
+
     /**
      * The first try cancels the hold and loses the new submission, so the copy becomes a draft in
      * Drafts again and the try fails as unreachable. The second try submits that copy.
@@ -113,6 +134,7 @@ class SendNowAgainTest {
 
     private companion object {
         const val NO_IDS = """{"queryState": "q", "ids": [], "position": 0}"""
+        const val CUT_SHORT = """{"queryState": "q", "ids": ["s"], "position": 0, "limit": 1}"""
         const val SENT_COPY = """{"id": "e", "receivedAt": "2026-11-25T12:00:00Z", "keywords": {}}"""
         const val HOLD_ID = """{"queryState": "q", "ids": ["s"], "position": 0}"""
         const val CANCELED_HOLD = """{"state": "s", "list": [{"id": "s", "undoStatus": "canceled"}], "notFound": []}"""
