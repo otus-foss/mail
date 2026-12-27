@@ -198,7 +198,7 @@ class JmapInvitesTest {
             val invite = find(server)
             assertEquals(InviteKind.Invitation, invite.kind)
             assertEquals(LocalDateTime(2026, 10, 21, 14, 0), invite.time.start)
-            assertTrue(invites(server).save(source, "work", InviteAnswer.Accepted))
+            assertTrue(invites(server).save(source, "work", InviteAnswer.Accepted, seen = invite))
             assertTrue(
                 server
                     .set()
