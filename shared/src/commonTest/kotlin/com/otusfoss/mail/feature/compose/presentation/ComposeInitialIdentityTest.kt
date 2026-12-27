@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.compose.presentation
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.OriginalMessage
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.testing.FakeDrafts
 import kotlinx.coroutines.CompletableDeferred
@@ -141,10 +142,41 @@ class ComposeInitialIdentityTest {
             assertEquals(1, saved.saved.size)
         }
 
+    @Test
+    fun aReplyToAllDropsAnAliasThatOnlyTheIdentitiesName() =
+        runTest {
+            val alias = MailSender("Work", "alias@example.com", "work")
+            val original =
+                OriginalMessage(
+                    accountId = "work",
+                    emailId = "m1",
+                    subject = "Lunch",
+                    from = MailSender("Lee", "lee@example.com", "work"),
+                    to = listOf(alias, work.sender),
+                    cc = emptyList(),
+                    sentLabel = "2026-10-11 12:30",
+                    body = "",
+                )
+            val state =
+                state(
+                    FakeDrafts(),
+                    request = ComposeRequest.Reply(original, all = true),
+                    served = listOf(work, SendIdentity("2", alias), home),
+                )
+
+            state.loadIdentities()
+            runCurrent()
+
+            assertEquals(listOf("lee@example.com"), state.draft.to.map { it.address })
+            assertEquals(emptyList(), state.draft.cc)
+        }
+
     private fun TestScope.state(
         saved: FakeDrafts,
         loaded: CompletableDeferred<Unit> = CompletableDeferred(Unit),
         kept: List<SendIdentity> = emptyList(),
+        request: ComposeRequest = ComposeRequest.New(),
+        served: List<SendIdentity> = listOf(work, home),
     ): ComposeState {
         val drafts =
             object : DraftRepository by saved {
@@ -152,13 +184,13 @@ class ComposeInitialIdentityTest {
 
                 override suspend fun identities(accountId: String): List<SendIdentity> {
                     loaded.await()
-                    return listOf(work, home).filter { it.accountId == accountId }
+                    return served.filter { it.accountId == accountId }
                 }
             }
         return ComposeState(
             ComposeServices(drafts, { _, _ -> emptyList() }),
             backgroundScope,
-            ComposeRequest.New(),
+            request,
             ComposeOrigin(
                 "work",
                 listOf(ComposeAccount("work", "Work"), ComposeAccount("home", "Home")),

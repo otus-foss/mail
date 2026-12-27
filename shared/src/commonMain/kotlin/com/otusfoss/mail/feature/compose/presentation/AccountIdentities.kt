@@ -2,9 +2,11 @@ package com.otusfoss.mail.feature.compose.presentation
 
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
+import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.feature.compose.domain.preferredIdentity
+import com.otusfoss.mail.feature.compose.domain.startDraft
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -46,3 +48,22 @@ internal fun ComposeRequest.identityAmong(
 /** What [load] gives for each account's id, asked at the same time, in the accounts' order. */
 internal suspend fun <T> List<ComposeAccount>.loadEach(load: suspend (String) -> T): List<T> =
     coroutineScope { map { async { load(it.id) } }.awaitAll() }
+
+/** How the draft a resumed one came from began; null for any other request. */
+internal fun ComposeRequest.resumedStart(origin: ComposeOrigin): Draft? =
+    (this as? ComposeRequest.Resume)?.from?.startDraft(origin.accountId, origin.ownAddresses)
+
+/**
+ * Addresses a new draft again once [found] shows more of its account's own addresses, which a page
+ * opened before the sending addresses were known lacks. Recipients the user changed stay.
+ */
+internal fun ComposeState.readdress(
+    origin: ComposeOrigin,
+    found: List<SendIdentity>,
+) {
+    if (request is ComposeRequest.Resume || draft.to != unwritten.to || draft.cc != unwritten.cc) return
+    val sending = found.filter { it.accountId == origin.accountId }.map { it.sender.address }
+    val known = request.startDraft(origin.accountId, origin.ownAddresses + sending)
+    unwritten = unwritten.copy(to = known.to, cc = known.cc)
+    draft = draft.copy(to = known.to, cc = known.cc)
+}

@@ -51,11 +51,10 @@ class ComposeState(
     private val start = request.startDraft(origin.accountId, origin.ownAddresses)
 
     /** What tells an edit: a resumed draft compares with how it began, so it still counts as written. */
-    private val unwritten =
-        (request as? ComposeRequest.Resume)?.from?.startDraft(origin.accountId, origin.ownAddresses) ?: start
+    internal var unwritten = request.resumedStart(origin) ?: start
 
     var draft by mutableStateOf(start)
-        private set
+        internal set
 
     /** The body as the user formats it; [followBody] copies each change into [draft]. */
     val body = RichText(start.html.ifEmpty { start.body.plainHtml() })
@@ -171,6 +170,7 @@ class ComposeState(
                 val chosen = identities.firstOrNull { it.sender == draft.from }
                 if (identities.isEmpty()) signatureOn = request.startsSigned(origin.signatureInReplies, found)
                 identities = found
+                readdress(origin, found)
                 if (draft.from == null || chosen != null) {
                     val identity = request.identityAmong(found, chosen, fromChosen, origin.recentFrom)
                     if (identity != null && identity.sender != draft.from) chooseFrom(identity, byUser = false)

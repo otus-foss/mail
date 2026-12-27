@@ -32,7 +32,9 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   [Scheduled folder](#scheduled-folder)) never saves.
 - **Reply all** also adds the original's To recipients to To and its Cc recipients to Cc. It
   leaves out the account's sign-in address and the sending addresses from `Identity/get`, and
-  lists each address once. A reply to mail the account sent goes to that mail's recipients.
+  lists each address once. A reply to mail the account sent goes to that mail's recipients. A
+  draft opened before the sending addresses are known is addressed again once they are, unless the
+  recipients changed.
 - **Forward** gets "Fwd: " unless the subject already starts with "Fwd:" or "Fw:". The quote
   holds a "Forwarded message" block with From, Date, Subject, To, and Cc when present, then the
   original text, which ends with the same note when only its start was loaded. It carries the
