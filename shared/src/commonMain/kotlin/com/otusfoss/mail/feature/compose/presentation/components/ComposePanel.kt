@@ -80,7 +80,9 @@ internal fun FromPill(
         ) {
             PersonAvatar(from.chipAvatar, SenderTokens.avatarSize)
         }
-        if (choosing && state.identities.size > 1) {
+        // The From address may be one the account no longer has, which leaves even a single one to pick.
+        val others = state.identities.size > 1 || state.identities.any { it.sender.address != from.address }
+        if (choosing && others) {
             FromDropdown(
                 state.identities,
                 state.accounts,

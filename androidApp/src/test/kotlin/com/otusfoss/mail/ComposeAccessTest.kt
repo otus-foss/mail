@@ -9,6 +9,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
@@ -20,6 +22,7 @@ import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftAttachment
+import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.messages.presentation.components.LocalMailClock
@@ -107,5 +110,23 @@ class ComposeAccessTest {
             hasContentDescription("Budget.xlsx couldn't upload. Retry") and
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
         compose.waitForNode(announced)
+    }
+
+    @Test
+    fun theOnlyAddressLeftCanReplaceOneThatIsGone() {
+        val draft = Draft("a2", from = MailSender("Alex", "gone@rubylabs.design", "a2"))
+        val oneAddress =
+            object : DraftRepository by TwoAccountDrafts() {
+                override suspend fun identities(accountId: String) =
+                    TwoAccountDrafts().identities(accountId).takeIf { accountId == "a2" }.orEmpty()
+            }
+        open(
+            ComposeRequest.Resume(draft, ComposeRequest.New("a2"), asSaved = true),
+            ComposeServices(oneAddress, people),
+        )
+        compose.onNodeWithContentDescription("Send from gone@rubylabs.design. Change").performClick()
+        compose.onNodeWithText("otus@rubylabs.design").performClick()
+        compose.waitForIdle()
+        assertEquals("otus@rubylabs.design", state.draft.from?.address)
     }
 }

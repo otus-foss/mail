@@ -79,7 +79,7 @@ when the mail has something for it. A person leads back to their line, the files
 under the text, and the two times open their sheets. The mail stays where it is, dimmed, and Back or a
 tap on it brings the panel back. The bar stays bright, so the user can send from there.
 
-- The Send-from pill opens a dropdown with **Recent**, the last two addresses used, and then one
+- The Send-from pill, while there is an address other than the current one, opens a dropdown with **Recent**, the last two addresses used, and then one
   section per account. It has a search field once there are eight or more addresses. The current
   address has a `bgRegular` fill without a checkmark.
 - **To**, then **Cc** and **Bcc** while shown, hold recipient chips. A comma, a semicolon, Next,
