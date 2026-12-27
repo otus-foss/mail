@@ -16,8 +16,8 @@ data class MessageHtml(
 )
 
 /**
- * An open message's full body. [text] is the plain body, HTML read as text when the message has
- * no plain part; [truncated] when the server sent only its start. [html] is null for plain mail.
+ * An open message's full body. [text] is what the reader sees, so HTML read as text when the message
+ * has a page; [truncated] when the server sent only its start. [html] is null for plain mail.
  * [attachments] are its files, without the images its HTML shows inline, and [forwardFiles] is what
  * a forward attaches. [unsubscribe] is set for mail from a list that can be left, and [listName]
  * names that list when its header does. [signInCode] is the one-time code the message gives, if any.
