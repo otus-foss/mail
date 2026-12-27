@@ -125,7 +125,7 @@ internal class OutgoingMail(
             outbox.resume()
             outbox.offers().forEach { entry ->
                 if (entry.onlyReminds) return@forEach reminders.offer(entry, now())
-                val action = openAction(entry.id) { open(entry.reopen()) }
+                val action = scope.openAction(outbox, entry.id) { open(entry.reopen()) }
                 toasts.show(ToastMessage(entry.problem.offerText(), action, entry.id, sticky = true))
             }
         }
@@ -205,7 +205,7 @@ internal class OutgoingMail(
         if (error.isRemoval()) return toasts.dismiss(id)
         val copy = held.emailId.takeUnless { error.isUnconfirmed() }
         val open =
-            openAction(id) {
+            scope.openAction(outbox, id) {
                 outgoing.open(outgoing.reopen.copy(draft = outgoing.reopen.draft.copy(emailId = copy)))
             }
         toasts.show(ToastMessage(if (copy == null) UNCONFIRMED else "Couldn't send", open, id, sticky = true))
@@ -238,7 +238,7 @@ internal class OutgoingMail(
         val unconfirmed = error.isUnconfirmed()
         val action =
             if (unconfirmed) {
-                openAction(id) { outgoing.open(outgoing.reopenSaved()) }
+                scope.openAction(outbox, id) { outgoing.open(outgoing.reopenSaved()) }
             } else {
                 UiAction("Retry") { scope.launch { deliver(outgoing, id) } }
             }
@@ -249,17 +249,6 @@ internal class OutgoingMail(
                 else -> "Couldn't send"
             }
         toasts.show(ToastMessage(text, action, id, sticky = true))
-    }
-
-    /** Shows the message [id] with [open], and takes it out of the outbox once a page has it. */
-    private fun openAction(
-        id: String,
-        open: suspend () -> Unit,
-    ) = UiAction("Open") {
-        scope.launch {
-            open()
-            outbox.drop(id)
-        }
     }
 
     /** Undo of a scheduled message, which left the outbox once the server had it. */
@@ -278,6 +267,18 @@ private fun Result<*>.isOffline() = exceptionOrNull()?.isOffline() == true
 private fun Throwable.isUnconfirmed() = sendFailure == SendFailure.Unconfirmed
 
 private fun Throwable.isRemoval() = sendFailure == SendFailure.AccountRemoved
+
+/** Shows the message [id] with [open], and takes it out of [outbox] once a page has it. */
+private fun CoroutineScope.openAction(
+    outbox: MailOutbox,
+    id: String,
+    open: suspend () -> Unit,
+) = UiAction("Open") {
+    launch {
+        open()
+        outbox.drop(id)
+    }
+}
 
 /** What opens a message the outbox kept, as a new one with the choices it had. */
 private fun OutboxEntry.reopen() =
