@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.dates.presentation
 import com.otusfoss.mail.core.dates.domain.DateDecision
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.dates.domain.SavedDate
 import com.otusfoss.mail.core.dates.domain.Withdrawal
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
@@ -51,6 +52,27 @@ internal fun MailDates.lastDay(
 fun MailDates.addedFile(mail: MessageKey): Boolean {
     val uids = get(mail).mapNotNull { it.uid }
     return uids.isEmpty() ||
-        uids.any { added(mail.loginId, it) } ||
+        uids.any { added(mail.loginId, shown.records[mail]?.sender, it) } ||
         decisions[mail]?.events.orEmpty().any { it.written }
 }
+
+/**
+ * Whether this device added the event of a file's [uid], from any mail of the login and [sender].
+ * Everyone who got the file knows its uid, so another sender's mail may not write over that event.
+ */
+internal fun MailDates.added(
+    loginId: String,
+    sender: String?,
+    uid: String?,
+): Boolean = uid != null && written(loginId, sender).any { it.uid == uid }
+
+/** The events this device added from mail of the login and [sender]. */
+internal fun MailDates.written(
+    loginId: String,
+    sender: String?,
+): List<SavedDate> =
+    decisions
+        .filterKeys { it.loginId == loginId && shown.records[it]?.sender == sender }
+        .values
+        .flatMap { it.events }
+        .filter { it.written }

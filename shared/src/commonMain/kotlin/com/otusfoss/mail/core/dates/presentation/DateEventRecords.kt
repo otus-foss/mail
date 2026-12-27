@@ -41,7 +41,8 @@ fun MailDates.cardStored(
 ) {
     val record = eventRecorder(mail)
     val read = shown.records[mail]
-    get(mail).forEach { date ->
+    // Also while the switch is off, so that what the card added is known to be the app's later.
+    shown.counted[mail].orEmpty().forEach { date ->
         val uid = date.uid ?: return@forEach
         record(date, read.cardEvent(date, uid, zone).takeIf { stored })
     }
@@ -90,11 +91,11 @@ internal fun MailDates.calendarDate(dated: DatedMail): CalendarDate {
         mail,
         filed,
         sender,
-        uid = saved?.uid,
+        uid = saved?.uid ?: bookedUid(dated, sender),
         sharesBooking = shared,
         session = date.namedTime.takeIf { namings.any { it.hasTwoOn(date.namedDay) } },
         zone = saved?.zone,
-        written = added(mail.loginId, filed.uid),
+        written = added(mail.loginId, sender, filed.uid),
     )
 }
 
@@ -109,18 +110,24 @@ private fun MailDates.fileUid(
 ): String? {
     if (dated.date.booking == null) return null
     val uids = namings.flatten().filter { !shared || it.isNamedWith(dated.date) }.mapNotNull { it.uid }
-    return uids.firstOrNull { added(dated.mail.loginId, it) } ?: uids.firstOrNull()
+    val sender = shown.records[dated.mail]?.sender
+    return uids.firstOrNull { added(dated.mail.loginId, sender, it) } ?: uids.firstOrNull()
 }
 
-/** Whether this device added the event of a file's [uid], from any mail of the login. */
-internal fun MailDates.added(
-    loginId: String,
-    uid: String?,
-): Boolean =
-    uid != null &&
-        decisions.any { (mail, decision) ->
-            mail.loginId == loginId && decision.events.any { it.written && it.uid == uid }
-        }
+/**
+ * The uid this device added the booking of [dated] under, at the same time, from another mail of
+ * [sender]. That mail's file may have had a uid of its own.
+ */
+private fun MailDates.bookedUid(
+    dated: DatedMail,
+    sender: String?,
+): String? {
+    val (mail, date) = dated
+    if (date.booking == null || sender == null) return null
+    return written(mail.loginId, sender)
+        .firstOrNull { it.date.booking == date.booking && it.date.isNamedWith(date) }
+        ?.uid
+}
 
 /**
  * What each mail that can name the event of [dated] gives under its name. For a booking that is every

@@ -60,6 +60,35 @@ class FiledBookingEventsTest {
             assertEquals(listOf(12), eventDays())
         }
 
+    @Test
+    fun aSecondFileOfTheBookingFindsTheEventOfTheFirst() =
+        bookings {
+            arrive(CONFIRMATION, concert, file)
+            save(CONFIRMATION, day = 12)
+
+            arrive(REMINDER, concert, FoundDates(file.dates.map { it.copy(uid = "again@tickets") }))
+            open(REMINDER, day = 12)
+            assertTrue(isSaved(REMINDER, day = 12))
+            save(REMINDER, day = 12)
+
+            assertEquals(listOf(12), eventDays())
+        }
+
+    @Test
+    fun anotherSendersFileOfTheSameUidLeavesTheEvent() =
+        bookings {
+            arrive(CONFIRMATION, concert, file)
+            save(CONFIRMATION, day = 12)
+
+            val later = FoundDates(file.dates.map { it.copy(day = LocalDate(2027, 3, 19)) })
+            val data = show("2027-03-19T20:00:00+01:00", number = "A17")
+            arrive(REMINDER, data, later, sender = "stranger.example")
+            open(REMINDER, day = 19)
+            save(REMINDER, day = 19)
+
+            assertEquals(listOf(12), eventDays())
+        }
+
     private companion object {
         const val CONFIRMATION = "confirmation"
         const val REMINDER = "reminder"

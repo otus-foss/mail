@@ -103,7 +103,8 @@ leaves the user's corrections. A mail that a list finds the server no longer has
 ### The switch and a new finder
 
 **Find dates in mail** in Settings › Mail behavior turns this off. Nothing is then read or saved, no
-screen gets a date, and [Upcoming](#the-upcoming-page) leaves the sidebar. What was kept stays, and
+screen gets a date, and [Upcoming](#the-upcoming-page) leaves the sidebar. An event the invite card
+adds meanwhile is still noted for a date read before. What was kept stays, and
 turning it on shows it again and reads what is missing. Reading ahead goes on from the place kept in
 the cache. **Find more dates** below it is the [model's](date-model.md#the-switch-and-the-file)
 switch.
@@ -412,7 +413,7 @@ the mail and leaves the event.
 
 **Somebody else's entry.** Under a file's uid the calendar can hold the file as the user imported
 it. The app changes or removes an event under a file's uid only when this device added it, from the
-sheet or the card (`SavedDate.written`). Any other counts as being in the calendar: the item says
+sheet or the card (`SavedDate.written`), for a mail of the same sender. Any other counts as being in the calendar: the item says
 `In your calendar`, nothing is written, and `Remove from calendar` is not offered.
 
 **A meeting or a series.** An event that has participants or repeats is one the user made their own.
@@ -453,7 +454,7 @@ confirmed brings back the day step.
 
 The date's event moves along when it still starts where the date did. One that someone moved in the
 calendar stays there. A move that is refused keeps the new date and says "Couldn't move it. Try
-again."
+again." The sheet then offers **Add to calendar**, which moves the event.
 
 **Remove date** takes every date off the mail at once, so a return flight does not take the place of
 the outbound one. The toast says "Date removed", and **Undo** puts the dates back as they were. In a

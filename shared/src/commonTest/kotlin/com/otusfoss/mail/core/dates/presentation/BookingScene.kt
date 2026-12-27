@@ -139,10 +139,11 @@ internal class BookingScene(
         id: String,
         data: String,
         file: FoundDates = FoundDates(),
+        sender: String = "example.org",
     ) {
         val words = MailDateReader(zone = { ZURICH }).read(dateMail(html = ticket(data, "The Paper Lanterns")))
         val read = words.with(file)
-        val record = DateRecord(version = 1, arrived = ++arrived, sender = "example.org", found = read)
+        val record = DateRecord(version = 1, arrived = ++arrived, sender = sender, found = read)
         dates.add(ADA_LOGIN.id, mapOf(id to record))
     }
 
