@@ -21,8 +21,9 @@ times and uses the day and month order chosen in Settings.
 
 When the email says `10 Dec` without a year, Mail shows the day and month and skips the weekday.
 It leaves out relative dates such as `tomorrow`, ambiguous dates such as `10/12/2026`,
-conflicting dates and estimates on delivered messages. Swiping to an earlier email shows
-the estimate that email gave.
+conflicting dates and estimates on delivered messages. In a
+[parcel conversation](#parcel-conversations), the card shows the newest update's estimate on
+every page, also on the earlier emails.
 
 ## Parcel conversations
 
