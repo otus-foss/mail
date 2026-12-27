@@ -140,16 +140,12 @@ internal fun MailEdits.setInFolder(
     saved: Boolean,
     leaves: Boolean,
 ) {
+    val filed = { row: MailMessage -> row.inFolder(folderId, saved) }
     val edit =
         if (leaves) {
-            leaveEdit(feed, message) { it.inFolder(folderId, saved) }
+            leaveEdit(feed, message, filed = filed)
         } else {
-            MailEdit(
-                message,
-                message.memberMailboxes.keys,
-                row = { it.inFolder(folderId, saved) },
-                undo = { it.inFolder(folderId, !saved) },
-            )
+            MailEdit(message, message.memberMailboxes.keys, row = filed, undo = takingBack(message, filed(message)))
         }
     save(edit, feed, "Couldn't change $folderName. Try again.") { writer.setInFolder(message, folderId, saved) }
 }

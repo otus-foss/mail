@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.ReadStatus
+import com.otusfoss.mail.core.messages.domain.inFolder
 import com.otusfoss.mail.core.messages.domain.leavingFolders
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
@@ -154,6 +155,20 @@ class MergedConversationActionsTest {
             assertEquals(setOf(INBOX), mail.server.boxesOf("r2"))
             assertEquals(setOf(INBOX), mail.server.boxesOf("r1"))
             assertEquals(setOf(SENT), mail.server.boxesOf("s1"))
+        }
+
+    @Test
+    fun deletingARowRightAfterFilingItLeavesTheNewFolderToo() =
+        runTest {
+            val mail = mail("${received("r1", 1, INBOX)}, ${received("r2", 3, INBOX)}")
+            val row = mail.row(MailScope.Inbox)
+            val filed = row.inFolder(RECEIPTS, inFolder = true)
+            assertTrue(mail.writer.setInFolder(row, RECEIPTS, inFolder = true))
+
+            assertTrue(mail.writer.move(filed, TRASH, leaving(filed, MailboxRole.Trash)))
+
+            assertEquals(setOf(TRASH), mail.server.boxesOf("r1"))
+            assertEquals(setOf(TRASH), mail.server.boxesOf("r2"))
         }
 
     @Test

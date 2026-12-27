@@ -255,13 +255,17 @@ fun MailMessage.changedBy(
     return if (members.isEmpty()) null else copy(conversation = thread.copy(members = members))
 }
 
-/** [message] added to [folderId], or taken out of it, as the server will show it once the change is saved. */
+/**
+ * [message] added to [folderId], or taken out of it, with every listed email of its conversation, as
+ * the server will show it once the change is saved.
+ */
 fun MailMessage.inFolder(
     folderId: String,
     inFolder: Boolean,
 ): MailMessage {
-    val folders = if (inFolder) location.mailboxIds + folderId else location.mailboxIds - folderId
-    return copy(location = location.copy(mailboxIds = folders))
+    fun Set<String>.filed() = if (inFolder) this + folderId else this - folderId
+    return withMailboxes(memberMailboxes.mapValues { (_, boxes) -> boxes.filed() })
+        .copy(location = location.copy(mailboxIds = location.mailboxIds.filed()))
 }
 
 /**
