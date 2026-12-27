@@ -206,6 +206,41 @@ class LongThreadsTest {
         }
 
     @Test
+    fun offlineAfterARestartTheKeptMailsShowAsTheListLastSawThem() =
+        runTest {
+            repeat(LONG_THREAD + 4) { arrive(it) }
+            open(row())
+            server.update("m1") { it + ("keywords" to flags("\$seen", "\$flagged")) }
+            server.update("m2") { it + ("mailboxIds" to flags("s")) }
+            server.update("m3") { it + ("mailboxIds" to flags("x")) }
+            server.destroy("m4")
+            val row = row()
+
+            server.down = true
+            val shown = conversations(cache).load(row)
+            server.down = false
+
+            assertEquals(false, shown?.complete)
+            assertEquals(fresh(row), shown?.pages)
+        }
+
+    @Test
+    fun offlineAKeptMailWhoseIdNowStandsForAnotherStaysOut() =
+        runTest {
+            repeat(LONG_THREAD) { arrive(it) }
+            open(row())
+            server.update("m3") { it + ("receivedAt" to JsonPrimitive("2026-09-30T03:00:00Z")) }
+            cache.write("ada") { clear(CacheKind.Member) }
+            val row = row()
+            server.down = true
+
+            val shown = open(row).map { it.emailId }
+
+            assertTrue("m3" !in shown)
+            assertEquals(LONG_THREAD, shown.size + 1)
+        }
+
+    @Test
     fun aThreadLargerThanOneGetOpensAgainInSmallerOnes() =
         runTest {
             repeat(LONG_THREAD) { arrive(it) }
