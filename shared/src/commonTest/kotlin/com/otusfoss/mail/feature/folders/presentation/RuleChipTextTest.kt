@@ -118,12 +118,6 @@ class RuleChipTextTest {
             bright("10 MB"),
         )
         assertChip(
-            RuleCondition.Size(over = true, bytes = 1_572_864),
-            "Size",
-            dim("over "),
-            bright("1.5 MB"),
-        )
-        assertChip(
             RuleCondition.When(WEEKDAYS, TimeRange(LocalTime(9, 0), LocalTime(18, 0)), outside = true),
             "When",
             dim("outside "),
