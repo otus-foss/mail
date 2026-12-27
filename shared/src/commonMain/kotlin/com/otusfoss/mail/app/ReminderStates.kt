@@ -19,6 +19,7 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.feature.folders.presentation.account
 import com.otusfoss.mail.feature.inbox.presentation.mailScope
+import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.read.presentation.messageFolders
 import kotlinx.coroutines.launch
 
@@ -40,7 +41,14 @@ internal class ReminderStates(
 
     // The clock's zone is Compose state, so a time on screen follows a change of zone.
     val choice =
-        ReminderChoice(kept, services.work, services.moveToasts.toasts, dates, zone = { services.clock.deviceZone })
+        ReminderChoice(
+            kept,
+            services.work,
+            services.moveToasts.toasts,
+            dates,
+            zone = { services.clock.deviceZone },
+            putAway = { mail -> services.clearAlerts(mail.map { AlertedMail(it.loginId, it.emailId) }) },
+        )
 
     init {
         edits.observe(ReminderEdits(kept, services.work) { contents().mailScope() })

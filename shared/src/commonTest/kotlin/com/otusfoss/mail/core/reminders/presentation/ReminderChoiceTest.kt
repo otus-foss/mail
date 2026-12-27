@@ -34,6 +34,7 @@ class ReminderChoiceTest {
     private val toasts = ToastState()
     private val dates = DateFormatter(DateFormatPreference.MonthDayYearSlashes)
     private var now = Instant.parse("2026-10-18T08:00:00Z")
+    private val putAway = mutableListOf<MessageKey>()
 
     @Test
     fun choosingAgainMovesTheOneReminder() =
@@ -92,6 +93,35 @@ class ReminderChoiceTest {
 
             choice.remind(listOf(message("s1")), at = null)
             assertEquals(emptyList(), all().toList())
+        }
+
+    @Test
+    fun removingAReplyCheckLeavesTheReminderOfItsConversation() =
+        runTest {
+            val choice = choice()
+            val conversation = conversationOf(listOf(member("m1"), member("s1")))
+            val check = noReplyReminder("s1", Instant.parse("2026-10-22T08:00:00Z"))
+            reminders.set(check)
+            choice.remind(listOf(lunch.copy(conversation = conversation)), monday)
+            val sent = message("s1").copy(conversation = conversation)
+
+            assertEquals(LocalDateTime(2026, 10, 22, 8, 0), choice.chosen(listOf(sent), all()))
+            choice.remind(listOf(sent), at = null)
+
+            assertEquals(listOf("m1"), all().map { it.emailId })
+        }
+
+    @Test
+    fun aChosenTimeEndsTheAlertsOfTheWholeConversation() =
+        runTest {
+            val row = lunch.copy(conversation = conversationOf(listOf(member("m2"), member("m1"))))
+            choice().remind(listOf(row), monday)
+            assertEquals(setOf("m1", "m2"), putAway.map { it.emailId }.toSet())
+            putAway.clear()
+
+            choice().remind(listOf(row), at = null)
+
+            assertEquals(emptyList(), putAway)
         }
 
     @Test
@@ -232,7 +262,8 @@ class ReminderChoiceTest {
 
     private fun member(id: String) = ThreadMember(id, setOf(ADA_INBOX.mailboxId), ADA_INBOX.mailboxId)
 
-    private fun TestScope.choice() = ReminderChoice(reminders, this, toasts, { dates }, { now }) { TimeZone.UTC }
+    private fun TestScope.choice() =
+        ReminderChoice(reminders, this, toasts, { dates }, { now }, { putAway += it }) { TimeZone.UTC }
 
     private fun message(id: String) = mailMessage(id, location = ADA_INBOX.copy(accountId = ADA_LOGIN.id), emailId = id)
 }

@@ -8,8 +8,10 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.memberMailboxes
 import com.otusfoss.mail.core.messages.presentation.components.ReadyTime
 import com.otusfoss.mail.core.reminders.domain.Reminder
+import com.otusfoss.mail.core.reminders.domain.ReminderReason
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
 import com.otusfoss.mail.core.reminders.domain.isSentIn
@@ -40,6 +42,8 @@ internal class ReminderChoice(
     private val toasts: ToastState,
     private val dates: () -> DateFormatter,
     private val now: () -> Instant = { Clock.System.now() },
+    // Clears the alerts of mail a reminder puts away.
+    private val putAway: suspend (List<MessageKey>) -> Unit = {},
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
     /** What the sheet asks now; null while it is closed. */
@@ -85,7 +89,7 @@ internal class ReminderChoice(
         all: Collection<Reminder>,
     ): LocalDateTime? =
         messages
-            .map { message -> all.firstOrNull { it.waits && it.isSetOn(message) && !it.isSentIn(message) }?.at }
+            .map { message -> all.shownFor(message)?.at }
             .distinct()
             .singleOrNull()
             ?.toLocalDateTime(zone())
@@ -98,7 +102,10 @@ internal class ReminderChoice(
         val setMillis = now().toEpochMilliseconds()
         val replaced =
             messages.mapNotNull { message ->
-                val earlier = reminders.load().values.filter { it.isSetOn(message) }
+                val saved = reminders.load().values
+                // Removing takes only the one the sheet showed: the conversation may have another.
+                val earlier =
+                    if (at == null) listOfNotNull(saved.shownFor(message)) else saved.filter { it.isSetOn(message) }
                 val next = at?.toInstant(zone())?.let { message.reminder(it.toEpochMilliseconds(), setMillis) }
                 if (next != null && !reminders.set(next)) return toasts.show(ToastMessage(NO_REMINDER))
                 earlier.filter { it.mail != next?.mail }.forEach { reminders.drop(it.mail) }
@@ -109,6 +116,8 @@ internal class ReminderChoice(
         offerUndo(at, group = replaced.map { (set, _) -> set.mail }) {
             replaced.asReversed().forEach { (set, earlier) -> putBack(set, earlier) }
         }
+        // An alert still up for mail that is now put away would lead to a row the Inbox leaves out.
+        putAway(messages.flatMap { it.mails })
     }
 
     /** Swaps [set] for the [earlier] ones, unless it went meanwhile, as with deleted mail, or was set again. */
@@ -176,6 +185,18 @@ internal class ReminderChoice(
     /** The toast group of the one draft Write has open. */
     private data object DraftToast
 }
+
+/**
+ * The reminder of [message] that the sheet shows and Remove takes: its own reply check, else the
+ * one its conversation waits for.
+ */
+private fun Collection<Reminder>.shownFor(message: MailMessage): Reminder? =
+    filter { it.waits && it.isSetOn(message) && !it.isSentIn(message) }
+        .minByOrNull { it.reason == ReminderReason.Asked }
+
+/** Every email of the row's conversation, which its reminder puts away together. */
+private val MailMessage.mails: List<MessageKey>
+    get() = (memberMailboxes.keys + emailId).map { MessageKey(location.accountId, it) }
 
 private fun MailMessage.reminder(
     atMillis: Long,
