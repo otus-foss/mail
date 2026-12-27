@@ -94,12 +94,7 @@ fun SignatureEditorScreen(
             }
         }
     }
-    if (copying) {
-        CopySignatureSheet(signatures, editor.identity, onDismiss = { copying = false }) {
-            editor.reload(signatures.identity(editor.identity.key) ?: editor.identity)
-            onCopied()
-        }
-    }
+    if (copying) SignatureCopy(signatures, editor, onDismiss = { copying = false }, onCopied)
     if (removing) {
         ConfirmDialog(
             "Remove signature?",
@@ -110,6 +105,23 @@ fun SignatureEditorScreen(
         )
     }
     if (linking) LinkSheet(editor.text.selectedText, editor.text::addLink) { linking = false }
+}
+
+/** The Copy signature sheet, which copies what the editor shows. */
+@Composable
+private fun SignatureCopy(
+    signatures: SignaturesState,
+    editor: SignatureEditorState,
+    onDismiss: () -> Unit,
+    onCopied: () -> Unit,
+) {
+    // Saved first, so the identity the sheet copies holds what the editor shows.
+    LaunchedEffect(Unit) { editor.save() }
+    val current = { signatures.identity(editor.identity.key) ?: editor.identity }
+    CopySignatureSheet(signatures, current(), onDismiss) {
+        editor.reload(current())
+        onCopied()
+    }
 }
 
 /** The text, and the images under it. */

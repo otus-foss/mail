@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.messages.domain.SignatureImages
 import com.otusfoss.mail.core.messages.domain.signature
 import com.otusfoss.mail.feature.compose.domain.SignatureRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
@@ -41,7 +42,21 @@ class SignaturesState(
     val accountList: List<ComposeAccount> get() = accounts()
 
     fun load() {
-        scope.launch { identities = accounts().map { async { drafts.identities(it.id) } }.awaitAll().flatten() }
+        scope.launch {
+            // An answer can be older than a save that ran meanwhile, so that signature stays.
+            val running = saves.filterValues { it.isActive }.keys
+            val before = versions.toMap()
+            identities =
+                accounts()
+                    .map { async { drafts.identities(it.id) } }
+                    .awaitAll()
+                    .flatten()
+                    .map {
+                        val current = identity(it.key)
+                        val saved = it.key in running || versions[it.key] != before[it.key]
+                        if (saved && current != null) it.withSignature(current.signature) else it
+                    }
+        }
     }
 
     fun identity(key: SendIdentityKey): SendIdentity? = identities.firstOrNull { it.key == key }
@@ -70,6 +85,9 @@ class SignaturesState(
     internal fun savedSignature(identity: SendIdentity): Signature? = acknowledged[identity.key]
 
     private val locks = mutableMapOf<SendIdentityKey, Mutex>()
+
+    // The latest save of each identity, which ends after the ones before it.
+    private val saves = mutableMapOf<SendIdentityKey, Job>()
     private val versions = mutableMapOf<SendIdentityKey, Long>()
     private val acknowledged = mutableMapOf<SendIdentityKey, Signature>()
     private var failed = emptySet<SendIdentityKey>()
@@ -85,22 +103,23 @@ class SignaturesState(
         acknowledged.getOrPut(key) { identity.signature }
         val lock = locks.getOrPut(key) { Mutex() }
         replace(identity, signature)
-        scope.launch {
-            lock.withLock {
-                if (versions[key] != version) {
-                    onSaved(false)
-                    return@withLock
+        saves[key] =
+            scope.launch {
+                lock.withLock {
+                    if (versions[key] != version) {
+                        onSaved(false)
+                        return@withLock
+                    }
+                    val saved = acknowledged[key] == signature || repository.save(identity, signature).isSuccess
+                    if (saved) acknowledged[key] = signature
+                    if (versions[key] == version) {
+                        failed = if (saved) failed - key else failed + key
+                        notice = if (failed.isEmpty()) null else SAVE_FAILURE
+                        if (!saved) replace(identity, acknowledged.getValue(key))
+                    }
+                    onSaved(saved)
                 }
-                val saved = acknowledged[key] == signature || repository.save(identity, signature).isSuccess
-                if (saved) acknowledged[key] = signature
-                if (versions[key] == version) {
-                    failed = if (saved) failed - key else failed + key
-                    notice = if (failed.isEmpty()) null else SAVE_FAILURE
-                    if (!saved) replace(identity, acknowledged.getValue(key))
-                }
-                onSaved(saved)
             }
-        }
     }
 
     private fun replace(

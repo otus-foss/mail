@@ -260,7 +260,8 @@ up to 16 images, and reuse it, so typing does not upload the signature's images 
 The server keeps an upload that nothing uses yet for at least an hour (RFC 8620, section 6.1).
 
 **Copy signature** copies from one other address, which needs a signature, to this one, or from
-this one to several others, and shows "Signature copied".
+this one to several others, and shows "Signature copied". It copies what the editor shows, which is
+saved as the sheet opens. A signature saved while the list loads stays, even if the answer is older.
 
 ### Templates
 
@@ -283,7 +284,8 @@ the editor, with **Name** and **Text**. Like the signature editor, it saves a se
 last change and when the page closes. A blank or taken name is not saved: the template keeps the
 name it had. Emptied text is not saved either: the template keeps the text it had. On a new template without a usable name, the first Back stays and focuses **Name**,
 and the next one discards it. **Delete template** acts at once, returns to the list, and shows
-"Template deleted" with Undo, which puts the template back in its place. A save that fails says
+"Template deleted" with Undo, which puts the template back in its place, with what the editor
+showed. A save that fails says
 "Couldn't save the template." under the name and keeps what was typed.
 
 Templates are kept on the device, for every account, and stay when an account is removed.

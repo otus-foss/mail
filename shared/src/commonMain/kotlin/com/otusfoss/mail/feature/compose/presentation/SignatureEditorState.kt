@@ -102,7 +102,7 @@ class SignatureEditorState(
 
     fun close() = save()
 
-    private fun save() {
+    internal fun save() {
         val signature = current()
         val acknowledged = signatures.savedSignature(identity)
         val unchanged = signature == stored && (acknowledged == null || acknowledged == baseline)

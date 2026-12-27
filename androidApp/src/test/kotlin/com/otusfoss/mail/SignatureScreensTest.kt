@@ -164,6 +164,24 @@ class SignatureScreensTest {
         assertEquals("this@companya.example" to Signature("<p>Alex</p>", "Alex\nRubylabs"), saved.first())
     }
 
+    @Test
+    fun copyingToAnotherAddressTakesWhatWasJustWritten() {
+        var copied = false
+        lateinit var editor: SignatureEditorState
+        show { state ->
+            androidx.compose.runtime.LaunchedEffect(Unit) { state.load() }
+            editor = androidx.compose.runtime.remember { SignatureEditorState(state, alex) }
+            SignatureEditorScreen(state, editor, onBack = {}, onCopied = { copied = true })
+        }
+        compose.runOnUiThread { editor.text.setHtml("<p>Back on Monday</p>") }
+        compose.onNodeWithContentDescription("Copy signature").performClick()
+        compose.onNodeWithText("Copy to").performClick()
+        compose.onNodeWithText("support@companya.example").performClick()
+        compose.onNode(hasText("Copy") and hasClickAction()).performClick()
+        compose.waitFor { copied && saved.any { it.first == "support@companya.example" } }
+        assertEquals("Back on Monday", saved.last { it.first == "support@companya.example" }.second.text)
+    }
+
     private fun identity(
         address: String,
         account: String,

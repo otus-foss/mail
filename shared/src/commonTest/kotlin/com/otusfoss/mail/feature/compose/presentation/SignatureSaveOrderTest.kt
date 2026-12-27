@@ -1,6 +1,8 @@
 package com.otusfoss.mail.feature.compose.presentation
 
+import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.SendIdentityKey
 import com.otusfoss.mail.core.messages.domain.Signature
 import com.otusfoss.mail.core.messages.domain.SignatureImage
@@ -108,6 +110,44 @@ class SignatureSaveOrderTest {
             editor.close()
             runCurrent()
             assertEquals(listOf(signature), attempts)
+        }
+
+    @Test
+    fun aLoadThatAnswersAfterASaveKeepsTheSavedSignature() =
+        runTest {
+            val attempts = mutableListOf<String>()
+            val addresses = FakeDrafts(listOf(MailSender("A", "a@example.com", "a")))
+            var slow: CompletableDeferred<Unit>? = null
+            val drafts =
+                object : DraftRepository by addresses {
+                    override suspend fun identities(accountId: String): List<SendIdentity> {
+                        val read = addresses.identities(accountId)
+                        slow?.await()
+                        return read
+                    }
+                }
+            val repository =
+                SignatureRepository { _, signature ->
+                    attempts += signature.text
+                    Result.success(Unit)
+                }
+            val state =
+                SignaturesState(drafts, repository, null, backgroundScope) { listOf(ComposeAccount("a", "A")) }
+            state.load()
+            runCurrent()
+            val answer = CompletableDeferred<Unit>()
+            slow = answer
+            state.load()
+            runCurrent()
+            state.save(state.identities.single(), Signature(text = "New"))
+            runCurrent()
+            answer.complete(Unit)
+            runCurrent()
+
+            SignatureEditorState(state, state.identities.single()).close()
+            runCurrent()
+            assertEquals("New", state.identities.single().textSignature)
+            assertEquals(listOf("New"), attempts)
         }
 
     @Test
