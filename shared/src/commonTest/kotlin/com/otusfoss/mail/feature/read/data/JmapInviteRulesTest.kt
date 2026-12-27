@@ -77,11 +77,66 @@ class JmapInviteRulesTest {
 
                 val invite = find(server, "eve@example.org")
 
-                assertEquals(InviteKind.Event to "Nachtfalter", invite.kind to invite.title)
+                val kind = if (method == "request") InviteKind.Invitation else InviteKind.Event
+                assertEquals(kind to "Nachtfalter", invite.kind to invite.title)
                 assertFalse(invite.removable)
                 assertFalse(invites(server).remove(source("eve@example.org"), seen = invite))
                 assertTrue(server.sets().isEmpty())
             }
+        }
+
+    @Test
+    fun aRequestSentByAnotherAddressCanBeAnsweredAndInvitesNobody() =
+        runTest {
+            val server = FakeCalendarServer(fileEvent(more = meeting + """"method":"request","""))
+
+            val invite = find(server, "team@example.org")
+
+            assertEquals(InviteKind.Invitation to "ruby@example.org", invite.kind to invite.replyTo)
+            assertNull(find(server).replyTo)
+            val source = source("team@example.org")
+            assertTrue(invites(server).save(source, "home", InviteAnswer.Accepted, seen = invite))
+            val event = server.set().path("create", "invite")
+            // Naming somebody else as organizer is what makes the server reply instead of inviting.
+            assertEquals("mailto:ruby@example.org", event.getValue("organizerCalendarAddress").jsonPrimitive.content)
+            val me = event.path("participants", "me").getValue("participationStatus").jsonPrimitive
+            assertEquals("accepted", me.content)
+            assertTrue("participationStatus" !in event.path("participants", "bob"))
+        }
+
+    @Test
+    fun aRequestForAStoredMeetingOfThatOrganizerChangesOnlyTheUsersStatus() =
+        runTest {
+            val forged = fileEvent(title = "Forged", more = meeting + """"method":"request","sequence":9,""")
+            val server = FakeCalendarServer(forged, fileEvent(more = stored + meeting))
+
+            val invite = find(server, "team@example.org")
+            assertTrue(invites(server).save(source("team@example.org"), "home", InviteAnswer.Declined, seen = invite))
+
+            assertEquals("ruby@example.org", invite.replyTo)
+            val patch = server.set().path("update", "e1")
+            assertEquals(setOf("participants/me/participationStatus"), patch.keys)
+        }
+
+    @Test
+    fun aStoredMeetingOfAnotherOrganizerTakesNoAnswer() =
+        runTest {
+            val other = meeting.replace("mailto:ruby@example.org", "mailto:mallory@example.org")
+            val server =
+                FakeCalendarServer(
+                    fileEvent(more = other + """"method":"request","""),
+                    fileEvent(
+                        more =
+                            stored + meeting,
+                    ),
+                )
+
+            val invite = find(server, "mallory@example.org")
+
+            assertEquals(InviteKind.Event to null, invite.kind to invite.replyTo)
+            // The card offers no answer, and what it can send for such an event changes nothing.
+            assertFalse(invites(server).save(source("mallory@example.org"), "home", answer = null))
+            assertTrue(server.sets().isEmpty())
         }
 
     @Test

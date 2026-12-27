@@ -107,6 +107,8 @@ data class Invite(
     val zone: String? = null,
     /** Whether nobody else is in it and it does not repeat, so its card may take it out. */
     val removable: Boolean = true,
+    /** The organizer's address, which an answer goes to, when the mail came from somebody else. */
+    val replyTo: String? = null,
 )
 
 /** From [start] to [end] on the device's clock. An [allDay] event ends at the midnight after its last day. */

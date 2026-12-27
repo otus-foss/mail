@@ -226,9 +226,15 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
   `updated`, and the newer one shows. A higher sequence with a new time says where it moved from
   and asks again. When nothing has the file's `uid`, the uids of the mail's
   [booking](dates.md#the-calendar) are looked up.
-- Only a mail from the file's organizer asks for an answer, and changes or calls off an event that
-  somebody organizes. From anyone else an organized event shows as the calendar holds it, and any
-  other file is an event to keep, saved without its guests.
+- Only a mail from the file's organizer changes or calls off an event that somebody organizes. From
+  anyone else such an event shows as the calendar holds it.
+- A file that asks for an answer (`method` is `request`), names an organizer who is not one of the
+  user's own addresses, and lists the user as a guest can be answered whoever mailed it, as when a
+  shared calendar or an assistant sends it. When the calendar already holds the meeting, the answer is
+  for the stored one, and only if it has the same organizer. The opened card then ends with **Your
+  answer goes to** and the organizer's address, never the name the file gives. Saving a new event
+  sends a reply to that organizer and invites nobody.
+- Any other file is an event to keep, saved without its guests.
 - The event goes to the calendar that already has it, else the account's default, else the first
   the user can write to. The opened invitation names it, and tapping the name picks another. Once
   answered, the calendar stands under the time, where the invitation said before how it fits into the

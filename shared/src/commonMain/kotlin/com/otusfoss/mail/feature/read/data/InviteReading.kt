@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.core.avatar.shownName
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.calendars.participation
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.mail.core.calendars.data.asChoice
@@ -62,6 +63,11 @@ internal fun InviteLookup.invite(
         day = null,
         zone = current.timeZone.takeUnless { time.allDay },
         removable = (stored ?: current).isOurs,
+        replyTo =
+            current.organizer
+                ?.bareAddress()
+                ?.takeIf { kind == InviteKind.Invitation && !it.equals(sender, ignoreCase = true) }
+                ?.displayLine(),
     )
 }
 

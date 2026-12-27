@@ -118,9 +118,10 @@ class JmapInvites(
         val parsed = response[events].singleEvent()?.takeIf { it.method in InviteLookup.METHODS } ?: return null
         val stored = storedCopy(parsed, zone()) ?: bookedCopy(source.bookings, zone())
         val mine = response[identities].list
-        val file = InvitationFile(parsed.toldBy(source.message.sender.address, stored), stored, mine)
+        val sender = source.message.sender.address
+        val file = InvitationFile(parsed.toldBy(sender, stored, mine), stored, mine)
         // Whether the user sent it is read off the file itself, whoever mailed it on.
-        return InviteLookup(file, response[calendars].list)
+        return InviteLookup(file, response[calendars].list, sender)
             .takeUnless { InvitationFile(parsed, stored, mine).ownEvent }
     }
 }
