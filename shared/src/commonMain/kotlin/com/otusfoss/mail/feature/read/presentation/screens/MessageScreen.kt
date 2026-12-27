@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -83,10 +84,19 @@ import kotlinx.coroutines.launch
  * shows above its text and scrolls away with it. A change the server refuses says so in a toast.
  * Back folds the message list or an invite's day, then the details, then runs [onClose]. The
  * details and the page on screen, with its open files and a text page's scroll, survive a recreated
- * screen.
+ * screen. Another message starts the screen over, so no sheet or question left open acts on the one
+ * before.
  */
 @Composable
 fun MessageScreen(
+    message: MailMessage,
+    actions: MessageActions?,
+    read: ReadContext,
+    onClose: () -> Unit,
+) = key(message.id) { OpenMessage(message, actions, read, onClose) }
+
+@Composable
+private fun OpenMessage(
     message: MailMessage,
     actions: MessageActions?,
     read: ReadContext,
