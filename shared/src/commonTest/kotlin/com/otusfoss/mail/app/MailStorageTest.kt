@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.files.StoredKey
 import com.otusfoss.mail.core.remoteimages.data.InMemoryRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.domain.CachedImage
 import com.otusfoss.mail.core.remoteimages.domain.ImageType
+import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.feature.mailsettings.domain.StorageUse
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -41,6 +42,18 @@ class MailStorageTest {
             val use = MailServices(logins, stores = stores).storageUse()
 
             assertEquals(mapOf("ada" to StorageUse(120, 0), "bob" to StorageUse(0, 10)), use)
+        }
+
+    @Test
+    fun picturesThatCannotBeCountedLeaveTheSizesUnknown() =
+        runTest {
+            val uncounted =
+                object : RemoteImageCache by InMemoryRemoteImageCache() {
+                    override suspend fun bytes(loginId: String): Long? = null
+                }
+            val stores = MailDeviceStores(images = ImageStores(cache = uncounted))
+
+            assertNull(MailServices(logins, stores = stores).storageUse())
         }
 
     @Test

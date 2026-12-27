@@ -75,13 +75,15 @@ internal suspend fun <T> disk(block: () -> T): T? =
 /** The entries of [folder], or none when it is not a folder or cannot be listed. */
 internal fun childrenOf(folder: Path): List<Path> =
     try {
-        if (SystemFileSystem.metadataOrNull(folder)?.isDirectory ==
-            true
-        ) {
-            SystemFileSystem.list(folder).toList()
-        } else {
-            emptyList()
-        }
+        entriesOf(folder)
     } catch (_: Exception) {
+        emptyList()
+    }
+
+/** The entries of [folder], none when it is not a folder; a folder that cannot be listed throws. */
+internal fun entriesOf(folder: Path): List<Path> =
+    if (SystemFileSystem.metadataOrNull(folder)?.isDirectory == true) {
+        SystemFileSystem.list(folder).toList()
+    } else {
         emptyList()
     }

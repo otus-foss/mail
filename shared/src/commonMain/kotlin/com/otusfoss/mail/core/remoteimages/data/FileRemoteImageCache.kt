@@ -89,8 +89,8 @@ class FileRemoteImageCache(
         }
     }
 
-    override suspend fun bytes(loginId: String): Long =
-        disk { childrenOf(Path(root, storedName(loginId))).sumOf(::sizeOf) } ?: 0L
+    override suspend fun bytes(loginId: String): Long? =
+        disk { entriesOf(Path(root, storedName(loginId))).sumOf(::sizeOf) }
 
     override suspend fun forget(loginId: String): Boolean =
         lock.withLock {

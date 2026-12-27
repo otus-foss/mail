@@ -28,8 +28,8 @@ interface RemoteImageCache {
         image: CachedImage,
     ): Boolean
 
-    /** The bytes the images of [loginId] take on the device. */
-    suspend fun bytes(loginId: String): Long
+    /** The bytes the images of [loginId] take on the device; null when the disk cannot say. */
+    suspend fun bytes(loginId: String): Long?
 
     /**
      * Deletes every image of [loginId], and refuses later reads and writes for it. Returns false
