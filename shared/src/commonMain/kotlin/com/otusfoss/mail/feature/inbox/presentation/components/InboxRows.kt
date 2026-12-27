@@ -82,7 +82,8 @@ internal fun rememberInboxRows(
         preview.end()
         request.taken()
     }
-    val move = rememberMoveChoice {}
+    // Rows choose a folder for the whole selection or with nothing selected, so a choice always ends it.
+    val move = rememberMoveChoice(clearSelection)
     val sheets = remember(move) { RowSheets(move, DateChoice()) }
     val gestures =
         rowGestures(

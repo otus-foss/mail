@@ -136,13 +136,10 @@ private fun LazyItemScope.ConversationItem(
     val selection = rowSelection(ids, index, gestures.selectedIds)
     val actions = gestures.actions
     val swipes = actions?.saved?.invoke()
-    val subject =
-        gestures
-            .swiped(
-                message,
-            )?.let { ActionSubject(actions, it, moves = MoveOptions(gestures.chooseFolder)) }
     val selected = message.id in gestures.selectedIds
     val onDone = if (selected) selectionSwipe::acted else ({})
+    val moves = MoveOptions(gestures.chooseFolder)
+    val subject = gestures.swiped(message)?.let { ActionSubject(actions, it, moves = moves, onChosen = onDone) }
     SwipeActions(
         startToEnd = swipes?.let { subject?.swipe(it.startToEnd, onDone) },
         endToStart = swipes?.let { subject?.swipe(it.endToStart, onDone) },

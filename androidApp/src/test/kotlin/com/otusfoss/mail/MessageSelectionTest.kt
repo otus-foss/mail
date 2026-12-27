@@ -16,8 +16,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
+import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.messages.presentation.MessageReminders
+import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -136,6 +140,23 @@ class MessageSelectionTest {
         compose.onNode(hasContentDescription("Delete") and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals(listOf(invoice.id), filed)
+    }
+
+    @Test
+    fun aReminderChosenFromASwipeEndsTheSelection() {
+        var chosen: () -> Unit = {}
+        val reminders = MessageReminders({ true }, { _, _, onChosen -> chosen = onChosen }, {})
+        val saved = ActionBehavior(endToStart = MailAction.RemindMe)
+        val actions = ReadViewFixtures.actions(systemFolders, reminders, saved = saved)
+        compose.show {
+            OtusTheme { InboxScreen(listOf(budget, invoice), context = inboxContext(), messageActions = actions) }
+        }
+        select("Budget")
+        compose.onNodeWithText("Budget").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.runOnIdle { chosen() }
+        compose.waitForIdle()
+        compose.onNode(hasText("Budget") and isSelected()).assertDoesNotExist()
     }
 
     private fun select(subject: String) {
