@@ -47,5 +47,13 @@ fun MailBehavior.keeping(
     keep: KeepMail,
 ): MailBehavior = copy(keepMail = if (keep == KeepMail.Default) keepMail - loginId else keepMail + (loginId to keep))
 
-/** These settings without what they hold for a removed login. */
-fun MailBehavior.withoutAccount(loginId: String): MailBehavior = copy(keepMail = keepMail - loginId)
+/**
+ * These settings without what they hold for a removed login. The addresses last written from go
+ * whole, since they do not say which login they belong to.
+ */
+fun MailBehavior.withoutAccount(loginId: String): MailBehavior =
+    copy(
+        keepMail = keepMail - loginId,
+        list = list.copy(pills = list.pills.filterNot { it is InboxPill.Folder && it.accountId == loginId }),
+        write = write.copy(recentFrom = emptyList()),
+    )
