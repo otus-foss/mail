@@ -41,7 +41,8 @@ On Android the account form, here and in Settings, also signs in through the bro
 - **Sign in with Fastmail** shows when the build has a client id for Fastmail. Pass it as
   `-Potus.fastmail.clientId=<https address of Mail's client metadata document>`. That document must
   list the redirect address of every build that uses it: `com.otusfoss.mail:/oauth/fastmail`, and the
-  same with `.nightly` or `.dev` after `mail`.
+  same with `.nightly` or `.dev` after `mail`. It must also list the scopes Mail asks for, which
+  `ProviderDeclaration.kt` in Core names.
 - **Sign in with** a server shows below the Server field once the typed server offers it.
 
 `AndroidSignInBrowser` opens the page in a tab of the user's browser and brings the redirect back

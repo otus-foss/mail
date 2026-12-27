@@ -155,7 +155,8 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
   [`ReadPages.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/ReadPages.kt).
 - **Sends:** the device's IP address, the URL (which can identify the recipient and act as a read
   receipt), and the time it was opened. Android sends a User-Agent without the device model or
-  build, and turns Safe Browsing off so image addresses do not go to Google. Source:
+  build, and iOS one without the device's iOS version. Android turns Safe Browsing off so image
+  addresses do not go to Google. Source:
   [`HtmlView.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/commonMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/HtmlView.kt),
   [`HtmlView.android.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/androidMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/HtmlView.android.kt),
   [`HtmlView.ios.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/iosMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/HtmlView.ios.kt).
