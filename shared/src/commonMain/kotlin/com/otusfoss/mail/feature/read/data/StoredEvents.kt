@@ -15,6 +15,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+private const val LAST_YEAR = 9999
+
 /** The user's copy of [parsed], which for one occurrence of a series is that occurrence. */
 internal suspend fun MailAccount.storedCopy(
     parsed: CalendarEvent,
@@ -41,7 +43,11 @@ private suspend fun MailAccount.occurrence(
     recurrenceId: String,
     zone: TimeZone,
 ): CalendarEvent? {
-    val original = LocalDateTime.Formats.ISO.parseOrNull(recurrenceId) ?: return null
+    // A date far past the year 9999 has no neighborhood: a month more is past what a date can hold.
+    val original =
+        LocalDateTime.Formats.ISO
+            .parseOrNull(recurrenceId)
+            ?.takeIf { it.year <= LAST_YEAR } ?: return null
     val from = original.date.minus(1, DateTimeUnit.MONTH)
     val until = original.date.plus(1, DateTimeUnit.MONTH)
     return events(uid, from, until, zone).firstOrNull { it.recurrenceId == recurrenceId }
