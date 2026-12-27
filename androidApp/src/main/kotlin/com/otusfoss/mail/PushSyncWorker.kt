@@ -13,6 +13,7 @@ import androidx.work.workDataOf
 import com.otusfoss.core.jmap.PushKeys
 import com.otusfoss.core.jmap.PushMessage
 import com.otusfoss.core.jmap.push.PushEndpoint
+import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.mail.feature.notifications.domain.PushDeliveryStatus
 
 /**
@@ -46,11 +47,15 @@ class PushSyncWorker(
             ?: PushDeliveryStatus.RegistrationFailed
 
     private fun endpoint(): PushEndpoint {
-        val p256dh = inputData.getString(P256DH)
-        val auth = inputData.getString(AUTH)
+        val p256dh = secret(P256DH)
+        val auth = secret(AUTH)
         val keys = if (p256dh != null && auth != null) PushKeys(p256dh, auth) else null
-        return PushEndpoint(inputData.getString(URL).orEmpty(), keys)
+        return PushEndpoint(secret(URL).orEmpty(), keys)
     }
+
+    /** A sealed value of the input; work a build before this one queued holds it as plain text. */
+    private fun secret(key: String): String? =
+        inputData.sealed(key, (applicationContext as OtusMailApplication).storageCipher) ?: inputData.getString(key)
 
     private fun verification() =
         PushMessage.Verification(inputData.getString(SUBSCRIPTION).orEmpty(), inputData.getString(CODE).orEmpty())
@@ -75,7 +80,12 @@ class PushSyncWorker(
             url: String,
             p256dh: String?,
             auth: String?,
-        ): Data = workDataOf(KIND to ENDPOINT, LOGIN to login, URL to url, P256DH to p256dh, AUTH to auth)
+            cipher: TextCipher,
+        ): Data =
+            listOf(URL to url, P256DH to p256dh, AUTH to auth)
+                .fold(Data.Builder().putString(KIND, ENDPOINT).putString(LOGIN, login)) { input, (key, value) ->
+                    if (value == null) input else input.putSealed(key, value, cipher)
+                }.build()
 
         fun failed(
             login: String,

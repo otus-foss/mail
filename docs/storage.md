@@ -82,6 +82,10 @@ serves the cache, every store, and the image cache.
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like
   login passwords: in preferences of its own sealed by a Keystore key on Android, and as a Keychain
   item on iOS.
+- A queued alert button and a new push address wait in WorkManager's own database, which is not
+  encrypted and keeps the input of finished work for a while. The alert's sender, subject, preview,
+  code, and addresses, and the push address with its keys, are sealed inside that input. Login and
+  mail ids stay readable.
 - Android's `KeystoreTextCipher` uses AES-256-GCM with a random storage key. The key is kept in
   the `otus_storage_key` preferences, wrapped by a key that never leaves the Android Keystore.
 - iOS's `KeychainTextCipher` uses AES-256-CBC with an HMAC-SHA-256 over the context, nonce, and

@@ -139,11 +139,11 @@ class AlertButtonSizeTest {
             Data
                 .Builder()
                 .putString("action", MailAction.Archive.name)
-                .putMail(mail)
+                .putMail(mail, app.storageCipher)
                 .build()
 
         assertTrue(input.toByteArray().size <= Data.MAX_DATA_BYTES)
-        assertEquals(1, input.mail()?.recipients?.size)
+        assertEquals(1, input.mail(app.storageCipher)?.recipients?.size)
     }
 
     @Test
@@ -156,11 +156,11 @@ class AlertButtonSizeTest {
             Data
                 .Builder()
                 .putString("action", MailAction.Archive.name)
-                .putMail(carried)
+                .putMail(carried, app.storageCipher)
                 .build()
         assertTrue(input.toByteArray().size <= Data.MAX_DATA_BYTES)
 
-        val again = checkNotNull(input.mail())
+        val again = checkNotNull(input.mail(app.storageCipher))
         MailNotifications(app, { listOf(MailAction.Archive) }) { PreviewChoices() }
             .showFailed(again, MailAction.Archive)
         assertEquals("Archive didn't work", alert().extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())

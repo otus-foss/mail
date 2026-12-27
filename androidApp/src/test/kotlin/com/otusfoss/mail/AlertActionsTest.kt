@@ -153,7 +153,7 @@ class AlertActionsTest {
             Data
                 .Builder()
                 .putString("action", MailAction.Archive.name)
-                .putMail(mail("m1"))
+                .putMail(mail("m1"), app.storageCipher)
                 .build()
         val worker = TestListenableWorkerBuilder<AlertActionWorker>(app).setInputData(input).build()
         assertEquals(ListenableWorker.Result.failure(), runBlocking { worker.doWork() })

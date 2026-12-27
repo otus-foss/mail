@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import android.content.Intent
 import androidx.work.Data
+import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import kotlin.time.Instant
@@ -20,16 +21,25 @@ internal fun Intent.mail(): NewMail? =
     AlertFields(::getStringExtra, { getLongExtra(it, 0) }, ::getStringArrayExtra) { getBooleanExtra(it, false) }
         .mail()
 
-/** [mail]'s alert as work input, next to what [Data.Builder] already holds. */
-internal fun Data.Builder.putMail(mail: NewMail): Data.Builder =
+/**
+ * [mail]'s alert as work input, next to what [Data.Builder] already holds: its ids, and its words
+ * sealed with [cipher].
+ */
+internal fun Data.Builder.putMail(
+    mail: NewMail,
+    cipher: TextCipher,
+): Data.Builder =
     putString(EXTRA_LOGIN_ID, mail.loginId)
         .putString(EXTRA_EMAIL_ID, mail.emailId)
-        .putString(EXTRA_MAIL, mail.encoded())
+        .putSealed(EXTRA_MAIL, mail.encoded(), cipher)
 
-/** The alert [Data.Builder.putMail], or a build before it, put in this input; null without its ids. */
-internal fun Data.mail(): NewMail? =
-    AlertFields(::getString, { getLong(it, 0) }, ::getStringArray) { getBoolean(it, false) }
-        .mail()
+/**
+ * The alert [Data.Builder.putMail], or a build before it, put in this input; null without its ids.
+ * Words that do not open, as after the key was lost, leave an alert with only its ids.
+ */
+internal fun Data.mail(cipher: TextCipher): NewMail? =
+    NewMail.decoded(sealed(EXTRA_MAIL, cipher))
+        ?: AlertFields(::getString, { getLong(it, 0) }, ::getStringArray) { getBoolean(it, false) }.mail()
 
 /** An intent's extras or a work input, read by key. */
 private class AlertFields(
