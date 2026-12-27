@@ -17,7 +17,6 @@ import com.otusfoss.mail.feature.contacts.domain.ContactDraft
 import com.otusfoss.mail.feature.contacts.presentation.icon
 import com.otusfoss.mail.feature.contacts.presentation.nameAvatar
 import com.otusfoss.mail.feature.contacts.presentation.shownName
-import com.otusfoss.mail.feature.contacts.presentation.title
 
 /**
  * The editor's bar. Save needs a [context], since that names the book the card goes to. ⋯ shows
@@ -66,12 +65,12 @@ internal fun editorBarContext(
 ): BarContext? =
     books.firstOrNull { it.key == chosen }?.let { book ->
         BarContext(
-            "To ${book.title(books)}",
+            "To ${book.name}",
             BarToken.Person(nameAvatar(draft.shownName)),
-            "Save to ${book.title(books)}. Change the address book",
+            "Save to ${book.name}. Change the address book",
             choices =
                 books
                     .filter { it.key != chosen }
-                    .map { other -> UiAction("Save to ${other.title(books)}", other.icon) { onChoose(other.key) } },
+                    .map { other -> UiAction("Save to ${other.name}", other.icon) { onChoose(other.key) } },
         )
     }
