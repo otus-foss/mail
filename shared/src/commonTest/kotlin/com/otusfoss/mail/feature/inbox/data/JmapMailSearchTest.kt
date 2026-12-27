@@ -152,6 +152,23 @@ class JmapMailSearchTest {
     }
 
     @Test
+    fun aFoundConversationLeavesItsScheduledReplyOut() =
+        runTest {
+            val boxes =
+                """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "sc", "name": "Scheduled", "role": "scheduled"}"""
+            val reply = emailAt("s1", 10, "sc").replace("t-s1", "t-m1")
+            val mail = FakeMailServer(boxes, emailAt("m1", 9) + ", " + reply).source(adaLogins())
+
+            val hit =
+                mail.search(MailScope.AllMail, MailQuery(), InboxSearch("Hi"), 50).messages.single {
+                    it.emailId ==
+                        "m1"
+                }
+
+            assertEquals(listOf("m1"), hit.conversation?.members?.map { it.emailId })
+        }
+
+    @Test
     fun theSearchGoesPastTheServersOwnLimit() =
         runTest {
             val found = searchCapped()
