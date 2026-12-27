@@ -77,4 +77,27 @@ class NotBookedDatesTest {
             mail("Clinic", "You have a dental appointment on 29 January 2027.", "Event 2027-01-29"),
             mail("Praxis", "Sie haben keinen Termin am 29.01.2027."),
         )
+
+    @Test
+    fun newsOfOtherThingsLeavesAStatedAppointment() =
+        check(
+            tuesday(
+                "results",
+                "Your appointment is on 29 January at 10:00. We will be in touch with the results afterwards.",
+                VISITED,
+            ),
+            tuesday("thanks", "Thank you for your request. $VISIT", VISITED),
+            tuesday(
+                "welcomed",
+                "Danke für Ihre Terminanfrage. Wir erwarten Sie am 29. Januar 2027 um 10:00 Uhr.",
+                VISITED,
+            ),
+            tuesday(
+                "entered",
+                "Vielen Dank für Ihre Anfrage. Wir haben für Sie einen Termin am 29. Januar 2027 um 10:00 Uhr eingetragen.",
+                VISITED,
+            ),
+            tuesday("no day stated", "Thank you for your request. We could do 29 January 2027 at 10:00."),
+            tuesday("to confirm", "$VISIT We will be in touch with a confirmation."),
+        )
 }

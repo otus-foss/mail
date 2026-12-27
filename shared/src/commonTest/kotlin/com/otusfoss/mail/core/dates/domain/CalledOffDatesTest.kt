@@ -213,4 +213,12 @@ class CalledOffDatesTest {
         val flight = "Your flight is on 12 March 2027 at 09:00.\nWe have cancelled your flight."
         check(mail("Your flight", "$flight\nIf you have rebooked, ignore this notice."))
     }
+
+    @Test
+    fun aFeeForMissedVisitsCallsNothingOff() =
+        stands(
+            "Versäumte Termine müssen wir leider verrechnen. Gerne finden wir einen anderen Termin für Sie.",
+            "Unfortunately, missed appointments are charged. Please call us to reschedule.",
+            "Malheureusement, les absences sont facturées. Une autre date peut être choisie en ligne.",
+        )
 }

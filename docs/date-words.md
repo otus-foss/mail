@@ -447,11 +447,14 @@ whether the sender can be trusted.
       new day. "We have cancelled" counts when the booked thing is what was cancelled, not a fee or
       a setting beside it, and "the late fee has been cancelled" says nothing of the visit. A sender
       who asks for another day and says why (illness, "unfortunately")
-      calls it off too, while "To arrange another day, call us" does not. A delay leaves the day. A
+      calls it off too, while "To arrange another day, call us" does not. A fee for missed visits
+      is no such reason. A delay leaves the day. A
       practice that moved and the sender's own party silence nothing;
     - an event from a request, an offer, a quote, a price alert, a basket, a booking left unfinished
       or one that waits for a yes. The subject or heading must say so, or a sentence about this
-      booking. A mail that says it is confirmed keeps its day beside any offer;
+      booking. A mail that says it is confirmed keeps its day beside any offer. A promise to be in
+      touch about something else, such as results, holds nothing open, and beside a stated appointment
+      neither does a thank-you for the request;
     - an event that a shop or a host waits for anybody at (`PublicOccasion.kt`): an opening, a sale,
       a tasting for customers, an open day, a webinar, a stand at a fair, a gift for the first ones.
       A subject that names one over "free entry" or "everyone is welcome" is enough.
@@ -499,7 +502,9 @@ cancelled, please call us" is stated. A condition after a comma that closes the 
 
 ## When a sender calls a visit off
 
-A visit is also called off without a sentence that says "is cancelled" (`SenderCallsOff.kt`):
+A visit is also called off without a sentence that says "is cancelled" (`SenderCallsOff.kt`). In a
+later mail, a removal or a place given to someone else that is denied ("we have not removed you")
+takes nothing back, and "we've taken your reservation" accepts it (`GivenUp.kt`):
 
 - the sender **must** call it off: we, I, "wir", "ich", "nous", "je" or an Italian verb form, a word
   for must, need to, forced to or regret to, then a word for cancelling or moving. The words between
