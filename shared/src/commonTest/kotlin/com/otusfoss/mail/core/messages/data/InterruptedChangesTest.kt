@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -92,6 +93,19 @@ class InterruptedChangesTest {
             }
             assertEquals(setOf("z"), scene.folders("m1"), "Its own change was saved, so it goes too")
             assertTrue(scene.saved.saved.isEmpty())
+        }
+
+    @Test
+    fun aCallerThatStopsWaitingDuringItsSaveLeavesItsChangeInTheStore() =
+        runTest {
+            val scene = QueueScene(this)
+            with(scene) {
+                val closed = archive("m1")
+                yield()
+                closed.cancelAndJoin()
+                assertFalse(queue.flushAll())
+            }
+            assertEquals(setOf("z"), scene.folders("m1"))
         }
 
     @Test

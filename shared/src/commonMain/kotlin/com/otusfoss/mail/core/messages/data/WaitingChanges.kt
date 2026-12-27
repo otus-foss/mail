@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.messages.data
 
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
@@ -54,7 +55,8 @@ internal class WaitingChanges(
                 joined.callers += patches.keys.associateWith { caller }
                 joined
             }
-        storeLock.withLock { save(loginId) }
+        // A caller that stops waiting now would leave its change in memory only.
+        withContext(NonCancellable) { storeLock.withLock { save(loginId) } }
         return round
     }
 
