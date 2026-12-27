@@ -20,24 +20,32 @@ internal class PageScroll(
     /** Whether the page shows HTML. */
     var showsHtml: Boolean by mutableStateOf(false)
 
-    /** What a drag on the parts above the text scrolls. */
+    /** What a drag on the parts over the page scrolls. */
     val target: ScrollableState get() = if (showsHtml) html else list
 
     val point: ScrollPoint
         get() =
             if (showsHtml) {
-                ScrollPoint(0, html.offset)
+                ScrollPoint(0, html.offset, html.atEnd)
             } else {
-                ScrollPoint(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset.toFloat())
+                ScrollPoint(
+                    list.firstVisibleItemIndex,
+                    list.firstVisibleItemScrollOffset.toFloat(),
+                    atEnd = !list.canScrollForward,
+                )
             }
 }
 
-/** A place in a page: [offset] pixels into its [item]. The room above the text belongs to item 0. */
+/**
+ * A place in a page: [offset] pixels into its [item], and whether its end is on screen. The room above the
+ * text belongs to item 0.
+ */
 internal data class ScrollPoint(
     val item: Int,
     val offset: Float,
+    val atEnd: Boolean = false,
 ) {
-    /** How far the parts above the text moved up with it; null once they are far out of sight. */
+    /** How far the start of the text moved up; null once it is far out of sight. */
     val aboveText: Float? get() = offset.takeIf { item == 0 }
 
     /**

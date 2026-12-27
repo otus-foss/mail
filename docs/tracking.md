@@ -1,6 +1,6 @@
 # Package tracking
 
-The Read view shows the parcel on a card above the text: the delivery stage and the estimated
+The Read view shows the parcel in the card above the action bar: the delivery stage and the estimated
 arrival. Tap it to open the tracking number with a copy button, **Open tracking**, and the parcel's
 earlier updates. A delivered parcel is only a word until it is tapped. **Open tracking** and the parcel shortcut in the inbox visit the carrier's site.
 Some carriers ask you to paste the number into a form. Mail keeps the dot in [Planzer Paket](https://www.planzer-paket.ch/de/empfangen/)

@@ -200,8 +200,8 @@ takes the destroyed emails out of the cache.
 
 ## Invitations
 
-A mail with an invitation shows its time and answers above the text (`JmapInvites`, JMAP Calendars, IETF
-draft 32). The server reads the file with `CalendarEvent/parse`, which takes a blob of its own
+A mail with an invitation shows its time and answers above the action bar (`JmapInvites`, JMAP Calendars,
+IETF draft 32). The server reads the file with `CalendarEvent/parse`, which takes a blob of its own
 account, so this needs calendars and `urn:ietf:params:jmap:calendars:parse` in the account that
 holds the mail. Without them, for mail in Junk, for a file with several events, and for replies to
 the user's own events, the mail shows as before. Opening a mail never writes to a calendar.
@@ -213,6 +213,10 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
   the user can write to. The opened invitation names it, and tapping the name picks another. Once
   answered, the calendar stands under the time, where the invitation said before how it fits into the
   day.
+- An answer shows at once and waits behind a toast with Undo for six seconds, as in Otus Calendar
+  (`HeldAnswers`), because the organizer hears of it and nothing takes that back. It is sent when the
+  toast goes, also after the mail closed, and six seconds after the app leaves the screen. Undo sends
+  nothing. A newer answer to the same invitation replaces the one that waits.
 - Answering sets the user's `participationStatus` with `CalendarEvent/set` and
   `sendSchedulingMessages`, so the server replies to the organizer. An event the user is not asked
   about is only added.

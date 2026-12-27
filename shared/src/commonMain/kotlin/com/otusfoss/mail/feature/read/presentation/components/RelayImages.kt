@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
  * their [states], null until known or while the images do not show, and whether a failed
  * background attempt left queued images [retrying] later, such as while the relay is down.
  */
-internal class RelayImages(
+internal data class RelayImages(
     val addresses: List<String>?,
     val states: Map<String, ImageState>?,
     val retrying: Boolean = false,

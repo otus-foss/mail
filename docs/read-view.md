@@ -1,8 +1,27 @@
 # Read view
 
-An open mail gives its text the screen. What Mail knows about the mail sits above the text
-(`ReadLines`) and scrolls away with it: one item on a card, then a quiet row of words. Nothing but
-the header and the [action bar](action-bar.md) stays in place.
+An open mail gives its text the screen. The top is for reading: the header and the text. What there
+is to do with the mail is in one card right above the [action bar](action-bar.md), where the thumb is
+(`ReadDock`): one item, then a quiet row of words. The card has the same place for every kind of mail,
+and a mail that only says something has none.
+
+## The card above the bar
+
+- **It opens upward.** What was tapped stays under the thumb, and what it opens comes above it. One
+  thing is open at a time (`ReadState.open`).
+- **It makes way for reading.** Once the page scrolls down past the header's room, the card sinks
+  behind the bar with the header. Scrolling up a little brings both back, and so does the end of the
+  mail for the card (`HeaderShrink`). A part left open is folded when the card comes back.
+- **It never covers the text's end.** The page's last line scrolls up to right above it
+  (`DockRoom`). What is open in the card does not count, so the text holds still while it opens.
+- **It stays under the header.** What needs more room scrolls inside the card. A short screen gives it
+  240 dp, more than the header leaves.
+- **A drag on it moves the page**, down or to the next mail of the conversation. The box around the
+  card holds the drag, so it goes on once the card has sunk away (`ReadDock`).
+
+The messages and the invitation's day are looked at alone, so the page and the bar dim behind them. A
+tap outside or Back folds them first. Back then closes the panel, then the mail. The card sinks away
+while the control panel is open.
 
 ## The item
 
@@ -24,12 +43,13 @@ it a word again. An item that gives way to another cross-fades with it (`PageIte
 
 ## The row of words
 
-`pageWords` gives the row its words in this order, each only where it applies:
+The row is the card's last line. `pageWords` gives it its words in this order, each only where it
+applies:
 
-1. The files: one file by its name with a save symbol, or "3 files", which opens a card with a row
-   for each file and **Save all**.
-2. The conversation: "6 messages" on the newest mail and "4 of 6" on an older one. It grows into the
-   list of messages over the page.
+1. The files: one file by its name with a save symbol, or "3 files", which opens a row for each file
+   and **Save all**.
+2. The conversation: "6 messages" on the newest mail and "4 of 6" on an older one. It opens the list
+   of messages.
 3. What else the mail is about: "Accepted", "Delivered", a code, "Code expired", or a second thing
    that would be an item on its own, such as the date of a mail that also came back.
 4. The images: **Show images** while they are blocked, and how the
@@ -42,12 +62,8 @@ the row.
 The mail's other folders are in the panel. Leaving a mailing list is in More actions; see
 [Unsubscribe](action-bar.md). A change the server refused shows as a toast over the open mail.
 
-A card opens its room as it comes and closes it as it goes (`LineSlot`), so the text slides. An HTML
-body gets the most room they can take when it loads (`PageLines.room`), because a page loads again to
-get more.
-
-The messages and the invitation's day grow over the page (`GrownLineOverlay`) and dim it. Back closes
-them first, then the panel, then the mail.
+What comes or goes in the card opens or closes its room upward (`DockSlot`), so nothing in the page
+moves.
 
 ## Header
 
@@ -55,15 +71,14 @@ The date's pill stands beside the sender's, whose name fades where it is too lon
 with large text the date goes below it. The text of the mail follows the header's full height.
 
 `HeaderShrink` shrinks the header to Back, one line of the subject, and **More actions** once the page
-scrolls down past the header's room. Scrolling up brings back the full header, and the words for the
-files and the messages stay pinned under it until the page is back at its top.
+scrolls down past the header's room. Scrolling up brings back the full header.
 
 Pulling the header down opens the panel, at either size. The expanded stop shows who the mail is from
 and went to, its date, and its folders. Only people have a label. The add button after the folders opens
 the Folders sheet. It is absent where the server allows one folder per mail, and for scheduled mail.
 
 The full stop adds how the mail was delivered, its file list, more mail from the sender, and its source.
-Files are not on the expanded stop, since their word is on the page.
+Files are not on the expanded stop, since their word is in the card.
 
 ## A person's sheet
 

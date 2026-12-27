@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import com.otusfoss.core.designsystem.theme.colors.OtusPalette
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
-import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateSource
 import com.otusfoss.mail.core.dates.domain.MailDate
@@ -131,7 +130,7 @@ class DateItemTest {
     }
 
     @Test
-    fun aDateReadAfterTheBodySlidesTheTextDownByItsCard() {
+    fun aDateReadAfterTheBodyLeavesTheTextWhereItIs() {
         val dates = mailDates()
         showBill(dates)
         shows("Betrag")
@@ -142,11 +141,7 @@ class DateItemTest {
         shows("Due Fri 29 Jan")
         compose.waitForIdle()
 
-        compose
-            .onNodeWithText(
-                "Betrag",
-                substring = true,
-            ).assertTopPositionInRootIsEqualTo(body.top + ReadTokens.itemMargin + ReadTokens.itemHeight)
+        compose.onNodeWithText("Betrag", substring = true).assertTopPositionInRootIsEqualTo(body.top)
     }
 
     @Test

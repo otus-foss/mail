@@ -13,15 +13,15 @@ import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.feature.read.presentation.GrownReadLine
 import com.otusfoss.mail.feature.read.presentation.InviteCardState
+import com.otusfoss.mail.feature.read.presentation.OpenPart
 import com.otusfoss.mail.feature.read.presentation.PageBody
-import com.otusfoss.mail.feature.read.presentation.PageLine
 import com.otusfoss.mail.feature.read.presentation.label
+import com.otusfoss.mail.feature.read.presentation.toggle
 
 /**
  * The words of [page], at [index]: its files, its conversation's messages, the [rest] of what it is
- * about, and its images. The messages and an invitation open over the page through [grow].
+ * about, and its images.
  */
 @Composable
 internal fun pageWords(
@@ -30,24 +30,21 @@ internal fun pageWords(
     index: Int,
     body: PageBody,
     rest: List<PageFact>,
-    relayImages: RelayImages?,
-    grow: LineGrow,
 ): List<MailWord> {
     val copyCode = rememberCodeCopy()
     val dates = LocalDateFormatter.current
     val content = (body as? PageBody.Loaded)?.content
     return listOfNotNull(
-        pageFiles(lines, page, content)?.let { filesWord(lines, page, it, PageLine.Files) },
-        messagesWord(lines, index, grow),
-    ) + rest.map { factWord(lines, page, it, grow, copyCode, dates) } +
-        listOfNotNull(lines.look.imagesWord(page, body, relayImages))
+        pageFiles(lines, page, content)?.let { filesWord(lines, page, it) },
+        messagesWord(lines, page, index),
+    ) + rest.map { factWord(lines, page, it, copyCode, dates) } +
+        listOfNotNull(lines.look.imagesWord(page, body, lines.act.found.images[page.id]))
 }
 
 private fun factWord(
     lines: PageLines,
     page: MailMessage,
     fact: PageFact,
-    grow: LineGrow,
     copyCode: (SignInCode) -> Unit,
     dates: DateFormatter,
 ): MailWord {
@@ -65,7 +62,7 @@ private fun factWord(
         }
 
         is PageFact.Invite -> {
-            inviteWord(key, fact.card) { grow.open(GrownReadLine.Kind.Invite) }
+            inviteWord(key, fact.card) { lines.state.toggle(page.id, OpenPart.Kind.Invite) }
         }
 
         is PageFact.Parcel -> {
@@ -74,7 +71,7 @@ private fun factWord(
                 Res.drawable.symbol_local_shipping,
                 fact.shipment.stageLabel,
                 onClickLabel = "Show the parcel's details",
-            ) { lines.state.openLines.toggle(lines.parcelOwner(page), PageLine.Parcel) }
+            ) { lines.state.toggle(lines.parcelOwner(page), OpenPart.Kind.Parcel) }
         }
 
         is PageFact.NoReply -> {

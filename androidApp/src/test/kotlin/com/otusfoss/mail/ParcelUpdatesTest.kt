@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -133,7 +134,7 @@ class ParcelUpdatesTest {
                 .fetchSemanticsNode()
                 .boundsInRoot.bottom
         return compose
-            .shown("Out for delivery")
+            .onNode(hasText("Guten Tag Alex", substring = true) and isShown())
             .fetchSemanticsNode()
             .boundsInRoot.top - bottom
     }

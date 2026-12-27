@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.read.presentation.screens
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,10 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -35,8 +32,6 @@ import com.otusfoss.core.designsystem.shared.panels.components.GROWN_LAST_STOP
 import com.otusfoss.core.designsystem.theme.motion.MotionCurve
 import com.otusfoss.core.designsystem.theme.motion.MotionSpeed
 import com.otusfoss.core.designsystem.theme.motion.motionTween
-import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
-import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -47,15 +42,13 @@ import com.otusfoss.mail.core.messages.presentation.components.rememberMoveChoic
 import com.otusfoss.mail.core.messages.presentation.shortLabel
 import com.otusfoss.mail.core.newsletters.presentation.components.UnsubscribeWebPrompt
 import com.otusfoss.mail.feature.read.domain.ConversationPages
-import com.otusfoss.mail.feature.read.presentation.HeaderShrink
-import com.otusfoss.mail.feature.read.presentation.PageScroll
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadState
-import com.otusfoss.mail.feature.read.presentation.components.GrownLineOverlay
-import com.otusfoss.mail.feature.read.presentation.components.HeaderRoom
 import com.otusfoss.mail.feature.read.presentation.components.InviteCalendarSheet
 import com.otusfoss.mail.feature.read.presentation.components.PageLines
 import com.otusfoss.mail.feature.read.presentation.components.ReadActionBar
+import com.otusfoss.mail.feature.read.presentation.components.ReadChrome
+import com.otusfoss.mail.feature.read.presentation.components.ReadDock
 import com.otusfoss.mail.feature.read.presentation.components.ReadEdges
 import com.otusfoss.mail.feature.read.presentation.components.ReadLineSource
 import com.otusfoss.mail.feature.read.presentation.components.ReadPages
@@ -65,22 +58,21 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadSheets
 import com.otusfoss.mail.feature.read.presentation.components.ReadTop
 import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.dateReminder
+import com.otusfoss.mail.feature.read.presentation.components.dockParts
 import com.otusfoss.mail.feature.read.presentation.components.pageExtras
-import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberLineActions
 import com.otusfoss.mail.feature.read.presentation.components.rememberPageLook
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadActions
-import com.otusfoss.mail.feature.read.presentation.components.rememberReadExpansion
+import com.otusfoss.mail.feature.read.presentation.components.rememberReadChrome
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadMenu
-import com.otusfoss.mail.feature.read.presentation.components.rememberReadSwipes
 import kotlinx.coroutines.launch
 
 /**
  * An open message or conversation as a page over the list. Each message of the conversation is a
  * page, newest first. Filing acts on the whole conversation and closes the page first, while
- * replies and the ⋯ menu's message entries follow the page on screen. What the app knows about a page
- * shows above its text and scrolls away with it. A change the server refuses says so in a toast.
- * Back folds the message list or an invite's day, then the details, then runs [onClose]. The
+ * replies and the ⋯ menu's message entries follow the page on screen. What there is to do with a page
+ * is on a card above the bar, which makes way while the page is read. A change the server refuses says so
+ * in a toast. Back folds the message list or an invite's day, then the details, then runs [onClose]. The
  * details and the page on screen survive a recreated screen.
  */
 @Composable
@@ -120,7 +112,9 @@ fun MessageScreen(
         }
     val source = ReadLineSource(parts.row, look.folders, read.replies.own, today, delete)
     val lines = PageLines(state, source, act, look, parts.dateReminder(readActions.subject), turnTo)
+    val dock = dockParts(lines, index)
     PageSurface {
+        val chrome = rememberReadChrome(state, page, pager, barPadding, withDock = !dock.empty)
         ActionBarHost(
             bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, read.replies.own, parts::perform) } },
             // The control panel draws behind the status bar and pads itself.
@@ -128,10 +122,10 @@ fun MessageScreen(
             fades = false,
         ) { padding ->
             SideEffect { barPadding = padding }
-            ReadLayout(parts, ReadLayoutState(pager, index, menu, lines), padding)
+            ReadLayout(parts, ReadLayoutState(index, menu, lines, chrome), padding)
         }
-        // Over the bar too, which dims with the page behind it.
-        GrownLineOverlay(lines, index, barPadding)
+        // Over the bar too, which dims with the page behind an open part.
+        ReadDock(lines, dock, chrome, barPadding)
     }
     ReadSheets(parts, look)
     act.invites.of(page.id)?.let { InviteCalendarSheet(it) }
@@ -139,12 +133,15 @@ fun MessageScreen(
     actions?.let { moveChoice.Sheet(it) }
 }
 
-/** Where the Read view's layout stands: the [pager] on the page at [index], the ⋯ [menu], and every page's [lines]. */
+/**
+ * Where the Read view's layout stands: the page at [index], the ⋯ [menu], every page's [lines], and the
+ * [chrome] over them.
+ */
 private class ReadLayoutState(
-    val pager: PagerState,
     val index: Int,
     val menu: List<OptionsItem>,
     val lines: PageLines,
+    val chrome: ReadChrome,
 )
 
 /**
@@ -162,59 +159,34 @@ private fun ReadLayout(
     val lines = layout.lines
     val page = state.pages[layout.index]
     val date = LocalDateFormatter.current.shortLabel(page.received, lines.source.today)
-    val header = remember { HeaderRoom() }
-    val scroll = state.scroll(page)
-    val shrink = rememberHeaderShrink(scroll)
-    val collapse = animateFloatAsState(if (shrink.small) 1f else 0f, motionTween(), label = "Header")
-    val quickHeight = remember { mutableStateOf<Dp?>(null) }
-    val expansion = rememberReadExpansion(quickHeight.value, readDetailsHeight(header.resting, padding))
+    val chrome = layout.chrome
+    val expansion = chrome.expansion
     // A screen reader finds only what covers the page, not the page under it.
-    val covered = expansion.expanded || state.grown != null
+    val covered = expansion.expanded || state.isBehindPart(page)
     val bar = padding.calculateBottomPadding()
+    val density = LocalDensity.current
     Box(Modifier.fillMaxSize()) {
-        val swipes = rememberReadSwipes(layout.pager)
         ReadPages(
-            swipes,
+            chrome.swipes,
             lines,
             parts.read.loads.content,
             { expansion.expandTo(GROWN_LAST_STOP) },
-            Modifier.fillMaxSize().then(swipes.pages).hiddenWhen(covered),
-            PaddingValues(top = header.resting, bottom = bar),
-        )
-        ReadEdges(
-            lines,
-            layout.index,
-            scroll,
-            header.bottom,
-            pinned = lines.conversation && shrink.returned,
-            bar,
-            Modifier.hiddenWhen(covered),
-        )
+            Modifier.fillMaxSize().then(chrome.swipes.pages).hiddenWhen(covered),
+        ) { shown ->
+            val dock = with(density) { chrome.dock.under(shown).toDp() }
+            PaddingValues(top = chrome.header.resting, bottom = bar + dock)
+        }
+        ReadEdges(chrome, bar)
         ReadTop(
             parts,
             ReadTopText(page, date, layout.menu),
-            ReadQuickView(expansion, lines.look, quickHeight),
+            ReadQuickView(expansion, lines.look, chrome.quickHeight),
             lines.act,
-            header,
-            collapse::value,
+            chrome.header,
+            chrome::collapse,
         )
     }
     lines.act.leaving?.let { UnsubscribeWebPrompt(it, lines.act.openLink) }
-}
-
-/** The header's [HeaderShrink] as the page follows [scroll]; another page starts with the full header. */
-@Composable
-private fun rememberHeaderShrink(scroll: PageScroll): HeaderShrink {
-    val density = LocalDensity.current
-    val shrink =
-        remember(density) {
-            with(density) { HeaderShrink(PanelTokens.collapseDistance.toPx(), PageTokens.pageInset.toPx()) }
-        }
-    LaunchedEffect(shrink, scroll) {
-        shrink.reset()
-        snapshotFlow { scroll.point }.collect(shrink::follow)
-    }
-    return shrink
 }
 
 /** Turns [pager] to a tapped page, which arrives like a swiped one, on the design system's easing. */

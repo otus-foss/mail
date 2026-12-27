@@ -24,7 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * What the item and the words above a page's text do, and how the page leaves its mailing list.
+ * What the item and the words on the card above the bar do, and how the page leaves its mailing list.
  * Downloads and requests run in the process's scope, so they finish after the page closes, and say
  * how they went in a toast.
  * A file is downloaded to the device once, for its thumbnail, Open, and Save alike; see
@@ -95,6 +95,9 @@ internal class ReadLineActions(
         InviteCards(read.services.invites, read.effects) { message, invite ->
             read.services.dates.cardStored(message.key, invite.stored, invite.zone)
         }
+
+    /** What the pages looked up beside their bodies. */
+    val found = PageLookups()
 
     /** The dates in mail. */
     val dates get() = read.services.dates

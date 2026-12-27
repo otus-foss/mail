@@ -4,14 +4,12 @@ import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
@@ -45,8 +43,9 @@ class InviteLineTest {
         )
 
     private lateinit var read: MutableState<ReadContext>
+    private val toasts = ToastState()
 
-    private fun context(invites: FakeInvites) = InviteFixtures.read(invites, CoroutineScope(Dispatchers.Main))
+    private fun context(invites: FakeInvites) = InviteFixtures.read(invites, CoroutineScope(Dispatchers.Main), toasts)
 
     private fun show(
         invite: Invite,
@@ -67,10 +66,19 @@ class InviteLineTest {
         return invites
     }
 
-    /** The grown card covers the one in the page, so the last is on top. */
     private fun tap(label: String) {
-        val nodes = compose.onAllNodesWithText(label)
-        nodes[nodes.fetchSemanticsNodes().lastIndex].performClick()
+        compose.onNodeWithText(label).performClick()
+        compose.waitForIdle()
+    }
+
+    /** Lets the toast of the last answer go, as when its time is up. */
+    private fun closeToast() {
+        compose.runOnUiThread {
+            toasts.messages
+                .last()
+                .onClose
+                ?.invoke()
+        }
         compose.waitForIdle()
     }
 
@@ -86,6 +94,7 @@ class InviteLineTest {
         compose.waitForShown("Accepted").assertIsDisplayed()
         compose.waitForNoNode(hasText("Decline"))
         compose.screenshot("read/invite_accepted")
+        closeToast()
         assertEquals(listOf("work ${InviteAnswer.Accepted}"), invites.sent)
     }
 
@@ -101,7 +110,7 @@ class InviteLineTest {
 
     @Test
     fun tappingTheItemOpensTheDayWhereItCanBeAnsweredToo() {
-        val invites = show(invite)
+        show(invite)
         compose.onNodeWithText("Free").clickWithoutTouch()
         compose.onNodeWithText("Free, 30 min after Lunch with Nina").assertIsDisplayed()
         compose.onNode(event).assertIsDisplayed()
@@ -109,7 +118,6 @@ class InviteLineTest {
         tap("Accept")
         compose.onNode(event).assertIsDisplayed()
         compose.screenshot("read/invite_open_accepted")
-        assertEquals(1, invites.sent.size)
         compose.back()
         compose.waitForIdle()
         compose.onNodeWithText("Accepted").assertIsDisplayed()
@@ -148,6 +156,7 @@ class InviteLineTest {
     fun anAnswerThatDidNotGoOutOffersToTryAgain() {
         val invites = show(invite).apply { online = false }
         tap("Maybe")
+        closeToast()
         compose.onNodeWithText("Your answer wasn't sent").assertIsDisplayed()
         compose.screenshot("read/invite_unsent")
         invites.online = true
@@ -165,6 +174,7 @@ class InviteLineTest {
         compose.onNodeWithText("Exhibitions").performClick()
         compose.onNodeWithText("Done").performClick()
         tap("Accept")
+        closeToast()
         assertEquals(listOf("exhibitions ${InviteAnswer.Accepted}"), invites.sent)
     }
 
@@ -173,9 +183,9 @@ class InviteLineTest {
     fun aShortScreenKeepsTheHeaderAndTheAnswers() {
         show(invite)
         compose.onNodeWithText("Free").performClick()
-        compose.onAllNodesWithText("Decline").onLast().assertIsDisplayed()
+        compose.onNodeWithText("Decline").assertIsDisplayed()
         compose.screenshot("read/invite_open_short")
-        val header = compose.onAllNodesWithText("Wed Oct 14, 14:00 to 15:30").onLast().fetchSemanticsNode()
+        val header = compose.onNodeWithText("Wed Oct 14, 14:00 to 15:30").fetchSemanticsNode()
         assertEquals("the date is cut off", header.size.height.toFloat(), header.boundsInRoot.height, 1f)
     }
 }

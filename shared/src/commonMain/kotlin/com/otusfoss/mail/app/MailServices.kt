@@ -88,6 +88,7 @@ import com.otusfoss.mail.feature.read.domain.MessageHeaders
 import com.otusfoss.mail.feature.read.domain.Newsletters
 import com.otusfoss.mail.feature.read.domain.SenderMails
 import com.otusfoss.mail.feature.read.presentation.CopiedCodes
+import com.otusfoss.mail.feature.read.presentation.heldAnswers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -242,6 +243,7 @@ class MailServices(
      */
     internal val work: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
     internal val moveToasts by lazy { MoveToasts(ToastState(), work) }
+    internal val heldAnswers by lazy { heldAnswers(moveToasts.toasts, work, visibility.shown) }
     val requests by lazy { MailRequests(work) }
 
     /** The mails whose code the user copied while the process runs. */

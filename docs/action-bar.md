@@ -51,11 +51,11 @@ Actions that need a message, such as Archive in **Same everywhere** mode, are di
 ### Open message
 
 Tapping a row opens the message as a page over the list (`MessageScreen`), and the back chevron and
-system Back close it. See [Read view](read-view.md) for the header and what is above the text. The
+system Back close it. See [Read view](read-view.md) for the header and the card above the bar. The
 text body shows at once. Its text can be selected, and web and mail addresses in it are links
 (`LinkedText`), which open at once. When the message has an HTML body, it replaces the text in the
 shared `HtmlView`, which scrolls on its own. Remote images stay hidden until the user taps
-**Show images** above the text. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast
+**Show images** in the card above the bar. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast
 whose **Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
 open, accessibility services skip the list under it.
 
@@ -168,7 +168,7 @@ none of them can take it.
   - **Mute** stops alerts for the conversation, and reads **Unmute conversation** while it is
     muted. It is disabled until the page knows whether the conversation is muted.
   - **Block sender** sends the sender's mail to Spam from now on. The user's own message has none.
-  - **Show images** shows the page's blocked remote images this time, as the word above the text does,
+  - **Show images** shows the page's blocked remote images this time, as the word in the card does,
     and reads **Hide images** once they show. It is disabled when the page has no remote images or
     its sender may already show them.
 - **Schedule send** opens the Send later sheet, and reads **Change send time** once a time is

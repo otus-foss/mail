@@ -125,7 +125,7 @@ class DateServices internal constructor(
     /**
      * Has the date model, once it is ready, judge the days in the mail on the device that the finder left
      * open. A mail the user opened can be among it, so it waits for the next list: else a date would
-     * appear above the text they read.
+     * appear over the text they read.
      */
     internal suspend fun judgeLeftOpen() {
         if (!leftOpen || !enabled() || foreground.activity.value.mayBeReading) return

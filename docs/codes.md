@@ -1,8 +1,8 @@
 # One-time codes
 
 Mail offers to copy the one-time code that sign-in and verification mail sends. The Read view
-shows the code on a card above the text with **Copy**, and a new-mail alert shows a **Copy code** chip; see
-[notifications](notifications.md#buttons).
+shows the code in the card above the action bar with **Copy**, and a new-mail alert shows a **Copy code**
+chip; see [notifications](notifications.md#buttons).
 
 ## Finding a code
 

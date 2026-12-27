@@ -1,7 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.otusfoss.core.designsystem.mail.read.components.MailItem
@@ -22,7 +21,6 @@ internal fun noReply(
     page: MailMessage,
 ): PageFact.NoReply? {
     val reminders = lines.act.reminders ?: return null
-    LaunchedEffect(reminders) { reminders.load() }
     val all by reminders.all.collectAsState()
     val since = all?.get(MessageKey(page.location.accountId, page.emailId))?.unansweredSince
     return since?.let(PageFact::NoReply)

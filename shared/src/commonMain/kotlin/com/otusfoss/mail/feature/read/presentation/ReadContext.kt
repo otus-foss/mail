@@ -184,12 +184,14 @@ class ReadCategories(
 /**
  * The Read view's [toasts], and [launch], which runs work in the process's scope, so an
  * unsubscribe sent once its Undo toast closes still runs after the page, or the activity, has
- * closed. [unsubscriptions] knows which lists the user left, here or on the Subscriptions page, and
- * [copiedCodes] knows which mails had their code copied.
+ * closed. [unsubscriptions] knows which lists the user left, here or on the Subscriptions page,
+ * [copiedCodes] knows which mails had their code copied, and [answers] holds the answers to
+ * invitations that can still be taken back.
  */
 class ReadEffects(
     val toasts: ToastState,
     val launch: (suspend () -> Unit) -> Unit,
     val copiedCodes: CopiedCodes,
     val unsubscriptions: Unsubscriptions = Unsubscriptions(),
+    val answers: HeldAnswers = HeldAnswers(toasts, launch),
 )
