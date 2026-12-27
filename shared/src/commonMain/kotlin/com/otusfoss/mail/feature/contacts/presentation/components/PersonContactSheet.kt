@@ -69,7 +69,9 @@ internal fun PersonContactSheet(
     onDismiss: () -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
-    val saved = state.withAddress(person.address).distinctBy { state.person(it.key) ?: it.key }
+    val cards = state.withAddress(person.address)
+    // Cards shown as one person open that person's page, and still list below.
+    val saved = cards.distinctBy { state.person(it.key) ?: it.key }
     val writable = state.cards.filter { card -> !card.isGroup && card.books.any { state.book(it)?.canWrite == true } }
     val match =
         writable
@@ -98,10 +100,10 @@ internal fun PersonContactSheet(
                     person.address.takeIf { person.name.isNotBlank() },
                     listOfNotNull(
                         UiAction("Write", Res.drawable.symbol_edit, onClick = navigation.onWrite),
-                        cardAction(saved, known = state.snapshot != null || !state.loading, navigation.onOpen, create),
+                        cardAction(saved, state.canSaveNew(), navigation.onOpen, create),
                     ),
                 )
-                if (saved.size > 1) SavedCards(saved, navigation.onOpen)
+                if (cards.size > 1) SavedCards(cards, navigation.onOpen)
                 RecentMail(mail)
             }
             if (saved.isEmpty() && pick != null) {
@@ -112,20 +114,32 @@ internal fun PersonContactSheet(
     }
 }
 
+/** Whether a new contact can be saved: null until it is known whether the address is saved already. */
+private fun ContactsState.canSaveNew(): Boolean? = if (snapshot != null || !loading) defaultBook != null else null
+
 /**
- * Opens the one card in [saved] or starts a new one, which waits until it is [known] whether the
- * address is saved. Several cards are listed below instead, so it is null then.
+ * Opens the one person in [saved] or starts a new card, which waits while [canSave] is null and is
+ * null without a book to save it in. Several people are listed below instead, so it is null then.
  */
 private fun cardAction(
     saved: List<ContactCard>,
-    known: Boolean,
+    canSave: Boolean?,
     onOpen: (CardKey) -> Unit,
     onNew: () -> Unit,
 ): UiAction? =
     when (saved.size) {
-        0 -> UiAction("Save contact", Res.drawable.symbol_person_add, enabled = known, onClick = onNew)
-        1 -> UiAction("Open contact", Res.drawable.symbol_person) { onOpen(saved.single().key) }
-        else -> null
+        0 -> {
+            UiAction("Save contact", Res.drawable.symbol_person_add, enabled = canSave == true, onClick = onNew)
+                .takeIf { canSave != false }
+        }
+
+        1 -> {
+            UiAction("Open contact", Res.drawable.symbol_person) { onOpen(saved.single().key) }
+        }
+
+        else -> {
+            null
+        }
     }
 
 @Composable

@@ -70,8 +70,8 @@ Files are not on the expanded stop, since their word is on the page.
 ## A person's sheet
 
 Tapping a person in the panel opens `PersonContactSheet`: their avatar, name, and address over **Write**
-and **Open contact**, or **Save contact** while no card has the address. If several cards have it, the sheet lists
-them all. If only a card's name matches, the sheet asks whether to add the address there. It never
+and **Open contact**, or **Save contact** while no card has the address and a book can take a new one.
+If several cards have it, the sheet lists them all, also when they show as one person. If only a card's name matches, the sheet asks whether to add the address there. It never
 merges people by name.
 
 **Recent mail** is the person's three newest conversations among the rows the app has loaded, so it sends

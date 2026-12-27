@@ -90,17 +90,15 @@ private fun ContactPanel(
     onMerge: (MergePlan) -> Unit,
 ) {
     val cards = page.person?.cards.orEmpty()
-    val mergeCards = {
-        val plan = MergePlan.of(cards, state.writableBooks)
-        if (plan != null) onMerge(plan)
-    }
+    // No plan without a book the merged card could be saved in.
+    val plan = cards.takeIf { it.size > 1 }?.let { MergePlan.of(it, state.writableBooks) }
     ContextPanel(
-        placement = if (cards.size > 1) ChipPlacement.Overlapping else ChipPlacement.None,
+        placement = if (plan != null) ChipPlacement.Overlapping else ChipPlacement.None,
         navigation = { PanelNavigation("Back", onBack) },
         chips = {
-            if (cards.size > 1) {
+            if (plan != null) {
                 item("cards") {
-                    Chip("Merge ${cards.size} cards", mergeCards) {
+                    Chip("Merge ${cards.size} cards", { onMerge(plan) }) {
                         Symbol(Res.drawable.symbol_call_merge)
                     }
                 }

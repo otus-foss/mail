@@ -57,6 +57,16 @@ class ContactsScreenshotTest {
     }
 
     @Test
+    fun aSelectionOfPeopleTakesNoGroup() {
+        compose.openContacts(server)
+        compose.onNode(hasText("Alan Turing") and hasClickAction()).performTouchInput { longClick() }
+        compose.onNode(hasText("Compiler team") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("1 selected").assertExists()
+        compose.onNode(hasText("Alan Turing") and hasClickAction()).assertExists()
+    }
+
+    @Test
     fun aSearchWithoutMatches() {
         compose.openContacts(server)
         compose.onNode(hasSetTextAction()).performTextInput("zebra")

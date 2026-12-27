@@ -112,6 +112,7 @@ private fun LazyListScope.groupRows(
             index,
             actions,
             ContactEntryEnd(label = content.booksOf(group).firstNotNullOfOrNull { it.rowLabel() }),
+            selectable = false,
         )
     }
 }
@@ -167,7 +168,8 @@ private fun ContactListContent.letterPositions(sections: Map<String, List<Contac
 
 /**
  * The group or person at [index] in its run of [keys]: a tap opens it, or toggles it while a
- * selection is on; a hold toggles it. It joins selected neighbors.
+ * selection is on; a hold toggles it. It joins selected neighbors. The selection's actions are for
+ * people, so a group is not [selectable] and does nothing while one is on.
  */
 @Composable
 private fun ListRow(
@@ -178,14 +180,24 @@ private fun ListRow(
     index: Int,
     actions: ContactListActions,
     end: ContactEntryEnd,
+    selectable: Boolean = true,
 ) {
     val key = keys[index]
-    val selection = rowSelection(keys, index, actions.selected)
+    val selection = if (selectable) rowSelection(keys, index, actions.selected) else null
+    val taps =
+        if (selectable) {
+            EntryTaps(
+                { if (selection != null) actions.onToggle(key) else actions.onOpen(key) },
+                { actions.onToggle(key) },
+            )
+        } else {
+            EntryTaps({ if (actions.selected.isEmpty()) actions.onOpen(key) })
+        }
     ContactEntry(
         title,
         subtitle,
         avatar,
-        EntryTaps({ if (selection != null) actions.onToggle(key) else actions.onOpen(key) }, { actions.onToggle(key) }),
+        taps,
         selection = selection,
         end = end,
     )

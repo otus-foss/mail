@@ -42,6 +42,14 @@ class PersonContactSheetScreenshotTest {
     }
 
     @Test
+    fun aSenderCannotBeSavedWithoutContacts() {
+        openSender(withContacts = false)
+        compose.waitForText("Write")
+        compose.settlePages()
+        compose.onNodeWithText("Save contact").assertDoesNotExist()
+    }
+
+    @Test
     fun aSenderWhoSharesAContactsName() {
         openSender(alan, FakeContactBooks.card("grace", "Grace Hopper", fields = email("grace@navy.example")))
         compose.waitForText("Add this address there")
@@ -108,8 +116,9 @@ class PersonContactSheetScreenshotTest {
     private fun openSender(
         vararg cards: String,
         theme: ThemeBase = ThemeBase.Otus,
+        withContacts: Boolean = true,
     ) {
-        server.contacts = FakeContactBooks(cards.toMutableList())
+        server.contacts = FakeContactBooks(cards.toMutableList()).takeIf { withContacts }
         val settings =
             SharedSettings(theme = ThemeSettingsState(inMemoryChoice()).apply { select(ThemeChoice(theme)) })
         compose.show { App(settings, server.services(), MailBehaviorState()) }
@@ -120,7 +129,7 @@ class PersonContactSheetScreenshotTest {
         compose.waitForNode(hasContentDescription(SENDER) and hasClickAction())
         compose.onNodeWithContentDescription(SENDER).performClick()
         compose.waitForText("grace@example.org")
-        compose.waitForCall(server, "ContactCard/query")
+        if (withContacts) compose.waitForCall(server, "ContactCard/query")
     }
 
     private companion object {
