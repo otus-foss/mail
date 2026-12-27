@@ -54,17 +54,14 @@ internal class ReadMenuActions(
     /** Whether the list sorts into the Inbox's categories, which the category sheet needs. */
     private val sorted = read.services.categories != null
 
-    /** Marks on the page alone, while the conversation's folder lets them change. */
+    /** Marks on the page alone, while the page's folder lets them change. */
     private val pageSubject =
         ActionSubject(
             subject.actions,
             listOf(page),
             marks =
                 subject.marks?.takeIf { edits != null }?.let { marks ->
-                    MessageMarks(
-                        can = { _, flag -> marks.can(row, flag) },
-                        set = { _, flag, on -> edits?.mark(row, page, flag, on) },
-                    )
+                    MessageMarks(marks.can, set = { _, flag, on -> edits?.mark(row, page, flag, on) })
                 },
         )
 
