@@ -83,4 +83,14 @@ class SilencingDatesTest {
                 "Renewal 2027-01-29",
             ),
         )
+
+    @Test
+    fun aDiscountThatIsDeniedOrAlreadyTakenIsNoOffer() =
+        check(
+            DateCase("ohne Skonto", "Zahlbar bis 29.01.2027 ohne Skonto.", DUE),
+            DateCase("after discount", "Your total after the 10% discount is £90.00, due on 29 January 2027.", DUE),
+            DateCase("après remise", "Après remise, 90,00 € sont à payer avant le 29/01/2027.", DUE),
+            DateCase("nach Rabatt", "Nach Abzug von 10% Rabatt bitten wir um Zahlung bis 29.01.2027.", DUE),
+            DateCase("for paying early", "Pay by 29 January 2027 and get a 2% discount."),
+        )
 }

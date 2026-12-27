@@ -107,6 +107,22 @@ class ListedWordsDatesTest {
             DateCase("French", "Merci de payer avant le 05/02/2027."),
             DateCase("Italian", "Ti preghiamo di pagare entro il 05/02/2027."),
         )
+
+    @Test
+    fun thanksDoNotHideALaterHourOrYear() =
+        check(
+            DateCase(
+                "this evening",
+                "Thank you, your table is booked for 20 January at 19:30.",
+                "Event 2027-01-20 19:30",
+            ),
+            DateCase(
+                "a year ahead",
+                "Thank you, your appointment is on 20 January 2028 at 09:00.",
+                "Event 2028-01-20 09:00",
+            ),
+            DateCase("the booking itself", "Thank you for your booking on 20 January at 09:15."),
+        )
 }
 
 private fun visitAnd(

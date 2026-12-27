@@ -75,7 +75,8 @@ private fun DateLine.labels(cue: Cue): Boolean =
 private fun DateLine.followsAnAmount(cue: Cue): Boolean =
     AMOUNT_BEFORE.containsMatchIn(folded.wordsBefore(cue.range.first, REACH))
 
-private val AMOUNT_BEFORE = Regex("""(?:${MONEY.pattern})(?:[^.!?;]{0,30}?,)?(?: (?:is|remains|will be|are))? $""")
+private val AMOUNT_BEFORE =
+    Regex("""(?:${MONEY.pattern})(?:[^.!?;]{0,30}?,)?(?: (?:is|remains|will be|are|est|sont|ist|sind))? $""")
 
 /** Money that comes to the reader, or that is taken without them, is not theirs to pay. */
 private fun DateLine.comesIn(
@@ -109,6 +110,12 @@ internal fun DateLine.namesABill(
         )
 }
 
+/** "Assurance auto" beside an amount to pay names what the bill is for, not a policy that runs out. */
+internal fun namesATerm(
+    words: String,
+    near: String,
+): Boolean = EXPIRY.containsMatchIn(if (SUM_TO_PAY.containsMatchIn(near)) words.replace("assurance", " ") else words)
+
 /**
  * Whether the mail is about a job to apply for, whose closing day is no deadline of the reader's:
  * two words that only such mail has, or one in the folded subject [title].
@@ -136,6 +143,9 @@ private val TO_THE_READER =
     )
 
 private const val REACH = 30
+
+private val EXPIRY = wholeWords(listOf("contrat", "permis", "carte", "police", "assurance", "passeport", "garantie"))
+private val SUM_TO_PAY = foldedRegex("""(?<![\p{L}])(?:à payer|à régler) ?:? ?(?:${MONEY.pattern})""")
 
 /** These say nothing of what is due, so their sentence has to. */
 private val BARE_DUE =

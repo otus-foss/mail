@@ -124,7 +124,8 @@ whether the sender can be trusted.
    its sentence names the reader or a request stands in it or the next. "You have until … to" counts
    before paying, returning, replying, sending, enrolling, or submitting, not before claiming.
    "scadenza" needs a word about a bill in the sentence, beside it, or in the subject. "Échéance:"
-   with its colon is a bill's unless a contract or a card is named, and without a colon it needs the
+   with its colon is a bill's unless a contract or a card is named ("assurance" beside an amount "à
+   payer" or "à régler" names what the bill is for), and without a colon it needs the
    bill. A job advert's closing day is no due date. Nor is a day that "was due" ("était à régler",
    "era da pagare"), a bill the sender says they have to pay ("J'ai une facture à payer"), a birth's due date,
    an "Einsendeschluss" with nothing to hand in, goods of an order to send back, or work someone
@@ -149,7 +150,9 @@ whether the sender can be trusted.
    needs "your", a word of a subscription, or a plan. A phrase about a charge ("next payment", "will
    be charged", "we'll charge your card … on") needs a word that only a subscription has, anywhere
    in the mail, or a word such as "plan" or "Tarif" in the same sentence or the subject. A trial may
-   carry its length or the product's name. "The last day of your trial is …" ends one. "You're
+   carry its length or the product's name. One that only may end ("If your free trial ends on …")
+   gives nothing, and neither does "période d'essai" or "periodo di prova" beside an employment
+   contract with no word for something free. "The last day of your trial is …" ends one. "You're
    trying … free until" and "Du testest … bis … gratis" end a trial too, when the clause says it
    costs nothing. "The trial ends" needs a mail about an account, an app, or a subscription, since a
    court holds trials too.
@@ -327,21 +330,23 @@ whether the sender can be trusted.
     rescheduled", "Terminverschiebung").
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
-    confirmed or, without a time, the day the mail arrived. The hour of a call ("please call us at
-    08:00") in a clause without the date is not the visit's. An event's time is read from right after
-    its date, for a trip or a sentence also from before it, or from the "Time" row under a "Date" or
-    an "Appointment" row. In French, "à 14 heures" and "à 8 heures 30" are hours, as "14h" is. Hours
-    without "à" count an amount, as does "heures de", "heures avant", or "heures à l'avance", and "à
-    dix heures" in words gives no time. A visit that another rule read without a time takes the one
-    a label puts right under its day ("Date", the day, "Heure", "15h00"), or the one on the line right
-   below the day's line, under a start's label or alone, when the day has one such time. Italian "alle 13" after an
-    Italian date is 13:00; German "alle 13" counts heads. In "Doors 7pm, show 8pm" the show is the
-    start. A range after "between", "zwischen", "entre", or "tra" is one time, "4 o'clock in the
-    afternoon" is 16:00, and "alle 8 e mezza" is 8:30 (`SpokenHour.kt`). A time zone, by its short
-    name, in words or as an offset ("+05:30"), drops the time, also in small letters where the name
-    spells no word ("pst"). "12:00 AM New York" is midnight; only a small "am" is the German
-    preposition. A later time in the same sentence after "now", "neu", "désormais", or "ora" is the
-    start ("09:40 now leaves at 07:05"), and after "or" the event keeps only its day.
+    confirmed or, without a time, the day the mail arrived. Thanks in the same clause as that day
+    ("Thank you for your booking on") date the booking even with a time. The hour of a call ("please
+    call us at 08:00") in a clause without the date is not the visit's. An event's time is read from
+    right after its date, for a trip or a sentence also from before it, or from the "Time" row under
+    a "Date" or an "Appointment" row. In French, "à 14 heures" and "à 8 heures 30" are hours, as
+    "14h" is. Hours without "à" count an amount, as does "heures de", "heures avant", or "heures à
+    l'avance", and "à dix heures" in words gives no time. A visit that another rule read without a
+    time takes the one a label puts right under its day ("Date", the day, "Heure", "15h00"), or the
+    one on the line right below the day's line, under a start's label or alone, when the day has one
+    such time. Italian "alle 13" after an Italian date is 13:00; German "alle 13" counts heads. In
+    "Doors 7pm, show 8pm" the show is the start. A range after "between", "zwischen", "entre", or
+    "tra" is one time, "4 o'clock in the afternoon" is 16:00, and "alle 8 e mezza" is 8:30
+    (`SpokenHour.kt`). A time zone, by its short name, in words or as an offset ("+05:30"), drops
+    the time, also in small letters where the name spells no word ("pst"). "12:00 AM New York" is
+    midnight; only a small "am" is the German preposition. A later time in the same sentence after
+    "now", "neu", "désormais", or "ora" is the start ("09:40 now leaves at 07:05"), and after "or"
+    the event keeps only its day.
 15. **Tables.** A label alone on its line may take the date on the next line. It does not when the
     line above is another date's label, or could be a label while a second date stands under no
     label of its own within the next eight lines (`LabelColumns.kt`), and it never takes the first
@@ -417,7 +422,8 @@ whether the sender can be trusted.
     "open" or a part payment ("part paid", "50% paid") keeps it. Where a mail lists one item as
     "Status: Paid" and another as "Status: Open", the settled line is not read at all.
 16. **Doubts.** These give nothing:
-    - an offer in the date's sentence, also something the reader would get for paying early;
+    - an offer in the date's sentence, also something the reader would get for paying early, but not
+      a discount that is denied ("ohne Skonto") or that a total comes "after";
     - a due date beside money that comes in or is taken without the reader, a moved deadline, or
       turned round ("nothing is due");
     - a due date on a bill that was cancelled or voided, needs no payment, or is taken back by a
