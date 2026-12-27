@@ -35,6 +35,13 @@ class ContactQueueTest {
     }
 
     @Test
+    fun deletingAnUnsentMergedCardKeepsTheCardsItWasToReplace() {
+        val merge = ContactEdit.Create("m", book, Card(name = Name(full = "Ada")))
+        val waiting = ContactEdit.Delete("d", CardKey("ada", "a", "c1"), waitsFor = merge.id)
+        assertEquals(emptyList(), enqueue(listOf(merge, waiting), ContactEdit.Delete("x", merge.key)))
+    }
+
+    @Test
     fun removingAnAccountDropsTheDeletesWaitingForItsChanges() {
         val merge = ContactEdit.Create("m", BookKey("work", "a", "b"), Card(name = Name(full = "Ada")))
         val delete = ContactEdit.Delete("d", CardKey("home", "a", "c1"), waitsFor = merge.id)

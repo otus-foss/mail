@@ -305,7 +305,8 @@ flush, since then the server looks at fault. Tries and refusals live in memory, 
 set-aside changes again, and so does saving the card with other contents. A refused change of a card
 that was deleted elsewhere still shows, as the only copy left of it. Removing an account drops its
 waiting changes and the deletes that wait for them, so an unsaved merge never deletes the card it
-was to replace. A contact load that runs while the accounts change is dropped and starts over.
+was to replace; deleting an unsent merged card keeps those cards too. A contact load that runs while
+the accounts change is dropped and starts over.
 
 An import keeps each card's file `UID` unless the target account already holds it in any book,
 or an earlier card of the same file has it; then, or when the card has none, the card gets a new

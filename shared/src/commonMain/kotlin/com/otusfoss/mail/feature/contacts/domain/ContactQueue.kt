@@ -53,8 +53,10 @@ private fun List<ContactCard>.deleted(
 /**
  * [edits] with [edit] added, folded into a waiting change of the same card so the server sees one
  * change per card: an update of a card not sent yet changes its creation, a second update keeps
- * the first one's starting point, and deleting a card not sent yet drops it entirely. The change
- * [sending] names is on its way to the server, so [edit] waits after it instead of joining it.
+ * the first one's starting point, and deleting a card not sent yet drops it entirely. A delete
+ * that waited for a change dropped so goes with it, or a merge never saved loses the other cards.
+ * The change [sending] names is on its way to the server, so [edit] waits after it instead of
+ * joining it.
  */
 fun enqueue(
     edits: List<ContactEdit>,
@@ -67,12 +69,14 @@ fun enqueue(
     val update = edit as? ContactEdit.Update
     return when {
         created != null && update != null -> edits.map { if (it == created) created.copy(card = update.after) else it }
-        earlier is ContactEdit.Create && edit is ContactEdit.Delete -> edits.filterNot { it.key == edit.key }
+        created != null && edit is ContactEdit.Delete -> edits.filterNot { it.key == edit.key || it.waitsOn(created) }
         revised != null && update != null -> edits.map { if (it == revised) revised.copy(after = update.after) else it }
-        earlier is ContactEdit.Update && edit is ContactEdit.Delete -> edits.filterNot { it == earlier } + edit
+        revised != null && edit is ContactEdit.Delete -> edits.filterNot { it == revised || it.waitsOn(revised) } + edit
         else -> edits + edit
     }
 }
+
+private fun ContactEdit.waitsOn(change: ContactEdit) = this is ContactEdit.Delete && waitsFor == change.id
 
 /** [edits] pointed at [created] where they named the card [local] before the server named it. */
 fun rekey(
