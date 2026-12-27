@@ -183,7 +183,7 @@ class InboxFeedState(
         if (search != null) this.search.find(search, mailScope, query)
         start(onEnd = { listLoading = false }) { load ->
             if (lists) {
-                if (cachedFirst) launch { showCached(load) }
+                if (cachedFirst || rows.recent.isOutdated(load.scope, load.query)) launch { showCached(load) }
                 source.messages(load.scope, load.query)
             } else {
                 showCached(load)

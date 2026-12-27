@@ -61,6 +61,20 @@ class JmapMailSourceCacheTest {
         }
 
     @Test
+    fun listsKeptPerFolderShowUnderAFilterAcrossThem() =
+        runTest {
+            val both = FakeMailServer(INBOX_AND_RECEIPTS, emailAt("m1", 10) + ", " + emailAt("m3", 8, "r"))
+            val source = both.source(store, cache)
+            val large = MailQuery(filters = InboxFilters(size = SizeFilter.Over1Mb))
+            // A folder page saves the list of its one mailbox, as older apps did for every mailbox.
+            val apart = listOf("a", "r").flatMap { source.messages(MailScope.Folder("ada", it), large).messages }
+            both.down = true
+            val together = source.cached(MailScope.AllMail, large).messages
+            assertEquals(apart.map { it.emailId }.sorted(), together.map { it.emailId }.sorted())
+            assertEquals(2, together.size)
+        }
+
+    @Test
     fun aNewFilterShowsTheCachedMatchesWithoutTheServer() =
         runTest {
             server.update("m2") { JsonObject(it + ("keywords" to JsonObject(mapOf(SEEN to JsonPrimitive(true))))) }

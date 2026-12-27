@@ -119,8 +119,9 @@ internal class FeedRows(
         val before = messages.firstOrNull { it.id == id }
         val previousScope = mailScope()
         messages = messages.filterNot { it.id == id }
-        recent.remove(previousScope, id)
+        val putBack = recent.remove(previousScope, id, everywhere = true)
         return tracked(pending.add(id, previousScope) { null }) {
+            putBack()
             // Put it back after the server refused the move, unless a reload already did.
             if (mailScope() == previousScope && before != null && messages.none { it.id == before.id }) {
                 messages = messages + before

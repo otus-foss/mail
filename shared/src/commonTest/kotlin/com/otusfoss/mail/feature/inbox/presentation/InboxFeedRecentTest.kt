@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InboxFeedRecentTest {
@@ -71,6 +72,29 @@ class InboxFeedRecentTest {
             assertEquals(listOf("a"), recent.of(MailScope.AllMail, MailQuery())?.map { it.id }, "It left only Trash")
             recent.clear()
             assertNull(recent.of(TRASH, MailQuery()))
+        }
+
+    @Test
+    fun aRowFiledFromASearchIsGoneFromTheListBehindIt() =
+        runTest {
+            val recent = RecentLists()
+            recent.keep(MailScope.Inbox, MailQuery(), snapshot("a", "b").messages)
+            val source = GatedSource()
+            val state = InboxFeedState(source, this, defaultScope = MailScope.AllMail, recent = recent)
+            state.rows.remove("a")
+            assertEquals(listOf("b"), recent.of(MailScope.Inbox, MailQuery())?.map { it.id })
+            assertTrue(recent.isOutdated(MailScope.Inbox, MailQuery()), "The device's copy is read again")
+        }
+
+    @Test
+    fun aRefusedMoveIsBackInTheKeptList() =
+        runTest {
+            val recent = RecentLists()
+            recent.keep(TRASH, MailQuery(), snapshot("a", "b", "c").messages)
+            val source = GatedSource()
+            val state = InboxFeedState(source, this, defaultScope = TRASH, recent = recent)
+            state.rows.remove("b").rollBack()
+            assertEquals(listOf("a", "b", "c"), recent.of(TRASH, MailQuery())?.map { it.id })
         }
 
     @Test

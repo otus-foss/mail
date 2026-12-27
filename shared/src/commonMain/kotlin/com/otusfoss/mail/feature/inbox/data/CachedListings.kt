@@ -92,21 +92,29 @@ internal suspend fun MailCache.cachedPages(
             .flatten()
             .associateWith { listOf(it).listing(emptyList(), query.filters.sort) }
     val unfiltered = listings(login.id, unanswered.values.toList())
-    val held = heldMail(login.id, (saved + unfiltered).values.flatMap { it.ids }.toSet())
+    // Apps from before one list ran across mailboxes kept one per mailbox; they show until it loads.
+    val apart =
+        groups
+            .filterIndexed { index, group -> group.size > 1 && saved[queries[index].key] == null }
+            .flatten()
+            .associateWith { listOf(it).listing(conditions, query.filters.sort) }
+    val own = listings(login.id, apart.values.toList()).filterValues { !query.ignoredByServer(it) }
+    val held = heldMail(login.id, (saved + unfiltered + own).values.flatMap { it.ids }.toSet())
     val thread = threadView(login, mailboxes, groups.flatten(), query)
     val drafts = waiting.takeIf { conditions.isEmpty() || check != null }.orEmpty()
     return try {
         // Mapping hundreds of rows with their threads is too much work for the UI thread that asks.
         withContext(Dispatchers.Default) {
             jmapDecoding {
-                groups.zip(queries).flatMap { (group, own) ->
+                groups.zip(queries).flatMap { (group, together) ->
                     // A list left while it loads stops mapping its rows.
                     ensureActive()
                     val lists = group.map { ListedMailbox(login, it, scope.nameOf(it), thread, zone, serverSite) }
-                    val listing = saved[own.key]
+                    val listing = saved[together.key]
                     val pages =
                         lists
                             .mapNotNull { list ->
+                                own[apart[list.mailbox]?.key]?.let { return@mapNotNull held.page(it, listOf(list)) }
                                 val local = unfiltered[unanswered[list.mailbox]?.key] ?: return@mapNotNull null
                                 held.page(local, listOf(list), check, more = listing == null)
                             }.ifEmpty { listOfNotNull(listing?.let { held.page(it, lists) }) }
