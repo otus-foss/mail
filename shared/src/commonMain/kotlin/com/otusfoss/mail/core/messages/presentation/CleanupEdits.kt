@@ -4,7 +4,9 @@ import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.memberMailboxes
 import com.otusfoss.mail.core.settings.presentation.label
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Moves [message] out of Spam into [inbox]; [keywords] also clears the spam mark. It leaves [feed]
@@ -18,7 +20,7 @@ internal fun MailEdits.notSpam(
 ) {
     val edit = show(leaveEdit(feed, message))
     scope.launch {
-        val kept = writer.notSpam(message, inbox.folderId, keywords)
+        val kept = withContext(NonCancellable) { writer.notSpam(message, inbox.folderId, keywords) }
         settle(edit, kept)
         if (!kept) {
             feed.refresh()

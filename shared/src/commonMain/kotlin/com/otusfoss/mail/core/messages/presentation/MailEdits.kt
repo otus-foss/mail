@@ -5,18 +5,21 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The changes the user makes to mail, shown before the server saves them. Every list and Read
  * view that [observe]s sees each edit at once, and sees it kept or rolled back once [writer]
- * answers. Saves run in [scope], the screen's; Undo and Retry run in [toasts]' work, which
- * outlives the screen, and [afterUndo] then reloads whatever screen shows by then. [changed]
- * emits once the server saved edits that change folder counts.
+ * answers. Saves start in [scope], the screen's, and a move finishes even once that is cancelled, as
+ * by a rotation. Undo and Retry run in [toasts]' work, which outlives the screen, and [afterUndo]
+ * then reloads whatever screen shows by then. [changed] emits once the server saved edits that
+ * change folder counts.
  */
 class MailEdits(
     internal val writer: EmailWriter,
@@ -92,7 +95,7 @@ class MailEdits(
     ): Job {
         show(edit)
         return scope.launch {
-            val kept = save()
+            val kept = withContext(NonCancellable) { save() }
             settle(edit, kept)
             if (!kept) {
                 onRefused()

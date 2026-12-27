@@ -23,6 +23,7 @@ import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.adaServices
 import com.otusfoss.mail.testing.settle
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -138,6 +139,27 @@ class ReadEditsTest {
             val shown = feed.messages.single()
             assertEquals(setOf("a", "cl"), shown.location.mailboxIds)
             assertEquals(listOf(setOf("a", "cl"), setOf("a", "cl")), shown.conversation?.members?.map { it.mailboxIds })
+        }
+
+    @Test
+    fun aMoveThatStartedIsSavedAfterItsScreenIsGone() =
+        runTest {
+            val (_, feed) = changes()
+            val screen = CoroutineScope(coroutineContext + Job())
+            val edits = MailEdits(adaServices(server::answer).writer, screen, MoveToasts(toasts, this))
+            val syncLock = CompletableDeferred<Unit>()
+            var saved = false
+            edits.save(markEdit(row, MessageFlag.Read, on = true), feed, "Couldn't move") {
+                syncLock.await()
+                saved = true
+                true
+            }
+            runCurrent()
+
+            screen.cancel()
+            syncLock.complete(Unit)
+
+            settle { saved }
         }
 
     @Test
