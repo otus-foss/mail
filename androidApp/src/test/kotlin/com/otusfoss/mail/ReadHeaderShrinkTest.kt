@@ -13,6 +13,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.theme.colors.OtusPalette
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,11 +27,14 @@ class ReadHeaderShrinkTest {
 
     private val pages = fixtures.thread.map { if (it.id == "g") it.copy(body = LONG_BODY) else it }
 
-    private fun show(palette: OtusPalette = OtusPalette.Otus) {
-        val context = fixtures.read(pages)
-        compose.showRead(pages.first(), fixtures.actions(), context, palette)
+    private fun show(
+        shown: List<MailMessage> = pages,
+        ready: String = "6 messages",
+    ) {
+        val context = fixtures.read(shown)
+        compose.showRead(shown.first(), fixtures.actions(), context, OtusPalette.Otus)
         compose.withStatusBar()
-        compose.waitForShown("6 messages")
+        compose.waitForShown(ready)
     }
 
     private fun scroll(by: Dp) {
@@ -56,10 +60,19 @@ class ReadHeaderShrinkTest {
         compose.onAllNodes(isSelectable()).onFirst().assertExists()
     }
 
+    @Test
+    fun scrollingUpBringsBackTheFilesOfAMailOnItsOwn() {
+        show(pages.take(1), ready = FILES)
+        scroll(SCREENFUL)
+        scroll(-NUDGE)
+        compose.shown(FILES).assertIsDisplayed()
+    }
+
     private companion object {
         const val SCROLL_MILLIS = 600L
         val SCREENFUL = 300.dp
         val NUDGE = 60.dp
+        const val FILES = "3 files"
         val LONG_BODY =
             List(24) {
                 "Paragraph ${it + 1}. We go with two waves and never launch on a Friday."

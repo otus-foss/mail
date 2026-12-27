@@ -67,6 +67,7 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadTop
 import com.otusfoss.mail.feature.read.presentation.components.ReadTopText
 import com.otusfoss.mail.feature.read.presentation.components.dateReminder
 import com.otusfoss.mail.feature.read.presentation.components.pageExtras
+import com.otusfoss.mail.feature.read.presentation.components.pageFiles
 import com.otusfoss.mail.feature.read.presentation.components.readDetailsHeight
 import com.otusfoss.mail.feature.read.presentation.components.rememberLineActions
 import com.otusfoss.mail.feature.read.presentation.components.rememberPageLook
@@ -194,12 +195,13 @@ private fun ReadLayout(
             Modifier.fillMaxSize().then(swipes.pages).hiddenWhen(covered),
             PaddingValues(top = header.resting, bottom = bar),
         )
+        val files = pageFiles(lines, page, parts.content(page))
         ReadEdges(
             lines,
             layout.index,
             scroll,
             header.bottom,
-            pinned = lines.conversation && shrink.returned,
+            pinned = shrink.returned && (lines.conversation || files != null),
             bar,
             Modifier.hiddenWhen(covered),
         )

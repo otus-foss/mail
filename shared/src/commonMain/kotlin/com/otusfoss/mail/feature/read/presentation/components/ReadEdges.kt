@@ -33,7 +33,7 @@ import kotlin.math.roundToInt
 /**
  * What the page at [index], scrolled to [scroll], runs under: its text fades out before the header,
  * which ends at [headerBottom], and before the bar, [bottom] tall. While [pinned], the words for the
- * page's files and messages stay under the header, so both are one tap away in the middle of a long mail.
+ * page's files and messages stay under the header, so they are one tap away in the middle of a long mail.
  */
 @Composable
 internal fun BoxScope.ReadEdges(
