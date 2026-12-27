@@ -30,9 +30,13 @@ class PushSyncWorker(
         if (login != null) {
             when (inputData.getString(KIND)) {
                 ENDPOINT -> app.instantPush.endpoint(login, endpoint())
+
                 FAILED -> app.instantPush.failed(login, problem())
+
                 CLEARED -> app.push.clearEndpoint(login)
-                VERIFICATION -> app.push.receive(login, verification())
+
+                // A push for no current subscription leaves nothing to ask any server about.
+                VERIFICATION -> if (!app.push.receive(login, verification())) return Result.success()
             }
         }
         app.instantPush.registerAccounts(retry = inputData.getString(KIND) == null)

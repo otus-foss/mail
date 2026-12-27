@@ -36,18 +36,20 @@ class NewMailWorker(
         // A periodic run and a pushed one can overlap. Running both from the same saved state
         // would post the same mail twice and bring back notifications the user dismissed.
         val pushed = inputData.getBoolean(PUSHED, false)
-        checking.withLock {
-            if (pushes.start(pushed)) {
-                app.services.newMail(app::codesEnd).check(MailNotifications(app))
+        val due =
+            checking.withLock {
+                val due = pushes.start(pushed)
+                if (due) app.services.newMail(app::codesEnd).check(MailNotifications(app))
+                due
             }
-        }
-        app.services.reminders.mailArrived()
+        // A check that covered this push asks the servers about replies and images too.
+        if (due) app.services.reminders.mailArrived()
         // The clock may have been changed since the reminders asked for their next check.
         app.services.reminders.check()
         // The periodic run also renews push subscriptions and registers new accounts.
         if (!pushed) PushSyncWorker.enqueue(app)
         // New mail may have images the relay route fetches; this only finds them, each waits its own time.
-        if (app.behavior.behavior.read.imageRoute.usesRelay) {
+        if (due && app.behavior.behavior.read.imageRoute.usesRelay) {
             withContext(Dispatchers.IO) { ImagePrefetchWorker.discover(app).result.get() }
         }
         return Result.success()
