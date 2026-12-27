@@ -101,7 +101,7 @@ open class OtusMailApplication :
     val services: MailServices by lazy {
         MailServices(
             logins,
-            avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath),
+            avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath, storageCipher),
             stores = stores,
             pickers =
                 MailPickers(

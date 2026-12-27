@@ -52,7 +52,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
         )
     return MailServices(
         logins,
-        avatarStore = FileAvatarStore("$cacheDirectory/avatars-v1"),
+        avatarStore = FileAvatarStore("$cacheDirectory/avatars-v1", cipher),
         stores =
             MailDeviceStores.named(
                 // Sealed from the start, so there is nothing to take in and the key can wait for a read.

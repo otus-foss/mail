@@ -103,7 +103,10 @@ serves the cache, every store, and the image cache.
   they never replace what waited. A template or a changed date is not kept that way: saving it fails,
   as it does when the device is full.
 
-What is not encrypted: downloaded attachments and contact avatars, which are files (see below), the
+The avatar cache is files too, sealed and named so that they do not tell the senders; see Core's
+[avatar guide](https://github.com/otus-foss/core/blob/main/docs/avatar.md).
+
+What is not encrypted: downloaded attachments, which are files (see below), the
 plain settings such as the theme, the Mail behavior, and the notification preview choices, the
 row ids and times named above, list names, which hold their filters, and the WebView's own HTTP
 cache of remote images the user chose to load. Removing an account clears that cache on Android, also
