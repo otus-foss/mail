@@ -41,11 +41,11 @@ class CalendarCrossMonthTest {
         val end = LocalDate.parse(summary.substringAfter(" → "))
         assertTrue("Holding near the edge must scroll into the next year", end.year > 2020)
         // Frozen rendering can lag the auto-scroll callback by a frame. Check the live release target.
-        val releaseDate = bottomDateAtSunday()
+        val released = bottomDayAtSunday()
         compose.onNodeWithContentDescription("Calendar months").performTouchInput { up() }
         compose.mainClock.autoAdvance = true
-        val completed = "2020-12-20 → $releaseDate"
-        assertEquals(completed, rangeSummary("2020-12-20 →"))
+        val completed = rangeSummary("2020-12-20 →")
+        assertEquals(released, dayName(completed.substringAfter(" → ")))
         compose.onNodeWithText(completed).assertIsDisplayed()
         compose.mainClock.advanceTimeBy(1000)
         assertEquals(completed, rangeSummary("2020-12-20 →"))
@@ -54,9 +54,9 @@ class CalendarCrossMonthTest {
     @Test
     fun reverseEdgeDragCrossesYearAndCancellationRestoresDraft() {
         openMonth("January", "2021")
-        compose.onNodeWithContentDescription("2021-01-02").performScrollTo().performClick()
+        compose.onNodeWithContentDescription(dayName("2021-01-02")).performScrollTo().performClick()
         compose.mainClock.advanceTimeBy(400)
-        compose.onNodeWithContentDescription("2021-01-02").performClick()
+        compose.onNodeWithContentDescription(dayName("2021-01-02")).performClick()
         compose.mainClock.advanceTimeBy(400)
         holdAtEdge("2021-01-02", bottom = false)
         compose.mainClock.advanceTimeBy(2500)
@@ -71,7 +71,7 @@ class CalendarCrossMonthTest {
         date: String,
         bottom: Boolean,
     ) {
-        val day = compose.onNodeWithContentDescription(date).performScrollTo()
+        val day = compose.onNodeWithContentDescription(dayName(date)).performScrollTo()
         val calendar = compose.onNodeWithContentDescription("Calendar months")
         val position = day.fetchSemanticsNode().boundsInRoot.center - calendar.fetchSemanticsNode().boundsInRoot.topLeft
         compose.mainClock.autoAdvance = false
@@ -90,7 +90,7 @@ class CalendarCrossMonthTest {
             .single()
             .text
 
-    private fun bottomDateAtSunday(): String {
+    private fun bottomDayAtSunday(): String {
         val viewport = compose.onNodeWithContentDescription("Calendar months").fetchSemanticsNode().boundsInRoot
         val position = Offset(viewport.right - viewport.width / 14f, viewport.bottom - 2f)
         return compose

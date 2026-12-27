@@ -35,11 +35,11 @@ class RelativeDatePickerTest {
     @Test
     fun yesterdayStartAndCompletedRangeUseRelativeLabels() {
         val yesterday = LocalDate.now().minusDays(1).toString()
-        compose.onNodeWithContentDescription(yesterday).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(dayName(yesterday)).performScrollTo().performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Yesterday → Choose an end date").assertIsDisplayed()
         compose.mainClock.advanceTimeBy(400)
-        compose.onNodeWithContentDescription(LocalDate.now().toString()).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(dayName(LocalDate.now().toString())).performScrollTo().performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Yesterday → Today").assertIsDisplayed()
         compose.onNodeWithText("Done").performClick()
@@ -50,9 +50,9 @@ class RelativeDatePickerTest {
     @Test
     fun yesterdaySingleDateAndWeekPresetUseRelativeLabels() {
         val yesterday = LocalDate.now().minusDays(1).toString()
-        compose.onNodeWithContentDescription(yesterday).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(dayName(yesterday)).performScrollTo().performClick()
         compose.mainClock.advanceTimeBy(400)
-        compose.onNodeWithContentDescription(yesterday).performClick()
+        compose.onNodeWithContentDescription(dayName(yesterday)).performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Yesterday → Yesterday").assertIsDisplayed()
         compose.onNodeWithText("Done").performClick()

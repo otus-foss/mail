@@ -34,7 +34,11 @@ class CalendarDoubleTapTest {
         val today = LocalDate.now()
         // On the 7th and the 30th, the 1st starts the "This week" or "This month" preset instead of a range.
         val date = today.withDayOfMonth(if (today.dayOfMonth in setOf(7, 30)) 2 else 1)
-        compose.onNodeWithContentDescription(date.toString()).performScrollTo().performTouchInput { doubleClick() }
+        compose
+            .onNodeWithContentDescription(
+                dayName(date.toString()),
+            ).performScrollTo()
+            .performTouchInput { doubleClick() }
         compose.onNodeWithText(relativeIsoRange(date.toString(), today.toString())).assertIsDisplayed()
         compose.onNodeWithText("Done").assertIsEnabled().performClick()
         compose
@@ -47,7 +51,11 @@ class CalendarDoubleTapTest {
     fun doubleTapTodaySelectsOneDayAndHighlightsTodayShortcut() {
         compose.openDateRange()
         val today = LocalDate.now()
-        compose.onNodeWithContentDescription(today.toString()).performScrollTo().performTouchInput { doubleClick() }
+        compose
+            .onNodeWithContentDescription(
+                dayName(today.toString()),
+            ).performScrollTo()
+            .performTouchInput { doubleClick() }
         compose.onNodeWithText("Today → Today").assertIsDisplayed()
         compose.onNodeWithText("Today").assertIsSelected()
     }
@@ -56,8 +64,8 @@ class CalendarDoubleTapTest {
     fun futureDatesAreAbsentAndTodayRemainsSelectable() {
         compose.openDateRange()
         val today = LocalDate.now()
-        compose.onNodeWithContentDescription(today.toString()).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithContentDescription(today.plusDays(1).toString()).assertDoesNotExist()
+        compose.onNodeWithContentDescription(dayName(today.toString())).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription(dayName(today.plusDays(1).toString())).assertDoesNotExist()
         compose.onNodeWithContentDescription("Next month").assertIsNotEnabled()
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.dateformat.formatLongDay
 import com.otusfoss.core.dateformat.formatRelative
 import com.otusfoss.core.settings.presentation.DateFormatSettingsState
 import com.otusfoss.core.storage.inMemoryChoice
@@ -57,3 +58,8 @@ internal fun ComposeTestRule.appliedDateRange(
     end: String = start,
 ): SemanticsNodeInteraction =
     onNodeWithContentDescription("Date, ${if (start == end) start else "$start – $end"},", substring = true)
+
+/** What the range picker calls the day with the ISO date [date] while the app shows ISO dates. */
+fun dayName(date: String): String =
+    DateFormatter(DateFormatPreference.YearMonthDayDashes)
+        .formatLongDay(LocalDate.parse(date), withYear = true)
