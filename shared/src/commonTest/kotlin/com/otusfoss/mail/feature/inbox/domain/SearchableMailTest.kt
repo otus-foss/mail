@@ -1,7 +1,9 @@
 package com.otusfoss.mail.feature.inbox.domain
 
 import com.otusfoss.mail.core.messages.domain.FilterSort
+import com.otusfoss.mail.core.messages.domain.MailAttributes
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.feature.inbox.presentation.feedMessage
@@ -63,5 +65,28 @@ class SearchableMailTest {
     @Test
     fun askingTheSameAgainKeepsTheAnswer() {
         assertSame(mail.matching(lake), mail.matching(lake.copy()))
+    }
+
+    @Test
+    fun aTurkishIMatchesEitherCase() {
+        val turkish = SearchableMail(listOf(message("a", "İstanbul"), message("b", "IŞIK")))
+        assertEquals(listOf("a"), turkish.matching(InboxSearch(query = "istanbul")).map { it.id })
+        assertEquals(listOf("b"), turkish.matching(InboxSearch(query = "ışık")).map { it.id })
+    }
+
+    @Test
+    fun aPickedSenderMatchesHoweverTheAddressIsCased() {
+        val sent = message("a", "Lake").let { it.copy(sender = it.sender.copy(address = "grace@EXAMPLE.ORG")) }
+        val grace = InboxSearch(senders = setOf("grace@example.org"))
+        assertEquals(listOf("a"), SearchableMail(listOf(sent)).matching(grace).map { it.id })
+    }
+
+    @Test
+    fun aRowWithAPaperclipAndNoFileNameCountsAsHavingFiles() {
+        val draft = message("a", "Lake").copy(attributes = MailAttributes(hasAttachment = true))
+        val rows = SearchableMail(listOf(draft))
+        val filtered = rows.matching(InboxSearch(), InboxFilters(quick = setOf(QuickFacet.Attachments)))
+        assertEquals(listOf("a"), filtered.map { it.id })
+        assertEquals(listOf("a"), rows.matching(InboxSearch(withFiles = true)).map { it.id })
     }
 }
