@@ -500,8 +500,8 @@ swipe left. Right-to-left layouts mirror the directions.
 - `MailBehavior` holds the two swipes, the open-to-read choice, whether Read later is on, the
   inbox pills, and the [action bars](action-bar.md). Turning Read later off returns a swipe set
   to it to that swipe's default.
-  `MailBehaviorStore` saves them in app-private preferences: `SharedPreferences` on Android and
-  `NSUserDefaults` on iOS. Unknown saved values read as the defaults.
+  `MailBehaviorStore` saves them app-private: `SharedPreferences` on Android and a
+  [file](storage.md) left out of backups on iOS. Unknown saved values read as the defaults.
 
 ## Inbox pills
 

@@ -145,8 +145,8 @@ Drafts (`JmapComposeMail`, RFC 8621 sections 2, 4.6, and 6) live in the mail acc
   shows nothing.
 
 Mail passes its own storage names to the library's login stores: `otus_accounts` and
-`otus.account.credentials` on Android, `otus.accounts` and `otus.mail.account` on iOS. Changing them
-would lose saved accounts.
+`otus.account.credentials` on Android, and the Keychain service `otus.mail.account` on iOS, where the
+list of logins is a [file](storage.md) left out of backups. Changing them would lose saved accounts.
 
 ### Mail lists and the device cache
 

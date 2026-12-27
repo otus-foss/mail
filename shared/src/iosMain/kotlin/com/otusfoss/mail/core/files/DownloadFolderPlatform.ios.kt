@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.files
 
+import com.otusfoss.core.storage.preparePrivateFolder
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.io.IOException
 import kotlinx.io.files.Path
@@ -7,27 +8,11 @@ import kotlinx.io.files.SystemFileSystem
 import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileModificationDate
-import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
-import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSFileSystemFreeSize
 import platform.Foundation.NSNumber
-import platform.Foundation.NSURL
-import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.timeIntervalSince1970
 
-/**
- * Creates [root] with a protection class that files made inside take, readable only after the
- * first unlock, and keeps it out of backups.
- */
-@OptIn(ExperimentalForeignApi::class)
-internal actual fun prepareDownloadRoot(root: Path) {
-    if (SystemFileSystem.exists(root)) return
-    val protection = mapOf<Any?, Any?>(NSFileProtectionKey to NSFileProtectionCompleteUntilFirstUserAuthentication)
-    if (!NSFileManager.defaultManager.createDirectoryAtPath(root.toString(), true, protection, null)) {
-        throw IOException("Cannot create $root")
-    }
-    NSURL.fileURLWithPath(root.toString()).setResourceValue(true, NSURLIsExcludedFromBackupKey, null)
-}
+internal actual fun prepareDownloadRoot(root: Path) = preparePrivateFolder(root.toString())
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun modifiedAtMillis(file: Path): Long {

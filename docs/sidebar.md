@@ -117,7 +117,7 @@ ends, like the current page. If its account is removed, the scope returns to all
   "2 accounts · 5 addresses" for several.
 - **Pinned** lists the pinned addresses with a pin icon. A long press on any address pins it or
   unpins it. Pins are kept on the device by account and address, through `AddressPinStore`
-  (shared preferences on Android, `NSUserDefaults` on iOS). Removing an account forgets its pins.
+  (shared preferences on Android, a [file](storage.md) on iOS). Removing an account forgets its pins.
 - With one account, **By domain** groups the addresses by the part after the `@`. A domain row
   shows its address count and expands to its addresses; it is not a scope of its own.
 - With several accounts, **Accounts** lists each account with its address count. Tapping an

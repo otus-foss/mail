@@ -254,8 +254,8 @@ row background, and selected state keep their usual look. Default keeps the plai
   A rename or move keeps the color. A folder deleted and made again gets a new id and starts
   without one.
 - RFC 8621, section 2 gives a Mailbox no color property, so the app does not write one to the
-  server. Colors stay on the device in the `FolderColorStore` (SharedPreferences on Android,
-  NSUserDefaults on iOS) and do not sync. The store keeps the color's name, such
+  server. Colors stay on the device in the `FolderColorStore` (SharedPreferences on Android, a
+  [file](storage.md) left out of backups on iOS) and do not sync. The store keeps the color's name, such
   as `Teal`. The design system's `FolderColor.named` turns it into a tint for the current theme,
   and an unknown or missing name reads as Default.
 - A [shared folder](#shared-folders) row has one color. Setting it writes the same name for every
@@ -294,7 +294,7 @@ Read later pill to the inbox row that shows every account's saved mail. See
   registry, which has none for it. The nearest one, `snoozed` (RFC 9979), is for mail the server
   brings back at a set time. Other mail apps show the folder as one of the user's own.
 - Otus saves the folder's id per login in app-private storage (`ReadLaterStore`:
-  `SharedPreferences` on Android, `NSUserDefaults` on iOS), so renaming or moving the folder
+  `SharedPreferences` on Android, a [file](storage.md) on iOS), so renaming or moving the folder
   keeps it. The saved folder stops counting once it has a role or sits inside Trash or Junk,
   where its mail can be purged. Thunderbird, for one, deletes a folder by moving it into Trash.
 - Without a usable saved id, as on a new device, Otus uses a top-level folder named "Read later"

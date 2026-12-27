@@ -54,10 +54,14 @@ write, so a read in one would wait for a sync that is saving.
 
 The device stores beside the cache, such as the outbox, waiting mail and contact changes, folder
 settings, and the newsletters the user left (account, list or sender, and when), use the same split. Android keeps them in shared preferences, which the backup
-rules leave out. iOS keeps each in a JSON file, `FileMapStore`, in `Application Support/stores`.
+rules leave out. iOS keeps each in a file, Core's `FileMapStore`, in `Application Support/stores`.
 That folder is marked to stay out of backups and its files take the protection class
-`NSFileProtectionCompleteUntilFirstUserAuthentication`. User defaults would be backed up, so the
-first launch with the files moves each store's values out of user defaults and empties them there.
+`NSFileProtectionCompleteUntilFirstUserAuthentication`.
+
+User defaults go into backups, so on iOS the same folder also holds the list of logins and the Mail
+behavior, which names senders, the user's own addresses, folders, and views. Neither is sealed, as
+on Android. Only plain choices, such as the theme, the font, and the date format, stay in user
+defaults.
 
 ## Encryption
 

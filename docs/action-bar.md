@@ -311,8 +311,8 @@ already elsewhere in the bar. `withSlot` and `without` also return changed copie
 gives a place.
 
 `MailBehavior.actionBar` holds a layout per place, and `MailBehaviorStore` saves each under its
-own key, `action_bar_<place>` in `SharedPreferences` on Android and `otus.mail.action_bar_<place>`
-in `NSUserDefaults` on iOS, where the place is `inbox`, `selection`, `message`, `compose`, or
+own key, `action_bar_<place>`, in `SharedPreferences` on Android and in the behavior
+[file](storage.md) on iOS, where the place is `inbox`, `selection`, `message`, `compose`, or
 `everywhere`. The value lists the buttons, a `|`, and the main action, using each action's storage
 value:
 
