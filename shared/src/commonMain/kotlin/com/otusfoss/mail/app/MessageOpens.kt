@@ -30,16 +30,17 @@ internal class MessageOpens(
     private val feed get() = states.list.feed
 
     suspend fun open(request: MessageRequest) {
-        val row = listed(request.mail) ?: listedUnfiltered(request.mail)
+        val mail = request.mail.copy(emailId = states.arrivedAs(request.mail.emailId))
+        val row = listed(mail) ?: listedUnfiltered(mail)
         if (row == null) {
             if (feed.notice == null) states.moveToasts.toasts.show(ToastMessage(LEFT_INBOX_NOTICE))
             return
         }
-        if (!states.mailScope.shows(row)) states.chooseScope(MailScopeChoice.Account(request.mail.loginId))
+        if (!states.mailScope.shows(row)) states.chooseScope(MailScopeChoice.Account(mail.loginId))
         // The row may stand for a newer mail, which a reply to this one must not answer.
         val answered =
             if (request.reply) {
-                states.list.email(request.mail.key) ?: row.takeIf { it.emailId == request.mail.emailId }
+                states.list.email(mail.key) ?: row.takeIf { it.emailId == mail.emailId }
             } else {
                 null
             }

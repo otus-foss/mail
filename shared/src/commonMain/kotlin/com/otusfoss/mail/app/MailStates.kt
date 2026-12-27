@@ -99,6 +99,9 @@ internal class MailStates(
 
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
 
+    /** The Email that the draft alerted as [emailId] while it waited offline has become, else [emailId]. */
+    suspend fun arrivedAs(emailId: String): String = services.drafts.list.arrivedAs(emailId) ?: emailId
+
     /** When the one-time codes in mail end, for the rows and the Read view. */
     val codeEnds = CodeEnds({ behavior.behavior.read.findDates }) { services.dates.kept.codeLifetime(it.key) }
 
