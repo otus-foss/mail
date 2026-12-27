@@ -50,6 +50,15 @@ class JmapMessageBodiesTest {
     private val opened = OPENED_MESSAGE
 
     @Test
+    fun anAnswerForAnotherMessageIsNotTheBody() =
+        runTest {
+            val other = """{"id":"e2","attachments":[],"textBody":[{"partId":"1","type":"text/plain"}],
+            "bodyValues":{"1":{"value":"Other conversation"}}}"""
+
+            assertNull(bodies(other).content(opened).single())
+        }
+
+    @Test
     fun theListingAndLoadedBodyUseTheSameServerVerdict() =
         runTest {
             val listed =

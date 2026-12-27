@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mail.putObject
@@ -136,17 +137,9 @@ class JmapMessageBodies(
     ) {
         val missing = (emailIds - read(loginId, CacheKind.Body, emailIds).keys).take(PREFETCH_COUNT)
         val account = missing.takeIf { it.isNotEmpty() }?.let { connections.mailAccount(loginId) } ?: return
-        val sizes =
-            GetMethod(
-                EmailTextSize.Type,
-                account.id,
-                JmapIds.Of(missing),
-                EmailTextSize.PROPERTIES,
-                EmailTextSize.ARGUMENTS,
-            )
-        account.connection
-            .call(sizes)
-            .list
+        missing
+            .chunked(account.session.getBatch)
+            .flatMap { account.textSizes(it) }
             .filter { it.fitsAhead }
             .map { it.id }
             .chunked(minOf(account.session.getBatch, PREFETCH_BATCH))
@@ -197,7 +190,9 @@ class JmapMessageBodies(
                         BODY_ARGUMENTS,
                     ),
                 ).list
-                .firstOrNull()
+                // Another message's body must not show under this sender.
+                .singleOrNull()
+                ?.takeIf { it.id == message.emailId }
         if (email != null) saving.launch { save(loginId, listOf(email)) }
         return email
     }
@@ -228,3 +223,16 @@ class JmapMessageBodies(
         const val PREFETCH_BATCH = 5
     }
 }
+
+/** The sizes of the text parts of [emailIds], which say what is worth fetching ahead. */
+private suspend fun MailAccount.textSizes(emailIds: List<String>) =
+    connection
+        .call(
+            GetMethod(
+                EmailTextSize.Type,
+                id,
+                JmapIds.Of(emailIds),
+                EmailTextSize.PROPERTIES,
+                EmailTextSize.ARGUMENTS,
+            ),
+        ).list
