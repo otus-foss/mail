@@ -14,12 +14,12 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
- * The date picker over [days], on [initialDay], then the time picker with a [confirmLabel] action,
- * for a day that has [times]. It starts on [initialTime], or the nearest of them. Choosing calls
- * [onClose] and then [onPick], with no time for a day without times. Closing the time picker returns
- * to the date, and closing the date picker only calls [onClose]. A picked day that [days] no longer
- * holds, such as yesterday once midnight passed, goes back to the date picker. In a sheet's content,
- * both are pages of that sheet.
+ * The date picker over [days], on [initialDay] with [today] marked, then the time picker with a
+ * [confirmLabel] action, for a day that has [times]. It starts on [initialTime], or the nearest of
+ * them. Choosing calls [onClose] and then [onPick], with no time for a day without times. Closing
+ * the time picker returns to the date, and closing the date picker only calls [onClose]. A picked
+ * day that [days] no longer holds, such as yesterday once midnight passed, goes back to the date
+ * picker. In a sheet's content, both are pages of that sheet.
  */
 @Composable
 internal fun DayThenTimePicker(
@@ -29,6 +29,7 @@ internal fun DayThenTimePicker(
     initialTime: LocalTime,
     times: (LocalDate) -> ClosedRange<LocalTime>?,
     onClose: () -> Unit,
+    today: LocalDate = mailToday(),
     onPick: (LocalDate, LocalTime?) -> Unit,
 ) {
     var day by remember { mutableStateOf(initialDay) }
@@ -36,8 +37,7 @@ internal fun DayThenTimePicker(
     val allowed = day.takeIf { timing && it in days }?.let(times)
     if (allowed == null) {
         val start = day.coerceIn(days)
-        val dates =
-            CalendarDates(mailToday(), start..start, firstDayOfWeek(), LocalDateFormatter.current, allowed = days)
+        val dates = CalendarDates(today, start..start, firstDayOfWeek(), LocalDateFormatter.current, allowed = days)
         DateSheet(
             dates,
             onClose,

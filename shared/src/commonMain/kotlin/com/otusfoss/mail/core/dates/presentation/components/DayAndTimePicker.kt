@@ -30,6 +30,7 @@ internal fun DayAndTimePicker(
         initialTime = shown ?: WHOLE_DAY.start,
         times = { time?.let { WHOLE_DAY } },
         onClose = onClose,
+        today = today,
         onPick = { pickedDay, picked -> onPick(pickedDay, if (picked == shown) time else picked) },
     )
 }
