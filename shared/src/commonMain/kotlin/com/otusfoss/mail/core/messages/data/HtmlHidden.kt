@@ -9,7 +9,7 @@ import com.otusfoss.mail.core.text.tagEnd
 
 /**
  * Whether a tag's [attributes] hide its element: a `hidden` attribute, or a `style` that sets
- * `display: none`, `visibility: hidden`, or `max-height: 0`. Mail hides preview lines and tracking
+ * `display: none`, `visibility: hidden`, `max-height: 0`, or `opacity: 0`. Mail hides preview lines and tracking
  * text that way, which a reader of the text should not see either. Other attributes and properties
  * that merely contain those words, such as `overflow: hidden` or `class="hidden"`, hide nothing, and
  * `mso-hide: all` hides an element in Outlook alone.
@@ -41,7 +41,7 @@ private fun hides(declaration: Pair<String, String>): Boolean {
     return when (property) {
         "display" -> value.startsWith("none")
         "visibility" -> value.startsWith("hidden")
-        "max-height" -> ZERO.matches(value)
+        "max-height", "opacity" -> ZERO.matches(value)
         else -> false
     }
 }

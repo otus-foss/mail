@@ -10,6 +10,7 @@ import com.otusfoss.mail.feature.read.data.toMessageContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EmailBodyTest {
@@ -20,6 +21,20 @@ class EmailBodyTest {
             textBody = parts.mapIndexed { index, (type, _) -> EmailBodyPart("$index", type = type) },
             bodyValues = parts.mapIndexed { index, (_, value) -> "$index" to value }.toMap(),
         ).toMessageContent()
+
+    @Test
+    fun aCodeTheReaderDoesNotSeeAsTheSendersOwnIsNotOffered() {
+        val code = "Your code is 482913"
+
+        fun offered(
+            type: String,
+            text: String,
+        ) = message(type to EmailBodyValue(text)).signInCode?.value
+
+        assertEquals("482913", offered("text/plain", code))
+        assertNull(offered("text/plain", "See below.\n\n> $code"))
+        assertNull(offered("text/html", "<p>Hello</p><div style=\"opacity: 0\">$code</div>"))
+    }
 
     @Test
     fun onlyHtmlPartsLoseTheirMarkup() {

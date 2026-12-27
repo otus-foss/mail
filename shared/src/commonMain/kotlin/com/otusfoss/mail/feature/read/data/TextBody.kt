@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.findSignInCode
+import com.otusfoss.mail.core.dates.data.writtenBody
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.data.htmlBeside
 import com.otusfoss.mail.core.messages.data.textBodyValues
@@ -48,7 +49,16 @@ internal fun EmailObject.toMessageContent(
         unsubscribe = unsubscribe(),
         deliveredTo = deliveredAddresses,
         listName = listName(listId),
-        signInCode = findSignInCode(CodeMail(subject.orEmpty(), sources, fromList = listId != null)),
+        // A code is read from what the sender wrote, without the mail it quotes, as dates are.
+        signInCode =
+            findSignInCode(
+                CodeMail(
+                    subject.orEmpty(),
+                    writtenBody(forwarding = false).texts,
+                    fromList =
+                        listId != null,
+                ),
+            ),
         shipment =
             sender?.takeIf { it.isVerified }?.let { verified ->
                 val cut = values.any { it.isTruncated }
