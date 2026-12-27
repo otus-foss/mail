@@ -50,6 +50,12 @@ class LinkCheckTest {
         }
 
     @Test
+    fun anAccentWrittenAsItsOwnCharacterNamesTheSameSite() =
+        runTest {
+            assertNull(claim("mu\u0308nchen.de", "https://xn--mnchen-3ya.de/"))
+        }
+
+    @Test
     fun sitesThatShareOnlyAPublicSuffixDiffer() =
         runTest {
             assertNotNull(claim("companya.co.uk", "https://evil.co.uk/"))
