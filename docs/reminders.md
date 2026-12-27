@@ -85,6 +85,7 @@ sent mail then has a reminder like any other, with its own reason. It differs in
 - Setting a reminder again replaces the earlier one. A conversation has one reminder, and one more for
   each sent mail that waits for a reply.
 - A reply ends the reminder of mail that waits for one.
+- A reminder the device cannot store is not set, and a toast says so.
 
 ## How it works
 

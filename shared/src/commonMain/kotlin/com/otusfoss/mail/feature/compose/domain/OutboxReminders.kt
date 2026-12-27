@@ -56,7 +56,7 @@ internal class OutboxReminders(
 
     private suspend fun set(entry: OutboxEntry): Boolean {
         val reminder = entry.reminder ?: return true
-        return reminders == null || failSafe { Result.success(reminders.set(reminder)) }.isSuccess
+        return reminders == null || failSafe { Result.success(reminders.set(reminder)) }.getOrDefault(false)
     }
 }
 

@@ -26,6 +26,9 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+/** Said when the device could not store a reminder. */
+internal const val NO_REMINDER = "Couldn't set the reminder"
+
 /**
  * The Remind me sheet of the whole app, so it outlives the page or bar that opened it, such as a
  * message that closes once a time is chosen. The reminders are saved in [work], and a toast then
@@ -97,7 +100,7 @@ internal class ReminderChoice(
             messages.mapNotNull { message ->
                 val earlier = reminders.load().values.filter { it.isSetOn(message) }
                 val next = at?.toInstant(zone())?.let { message.reminder(it.toEpochMilliseconds(), setMillis) }
-                next?.let { reminders.set(it) }
+                if (next != null && !reminders.set(next)) return toasts.show(ToastMessage(NO_REMINDER))
                 earlier.filter { it.mail != next?.mail }.forEach { reminders.drop(it.mail) }
                 next?.let { set -> set to earlier.filterNot { it.isSentIn(message) } }
             }
@@ -130,8 +133,11 @@ internal class ReminderChoice(
                 reminders.drop(mail)
             } else {
                 val earlier = reminders.load()[mail]
-                reminders.set(Reminder(mail.loginId, mail.emailId, atMillis, setMillis, draft = true))
-                offerUndo(at, DraftToast) { putBackDraft(setMillis, earlier) }
+                if (reminders.set(Reminder(mail.loginId, mail.emailId, atMillis, setMillis, draft = true))) {
+                    offerUndo(at, DraftToast) { putBackDraft(setMillis, earlier) }
+                } else {
+                    toasts.show(ToastMessage(NO_REMINDER))
+                }
             }
         }
     }

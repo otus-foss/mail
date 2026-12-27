@@ -55,10 +55,9 @@ internal class FakeReminders : Reminders {
 
     override suspend fun load() = kept.load()
 
-    override suspend fun set(reminder: Reminder) {
+    override suspend fun set(reminder: Reminder): Boolean {
         tries++
-        check(!fails) { "The store is full" }
-        kept.set(reminder)
+        return !fails && kept.set(reminder)
     }
 
     override suspend fun change(
