@@ -297,7 +297,6 @@ format and what the check covers.
 
 - `PageScaffold` (component): context-panel header with a leading chevron and a scrolling body.
 - `Subpage` (component): a `PageScaffold` whose chevron and the system back gesture call `onBack`.
-- `PageSection` (component): a captioned group of rows.
 - `ChoiceSheet` (component): single-choice bottom sheet for settings; choosing applies at once.
   The default option, "Use device format" or a swipe's own default marked "Default", is listed
   first in a group of its own.
