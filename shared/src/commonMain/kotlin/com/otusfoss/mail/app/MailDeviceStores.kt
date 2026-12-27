@@ -90,7 +90,7 @@ class MailDeviceStores(
             alerts.previews?.let { store -> store::forgetAccount },
             contacts?.let { store -> { loginId: String -> store.update { ContactStore.forget(it, loginId) } } },
             alerts.mailStates?.forgetting { it },
-            unsubscribed.forgetting(SubscriptionKey::accountId),
+            { loginId: String -> unsubscriptions.forget(loginId) },
         )
 
     /** Drops everything these stores keep for [loginId], when its account is removed. */

@@ -247,7 +247,9 @@ class ReadPageActionsTest {
 
     @Test
     fun aListLeftOnTheSubscriptionsPageOffersNoSecondUnsubscribe() {
-        left.confirmed(SubscriptionKey.of(fixtures.digest, Unsubscribe()))
+        val key = SubscriptionKey.of(fixtures.digest, Unsubscribe())
+        left.requesting(key)
+        left.confirmed(key)
         show(fixtures.digest)
         openMenu()
         compose.onNodeWithText("Block sender").assertExists()

@@ -20,9 +20,14 @@ class UnsubscriptionsTest {
 
     private fun unsubscriptions() = Unsubscriptions(DeviceStore(saved, UnsubscribedStore), clock)
 
+    private fun Unsubscriptions.left(key: SubscriptionKey) {
+        requesting(key)
+        confirmed(key)
+    }
+
     @Test
     fun aConfirmedUnsubscribeSurvivesARestart() {
-        unsubscriptions().confirmed(key)
+        unsubscriptions().left(key)
         assertTrue(unsubscriptions().left.value.covers(key, now - 1.days))
     }
 
@@ -38,14 +43,24 @@ class UnsubscriptionsTest {
 
     @Test
     fun mailAfterTheGracePeriodMeansSubscribedAgain() {
-        val kept = unsubscriptions().apply { confirmed(key) }
+        val kept = unsubscriptions().apply { left(key) }
         assertTrue(kept.left.value.covers(key, now + UNSUBSCRIBE_GRACE))
         assertFalse(kept.left.value.covers(key, now + UNSUBSCRIBE_GRACE + 1.days))
     }
 
     @Test
     fun anotherAccountsSameNewsletterStaysSubscribed() {
-        val kept = unsubscriptions().apply { confirmed(key) }
+        val kept = unsubscriptions().apply { left(key) }
         assertFalse(kept.left.value.covers(key.copy(accountId = "bob"), now))
+    }
+
+    @Test
+    fun anAnswerForARemovedAccountStoresNothing() {
+        val kept = unsubscriptions()
+        kept.requesting(key)
+        kept.forget(key.accountId)
+        kept.confirmed(key)
+        assertFalse(kept.left.value.covers(key, now))
+        assertTrue(saved.saved.isEmpty())
     }
 }
