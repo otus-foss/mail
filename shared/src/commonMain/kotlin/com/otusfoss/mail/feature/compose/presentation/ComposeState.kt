@@ -115,15 +115,16 @@ class ComposeState(
         get() = if (signatureOn) identities.signatureOf(draft.from) ?: request.resumedSignature else Signature()
 
     /**
-     * Whether Send can run: the draft has an address to send from, someone to go to, no line of
-     * people left unfinished, and its files uploaded.
+     * Whether Send can run: the draft has an address to send from, someone to go to, as a chip or
+     * still typed, no line of people left unfinished, its files uploaded, and a time its account can hold.
      */
     val canSend: Boolean
         get() =
             draft.from != null &&
-                draft.recipients.isNotEmpty() &&
+                draft.withTyped(recipients).recipients.isNotEmpty() &&
                 recipients.unfinished.isEmpty() &&
-                draft.attachments.all { it.uploadedTo(draft.accountId) }
+                draft.attachments.all { it.uploadedTo(draft.accountId) } &&
+                origin.canHold(sendAt, delayLimits[draft.accountId])
 
     /** Whether the user has written anything the draft did not start with. */
     val edited: Boolean
@@ -146,7 +147,8 @@ class ComposeState(
     private var asOpened = (request as? ComposeRequest.Resume)?.asSaved == true
 
     /** Whether the user picked the From address, now or before the draft was resumed. */
-    private var fromChosen by mutableStateOf((request as? ComposeRequest.Resume)?.draft?.from != null)
+    internal var fromChosen by mutableStateOf((request as? ComposeRequest.Resume)?.fromChosen == true)
+        private set
     private var closed = false
 
     /** Nothing saves once set: the draft was discarded or sent, or it edits a send that still waits. */
@@ -155,7 +157,8 @@ class ComposeState(
     /**
      * Offers every account's identities and picks the one to send from, unless the one chosen is
      * still there. The thread and the people to suggest load meanwhile. Does nothing once they are
-     * there, so a page shown again keeps its signature. A closed page takes only the first that come.
+     * there, so a page shown again keeps its signature. A closed page takes only the first that come,
+     * and from them only an address of the account it saved in.
      */
     fun loadIdentities() {
         closed = false
@@ -170,7 +173,8 @@ class ComposeState(
                 identities = found
                 readdress(origin, found)
                 if (draft.from == null || chosen != null) {
-                    val identity = request.identityAmong(found, chosen, fromChosen, origin.recentFrom)
+                    val offered = found.filter { !closed || it.accountId == draft.accountId }
+                    val identity = request.identityAmong(offered, chosen, fromChosen, origin.recentFrom)
                     if (identity != null && identity.sender != draft.from) chooseFrom(identity, byUser = false)
                 }
                 launch { addressBook.prepare(draft.accountId) }

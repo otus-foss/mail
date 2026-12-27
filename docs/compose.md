@@ -47,7 +47,8 @@ has identities kept on the device, Write shows those at once and the server's wh
 identity the server renamed takes its new name, and an address the user chose stays, also when the
 server gave its identity a new id. When that address is gone, another one of the same account takes
 its place, never one of another account. An answer that comes after the page closed changes
-nothing. A reply or
+nothing, except that the first one still gives a draft without a From address one of its own
+account. A reply or
 forward is sent from the address the original went to, preferring the original's account, and
 a follow-up from the one that sent it. A new message from one account's inbox comes from that
 account. A new message from all accounts comes from the address used last, which Mail keeps in
@@ -120,8 +121,10 @@ cursor in To; a reply starts with nothing focused.
 With the keyboard down, the bar uses the **Compose** layout: Attach and Discard, with Send as the
 main button. In Fixed mode it shows the shared layout, and every action except Send and Discard
 is disabled there. Attach picks files; it is disabled where the platform has no picker, which
-is iOS for now. Send is enabled once the draft has a From address, at least one recipient, and
-every attached file uploaded to its account. The main button reads "Send" over the recipient's first
+is iOS for now. Send is enabled once the draft has a From address, at least one recipient, also one
+still typed in its line, and every attached file uploaded to its account. A chosen send time that
+the From account cannot hold, as after switching accounts, disables Send until the panel's
+**Send later** row changes it. The main button reads "Send" over the recipient's first
 name, with their avatar at the start. For several it shows the first two avatars and a count, such as
 "4 people". Accessibility services read it as "Send, to Grace Hopper".
 

@@ -80,6 +80,7 @@ fun ComposeState.reopening(): ComposeRequest.Resume {
         sendAt,
         held = resumed?.held,
         replyWait = reminder.wait,
+        fromChosen = fromChosen,
     )
 }
 

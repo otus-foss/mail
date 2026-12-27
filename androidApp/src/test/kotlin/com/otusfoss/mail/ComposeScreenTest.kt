@@ -157,7 +157,7 @@ class ComposeScreenTest {
         button("To ada@example.co").performClick()
         compose.onNodeWithText("ada@example.co").performClick()
         compose.onNodeWithContentDescription("To").assertIsFocused().performTextInput("m")
-        button("Send").assertIsNotEnabled()
+        button("Send").assertIsEnabled()
         compose.onNodeWithContentDescription("To").performImeAction()
         button("Send, to ada@example.com").assertIsEnabled()
     }

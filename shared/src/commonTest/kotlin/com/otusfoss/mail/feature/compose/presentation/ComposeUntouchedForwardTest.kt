@@ -59,12 +59,15 @@ class ComposeUntouchedForwardTest {
             body = "See the file.",
         )
 
-    private fun TestScope.opened(): ComposeState {
+    private val forward =
+        ComposeRequest.Forward(original, listOf(MailAttachment("plan.pdf", "application/pdf", 3, "pdf")))
+
+    private fun TestScope.opened(request: ComposeRequest = forward): ComposeState {
         val state =
             ComposeState(
                 ComposeServices(drafts, { _, _ -> emptyList() }, uploads = server),
                 backgroundScope,
-                ComposeRequest.Forward(original, listOf(MailAttachment("plan.pdf", "application/pdf", 3, "pdf"))),
+                request,
                 ComposeOrigin(
                     "work",
                     listOf(ComposeAccount("work", "Work"), ComposeAccount("home", "Home")),
@@ -93,6 +96,15 @@ class ComposeUntouchedForwardTest {
             settle()
             assertEquals(emptyList(), uploads)
             assertEquals(emptyList(), drafts.saved)
+        }
+
+    @Test
+    fun undoOfDiscardCopiesNothingEither() =
+        runTest {
+            val first = opened()
+            first.discard()
+            opened(first.reopening())
+            assertEquals(emptyList(), uploads)
         }
 
     @Test

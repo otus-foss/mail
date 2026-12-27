@@ -12,8 +12,10 @@ import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import com.otusfoss.mail.feature.compose.domain.ThreadHistory
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 /** An account a draft can be sent from, by its [name] in the Send-from list. */
 data class ComposeAccount(
@@ -56,6 +58,16 @@ class ComposeOrigin(
     val ownAvatar: (accountId: String, address: String) -> ResolvedAvatar? = { _, _ -> null },
     val now: () -> LocalDateTime = { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
 )
+
+/** Whether a server holding mail [seconds] ahead can take [at]; unknown limits and past times pass. */
+internal fun ComposeOrigin.canHold(
+    at: LocalDateTime?,
+    seconds: Long?,
+): Boolean {
+    if (at == null || seconds == null) return true
+    val zone = TimeZone.currentSystemDefault()
+    return at.toInstant(zone) <= now().toInstant(zone) + seconds.seconds
+}
 
 /** [identity] with the avatar the user gave its address, for the Send-from choices. */
 internal fun ComposeOrigin.withOwnAvatar(identity: SendIdentity): SendIdentity =

@@ -171,6 +171,25 @@ class ComposeInitialIdentityTest {
             assertEquals(emptyList(), state.draft.cc)
         }
 
+    @Test
+    fun aFirstAnswerAfterClosingKeepsTheDraftInItsAccount() =
+        runTest {
+            val loaded = CompletableDeferred<Unit>()
+            val saved = FakeDrafts()
+            // Work has no address to send from, so only Home's come.
+            val state = state(saved, loaded, served = listOf(home))
+
+            state.loadIdentities()
+            runCurrent()
+            state.edit { it.copy(body = "Hello") }
+            state.close()
+            runCurrent()
+            loaded.complete(Unit)
+            advanceTimeBy(DELAY + 1)
+            assertEquals("work", state.draft.accountId)
+            assertEquals(listOf("work"), saved.saved.map { it.accountId })
+        }
+
     private fun TestScope.state(
         saved: FakeDrafts,
         loaded: CompletableDeferred<Unit> = CompletableDeferred(Unit),
