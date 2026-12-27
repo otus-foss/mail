@@ -322,10 +322,13 @@ the previous copy in Drafts and remembers the new Email id. Saves run one at a t
 knows the copy it replaces. A change, closing the page, or a discard during a save lets that save
 finish and keep its new id, so the next save replaces that copy and a discard deletes it. A failed
 save keeps the previous copy and its id, so the next save replaces it, and shows a notice under the
-panel until a later save succeeds. When the page has closed and the server refuses the save, the
-draft is kept on the device like one written offline, so it shows in Drafts and nothing written is
-lost. The notice opens and closes its own room, so the page slides. It says why: no Drafts folder or
-no permission. When the server cannot be reached, the draft is kept on the device instead and the
+panel until a later save succeeds. The notice opens and closes its own room, so the page slides. It
+says why, such as no Drafts folder or no permission. When the page has closed and the server refuses
+the save, the draft is kept on the device like one written offline, so it shows in Drafts, and a
+"Draft saved only on this device" toast offers to **Open** it. No list shows a draft of an account
+without a Drafts folder, so a "Draft not saved. This account has no Drafts folder." toast stays until
+**Open** brings Write back with everything written, or it is swiped away. Each closed page says this
+once. When the server cannot be reached, the draft is kept on the device instead and the
 save counts as made; the notice says "You're offline. The draft is kept on this device and saves to
 Drafts when you're back online." When the device cannot store that draft, the save fails and the
 notice says the server cannot be reached; a closing page still hands it over to wait while Mail runs.

@@ -20,7 +20,9 @@ import com.otusfoss.mail.feature.compose.presentation.HeldEdits
 import com.otusfoss.mail.feature.compose.presentation.OutgoingMail
 import com.otusfoss.mail.feature.compose.presentation.ScheduledChanges
 import com.otusfoss.mail.feature.compose.presentation.SenderNamesState
+import com.otusfoss.mail.feature.compose.presentation.reopeningSaved
 import com.otusfoss.mail.feature.compose.presentation.stillAttachesTo
+import com.otusfoss.mail.feature.compose.presentation.unsavedDraftToast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -77,6 +79,10 @@ internal class ComposeStates(
                 },
             ),
             onSent = { from -> behavior.updateWrite { it.sentFrom(from.address) } },
+            onUnsaved = { kept ->
+                val open = { services.requests.pages.showLater { MailPage.Compose(reopeningSaved()) } }
+                services.moveToasts.toasts.show(unsavedDraftToast(kept, open))
+            },
         ).also { editor -> editors = editors.filter { it.attachments.busy } + editor }
     }
 

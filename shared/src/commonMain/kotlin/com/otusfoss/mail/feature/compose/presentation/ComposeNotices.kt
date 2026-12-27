@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.compose.presentation
 
+import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
@@ -33,3 +35,17 @@ internal const val WAITING_NOTICE =
 
 internal const val WAITING_WITHOUT_FILES_NOTICE =
     "You're offline. The draft is kept on this device. Files attached offline aren't saved with it."
+
+/**
+ * The toast for a closed page's draft the server refused. A [kept] one is listed in Drafts; any other
+ * is gone with the toast, which therefore stays. [open] shows it in Write again.
+ */
+internal fun unsavedDraftToast(
+    kept: Boolean,
+    open: () -> Unit,
+): ToastMessage =
+    ToastMessage(
+        if (kept) "Draft saved only on this device" else "Draft not saved. This account has no Drafts folder.",
+        UiAction("Open", onClick = open),
+        sticky = !kept,
+    )

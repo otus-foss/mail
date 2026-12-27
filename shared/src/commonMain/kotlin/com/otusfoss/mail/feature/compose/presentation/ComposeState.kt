@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.mail.compose.elements.RichText
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
-import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.Signature
@@ -27,10 +26,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The draft [request] starts in the [origin] account, as the user edits it. Each change saves to the
- * Drafts folder [saveDelayMillis] after the last one, and [close] saves at once. Saves run one at a
- * time and always finish, so each knows the copy it replaces. A failed one shows a [notice] until one
- * succeeds. [handOff] sends the draft and tells [onSent] its address. [scope] outlives the page.
+ * The draft [request] starts in the [origin] account, as the user edits it. Each change saves to the Drafts
+ * folder [saveDelayMillis] after the last one, and [close] saves at once. Saves run one at a time and always
+ * finish, so each knows the copy it replaces. A failed one shows a [notice] until one succeeds, or tells
+ * [onUnsaved] once the page closed. [handOff] sends the draft, then tells [onSent]. [scope] outlives the page.
  */
 class ComposeState(
     services: ComposeServices,
@@ -39,6 +38,7 @@ class ComposeState(
     private val origin: ComposeOrigin,
     private val onSent: (MailSender) -> Unit = {},
     private val saveDelayMillis: Long = SAVE_DELAY_MILLIS,
+    internal val onUnsaved: ComposeState.(kept: Boolean) -> Unit = {},
 ) {
     private val drafts = services.drafts
     private val addressBook = services.addressBook
@@ -92,7 +92,7 @@ class ComposeState(
         private set
 
     var notice by mutableStateOf<String?>(null)
-        private set
+        internal set
 
     /** Whether the draft carries its identity's signature; the ⋯ menu turns it off for this draft. */
     var signatureOn by mutableStateOf(request.startsSigned(origin.signatureInReplies, emptyList()))
@@ -142,7 +142,7 @@ class ComposeState(
     internal val stored: Draft? get() = copies.newest
 
     // Undo can resume unsaved content with the id of an older copy.
-    private var savedHere = false
+    internal var savedHere = false
 
     /** Whether the draft is still its stored copy as opened, which needs no save. */
     private var asOpened = (request as? ComposeRequest.Resume)?.asSaved == true
@@ -150,10 +150,15 @@ class ComposeState(
     /** Whether the user picked the From address, now or before the draft was resumed. */
     internal var fromChosen by mutableStateOf((request as? ComposeRequest.Resume)?.fromChosen == true)
         private set
-    private var closed = false
+    internal var closed = false
+        private set
+
+    /** Whether [onUnsaved] has heard of this close, which a retried save must not tell again. */
+    internal var warned = false
 
     /** Nothing saves once set: the draft was discarded or sent, or it edits a send that still waits. */
-    private var finished = (request as? ComposeRequest.Resume)?.held != null
+    internal var finished = (request as? ComposeRequest.Resume)?.held != null
+        private set
 
     /**
      * Offers every account's identities and picks the one to send from, unless the one chosen is
@@ -162,6 +167,7 @@ class ComposeState(
      */
     fun loadIdentities() {
         closed = false
+        warned = false
         if (identities.isNotEmpty()) return
         thread?.load()
         scope.launch { delayLimits = accounts.loadEach { it to (scheduled?.maxDelaySeconds(it) ?: 0L) }.toMap() }
@@ -285,13 +291,7 @@ class ComposeState(
                 if (movedFrom != null) follower.moved(movedFrom, MessageKey(current.accountId, id))
                 copies.discardLeft()
             },
-            onFailure = {
-                val failure = it.draftFailure
-                notice = failure.notice
-                // Nobody reads the notice of a closed page, so the device keeps what was written.
-                val lost = closed && !finished && failure is DraftFailure.Mail
-                if (lost && copies.keep(current)) savedHere = false
-            },
+            onFailure = { saveFailed(current, it.draftFailure) },
         )
         return result.isSuccess
     }
