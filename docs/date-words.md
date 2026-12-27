@@ -452,8 +452,7 @@ whether the sender can be trusted.
       a setting beside it, and "the late fee has been cancelled" says nothing of the visit. A sender
       who asks for another day and says why (illness, "unfortunately")
       calls it off too, while "To arrange another day, call us" does not. A fee for missed visits
-      is no such reason. A delay that happens leaves the day, and one that only may happen
-      [leaves it open](#left-open). A
+      is no such reason. A delay leaves the day. A
       practice that moved and the sender's own party silence nothing;
     - an event from a request, an offer, a quote, a price alert, a basket, a booking left unfinished
       or one that waits for a yes. The subject or heading must say so, or a sentence about this
@@ -611,18 +610,19 @@ A visit is left open by:
   ("we may need a new date");
 - the sender not knowing whether the day works: "I'm not sure Thursday still works", "ich weiss noch
   nicht, ob es am Donnerstag klappt";
-- somebody who may not make it or may be away, or a day that is "looking doubtful";
-- a delay that may hit the reader's own booking ("there may be a delay with your booking").
+- somebody who may not make it or may be away, or a day that is "looking doubtful".
 
 A bill is left open when it is called wrong, when the reader is told not to pay it yet, when a
-corrected one is to follow, or when its due date is being changed. A renewal is left open when its
-date may change, and a trial when the sender is extending trials.
+corrected one is to follow, or when its due date is being changed. A new bill alone replaces nothing,
+since it may be next month's. A renewal is left open when its date may change, and a trial when the
+sender is extending trials.
 
 These leave the date: a question, a condition ("if you need to move it"), an offer to the reader
 ("you could also reschedule online"), how things go in general ("occasionally we might have to",
-"events may be cancelled"), and a doubt about something else ("we might move our reception desk",
-"we may ask you to move your car", "there may be a delay with your parcel"). A wrong payment leaves
-the bill, since the bill is what stands.
+"events may be cancelled"), what it may cost the reader ("cancelling may result in a fee"), and a
+doubt about something else ("we might move our reception desk", "we may ask you to move your car",
+"the party may move indoors"). A delay, certain or only possible, moves the hour and leaves the day.
+A wrong payment leaves the bill, since the bill is what stands.
 
 ## Paid
 

@@ -3,9 +3,8 @@ package com.otusfoss.mail.core.dates.domain
 import com.otusfoss.mail.core.text.foldedRegex
 
 /*
- * A sentence that leaves open whether a visit, a bill or a plan still holds, and names nothing that
- * holds instead: "we might have to move Thursday", "the due date is being changed". The date goes. A
- * condition, a question, an offer to the reader, a rule for anyone and news of another thing leave it.
+ * A sentence that leaves open whether a visit, a bill or a plan still holds and names nothing instead,
+ * as "we might have to move Thursday". A condition, a question, an offer or another thing leaves it.
  */
 
 /** The kinds that one of the folded [sentences] leaves open. */
@@ -25,6 +24,7 @@ internal fun leavesTheVisitOpen(sentence: String): Boolean {
         !isARule(said) &&
         !isOfSomethingElse(said) &&
         !MOVES_A_THING.containsMatchIn(said) &&
+        !MAY_COST.containsMatchIn(said) &&
         DOUBTS.any { doubt -> doubt.all { it.containsMatchIn(said) } }
 }
 
@@ -125,17 +125,26 @@ private val DOUBTFUL =
 /** As [CALLING], with the Italian "spostarlo" and a move that is not one of house. */
 private val CHANGE =
     words(
-        """$CALL_WORDS(?!(?<=mov(?:e|ed|ing)) (?:to (?:a|the|our|an?other|new|paperless)|into))|""" +
+        """$CALL_WORDS(?!(?<=mov(?:e|ed|ing)) """ +
+            """(?:to (?:a|the|our|an?other|new|paperless)|into|indoors|outdoors|inside|outside))|""" +
             """(?:spostar|rimandar|annullar|rinviar|anticipar|posticipar|disdir)(?:l[oaie]|vi|ti)|""" +
             """reporter|déplacer|annuler|décaler|repousser|""" +
             """need(?: to find)? (?:a |an )?(?:new|another|different) (?:date|day|time|slot)""",
     )
 
+/** "Cancelling may result in a fee" warns the reader, and what may happen is the fee. */
+private val MAY_COST =
+    words(
+        """(?:may|might|could) (?:not )?(?:be (?:charged|billed|refunded)|""" +
+            """(?:result in|lead to|incur|attract) (?:an? )?(?:\p{L}{1,12} )?(?:fee|charge))|""" +
+            """(?:könnten?|unter umständen) (?:\p{L}{1,12} ){0,2}?(?:in rechnung|berechnet|verrechnet)|""" +
+            """(?:pourrait|peut) (?:être (?:facturée?|remboursée?)|entraîner des frais)|""" +
+            """(?:potrebbe|può) (?:essere (?:addebitat[oa]|rimborsat[oa])|comportare un costo)""",
+    )
+
 /** "We may ask you to move your car" moves no visit. */
 private val MOVES_A_THING =
     words("""mov(?:e|ed|ing) (?:your|our) (?!(?:\p{L}+ ){0,2}?(?:$CALLED_OFF_THING|\p{L}*day(?![\p{L}])))\p{L}+""")
-
-private val DELAY = words("""delay(?:ed)?|verspät\p{L}{0,8}|verzöger\p{L}{0,8}|retard(?:ée?)?|ritard\p{L}{0,4}""")
 
 /** Each entry holds when all its parts stand in the sentence. */
 private val DOUBTS =
@@ -145,10 +154,13 @@ private val DOUBTS =
         listOf(DOUBTFUL, THIS_VISIT),
         listOf(DOUBT, CHANGE, BY_THE_SENDER),
         listOf(DOUBT, CHANGE, THIS_VISIT),
-        listOf(DOUBT, DELAY, THE_READERS_OWN),
     )
 
-private val BILL = words(BILL_NOUN)
+/** A bill by name, or as the new one that "it is wrong, you will get a new one" speaks of. */
+private val BILL =
+    words(
+        """$BILL_NOUN|erhalten (?:in kürze )?eine neue|(?:recevrez|recevras) une nouvelle|ricever(?:à|ete) una nuova""",
+    )
 
 /** Money that was sent can be wrong while the bill it pays is right. */
 private val MONEY_SENT =
@@ -185,12 +197,11 @@ private val DO_NOT_PAY_YET =
 
 private val REPLACED =
     words(
-        // "Your new bill is on its way" is next month's, so only a corrected one replaces this one.
+        // A new bill may be next month's, so only a corrected one replaces this one.
         """(?:corrected|revised) (?:invoice|bill) (?:follows|will follow|is on (?:its|the) way|to follow)|""" +
             """(?:we|i)(?:'ll| will) (?:send|issue)(?: you)? a (?:corrected|revised) (?:invoice|bill|one)|""" +
-            """erhalten (?:in kürze )?eine (?:korrigierte|neue(?: rechnung|(?= ?(?:[.!]|$))))|""" +
-            """(?:recevrez|recevras) une (?:nouvelle facture|facture (?:rectifiée|corrigée))|""" +
-            """ricever(?:à|ete) una (?:nuova fattura|fattura corretta)""",
+            """erhalten (?:in kürze )?eine korrigierte|(?:recevrez|recevras) une facture (?:rectifiée|corrigée)|""" +
+            """ricever(?:à|ete) una fattura corretta""",
     )
 
 private val TRIALS_GO_ON =

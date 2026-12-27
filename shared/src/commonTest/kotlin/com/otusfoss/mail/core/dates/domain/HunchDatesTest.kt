@@ -1,11 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
-import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.messages.domain.MessageFolder
-import com.otusfoss.mail.core.remoteimages.domain.MessageKey
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * A date shows when something says what it is for, its day reads one way and nothing leaves open
@@ -49,7 +44,16 @@ class HunchDatesTest {
                 "Come for dinner at ours on Friday 29 January at 7pm. I am trying a risotto.",
             ),
             shows("Event 2027-02-05 19:30", "Your table for two is booked for 5 February at 19:30. Our menu is new."),
-            shows("Event 2027-02-05 07:05", "Your flight is on 5 February 2027 at 07:05. Security may be busy."),
+            shows(
+                "Event 2027-02-05 19:30",
+                "Your booking is for 5 February at 19:30. There may be a delay with your booking, we will tell you.",
+            ),
+            shows(
+                "Event 2027-02-05 07:05",
+                "Your flight is on 5 February 2027 at 07:05. Security may be busy.",
+                "Your flight is on 5 February 2027 at 07:05. There may be a delay with your flight.",
+                "Ihr Flug ist am 5. Februar 2027 um 07:05 Uhr. Bei Ihrem Flug kann es zu Verspätungen kommen.",
+            ),
             shows(
                 "Event 2027-02-12",
                 "Your booking is confirmed. Check-in: 12 February 2027. The sauna may be closed.",
@@ -120,7 +124,6 @@ class HunchDatesTest {
             none(
                 "Your appointment is on Thursday 28 January at 14:30, but we might have to move it.",
                 "We have you down for Thursday 28 January at 10. I'm not sure that still works, the roof leaks.",
-                "Your booking is for 5 February at 19:30. There may be a delay with your booking, we will tell you.",
                 "Ihr Termin ist am 28. Januar um 14 Uhr. Eventuell müssen wir ihn verschieben.",
                 "Votre rendez-vous est le 28 janvier à 10h. Nous devrons peut-être le reporter.",
                 "Il suo appuntamento è il 28 gennaio alle 15. Forse dovremo spostarlo.",
@@ -129,6 +132,8 @@ class HunchDatesTest {
                 "Your free trial ends on 29 January. We are extending all trials and will send the new date.",
                 "Your payment is due on 29 January. The due date is being changed, a corrected invoice follows.",
                 "Die Rechnung ist am 5. Februar 2027 fällig. Sie ist fehlerhaft, Sie erhalten eine neue.",
+                "Merci de régler la facture avant le 8 février 2027. Elle est erronée, vous en recevrez une nouvelle.",
+                "La fattura va pagata entro il 10 febbraio 2027. È sbagliata, ne riceverà una nuova.",
             ),
         )
 
@@ -154,6 +159,17 @@ class HunchDatesTest {
                 "We might be out of coffee on Thursday, bring your own.",
                 "We may move to a new building next year.",
                 "Events may be cancelled in bad weather.",
+            ),
+            stays(
+                "Event 2027-02-05 19:30",
+                "Your table is booked for 5 February at 19:30.",
+                "There may be a delay with your booking.",
+            ),
+            stays(
+                "Event 2027-02-05 07:05",
+                "Your flight is on 5 February 2027 at 07:05.",
+                "There may be a delay with your flight.",
+                "Bei Ihrem Flug kann es zu Verspätungen kommen.",
             ),
             stays(
                 "Event 2027-01-28 14:00",
@@ -214,7 +230,6 @@ class HunchDatesTest {
                 "Our dentist might be away on Thursday, we will confirm tomorrow.",
                 "Unfortunately the clinic has to cancel Thursday.",
             ),
-            goes("Your table is booked for 5 February at 19:30.", "There may be a delay with your booking."),
             goes(
                 "Ihr Termin ist am 28. Januar um 14 Uhr.",
                 "Ich weiss noch nicht, ob es am Donnerstag klappt.",
@@ -240,56 +255,5 @@ class HunchDatesTest {
             goes("Your plan renews on 4 February.", "We are reviewing your renewal, the date may change."),
             goes("Your free trial ends on 29 January.", "Your trial has been cancelled."),
         )
-    }
-
-    private class Conversation(
-        val mails: List<String>,
-        val expected: String,
-    )
-
-    private fun shows(
-        expected: String,
-        vararg mails: String,
-    ) = mails.map { Conversation(listOf(it), expected) }
-
-    private fun none(vararg mails: String) = shows("", *mails)
-
-    /** Each of [later] answers the mail [first] on its own. */
-    private fun stays(
-        expected: String,
-        first: String,
-        vararg later: String,
-    ) = later.map { Conversation(listOf(first, it), expected) }
-
-    private fun goes(
-        first: String,
-        vararg later: String,
-    ) = stays("", first, *later)
-
-    /** Reports every conversation that reads wrongly at once. */
-    private fun verify(vararg groups: List<Conversation>) {
-        val wrong =
-            groups.flatMap { it }.mapNotNull {
-                val found = read(listOfNotNull(shown(it.mails)))
-                "${it.mails.last()} | expected '${it.expected}', read '$found'".takeIf { _ -> found != it.expected }
-            }
-        assertEquals("", wrong.joinToString("\n"))
-    }
-
-    /** The date the conversation of [mails], oldest first, names on the day they arrive. */
-    private fun shown(mails: List<String>): MailDate? {
-        val arrived = LocalDate.parse(ARRIVED)
-        val read = mails.map { DateMail("", listOf(it), arrived) }.asReversed()
-        val byKey = read.indices.associateBy { MessageKey("ada", "$it") }
-        val inbox = MessageFolder("inbox", listOf("Inbox"), MailboxRole.Inbox)
-        return conversationDate(
-            byKey.keys.map { it to setOf("inbox") },
-            mapOf("inbox" to inbox),
-            arrived,
-            speaksFor = { key ->
-                val mail = read[byKey.getValue(key)]
-                MailStatement(findWrittenDates(mail), withdrawals = withdrawals(mail))
-            },
-        ) { findWrittenDates(read[byKey.getValue(it)]) }?.date
     }
 }

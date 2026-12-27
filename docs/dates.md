@@ -20,7 +20,7 @@ it does not.
 3. **Nothing leaves open whether it still holds.** When the same mail or a newer mail of the
    conversation says that this visit, bill or plan changes, ends or is in doubt, and nobody can tell
    what holds now, the date goes. A sentence about something else, or one that says the date stays,
-   leaves it.
+   leaves it. So does a delay, which moves the hour, and small print such as a fee for cancelling.
 
 A word the finder does not know is no doubt by itself, so a date with a clear sign stays beside an
 unknown sentence.
@@ -689,7 +689,8 @@ own.
 ## Trying to break it
 
 `HunchDatesTest` holds short mails and conversations on both sides of the [three
-points](#when-a-date-shows). `BreakingDatesTest` holds sentences that look like a date and mean
+points](#when-a-date-shows), and `HunchSmallPrintDatesTest` the small print that leaves a date.
+`BreakingDatesTest` holds sentences that look like a date and mean
 something else, and
 `HostileDatesTest` holds input made to slow or crash the finder. The four `…CorpusTest` classes hold
 whole mails in each language, every bill with the footers senders put under one. When a real mail
