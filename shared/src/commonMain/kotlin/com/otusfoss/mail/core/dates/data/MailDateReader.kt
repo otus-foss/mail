@@ -26,6 +26,7 @@ import com.otusfoss.mail.core.messages.domain.startsAsForward
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -51,9 +52,22 @@ class MailDateReader(
         email: EmailObject,
         judge: DateJudge?,
     ): MailReading {
-        if (!trackForwards && email.subject.orEmpty().isForward) return MailReading(FoundDates())
+        if (skips(email)) return MailReading(FoundDates())
         return runCatching { datesIn(email, judge) }.getOrDefault(MailReading(FoundDates()))
     }
+
+    /**
+     * How long a one-time code in [email] works, without looking for dates, for a sender who gives
+     * none. Reading the dates of a long crafted text takes seconds.
+     */
+    internal fun codeLifetime(email: EmailObject): Duration? =
+        if (skips(email)) {
+            null
+        } else {
+            attempt { signInCode(email, email.writtenBody(forwarding = email.quotesItsOwn))?.lifetime }
+        }
+
+    private fun skips(email: EmailObject): Boolean = !trackForwards && email.subject.orEmpty().isForward
 
     /**
      * The blob of [email]'s calendar file, the first one as the invite card takes it, when it is
@@ -73,8 +87,7 @@ class MailDateReader(
     ): MailReading {
         val zone = zone()
         val arrived = Instant.parse(email.receivedAt).toLocalDateTime(zone).date
-        // Reading a forward at all means forwards count, so what it quotes is what it is read for.
-        val body = email.writtenBody(forwarding = email.subject.orEmpty().startsAsForward)
+        val body = email.writtenBody(forwarding = email.quotesItsOwn)
         val subject = email.subject.orEmpty()
         // The dates are read by the sentence, a code by the line it stands on.
         // The subject is quoted to the user like the body, so no direction mark may stay to reorder it.
@@ -90,7 +103,7 @@ class MailDateReader(
         // Asked here, where the subject of a reply still has its words and the day of arrival is known.
         val asksNothing =
             attempt { saysMinutes(mail) || saysPaidOn(mail) } == true
-        val code = attempt { findSignInCode(CodeMail(subject, body.texts, email.fromList)) }
+        val code = attempt { signInCode(email, body) }
         val read =
             found.copy(
                 dates = (found.dates + phrased.filterNot { asksNothing && it.kind == DateKind.Due }).soonestFirst(),
@@ -101,6 +114,14 @@ class MailDateReader(
         // A newsletter is full of days that are nobody's in particular.
         return if (settled || mail.fromList) MailReading(read) else read.judged(mail, judge, zone)
     }
+
+    /** Reading a forward at all means forwards count, so what it quotes is what it is read for. */
+    private val EmailObject.quotesItsOwn: Boolean get() = subject.orEmpty().startsAsForward
+
+    private fun signInCode(
+        email: EmailObject,
+        body: WrittenBody,
+    ) = findSignInCode(CodeMail(email.subject.orEmpty(), body.texts, email.fromList))
 
     /** What the finder read in [mail], which is no date, with what [judge] makes of the mail's days. */
     private fun FoundDates.judged(

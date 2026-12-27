@@ -214,7 +214,7 @@ private suspend fun MailDateReader.record(
     // Anyone can write an unverified address, so such a mail gives no date and takes none back.
     val read =
         if (sender == null) {
-            MailReading(FoundDates(codeLifetime = read(email).codeLifetime))
+            MailReading(FoundDates(codeLifetime = codeLifetime(email)))
         } else {
             read(email, judge)
         }

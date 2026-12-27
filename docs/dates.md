@@ -46,7 +46,8 @@ unlock or one login's records in a locked cache, is read by the next call.
   is one step that only removing the account cuts, so a saved date does not wait for a restart to
   show.
 - **Senders.** Only a sender whose domain the user's server verified (DMARC) gives dates or calls
-  them off. Any other mail keeps only how long its one-time code works.
+  them off. Any other mail keeps only how long its one-time code works, and is not searched for
+  dates.
 - **Only what is certain is kept.** A record is final for its finder version, so a mail gets none
   while something about its sender is not known, and a later run reads it: the server's domain while
   the Public Suffix List cannot be read, or the sender or `Authentication-Results` of a mail saved
@@ -134,8 +135,8 @@ every third pass from its start, however slow the other servers are.
   180 days, only on an unmetered network, whatever the setting. Mail this finder has read is
   skipped. After a wait for such a network, mail that arrived meanwhile and was not worth reading
   has its envelope asked for once more.
-- **After that.** It reads what `Email/changes` names as created. A login more than 500 mails
   The network is asked about before each page of this listing.
+- **After that.** It reads what `Email/changes` names as created. A login more than 500 mails
   behind, or whose server forgot the state, is asked with `Email/query` for what arrived since the
   newest mail seen, again at most 500, newest first, of the last 180 days. Older ones beyond that
   are not read ahead. At most 2,000 new mails wait to be read per login; past that, those waiting
