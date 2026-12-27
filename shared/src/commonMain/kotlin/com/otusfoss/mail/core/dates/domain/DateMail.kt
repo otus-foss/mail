@@ -36,7 +36,7 @@ class DateMail(
 }
 
 /** Raise it whenever the rules change, so mail on the device is read again. */
-const val DATE_FINDER_VERSION = 2
+const val DATE_FINDER_VERSION = 3
 
 /**
  * The dates [mail] states beside a phrase that says what they are for, soonest first, at most one
