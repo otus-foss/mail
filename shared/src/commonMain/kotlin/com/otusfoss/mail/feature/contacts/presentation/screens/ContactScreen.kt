@@ -34,6 +34,7 @@ import com.otusfoss.mail.feature.contacts.presentation.ContactNavigation
 import com.otusfoss.mail.feature.contacts.presentation.ContactPage
 import com.otusfoss.mail.feature.contacts.presentation.ContactsState
 import com.otusfoss.mail.feature.contacts.presentation.book
+import com.otusfoss.mail.feature.contacts.presentation.canDiscard
 import com.otusfoss.mail.feature.contacts.presentation.canWrite
 import com.otusfoss.mail.feature.contacts.presentation.card
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactAvatarSheet
@@ -75,7 +76,7 @@ internal fun ContactScreen(
     ContactPageFrame(
         bar = { ContactPageBar(page, state, navigation) { overlay = it } },
         panel = { ContactPanel(page, state, navigation.onBack) { overlay = ContactOverlay.Merge(it) } },
-    ) { Box(it) { ContactBody(page, state, navigation) } }
+    ) { Box(it) { ContactBody(page, state, navigation) { key -> overlay = ContactOverlay.Discard(key) } } }
     overlay?.let { ContactOverlaySheet(it, page, state, navigation.onBack) { next -> overlay = next } }
 }
 
@@ -114,11 +115,12 @@ private fun ContactBody(
     page: ContactPage,
     state: ContactsState,
     navigation: ContactNavigation,
+    onDiscard: (CardKey) -> Unit,
 ) {
     val person = page.person
     when {
         page.card.isGroup -> GroupBody(page, state, navigation.onOpen)
-        person != null -> PersonBody(person, page.name, state, navigation)
+        person != null -> PersonBody(person, page.name, state, navigation, onDiscard)
     }
 }
 
@@ -147,7 +149,7 @@ private fun GroupBody(
 
 /**
  * A person's details. A change the server refused offers to save the card to another writable
- * book, one the refused card is not in.
+ * book, one the refused card is not in, and a refused edit to discard it through [onDiscard].
  */
 @Composable
 private fun PersonBody(
@@ -155,6 +157,7 @@ private fun PersonBody(
     name: String,
     state: ContactsState,
     navigation: ContactNavigation,
+    onDiscard: (CardKey) -> Unit,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -179,6 +182,7 @@ private fun PersonBody(
             groups = person.cards.flatMap(state::groupsOf).distinctBy { it.key },
             saveElsewhere = saveTo,
             ownAvatar = person.isOwnAvatar(state.ownAddresses()),
+            discardable = refusedIn != null && state.canDiscard(refusedIn.key),
         ),
         onEditAvatar = { editing = true }.takeIf { writable },
         onWriteTo = { address -> navigation.onWrite(listOf(ContactAddress(name, address))) },
@@ -188,5 +192,6 @@ private fun PersonBody(
         },
         onOpen = navigation.onOpen,
         onSaveElsewhere = { if (refusedIn != null && saveTo != null) state.saveElsewhere(refusedIn.key, saveTo.key) },
+        onDiscard = { refusedIn?.let { onDiscard(it.key) } },
     )
 }

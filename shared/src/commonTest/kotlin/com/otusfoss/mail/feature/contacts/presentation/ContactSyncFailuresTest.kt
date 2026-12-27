@@ -4,15 +4,18 @@ import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
+import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
+import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import com.otusfoss.mail.feature.contacts.domain.notRefused
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** How the queue goes on when single cards fail, as in an import of many cards (issue #231). */
@@ -65,6 +68,51 @@ class ContactSyncFailuresTest {
             assertEquals(listOf("Ada King"), repository.created)
             assertTrue(sync.edits.isEmpty() && sync.refused.isEmpty())
         }
+
+    @Test
+    fun onlyARefusedEditOfACardTheServerHasCanBeDiscarded() =
+        runTest {
+            val key = CardKey("ada", "a", "c1")
+            val grace = ContactCard(key, Card(name = Name(full = "Grace")), listOf(book))
+            val repository = RefusingRepository(grace)
+            val state = ContactsState(repository, sync(repository), this)
+            state.loadCards()
+            runCurrent()
+            val ada = create("2", "Ada")
+            state.send(ContactEdit.Update("1", key, grace.card, Card(name = Name(full = "Grace Hopper"))))
+            state.send(ada)
+            runCurrent()
+            assertTrue(state.canDiscard(key))
+            assertFalse(state.canDiscard(ada.key), "A new card has Delete")
+
+            state.discard(key)
+            assertEquals("Grace", state.cards.single { it.key == key }.displayName)
+            state.send(ContactEdit.Delete("3", key))
+            runCurrent()
+            assertFalse(state.canDiscard(key), "A refused delete has nothing typed to take back")
+        }
+
+    /** Holds [card] and refuses every change. */
+    private class RefusingRepository(
+        private val card: ContactCard,
+    ) : StubContacts() {
+        private val refusal = ContactWriteException(ContactWriteFailure.Refused)
+
+        override suspend fun load() = ContactsSnapshot(emptyList(), listOf(card), true)
+
+        override suspend fun create(
+            book: BookKey,
+            card: Card,
+        ): CardKey = throw refusal
+
+        override suspend fun update(
+            key: CardKey,
+            before: Card,
+            after: Card,
+        ): Unit = throw refusal
+
+        override suspend fun delete(keys: List<CardKey>): Unit = throw refusal
+    }
 
     @Test
     fun noConnectionKeepsEveryChangeWaiting() =

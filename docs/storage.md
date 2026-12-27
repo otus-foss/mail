@@ -310,7 +310,10 @@ passes that card over for the rest of the flush, together with the
 changes that need it, and sets it aside after three tries. Two such failures in a row end the
 flush, since then the server looks at fault. Tries and refusals live in memory, so a restart sends
 set-aside changes again, and so does saving the card with other contents. A refused change of a card
-that was deleted elsewhere still shows, as the only copy left of it. Removing an account drops its
+that was deleted elsewhere still shows, as the only copy left of it. The contact's page says
+**Not saved** with the reason. For a refused edit of a card the server has, **Discard change**
+asks first, then drops the edit and shows the server's card; a refused new card has Delete for
+that. Removing an account drops its
 waiting changes and the changes that wait for them, so an unsaved merge never deletes the card it
 was to replace; deleting an unsent merged card keeps those cards too. A contact load that runs while
 the accounts change is dropped and starts over.

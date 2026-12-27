@@ -2,10 +2,12 @@ package com.otusfoss.mail.feature.contacts.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmDialog
+import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.MergePlan
 import com.otusfoss.mail.feature.contacts.presentation.ContactPage
 import com.otusfoss.mail.feature.contacts.presentation.ContactsState
 import com.otusfoss.mail.feature.contacts.presentation.delete
+import com.otusfoss.mail.feature.contacts.presentation.discard
 import com.otusfoss.mail.feature.contacts.presentation.merge
 import com.otusfoss.mail.feature.contacts.presentation.showSeparately
 
@@ -13,6 +15,11 @@ import com.otusfoss.mail.feature.contacts.presentation.showSeparately
 internal sealed interface ContactOverlay {
     /** Asks before deleting the page's cards from the server. */
     data object Delete : ContactOverlay
+
+    /** Asks before dropping the refused edit of the card [key], with what the user typed. */
+    data class Discard(
+        val key: CardKey,
+    ) : ContactOverlay
 
     /** Adds people to the group. */
     data object AddPeople : ContactOverlay
@@ -37,6 +44,7 @@ internal fun ContactOverlaySheet(
 ) {
     when (overlay) {
         ContactOverlay.Delete -> DeleteContactDialog(page, state, onBack, onChange)
+        is ContactOverlay.Discard -> DiscardChangeDialog(overlay.key, state, onChange)
         ContactOverlay.AddPeople -> AddGroupPeople(state, page.card, page.members) { onChange(null) }
         ContactOverlay.Rename -> RenameGroup(state, page.card) { onChange(null) }
         is ContactOverlay.Merge -> MergeContactSheet(overlay.plan, state, onChange)
@@ -60,6 +68,22 @@ private fun DeleteContactDialog(
             onBack()
         },
         onDismiss = { onChange(null) },
+    )
+}
+
+@Composable
+private fun DiscardChangeDialog(
+    key: CardKey,
+    state: ContactsState,
+    onChange: (ContactOverlay?) -> Unit,
+) {
+    ConfirmDialog(
+        title = "Discard your change?",
+        message = null,
+        confirmLabel = "Discard",
+        onConfirm = { state.discard(key) },
+        onDismiss = { onChange(null) },
+        dismissLabel = "Keep it",
     )
 }
 

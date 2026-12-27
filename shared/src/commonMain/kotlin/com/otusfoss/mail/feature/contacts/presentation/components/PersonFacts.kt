@@ -12,4 +12,6 @@ internal class PersonFacts(
     val saveElsewhere: ContactBook?,
     /** Whether the person's card holds the avatar of one of the user's own addresses. */
     val ownAvatar: Boolean = false,
+    /** Whether the refused change is an edit that can be discarded. */
+    val discardable: Boolean = false,
 )
