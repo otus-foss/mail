@@ -123,7 +123,8 @@ internal const val PERMITS = """(?<![\p{L}])(?:kann(?:st)?|koe?nn(?:en|t)|darf(?
 
 private const val DROPPED =
     """(?:(?!$PERMITS)$SAME_SENTENCE){0,60}?(?<![\p{L}])""" +
-        """(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben|gestrichen|gelöscht|annulliert)(?![\p{L}])"""
+        """(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben|gestrichen|geloe?scht|annulliert)""" +
+        """(?![\p{L}])"""
 
 private val OFF_WORDS =
     wholeWords(

@@ -25,6 +25,7 @@ class WithdrawalWordsTest {
             "Event 03-12",
             "Your appointment on 12 March 2027 was cancelled.",
             "Ihr Termin am 12. März 2027 wurde abgesagt.",
+            "Ihr Termin am 12. März 2027 wurde gelöscht.",
             "Votre rendez-vous du 12 mars a été annulé.",
             "Il tuo appuntamento del 12 marzo è stato annullato.",
             "Your flight on 12 March 2027 was cancelled.",
