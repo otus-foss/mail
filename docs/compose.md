@@ -169,7 +169,9 @@ address to send from because an account could not be asked for its addresses, it
 your addresses" with **Retry**, which asks every account again; the line leaves while that runs.
 Otherwise, while the chosen send time is further ahead than the From account holds mail, it says
 "This account can't send that late" with **Change time**, which opens the Send later sheet, or with
-**Remove time** where the account cannot schedule at all. There is no line while that limit loads.
+**Remove time** where the account cannot schedule at all. There is no line while that limit loads,
+nor when the account could not be asked for it, as offline: Send stays on, and the send says "Will
+schedule when online" with **Retry**.
 Otherwise it names the first file that keeps the mail from going out, "Budget.xlsx couldn't upload" with **Retry** or "Video.mov is too
 large" with **Remove**. Otherwise it shows once a reminder is set, "3 files, reminds Fri Nov 6" or
 "Reminds Fri Nov 6 if no reply", and opens the panel. While the keyboard hides the line, screen

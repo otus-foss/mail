@@ -177,7 +177,8 @@ internal class OutgoingMail(
         hold: Long,
     ): Result<SentMessage?>? {
         val wait = hold.milliseconds + SERVER_SPARE
-        if (scheduled.maxDelaySeconds(outgoing.reopen.draft.accountId).seconds < wait) return null
+        val limit = scheduled.maxDelaySeconds(outgoing.reopen.draft.accountId) ?: 0L
+        if (limit.seconds < wait) return null
         return outbox
             .send(id, holdUntil = now() + wait)
             .takeUnless { it.exceptionOrNull()?.isOffline() == true }

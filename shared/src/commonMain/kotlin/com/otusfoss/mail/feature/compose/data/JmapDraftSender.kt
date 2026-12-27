@@ -149,12 +149,11 @@ class JmapDraftSender internal constructor(
         return SentMessage(draft.accountId, copy, submissionId, route.drafts, route.identityId, sentId = route.sent)
     }
 
-    override suspend fun maxDelaySeconds(accountId: String): Long =
-        jmapCallOr(0L) {
-            connections
-                .mailAccount(accountId)
-                ?.takeIf { it.mayUse(JmapCapability.SUBMISSION) }
-                ?.delayedSendSeconds() ?: 0L
+    override suspend fun maxDelaySeconds(accountId: String): Long? =
+        jmapCallOr(null) {
+            connections.mailAccount(accountId)?.let { account ->
+                account.takeIf { it.mayUse(JmapCapability.SUBMISSION) }?.delayedSendSeconds() ?: 0L
+            }
         }
 
     override suspend fun held(

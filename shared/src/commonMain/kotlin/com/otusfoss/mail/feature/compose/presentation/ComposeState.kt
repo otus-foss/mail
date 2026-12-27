@@ -107,7 +107,7 @@ class ComposeState(
     val addressesMissing: Boolean get() = unasked && draft.from == null
 
     /** How far ahead each account may schedule, in seconds, by account id. */
-    private var delayLimits by mutableStateOf<Map<String, Long>>(emptyMap())
+    private var delayLimits by mutableStateOf<Map<String, Long?>>(emptyMap())
 
     /** When Send has the server send the draft, as chosen in Send later; null sends it now. */
     var sendAt by mutableStateOf((request as? ComposeRequest.Resume)?.sendAt)
@@ -116,7 +116,7 @@ class ComposeState(
     val reminder =
         DraftReminder((request as? ComposeRequest.Resume)?.replyWait, { sendAt }, origin.now)
 
-    /** How far ahead the draft's account may schedule it, in seconds; null while that loads. */
+    /** How far ahead the draft's account may schedule it, in seconds; null while that loads, or without an answer. */
     internal val delayLimit: Long? get() = delayLimits[draft.accountId]
 
     /** [delayLimit], or 0 until it is known, which hides Schedule send. */
@@ -171,7 +171,10 @@ class ComposeState(
         if (identities.isNotEmpty() && !again) return
         thread?.load()
         unasked = false
-        scope.launch { delayLimits = accounts.loadEach { it to (scheduled?.maxDelaySeconds(it) ?: 0L) }.toMap() }
+        scope.launch {
+            delayLimits =
+                accounts.loadEach { it to if (scheduled == null) 0L else scheduled.maxDelaySeconds(it) }.toMap()
+        }
         scope.launch {
             drafts
                 .identitiesOf(accounts)

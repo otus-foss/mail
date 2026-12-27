@@ -164,6 +164,6 @@ class LiveComposeTest {
         val extensions = (submission?.get("submissionExtensions") as? JsonObject)?.keys.orEmpty()
         val holds = extensions.any { it.equals("FUTURERELEASE", ignoreCase = true) }
         assumeTrue("${mail.server.name} does not offer delayed sending", holds && maximum > 0)
-        assertTrue(mail.services.scheduled.maxDelaySeconds(mail.loginId) > 0, "Mail reads no delayed sending")
+        assertTrue((mail.services.scheduled.maxDelaySeconds(mail.loginId) ?: 0) > 0, "Mail reads no delayed sending")
     }
 }

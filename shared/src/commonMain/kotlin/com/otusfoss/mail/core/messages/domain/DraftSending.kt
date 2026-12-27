@@ -130,8 +130,8 @@ fun interface DraftSender {
 
 /** Sending at a later time (RFC 8621, `maxDelayedSend`, with the RFC 4865 HOLDUNTIL parameter). */
 interface ScheduledSends {
-    /** How far ahead the account may schedule, in seconds; 0 when it cannot. */
-    suspend fun maxDelaySeconds(accountId: String): Long
+    /** How far ahead the account may schedule, in seconds; 0 when it cannot, null when it could not be asked. */
+    suspend fun maxDelaySeconds(accountId: String): Long?
 
     /**
      * Cancels a held or scheduled [message] and makes its copy a draft in Drafts again. When the
