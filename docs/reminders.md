@@ -55,6 +55,8 @@ or the notification opens it in Write.
 [Remind if no reply](compose.md#remind-if-no-reply) for how it is set and what counts as a reply. The
 sent mail then has a reminder like any other, with its own reason. It differs in this:
 
+- It takes the place of a reminder set on the draft. Undo of the send, or **Cancel send**, brings
+  that one back.
 - While it waits, nothing is hidden. The conversation stays in the Inbox and new mail in it behaves as
   always.
 - **Remind me** set on the conversation afterwards hides it as usual, but not past the check: once the

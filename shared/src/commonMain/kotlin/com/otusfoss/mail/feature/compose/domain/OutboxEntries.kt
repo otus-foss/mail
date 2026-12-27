@@ -30,8 +30,6 @@ internal class OutboxEntries(
     // Undo writes while a send holds the outbox, so each change reads and writes in one turn.
     private val writing = Mutex()
 
-    suspend fun add(entry: OutboxEntry) = change { it + entry }
-
     /** Replaces the entry with [entry]'s id. One taken back stays so: a send that started before writes too. */
     suspend fun replace(entry: OutboxEntry) =
         change { all ->
@@ -49,6 +47,13 @@ internal class OutboxEntries(
             memory = entries
             store?.let { saved -> withContext(io) { saved.update { it + OutboxStore.ENTRIES.entry(entries) } } }
         }
+    }
+
+    /** Drops what failed of [entry], which the user sent again, so it may be offered anew. */
+    suspend fun retrying(entry: OutboxEntry) {
+        if (entry.problem == null) return
+        offered = offered - entry.id
+        replace(entry.copy(problem = null))
     }
 
     /**
@@ -80,6 +85,8 @@ internal class OutboxEntries(
         return found
     }
 }
+
+internal suspend fun OutboxEntries.add(entry: OutboxEntry) = change { it + entry }
 
 /** Has message [id], if no send of it started, replace the copy [emailId] of the draft [deviceDraftId]. */
 internal suspend fun OutboxEntries.replaceCopy(

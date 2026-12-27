@@ -197,7 +197,7 @@ class MailServices(
     internal val savedDrafts: SavedDrafts get() = compose.saved
     internal val uploads: AttachmentUploads get() = compose.uploads
 
-    private val outgoing by lazy { OutgoingServices(compose, stores, host, reminders.kept, io) }
+    private val outgoing by lazy { OutgoingServices(compose, stores, host, reminders.kept, io, connections) }
     internal val outbox: MailOutbox get() = outgoing.outbox
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }

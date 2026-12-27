@@ -65,7 +65,8 @@ sealed interface ReminderReason {
     /**
      * Nobody replied to this sent mail, whose Message-ID is [messageId], to any of [recipients]. It
      * went out at [sentAt], or will when the server still holds it. [wait] is what the user chose, so
-     * the mail can wait as long again when it is edited or sent at another time.
+     * the mail can wait as long again when it is edited or sent at another time. [replaced] is the
+     * reminder the user had set on the same mail, which comes back when its send is canceled.
      */
     @Serializable
     @SerialName("noReply")
@@ -74,6 +75,7 @@ sealed interface ReminderReason {
         val recipients: List<MailSender>,
         val sentAtMillis: Long,
         val wait: ReplyWait,
+        val replaced: Reminder? = null,
     ) : ReminderReason {
         val sentAt: Instant get() = Instant.fromEpochMilliseconds(sentAtMillis)
     }

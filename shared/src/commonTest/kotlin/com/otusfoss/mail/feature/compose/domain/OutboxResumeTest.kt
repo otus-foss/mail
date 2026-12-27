@@ -111,6 +111,36 @@ class OutboxResumeTest {
             assertTrue(restarted.send(id).isFailure, "A Retry still on screen does not say it went")
         }
 
+    @Test
+    fun aRetryWhileTheServerCannotSayYetSendsOnceItSaysTheMailDidNotGo() =
+        runTest {
+            val outbox = outbox()
+            val id = outbox.add(draft, null, NOW)
+            failure = SendFailure.Mail(MailFailure.ServerProblem)
+            outbox.send(id)
+
+            failure = null
+            assertTrue(outbox.send(id).isFailure, "Retry within two minutes of the stored copy")
+            now = NOW + 10.minutes
+            outbox.resume()
+
+            assertEquals(2, sent.size)
+            assertTrue(saved().isEmpty())
+        }
+
+    @Test
+    fun aMessageHandedOverAfterItsAccountWasRemovedIsNotKept() =
+        runTest {
+            val server = OutboxServer(sender, checker, FakeScheduledSends())
+            val outbox = MailOutbox(DeviceStore(store, OutboxStore), server, now = { now }, removed = { it == "a1" })
+
+            val id = outbox.add(draft, null, NOW)
+
+            assertTrue(saved().isEmpty())
+            assertTrue(outbox.send(id).isFailure, "It did not go either")
+            assertTrue(sent.isEmpty())
+        }
+
     /** A server refuses a hold in the past, so the message would never go. */
     @Test
     fun aScheduledMessageWhoseTimePassedOfflineGoesAtOnce() =

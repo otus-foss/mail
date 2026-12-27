@@ -1,5 +1,7 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
@@ -17,6 +19,7 @@ internal class OutgoingServices(
     host: MailPlatform,
     reminders: Reminders,
     io: CoroutineContext,
+    connections: JmapConnections,
 ) {
     /** Messages handed over for sending, kept until the server has them; see docs/compose.md. */
     val outbox =
@@ -27,6 +30,15 @@ internal class OutgoingServices(
             io = io,
             drafts = compose.drafts.outbox,
             reminders = reminders,
+            removed = { connections.hasNoLogin(it) },
         )
     val scheduled: ScheduledSends = RemindedSends(compose.sender, outbox.reminders)
 }
+
+/** Whether the login [accountId] is known to be gone; a list that cannot be read says nothing. */
+private suspend fun JmapConnections.hasNoLogin(accountId: String): Boolean =
+    try {
+        savedLogins().none { it.id == accountId }
+    } catch (_: LoginStoreException) {
+        false
+    }

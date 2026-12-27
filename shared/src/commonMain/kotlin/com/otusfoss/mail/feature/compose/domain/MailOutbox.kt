@@ -37,7 +37,8 @@ import kotlin.uuid.Uuid
  * store, messages last as long as the process.
  * A draft that waited on the device leaves [drafts] only once its entry is saved, and an Undo
  * that stops it before any try gives it back, so it is never in neither. A message that should come
- * back without a reply gets its reminder from [reminders] once the server has it.
+ * back without a reply gets its reminder from [reminders] once the server has it. A message handed
+ * over after its account was [removed] is dropped like the ones that waited then.
  */
 class MailOutbox(
     store: DeviceStore<String, String>?,
@@ -47,6 +48,7 @@ class MailOutbox(
     io: CoroutineContext = Dispatchers.IO,
     internal val drafts: HandedDrafts = HandedDrafts.None,
     reminders: Reminders? = null,
+    private val removed: suspend (accountId: String) -> Boolean = { false },
 ) {
     // One send at a time, so Undo, a retry, and a background run never send the same message twice.
     internal val lock = Mutex()
@@ -94,7 +96,11 @@ class MailOutbox(
                 deviceDraftId = draft.emailId?.takeIf(::isDeviceDraftId),
                 replyWait = replyWait,
             )
-        lock.withLock { entries.add(entry.copy(withdrawn = id in undos)) }
+        lock.withLock {
+            // A removal that ended meanwhile has dropped its messages already, and would not drop this one.
+            val gone = removed(draft.accountId)
+            if (gone) dropped.update { it + id } else entries.add(entry.copy(withdrawn = id in undos))
+        }
         // Later than the app itself sends it, so a background run only takes over from a closed app.
         wake(due + BACKGROUND_DELAY)
         val latest = saved()

@@ -407,7 +407,8 @@ gets its own Message-ID, `<id>@otus.mail`, which every try reuses.
 - On Android, `OutboxWorker` runs the outbox 30 seconds after a message is due, and again once the
   network is back after a lost connection. So a message the device held for Undo still goes if
   the app closed during the window. The app sends due messages when it starts too.
-- Removing an account drops its messages, with the toasts about them. The question before it says how
+- Removing an account drops its messages, with the toasts about them, also one handed over while
+  the removal ran. The question before it says how
   many messages only this device holds: those still to be sent, and drafts written offline.
 - Toasts and their work belong to the process, so Undo and Open still work after the activity is
   recreated, as on rotation or a theme, language, or window size change. The draft they open goes
@@ -512,7 +513,8 @@ reason is `ReminderReason.NoReply` in the device's `Reminders`:
 - A message that went sets it before the outbox forgets the message. One whose answer was lost sets
   it once the lookup finds that it went, counted from the try that sent it.
 - A message the server holds, for Undo or for its scheduled time, sets it as soon as the server has
-  it, since the message then goes without the app. A scheduled mail waits from its scheduled time.
+  it, since the message then goes without the app. It counts from when the hold for Undo ends, or
+  from the early send. A scheduled mail waits from its scheduled time.
 - A send that Undo, Edit, Send now, or Cancel send stopped drops it. `RemindedSends` does that for
   scheduled mail. Send now and Edit set it again with the next send. A cancel that came too late
   leaves it, since the mail went. A reminder the user asked for on the same mail stays.

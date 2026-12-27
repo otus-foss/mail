@@ -89,9 +89,13 @@ internal class OutboxHolds(
         val failure = (result.exceptionOrNull() as? SendException)?.failure
         val settled = entry.copy(held = null, sendNow = false, reminder = null)
         when {
-            result.isSuccess -> reminders.leave(entry)
+            // It went now, not at the end of the hold, so the wait for a reply counts from now.
+            result.isSuccess -> reminders.leave(entry.reminding(held.emailId, now()))
+
             failure == SendFailure.Mail(MailFailure.Unreachable) -> wake(now())
+
             failure == SendFailure.Unconfirmed -> entries.fail(settled.withCopy(null), OutboxProblem.Unconfirmed)
+
             else -> refused(settled, held)
         }
         return result
