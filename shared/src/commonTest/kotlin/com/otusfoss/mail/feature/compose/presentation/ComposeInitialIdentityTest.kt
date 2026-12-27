@@ -14,7 +14,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ComposeInitialIdentityTest {
@@ -210,7 +212,7 @@ class ComposeInitialIdentityTest {
                     FakeDrafts(),
                     request = ComposeRequest.Reply(original, false),
                     served = listOf(home),
-                    down = "work",
+                    down = { "work" },
                 )
 
             state.loadIdentities()
@@ -220,17 +222,49 @@ class ComposeInitialIdentityTest {
             assertEquals("work", state.draft.accountId)
         }
 
+    @Test
+    fun anAccountThatCouldNotBeAskedIsSaidAndRetryAsksItAgain() =
+        runTest {
+            var down: String? = "work"
+            val served = mutableListOf(home)
+            val original =
+                OriginalMessage(
+                    "work",
+                    "m1",
+                    "Lunch",
+                    home.sender,
+                    listOf(work.sender),
+                    emptyList(),
+                    "2026-10-11 12:30",
+                    "",
+                )
+            val reply = ComposeRequest.Reply(original, false)
+            val state = state(FakeDrafts(), request = reply, served = served, down = { down })
+
+            state.loadIdentities()
+            runCurrent()
+            assertTrue(state.addressesMissing)
+
+            down = null
+            served += work
+            state.loadIdentities(again = true)
+            assertFalse(state.addressesMissing)
+            runCurrent()
+            assertEquals(work.sender, state.draft.from)
+            assertFalse(state.addressesMissing)
+        }
+
     private fun TestScope.state(
         saved: FakeDrafts,
         loaded: CompletableDeferred<Unit> = CompletableDeferred(Unit),
         kept: List<SendIdentity> = emptyList(),
         request: ComposeRequest = ComposeRequest.New(),
         served: List<SendIdentity> = listOf(work, home),
-        down: String? = null,
+        down: () -> String? = { null },
     ): ComposeState {
         val drafts =
             object : DraftRepository by saved {
-                override fun identitiesMissing(accountId: String) = accountId == down
+                override fun identitiesMissing(accountId: String) = accountId == down()
 
                 override suspend fun keptIdentities(accountId: String) = kept.filter { it.accountId == accountId }
 

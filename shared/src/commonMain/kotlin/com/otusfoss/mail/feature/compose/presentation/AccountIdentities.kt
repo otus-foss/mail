@@ -1,19 +1,23 @@
 package com.otusfoss.mail.feature.compose.presentation
 
 import com.otusfoss.mail.core.mail.EmailAddressKey
+import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.accountId
+import com.otusfoss.mail.core.messages.domain.sendableAs
 import com.otusfoss.mail.feature.compose.domain.addressedTo
 import com.otusfoss.mail.feature.compose.domain.preferredIdentity
 import com.otusfoss.mail.feature.compose.domain.startDraft
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 
 /**
  * The identities of [accounts]: first the ones the device kept, when it kept some for every account,
@@ -25,6 +29,30 @@ internal fun DraftRepository.identitiesOf(accounts: List<ComposeAccount>): Flow<
         if (kept.all { it.isNotEmpty() }) emit(kept.flatten())
         emit(accounts.loadEach(::identities).flatten())
     }
+
+/**
+ * Offers [loaded], every account's identities, and picks the one to send from, unless the one chosen is
+ * still there. The people to suggest then load in [scope].
+ */
+internal fun ComposeState.offer(
+    origin: ComposeOrigin,
+    drafts: DraftRepository,
+    addressBook: AddressBook,
+    scope: CoroutineScope,
+    loaded: List<SendIdentity>,
+) {
+    val found = loaded.sendableAs(request.aliasCandidates(origin)).map(origin::withOwnAvatar)
+    val chosen = identities.firstOrNull { it.sender == draft.from }
+    if (identities.isEmpty()) signatureOn = request.startsSigned(origin.signatureInReplies, found)
+    identities = found
+    readdress(origin, loaded)
+    if (draft.from == null || chosen != null) {
+        val mine = drafts.offered(found, request, draft.accountId, closed)
+        val identity = request.identityAmong(mine, chosen, fromChosen, origin.recentFrom)
+        if (identity != null && identity.sender != draft.from) chooseFrom(identity, byUser = false)
+    }
+    scope.launch { addressBook.prepare(draft.accountId) }
+}
 
 /**
  * The identity among [found] that this request sends from, after [chosen], the one it had before they

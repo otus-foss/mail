@@ -12,7 +12,6 @@ import com.otusfoss.mail.core.messages.domain.Signature
 import com.otusfoss.mail.core.messages.domain.answered
 import com.otusfoss.mail.core.messages.domain.answeredOriginal
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
-import com.otusfoss.mail.core.messages.domain.sendableAs
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.compose.domain.startDraft
 import kotlinx.coroutines.CoroutineScope
@@ -89,14 +88,20 @@ class ComposeState(
 
     /** Addresses every account may send from, in account order. */
     var identities by mutableStateOf<List<SendIdentity>>(emptyList())
-        private set
+        internal set
 
     var notice by mutableStateOf<String?>(null)
         internal set
 
     /** Whether the draft carries its identity's signature; the ⋯ menu turns it off for this draft. */
     var signatureOn by mutableStateOf(request.startsSigned(origin.signatureInReplies, emptyList()))
-        private set
+        internal set
+
+    /** Whether the last load left an account unasked for its addresses; false while one runs. */
+    private var unasked by mutableStateOf(false)
+
+    /** Whether there is no address to send from, since an account could not be asked for its addresses. */
+    val addressesMissing: Boolean get() = unasked && draft.from == null
 
     /** How far ahead each account may schedule, in seconds, by account id. */
     private var delayLimits by mutableStateOf<Map<String, Long>>(emptyMap())
@@ -163,28 +168,23 @@ class ComposeState(
     /**
      * Offers every account's identities and picks the one to send from, unless the one chosen is
      * still there. The thread and the people to suggest load meanwhile. Does nothing once they are
-     * there, so a page shown again keeps its signature. A closed page takes only the first that come.
+     * there, so a page shown again keeps its signature, or [again] asks once more, as for a Retry. A closed
+     * page takes only the first that come.
      */
-    fun loadIdentities() {
+    fun loadIdentities(again: Boolean = false) {
         closed = false
         warned = false
-        if (identities.isNotEmpty()) return
+        if (identities.isNotEmpty() && !again) return
         thread?.load()
+        unasked = false
         scope.launch { delayLimits = accounts.loadEach { it to (scheduled?.maxDelaySeconds(it) ?: 0L) }.toMap() }
         scope.launch {
-            drafts.identitiesOf(accounts).takeWhile { !closed || identities.isEmpty() }.collect { loaded ->
-                val found = loaded.sendableAs(request.aliasCandidates(origin)).map(origin::withOwnAvatar)
-                val chosen = identities.firstOrNull { it.sender == draft.from }
-                if (identities.isEmpty()) signatureOn = request.startsSigned(origin.signatureInReplies, found)
-                identities = found
-                readdress(origin, loaded)
-                if (draft.from == null || chosen != null) {
-                    val mine = drafts.offered(found, request, draft.accountId, closed)
-                    val identity = request.identityAmong(mine, chosen, fromChosen, origin.recentFrom)
-                    if (identity != null && identity.sender != draft.from) chooseFrom(identity, byUser = false)
-                }
-                launch { addressBook.prepare(draft.accountId) }
-            }
+            drafts
+                .identitiesOf(accounts)
+                .takeWhile {
+                    !closed || identities.isEmpty()
+                }.collect { offer(origin, drafts, addressBook, scope, it) }
+            unasked = accounts.any { drafts.identitiesMissing(it.id) }
         }
     }
 
