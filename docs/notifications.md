@@ -103,6 +103,7 @@ Mail. A message that a phone rule alerted from another folder keeps its alert wh
 the rule still speaks for it. The account's summary goes with its last alert. The summary says only
 "New mail", so it never needs correcting. Removing posts nothing, so nothing sounds, and Mail never
 posts an alert again because its message changed, such as one marked unread again.
+Past Android's 50 per app, the oldest mail alerts go, except those of reminders and codes.
 
 The alert of a [reminder](reminders.md#notifications) stays when its mail is only read, since that mail
 was often read long ago. It goes once the user opens the mail here, the mail is deleted, or it leaves
