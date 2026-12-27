@@ -5,6 +5,7 @@ import com.otusfoss.core.jmap.SetError
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.jmapPatch
 import com.otusfoss.core.json.types.toUtcDateSeconds
+import com.otusfoss.mail.core.mail.EmailAddress
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mail.EmailSubmissionType
 import com.otusfoss.mail.core.mail.Keywords
@@ -35,6 +36,8 @@ internal data class SendRoute(
     val sent: String?,
     val scheduled: String? = null,
     val adoptable: String? = null,
+    /** The identity's own Reply-To, which each message sent as it carries (RFC 8621, section 6). */
+    val replyTo: List<EmailAddress> = emptyList(),
 ) {
     /**
      * The patch that files the sent copy, stored in [folder]: it leaves Drafts for Sent and loses

@@ -1,10 +1,14 @@
 package com.otusfoss.mail.feature.compose.data
 
+import com.otusfoss.core.jmap.JmapClient
+import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.mail.core.messages.domain.SendCancel
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.testing.ADA_LOGIN
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.composeMail
 import com.otusfoss.mail.testing.perMethodServer
+import io.ktor.client.engine.mock.MockEngine
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonObject
@@ -61,6 +65,13 @@ class CancelStatusTest {
         runTest {
             assertEquals(SendCancel.Waiting, cancel(refusal = null, statuses = null))
             assertFalse(restored())
+        }
+
+    @Test
+    fun aCancelThatCannotEvenAskForTheAccountLeavesTheSendWaiting() =
+        runTest {
+            val offline = JmapConnections(JmapClient(MockEngine { throw IOException("Offline") }), adaLogins())
+            assertEquals(SendCancel.Waiting, composeMail(offline).sender.cancel(message))
         }
 
     /**

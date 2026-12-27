@@ -278,6 +278,7 @@ data class IdentityObject(
     val email: String = "",
     val textSignature: String = "",
     val htmlSignature: String = "",
+    val replyTo: List<EmailAddress>? = null,
 )
 
 /** The dates are UTC and the server replies from [fromDate] until just before [toDate]; null leaves a side open. */

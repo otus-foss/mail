@@ -1,8 +1,5 @@
 package com.otusfoss.mail.feature.compose.data
 
-import com.otusfoss.core.jmap.GetMethod
-import com.otusfoss.core.jmap.GetResult
-import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
@@ -11,16 +8,12 @@ import com.otusfoss.core.jmap.isTemporary
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.mail.EmailType
-import com.otusfoss.mail.core.mail.IdentityObject
-import com.otusfoss.mail.core.mail.IdentityType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mail.SubmissionCapability
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.withMailAccount
-import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.domain.AnsweredMessage
 import com.otusfoss.mail.core.messages.domain.Draft
@@ -33,8 +26,9 @@ import com.otusfoss.mail.core.messages.domain.SendException
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.SentMessage
-import com.otusfoss.mail.core.messages.domain.sendingAs
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -49,6 +43,7 @@ class JmapDraftSender internal constructor(
     private val connections: JmapConnections,
     private val copies: DraftCopies,
     private val changes: EmailChangeQueue,
+    private val tidying: CoroutineScope,
 ) : DraftSender,
     ScheduledSends {
     private val filing = ScheduledFiling()
@@ -85,9 +80,23 @@ class JmapDraftSender internal constructor(
             draft.emailId?.let {
                 copies.follower.moved(MessageKey(draft.accountId, it), MessageKey(draft.accountId, sent.emailId))
             }
-            account.tidySent(draft.emailId, answered, changes)
-            // A save whose answer was lost may have left a copy that no later save will remove.
-            route.drafts?.let { copies.unanswered.destroy(account, it, kept = sent.emailId) }
+            val tidy: suspend (AnsweredMessage?) -> Unit = { toMark ->
+                account.tidySent(draft.emailId, toMark, changes)
+                // A save whose answer was lost may have left a copy that no later save will remove.
+                route.drafts?.let { copies.unanswered.destroy(account, it, kept = sent.emailId) }
+            }
+            // Undo waits for a held send to return, so its clean up must not keep it. The mark goes
+            // first there, so an Undo meanwhile takes it back only once it is set.
+            if (time is SendTime.Held) {
+                tidying.launch {
+                    quietly {
+                        account.tidySent(draftId = null, answered, changes)
+                        tidy(null)
+                    }
+                }
+            } else {
+                tidy(answered)
+            }
             Result.success(sent.copy(marked = marked))
         } catch (error: SendException) {
             Result.failure(error)
@@ -118,6 +127,7 @@ class JmapDraftSender internal constructor(
             draft
                 .toEmail(folder, inlineImages(draft.htmlContent(), copies.images))
                 .let { if (time is SendTime.Scheduled) it.sendingAt(time.at) else it }
+                .replyingTo(route.replyTo)
         val created = copies.files.create(this, EMAIL, email, draft)
         val creationFailure = created.notCreated[EMAIL]
         if (creationFailure != null) failSend(creationFailure.toSendFailure())
@@ -191,6 +201,9 @@ class JmapDraftSender internal constructor(
             }
         } catch (expected: LoginStoreException) {
             SendCancel.Waiting
+        } catch (expected: JmapException) {
+            // A failed request drops the session, so asking for the account again can fail too.
+            SendCancel.Waiting
         }
 
     /**
@@ -251,24 +264,6 @@ private val SendTime.release: Instant?
             is SendTime.Held -> at
             is SendTime.Scheduled -> at
         }
-
-/** The identity that sends as [from], and the folders the sent copy moves between. */
-private suspend fun MailAccount.route(
-    from: String,
-    mailboxes: Mailboxes,
-): SendRoute {
-    lateinit var identities: JmapCall<GetResult<IdentityObject>>
-    val identityGet = GetMethod(IdentityType, id, properties = listOf("id", "email"))
-    // Fresh folders, so a Sent re-created on another client still gets the sent copy.
-    val (folders, response) = mailboxes.sendFresh(this) { identities = call(identityGet) }
-    return SendRoute(
-        identityId = response[identities].list.sendingAs(from) { it.email }?.id ?: failSend(SendFailure.NoIdentity),
-        drafts = folders.firstOrNull { it.role == MailboxRole.Drafts }?.id,
-        sent = folders.firstOrNull { it.role == MailboxRole.Sent }?.id,
-        scheduled = folders.scheduledFolder()?.id,
-        adoptable = folders.adoptableScheduled(),
-    )
-}
 
 /** Destroys the [copy] a refused submission left, and fails the send with [failure]. */
 private suspend fun MailAccount.refused(

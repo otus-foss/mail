@@ -332,8 +332,9 @@ the files have in the new copy, and the next save, send, or download uses those.
 account while the app runs. When the server does not say them all, the older ids stay in use and the
 old copy stays in Drafts beside the new one. After a restart the ids are gone, so a save or send the
 server refuses with `blobNotFound` reads them from the copy it replaces: an inline image by its
-Content-ID, a file by its name, type, and size. A send the server holds asks for no ids, since Undo
-waits for it. The ids are read once the send is canceled and its copy is a draft again.
+Content-ID, a file by its name, type, and size. A send the server holds asks for no ids, and removes
+the earlier copy only after it returned, since Undo waits for it. The ids are read once the send is
+canceled and its copy is a draft again.
 
 ### Sending
 
@@ -455,7 +456,8 @@ The stored Email has a `text/plain` part: the body, a blank line, and the quote.
 has text it also has a `text/html` part, so the server builds `multipart/alternative`: the
 formatted body, then the quote with its quoted lines in a `blockquote`.
 
-Nothing is saved after Send, and the From address goes first in `recentFrom`. A refused
+The sent copy carries the identity's `replyTo`, when the server has one. Nothing is saved after
+Send, and the From address goes first in `recentFrom`. A refused
 submission destroys the copy the request stored and keeps the earlier one in Drafts.
 
 ### Schedule send
