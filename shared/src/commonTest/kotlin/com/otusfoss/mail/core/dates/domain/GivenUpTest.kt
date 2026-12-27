@@ -51,4 +51,12 @@ class GivenUpTest {
             "After ten minutes we may have to give your place to someone else.",
             "If you are late we have to give your place to someone else.",
         )
+
+    @Test
+    fun aNewSeatOrGateLeavesTheFlight() =
+        visitStays(
+            "Your seat has been moved to 14C.",
+            "Your departure gate has been moved from B12 to B14.",
+            "Ihr Sitzplatz wurde auf 14C verlegt.",
+        )
 }

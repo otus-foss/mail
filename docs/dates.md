@@ -288,7 +288,7 @@ the thing done) and nothing clears it. A mail's own date does not ask here. It i
   own ("your check"), a name and a pronoun are none. A bill, a payment or an order takes no visit
   with it;
 - somebody else's, an extra, or one of the cases above under [when a sender calls a visit
-  off](date-words.md#when-a-sender-calls-a-visit-off).
+  off](date-words.md#when-a-sender-calls-a-visit-off). A new seat or departure gate moves no visit.
 
 A day given up for another is taken back too: "I've put you down for 18 instead of 11 February".
 
@@ -539,7 +539,9 @@ other takes all of them when it speaks of the whole booking, or when there is on
 taken gives no date and is listed in `calledOff`. Where the data marks a reservation of the mail as
 cancelled, the words add nothing. These silence nothing: a moved or rebooked trip, whose data holds
 the new time; a rule, as above; one passenger, seat, ticket or leg of several; and "your flight was
-cancelled" when the mail books two.
+cancelled" when the mail books two. A "replacement" counts as rebooked only beside a word that it was
+booked, and a passenger or seat named as the reason ("because a passenger is ill") leaves the
+cancellation of the whole booking.
 
 **Time.** A time with an offset such as `+01:00`, or with none, is the clock as the item writes it.
 Many shops write a local time and mark it as UTC, so for `Z` and a zero offset the mail's text

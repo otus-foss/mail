@@ -102,13 +102,17 @@ internal val FEE_OFF =
             """(?:la penale|il supplemento)(?: per [^,.;:!?]{1,50}?)? è stat[oa] annullat[oa])(?![\p{L}])""",
     )
 
-/** A practice or an office that moved, which is no moved appointment. */
+/** A practice or an office that moved, or a new seat or gate, which is no moved appointment. */
 internal val PLACE_MOVED =
     Regex(
         """(?<![\p{L}])(?:(?:practice|office|clinic|surgery|praxis|buro|cabinet|studio|ufficio)""" +
             """(?: (?:has|have|is|wurde|ist|a|s'est|si))?(?: (?:been|ete|e))? """ +
             """(?:moved|moving|umgezogen|verlegt|demenage|transfere|trasferit[oa])|""" +
-            """we(?: have|'ve)? moved(?! your| the)|wir sind umgezogen)(?![\p{L}])""",
+            """we(?: have|'ve)? moved(?! your| the)|wir sind umgezogen|""" +
+            """(?:seat|sitzplatz|siege|posto|(?:departure |boarding )?gate|abfluggate|porte d'embarquement)""" +
+            """(?: number| assignment)?(?: (?:has|have|is|was|wurde|ist|a|e))?(?: (?:been|ete|stato))?""" +
+            """(?: (?:auf|von) [\p{L}\d]{1,6}){0,2} (?:moved|changed|verlegt|geandert|deplace|change|spostato|""" +
+            """cambiato))(?![\p{L}])""",
     )
 
 /**

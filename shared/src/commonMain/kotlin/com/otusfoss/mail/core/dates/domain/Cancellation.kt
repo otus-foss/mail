@@ -79,7 +79,9 @@ private fun cancels(sentence: String): Boolean =
         saysDoesNotHappen(sentence) ||
         saysCannotKeep(sentence)
 
-private fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.containsMatchIn(sentence)
+/** "Cancelled because a passenger is ill" names the passenger as the reason, not as what is off. */
+private fun keepsAPart(sentence: String): Boolean =
+    cancels(sentence) && PART.containsMatchIn(REASON.replace(sentence, " "))
 
 /** Whether one of the [sentences] cancels a part of the booking, such as a seat, which leaves the others standing. */
 internal fun cancelsAPart(sentences: List<Said>): Boolean =
@@ -93,8 +95,13 @@ internal fun List<Said>.ofTheWhole(): List<Said> =
     filter { THE_READERS_OWN.containsMatchIn(it.words) && !keepsAPart(it.words) }
 
 /** Whether [sentence] says that something else was booked instead, and not that nothing was. */
-private fun saysBookedAnew(sentence: String): Boolean =
-    BOOKED_ANEW.findAll(sentence).any { !sentence.negates(it.range) } && !OFFER.containsMatchIn(sentence)
+private fun saysBookedAnew(sentence: String): Boolean {
+    val found =
+        BOOKED_ANEW.findAll(sentence) +
+            // "A replacement date will be announced" has booked nothing.
+            REPLACEMENT.findAll(sentence).filter { BOOKED.containsMatchIn(sentence) }
+    return found.any { !sentence.negates(it.range) } && !OFFER.containsMatchIn(sentence)
+}
 
 /** A booked thing, one or all of them, or a word that only a visit has. */
 internal fun namesABooking(sentence: String): Boolean =
@@ -138,11 +145,20 @@ private val PART =
     )
 private val BOOKED_ANEW =
     Regex(
-        """(?<![\p{L}])(?:rebooked|umgebucht|replacement|ersatz(?:flug|zug|termin)|""" +
-            """your new (?:flight|train|booking)|""" +
+        """(?<![\p{L}])(?:rebooked|umgebucht|your new (?:flight|train|booking)|""" +
             """neue[rn]? (?:flug|zug|termin|buchung)|nouveau vol|nouveau train|nuovo volo|nuovo treno|""" +
             """reprotege|riprotett[oa])(?![\p{L}])""",
     )
+private val REPLACEMENT = Regex("""(?<![\p{L}])(?:replacement|ersatz(?:flug|zug|termin))(?![\p{L}])""")
+
+private val BOOKED =
+    foldedRegex(
+        """(?<![\p{L}])(?:booked|reserved|confirmed|arranged|put you|gebucht|reserviert|bestätigt|réservée?|""" +
+            """confirmée?|prenotat[oa]|confermat[oa])(?![\p{L}])""",
+    )
+
+private val REASON = foldedRegex("""(?<![\p{L}])(?:because|weil|parce qu[e']|perché|poiché)[^,;]*""")
+
 private val OFFER =
     foldedRegex(
         """(?<![\p{L}])(?:can|$MAY_VERB|if|können|kannst|falls|wenn|pouvez|peux|puoi|puo|potete|se)(?![\p{L}])""",

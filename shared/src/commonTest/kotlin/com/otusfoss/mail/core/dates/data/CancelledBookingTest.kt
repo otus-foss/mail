@@ -181,4 +181,15 @@ class CancelledBookingTest {
 
         assertEquals("2027-03-13", off.day.toString())
     }
+
+    @Test
+    fun aReplacementStillToComeOrAPassengerAsTheReasonLeavesItCancelled() {
+        listOf(
+            "Your booking has been cancelled. A replacement date will be announced soon.",
+            "Your booking has been cancelled. Please contact us for a replacement ticket.",
+            "Das Konzert wurde abgesagt. Ein Ersatztermin wird noch bekannt gegeben.",
+            "Your entire booking has been cancelled because a passenger is ill.",
+        ).forEach { assertEquals("0 dates, 1 off", shown(words = it), it) }
+        assertEquals("1 dates, 0 off", shown(words = "Your flight was cancelled. We booked you a replacement flight."))
+    }
 }
