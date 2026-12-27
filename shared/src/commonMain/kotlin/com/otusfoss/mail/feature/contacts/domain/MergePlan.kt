@@ -16,6 +16,9 @@ data class MergePlan(
     val book: BookKey,
     val deleteOthers: Boolean = false,
 ) {
+    /** Every address the cards offer the merged one, once, with the card it is shown with. */
+    val choices: List<Pair<ContactCard, String>> get() = cards.addressChoices()
+
     /** The card saved over: the first one already in [book], else none, and the merge creates a card. */
     val target: ContactCard? get() = cards.firstOrNull { book in it.books }
 
@@ -78,12 +81,16 @@ data class MergePlan(
             return MergePlan(
                 cards,
                 (cards.firstOrNull { it.hasName } ?: cards.first()).key,
-                cards.flatMap { card -> card.emails.map { it.value } }.toSet(),
+                cards.addressChoices().map { it.second }.toSet(),
                 book.key,
             )
         }
     }
 }
+
+/** Each address on these cards once, compared without case, as the first card with it spells it. */
+private fun List<ContactCard>.addressChoices(): List<Pair<ContactCard, String>> =
+    flatMap { card -> card.emails.map { card to it.value } }.distinctBy { EmailAddressKey(it.second) }
 
 /** This card with each property it lacks taken from [other]. */
 internal fun Card.filledFrom(other: Card): Card =

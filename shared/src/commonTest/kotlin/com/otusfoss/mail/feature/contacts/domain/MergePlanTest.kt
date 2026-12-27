@@ -98,6 +98,19 @@ class MergePlanTest {
         assertEquals(mapOf("home" to true, "work" to true), plan.merged().addressBookIds)
     }
 
+    @Test
+    fun anAddressBothCardsSpellDifferentlyIsOfferedOnce() {
+        val cards =
+            listOf(
+                base.copy(card = base.card.copy(emails = mapOf("e1" to EmailAddress("Ada@home.test")))),
+                other.copy(card = other.card.copy(emails = mapOf("e1" to EmailAddress("ada@home.test")))),
+            )
+        val plan = requireNotNull(MergePlan.of(cards, listOf(ContactBook(home, "Home", "Ada"))))
+        assertEquals(listOf("Ada@home.test"), plan.choices.map { it.second })
+        assertEquals(setOf("Ada@home.test"), plan.addresses)
+        assertEquals(null, plan.copy(addresses = plan.addresses - "Ada@home.test").merged().emails)
+    }
+
     private fun plan(
         baseCard: Card,
         otherCard: Card,
