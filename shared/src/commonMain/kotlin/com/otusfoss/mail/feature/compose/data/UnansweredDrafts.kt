@@ -1,12 +1,18 @@
 package com.otusfoss.mail.feature.compose.data
 
+import com.otusfoss.core.jmap.GetResult
+import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.allOf
 import com.otusfoss.core.jmap.anyOf
+import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.jmapCallOr
+import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.MailAccount
+import com.otusfoss.mail.core.mail.NEWEST_FIRST
 import com.otusfoss.mail.core.mail.inMailbox
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,7 +45,9 @@ internal class UnansweredDrafts {
         if (messageIds.isEmpty()) return
         val filter = allOf(inMailbox(drafts), anyOf(messageIds.map(::messageIdFilter)))
         jmapCallOr(Unit) {
-            val found = account.connection.call(QueryMethod(EmailType, account.id, filter)).ids - kept
+            val searched = account.connection.call(QueryMethod(EmailType, account.id, filter)).ids - kept
+            // Some servers, such as Stalwart, find nothing by a header, so the newest drafts are read too.
+            val found = searched.ifEmpty { account.draftsWith(drafts, messageIds) - kept }
             if (found.isNotEmpty()) account.connection.call(SetMethod(EmailType, account.id, destroy = found))
             lock.withLock { lost[account.login.id] = lost[account.login.id].orEmpty() - messageIds.toSet() }
         }
@@ -49,3 +57,23 @@ internal class UnansweredDrafts {
         const val MAX_KEPT = 20
     }
 }
+
+/** The ids of the newest drafts in [drafts] whose Message-ID is one of [messageIds]. */
+private suspend fun MailAccount.draftsWith(
+    drafts: String,
+    messageIds: List<String>,
+): List<String> {
+    lateinit var found: JmapCall<GetResult<EmailObject>>
+    val response =
+        connection.send {
+            val newest =
+                call(QueryMethod(EmailType, id, inMailbox(drafts), NEWEST_FIRST, limit = NEWEST_READ))
+            found = getFound(newest, EmailType, listOf("id", "messageId", "keywords", "receivedAt"))
+        }
+    return response[found]
+        .list
+        .filter { copy -> Keywords.DRAFT in copy.keywords && copy.messageId.orEmpty().any(messageIds::contains) }
+        .map { it.id }
+}
+
+private const val NEWEST_READ = 30

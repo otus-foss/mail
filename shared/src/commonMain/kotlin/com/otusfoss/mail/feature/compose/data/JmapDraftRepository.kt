@@ -147,11 +147,16 @@ internal class JmapDraftRepository(
     /**
      * Destroys [emailId], the copy a stored save replaced. A copy the server keeps, or a failed
      * request, stays in Drafts as a duplicate: the new copy already holds the draft, so the save
-     * still succeeds. A copy that is already gone needs no destroying.
+     * still succeeds. A copy that is already gone needs no destroying. Another client may have
+     * sent the copy, which keeps its id (RFC 8621, section 7.5), so it must be a draft still, or
+     * one whose send was canceled and never became a draft again.
      */
     private suspend fun MailAccount.destroyReplaced(emailId: String) {
         try {
-            connection.call(SetMethod(EmailType, id, destroy = listOf(emailId)))
+            val found = connection.call(GetMethod(EmailType, id, JmapIds.Of(listOf(emailId)), KEYWORD_PROPERTIES))
+            val copy = found.list.singleOrNull() ?: return
+            if (Keywords.DRAFT !in copy.keywords && !copyState(emailId).canceled) return
+            connection.call(SetMethod(EmailType, id, destroy = listOf(emailId), ifInState = found.state))
         } catch (expected: JmapException) {
             // A leftover copy is only a duplicate, so the stored save is not reported as failed.
         }

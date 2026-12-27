@@ -34,6 +34,9 @@ internal data class CopyState(
     /** The submissions nobody canceled. */
     val live: List<String?> get() = statuses.filter { it != CANCELED }
 
+    /** Whether every submission of the copy was canceled, so none of it went or will. */
+    val canceled: Boolean get() = statuses.isNotEmpty() && live.isEmpty()
+
     /**
      * What a cancel the server did not confirm ended in, after [refusal]; null when the send is
      * canceled and its copy still has to become a draft. Another live submission of the copy, as

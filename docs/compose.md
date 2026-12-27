@@ -320,7 +320,11 @@ Drafts when you're back online." See [changes waiting for the
 server](storage.md#changes-waiting-for-the-server). Each copy gets its own Message-ID. A save that
 gets no answer may still have stored its copy, so while the app runs it remembers that Message-ID,
 and the next save in that account looks for it in Drafts with the `header` filter and destroys what
-it finds, other than the copy it just stored.
+it finds, other than the copy it just stored. A server such as Stalwart finds nothing by a header, so
+when the search is empty Mail compares the Message-ID of the newest drafts instead. A save replaces
+its earlier copy only while that copy is a draft, or has only canceled submissions, so a draft that
+another client sent stays. The delete names the state Mail read the copy in (`ifInState`), so a send
+that happens meanwhile keeps it too.
 
 A server may name a file by the message that holds it, as Stalwart does, so the ids Write opened a
 draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids
