@@ -78,6 +78,45 @@ class PlainQuotesTest {
     fun keepsRepliesWrittenBetweenQuotedLines() = assertNull(splitPlainQuote("> Can you?\nYes.\n> And Friday?\nNo."))
 
     @Test
+    fun keepsAnswersWrittenBetweenQuotedLinesUnderAHeader() =
+        listOf(
+            "On 10 Oct 2026, Margaret Knuth wrote:",
+            "Il 10 ottobre 2026, Margaret Knuth ha scritto:",
+            "Margaret Knuth <m@x.example> wrote:",
+            "Margaret Knuth\n<m@x.example> wrote:",
+        ).forEach { assertNull(splitPlainQuote("Hi,\n\n$it\n> Ship now?\nNo.\n> Reorder?\nYes."), it) }
+
+    @Test
+    fun aListFooterOrSignatureUnderTheQuoteStillFolds() =
+        listOf("_______________________________________________\nPlans mailing list", "-- \nKatherine")
+            .forEach {
+                val text = "$reply\n\nOn 10 Oct 2026, Margaret Knuth wrote:\n$quoted\n\n$it"
+                assertEquals(reply, splitPlainQuote(text)?.body, it)
+            }
+
+    @Test
+    fun aSentenceThatReadsLikeAHeaderHidesNothingUnderIt() =
+        listOf(
+            "On the order form I wrote:",
+            "Am Empfang schrieb ich:",
+            "Le client 4411 a écrit :",
+            "Il cliente 4411 ha scritto:",
+        ).forEach {
+            val text = "Hello,\n\n$it\nUse the rear entrance.\n\nPlease use the front."
+            assertNull(splitPlainQuote(text), it)
+            assertEquals(text, ownText(text).text, it)
+        }
+
+    @Test
+    fun theLastSentenceOfAReplyIsNotPartOfTheQuotedName() {
+        val written = "Hi Karen,\nFriday works for me."
+        val text = "$written\nKaren Dill <k@example.org> wrote:\n> Friday?"
+        assertEquals(written, splitPlainQuote(text)?.body)
+        assertEquals("Karen Dill", splitPlainQuote(text)?.header?.name)
+        assertEquals(written, ownText(text).text)
+    }
+
+    @Test
     fun splitsAtOutlookOriginalMessage() {
         val text =
             "$reply\n\n-----Original Message-----\nFrom: Margaret Knuth <m@x.example>\n" +

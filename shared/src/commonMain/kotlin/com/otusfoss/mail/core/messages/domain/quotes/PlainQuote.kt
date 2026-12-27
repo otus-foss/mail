@@ -13,7 +13,8 @@ data class PlainQuote(
 /**
  * [text] split where it starts quoting an earlier message: at an attribution line such as
  * "On … wrote:", also wrapped over two lines, an "-----Original Message-----" line, or `>` lines
- * that run to the end.
+ * that run to the end. An attribution line counts only over `>` lines that run to the end, or over plain
+ * text when it names an address or a date.
  * Null when it quotes nothing, when `>` lines are mixed with replies, or when nothing comes before
  * the quote, so the message is never hidden.
  */
@@ -52,8 +53,8 @@ private fun splitQuote(
     nested: Boolean,
 ): PlainQuote? {
     val lines = text.lines()
-    val markedFrom = lines.indexOfLast { !isMarkedOrBlank(it) } + 1
-    val start = lines.indices.firstNotNullOfOrNull { lines.quoteAt(it, markedFrom) } ?: return null
+    val marks = QuoteMarks(lines)
+    val start = lines.indices.firstNotNullOfOrNull { lines.quoteAt(it, marks) } ?: return null
     val body = lines.take(start.index).joinToString("\n").trimEnd()
     val quoted =
         lines
@@ -72,20 +73,47 @@ private class QuoteStart(
     val contentFrom: Int,
 )
 
-/** The quote starting at line [index]; `>` lines quote only from [markedFrom], after which no other line comes. */
+/** Where the `>` lines of a text stand, read once so that judging a line costs nothing more. */
+private class QuoteMarks(
+    lines: List<String>,
+) {
+    /** From this line on, every line is a `>` line or blank. */
+    val onlyFrom = markedFrom(lines)
+    private val last = lines.indexOfLast { it.isMarked() }
+
+    // A signature or a mailing list's footer under the last `>` line is no reply to it.
+    private val onlyAboveFooter =
+        (last + 1 until lines.size)
+            .firstOrNull { last >= 0 && FOOTER.matches(lines[it].trim()) }
+            ?.let { markedFrom(lines.subList(0, it)) }
+            ?: onlyFrom
+
+    /** The quote under the [attribution] at line [index]; null when the lines there are not what it announces. */
+    fun quoteUnder(
+        index: Int,
+        attribution: Pair<QuoteHeader, Int>,
+    ): QuoteStart? {
+        val (header, count) = attribution
+        val from = index + count
+        val announced = from >= onlyAboveFooter || (from > last && header.namesMessage)
+        return QuoteStart(index, header, from).takeIf { announced }
+    }
+
+    private fun markedFrom(lines: List<String>): Int = lines.indexOfLast { !isMarkedOrBlank(it) } + 1
+}
+
+/** The quote starting at line [index]; [marks] says which lines an attribution or `>` line may quote. */
 private fun List<String>.quoteAt(
     index: Int,
-    markedFrom: Int,
+    marks: QuoteMarks,
 ): QuoteStart? {
     val line = this[index].trim()
-    val header = attributionHeader(line)
-    val wrappedHeader = getOrNull(index + 1)?.let { attributionHeader("$line ${it.trim()}") }
+    val attribution = attributionAt(index)
     return when {
         line.isEmpty() -> null
-        header != null -> QuoteStart(index, header, index + 1)
-        wrappedHeader != null -> QuoteStart(index, wrappedHeader, index + 2)
-        ORIGINAL.matches(line) -> originalAt(index, markedFrom)
-        line.startsWith('>') && index >= markedFrom -> QuoteStart(index, null, index)
+        attribution != null -> marks.quoteUnder(index, attribution)
+        ORIGINAL.matches(line) -> originalAt(index, marks)
+        line.startsWith('>') && index >= marks.onlyFrom -> QuoteStart(index, null, index)
         else -> null
     }
 }
@@ -97,7 +125,7 @@ private fun List<String>.quoteAt(
  */
 private fun List<String>.originalAt(
     index: Int,
-    markedFrom: Int,
+    marks: QuoteMarks,
 ): QuoteStart {
     val last =
         generateSequence(index) { from -> nextNonBlank(from)?.takeIf { ORIGINAL.matches(this[it].trim()) } }.last()
@@ -105,7 +133,7 @@ private fun List<String>.originalAt(
     val attribution =
         nextNonBlank(last)
             ?.takeIf { fields.isEmpty() }
-            ?.let { quoteAt(it, markedFrom) }
+            ?.let { quoteAt(it, marks) }
             ?.takeIf { it.header != null }
     return attribution?.let { QuoteStart(index, it.header, it.contentFrom) }
         ?: QuoteStart(index, fieldsHeader(fields), last + 1 + fields.size)
@@ -118,6 +146,9 @@ internal fun String.isMarked(): Boolean = trimStart().startsWith('>')
 private fun isMarkedOrBlank(line: String): Boolean = line.isBlank() || line.isMarked()
 
 private val MARK = Regex("""^\s?>\s?""")
+
+/** The line a signature or a mailing list's footer starts with. */
+private val FOOTER = Regex("--|_{10,}")
 internal val ORIGINAL = Regex("^$ORIGINAL_MESSAGE$", RegexOption.IGNORE_CASE)
 
 /** The separator line Outlook and Proton Mail write above a quoted message, in the four languages. */

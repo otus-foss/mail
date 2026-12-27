@@ -22,6 +22,34 @@ class HtmlQuotesTest {
     }
 
     @Test
+    fun aForwardedReplyFoldsTheForwardedWordsWithItsQuote() {
+        val forwarded =
+            "<div class=\"gmail_attr\">---------- Forwarded message ---------<br>From: Ada</div>" +
+                "<div>Cancel the order.</div><div class=\"gmail_quote\"><div class=\"gmail_attr\">" +
+                "On 10 Oct 2026, Margaret Knuth wrote:</div><blockquote>$earlier</blockquote></div>"
+        val split = splitHtmlQuote("$reply<div class=\"gmail_quote\">$forwarded</div>")
+        assertEquals(HtmlQuoteSplit(reply, forwarded, null), split)
+    }
+
+    @Test
+    fun anAnswerBetweenTwoCitesStaysInTheMessage() =
+        assertNull(
+            splitHtmlQuote(
+                "$reply<blockquote type=\"cite\">Margaret &lt;m@x.example&gt; wrote:</blockquote>" +
+                    "<p>Please cancel.</p><blockquote type=\"cite\">$earlier</blockquote>",
+            ),
+        )
+
+    @Test
+    fun aBorderedSectionOfATicketStaysInTheMessage() =
+        assertNull(
+            splitHtmlQuote(
+                "<p>Votre billet</p><div style='border-top:solid 1px'>De : Lausanne<br>À : Genève<br>" +
+                    "Date : 12.03.2027<br>Voiture 4</div><p>Place 27</p>",
+            ),
+        )
+
+    @Test
     fun splitsAppleMailCite() {
         val html =
             "<html><body>$reply<div><br><blockquote type=\"cite\">On 10 Oct 2026, at 09:14, Margaret Knuth " +

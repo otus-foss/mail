@@ -23,7 +23,7 @@ internal class OwnMarkup(
  */
 internal fun ownMarkup(html: String): OwnMarkup {
     val unquoted = withoutQuoteElements(html)
-    val header = outlookStart(unquoted) { opensQuoteHeader(divLines(unquoted, it).asSequence()) }
+    val header = outlookStart(unquoted)
     val markup = header?.let(unquoted::take) ?: unquoted
     return OwnMarkup(markup, quoted = markup != html)
 }

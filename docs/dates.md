@@ -15,8 +15,9 @@ It does not check who sent the mail; its caller does.
 - Only what the sender wrote is read. The reader cuts harder than the Read view's fold, since a date
   from quoted mail would pass as the sender's. From the HTML it takes every blockquote, the quote
   blocks of Gmail and Yahoo, and everything from an Outlook header on. A text ends at an "Original
-  Message" line, an attribution such as "On … wrote:" over unmarked text, or Outlook's fields, in
-  English, German, French, or Italian. Lines that start with `>` are left out. A block of fields is
+  Message" line, an attribution such as "On … wrote:" that names a date or an address over unmarked
+  text, or Outlook's fields, in English, German, French, or Italian. Lines that start with `>` are
+  left out. A block of fields is
   a header only when a line says when it was sent ("Sent:", or "Date:" beside a subject), so an
   invoice that opens with "From:", "To:" and "Subject:" is read.
 - Some senders indent a whole mail with a blockquote. It is read as their own only when the mail is

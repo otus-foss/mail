@@ -7,26 +7,25 @@ package com.otusfoss.mail.core.messages.domain.quotes
  * first [MAX_BORDERED_DIVS] bordered divs are read for the lines, so a message full of them stays quick.
  */
 internal fun outlookQuote(html: String): HtmlQuoteSplit? {
-    val start = outlookStart(html) { fieldsAt(html, it) != null } ?: return null
+    val start = outlookStart(html) ?: return null
     val (_, end) = elementEnd(html, start, "div")
-    val header = fieldsAt(html, start)
+    val header = fieldsHeader(divLines(html, start))
     val cut = startTagBefore(html, start, HR) ?: start
     return HtmlQuoteSplit(html.substring(0, cut), withoutWrapperEnds(html.substring(end)), header)
 }
 
 /**
  * Where Outlook's header starts: at its `divRplyFwdMsg` div, or at the first of the bordered divs
- * that [isHeader] takes.
+ * that opens with a quoted message's header.
  */
-internal fun outlookStart(
-    html: String,
-    isHeader: (Int) -> Boolean,
-): Int? =
+internal fun outlookStart(html: String): Int? =
     startTags(html, "div", OUTLOOK_WEB).firstOrNull()
-        ?: startTags(html, "div", OUTLOOK_DESKTOP).take(MAX_BORDERED_DIVS).firstOrNull(isHeader)
+        ?: startTags(html, "div", OUTLOOK_DESKTOP)
+            .take(MAX_BORDERED_DIVS)
+            .firstOrNull { opensQuoteHeader(divLines(html, it).asSequence()) }
 
 /** The lines of text in the div opening at [start]. */
-internal fun divLines(
+private fun divLines(
     html: String,
     start: Int,
 ): List<String> = markupText(innerHtml(html, start, elementEnd(html, start, "div").first)).lines()
@@ -46,12 +45,6 @@ private fun withoutWrapperEnds(quote: String): String {
     }
     return rest.substring(0, end)
 }
-
-/** The header in the From and Sent lines of the div opening at [start]; null when it holds none. */
-private fun fieldsAt(
-    html: String,
-    start: Int,
-): QuoteHeader? = fieldsHeader(divLines(html, start))
 
 /** In a `<div>` start tag: the id Outlook on the web gives the header. */
 private val OUTLOOK_WEB = Regex("""\bid\s*=\s*["']?divRplyFwdMsg""", RegexOption.IGNORE_CASE)
