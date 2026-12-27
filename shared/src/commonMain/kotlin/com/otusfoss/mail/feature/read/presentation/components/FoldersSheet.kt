@@ -66,11 +66,18 @@ fun FoldersSheet(
     onDismiss: () -> Unit,
 ) {
     val start = mailboxes.values.flatten().toSet()
-    var checked by remember(message.id) { mutableStateOf(start) }
+    // Only the taps are remembered, so folders learned while the sheet is open stay as they are.
+    var picks by remember(message.id) { mutableStateOf(emptyMap<String, Boolean>()) }
+    val added = picks.filterValues { it }.keys
+    val removed = picks.filterValues { !it }.keys
+    val checked = start - removed + added
     var query by rememberSaveable { mutableStateOf("") }
     val choices = remember(folders) { folderSheetChoices(folders) }
-    val toggle = { id: String -> checked = if (id in checked) checked - id else checked + id }
-    val change = FolderChange(message, mailboxes, added = checked - start, removed = start - checked)
+    val toggle = { id: String ->
+        val ticked = id !in checked
+        picks = if (ticked == (id in start)) picks - id else picks + (id to ticked)
+    }
+    val change = FolderChange(message, mailboxes, added, removed)
     SheetFrame(
         "Folders",
         onDismiss,

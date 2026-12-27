@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -129,6 +132,28 @@ class ReadSheetsTest {
         compose.onNode(hasText("Done") and hasClickAction()).performClick()
         compose.waitFor { dismissed }
         assertNull(applied)
+    }
+
+    @Test
+    fun aFolderLearnedWhileTheSheetIsOpenStaysAfterDone() {
+        var boxes by mutableStateOf(mapOf(message.emailId to setOf("cl")))
+        show {
+            FoldersSheet(
+                message,
+                boxes,
+                folders,
+                onApply = { added, removed -> applied = added to removed },
+                onNewFolder = {},
+                onDismiss = { dismissed = true },
+            )
+        }
+        folder("Taxes").performClick()
+        boxes = mapOf(message.emailId to setOf("cl", "fi"))
+        compose.waitForIdle()
+        folder("Invoices", "Finance").assertTicked(true)
+        compose.onNode(hasText("Done") and hasClickAction()).performClick()
+        compose.waitFor { dismissed }
+        assertEquals(setOf("ft") to emptySet<String>(), applied)
     }
 
     @Test
