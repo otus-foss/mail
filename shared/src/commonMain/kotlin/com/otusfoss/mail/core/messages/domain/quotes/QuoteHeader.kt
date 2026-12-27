@@ -151,7 +151,8 @@ private val SUBJECT_FIELDS = setOf("subject", "betreff", "objet", "oggetto")
 
 /** One `@` splits the address, so a run of them is not tried at every one. */
 private val ADDRESS = Regex("""<([^<>\s@]+@[^<>\s]+)>""")
-private val MAILTO = Regex("""\[mailto:([^\]\s]+)]""")
+/** Stops at the next `[`, so a run of unfinished ones is not searched again from each. */
+private val MAILTO = Regex("""\[mailto:([^\[\]\s]+)]""")
 
 /** Longer than any real attribution line, which names a date, a person, and an address. */
 private const val MAX_ATTRIBUTION_LENGTH = 1_000
