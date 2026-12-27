@@ -39,6 +39,12 @@ internal class OtherClient(
     suspend fun account(capability: String = JmapCapability.MAIL): String =
         requireNotNull(connection.session().accountFor(capability)) { "$username has no $capability account" }
 
+    /** What the server says of [capability] for the account that offers it; null when none does. */
+    suspend fun capability(capability: String): JsonObject? {
+        val session = connection.session()
+        return session.accountFor(capability)?.let { session.accounts.getValue(it).capabilityObjects[capability] }
+    }
+
     suspend fun mailboxes(accountId: String? = null): List<JsonObject> =
         connection.call(GetMethod(MAILBOX, accountId ?: account())).list
 

@@ -44,7 +44,8 @@ Start it with `live { server -> ... }`, which skips it when no server is named. 
 `LiveMail.signedIn(server)` and seed mail through `OtherClient`, into a folder of its own, so
 tests do not see each other's mail. Stalwart indexes new mail a moment after it arrives, so wait
 with `eventually` before a search. When a server lacks what the test needs, skip it with
-`assumeTrue` and a message that names the server.
+`assumeTrue` and a message that names the server. Read what the server offers through
+`OtherClient`, not through Mail, so a Mail that misreads a server fails instead of skipping.
 
 ## What they do not cover
 

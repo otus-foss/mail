@@ -1,5 +1,6 @@
 package com.otusfoss.mail.live
 
+import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapType
 import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.mail.feature.folders.domain.AccountFolderRules
@@ -10,8 +11,10 @@ import com.otusfoss.mail.feature.folders.domain.RuleFailure
 import com.otusfoss.mail.feature.folders.domain.RuleOutcome
 import com.otusfoss.mail.feature.folders.domain.TextField
 import com.otusfoss.mail.feature.folders.domain.TextOperator
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assume.assumeTrue
 import kotlin.test.Test
@@ -85,8 +88,7 @@ class LiveRulesTest {
             val marker = unique("away")
             setVacation(own, enabled = true)
             try {
-                val account = loadRules(mail)
-                assumeTrue(account.availability is RuleAvailability.Available)
+                val account = runnableRules(mail)
                 val outcome = mail.services.rules.save(account, subjectRule(folder, marker))
                 if (outcome != RuleOutcome.Saved) {
                     assertEquals(RuleOutcome.Failed(RuleFailure.VacationActive), outcome)
@@ -112,16 +114,25 @@ class LiveRulesTest {
         mail: LiveMail,
         test: suspend (AccountFolderRules) -> Unit,
     ) {
-        val account = loadRules(mail)
-        assumeTrue(
-            "${mail.server.name} cannot run rules: ${account.availability}",
-            account.availability is RuleAvailability.Available,
-        )
+        val account = runnableRules(mail)
         try {
             test(account)
         } finally {
             clearRules(mail)
         }
+    }
+
+    /**
+     * The account's rules, skipped where the server cannot file mail by Sieve. Asks the server
+     * itself, so a Mail that misreads a server that can fails, not skips.
+     */
+    private suspend fun runnableRules(mail: LiveMail): AccountFolderRules {
+        val sieve = OtherClient(mail.server, mail.username).capability(JmapCapability.SIEVE)
+        val extensions = (sieve?.get("sieveExtensions") as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
+        assumeTrue("${mail.server.name} cannot run rules", "fileinto" in extensions)
+        val account = loadRules(mail)
+        assertTrue(account.availability is RuleAvailability.Available, "Rules: ${account.availability}")
+        return account
     }
 
     private suspend fun clearRules(mail: LiveMail) {
