@@ -43,10 +43,11 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           for name in "$BRANCH" "$BASE_BRANCH"; do
@@ -82,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           INPUT_PR: ${{ inputs.pr }}
           EVENT_PR: ${{ github.event.pull_request.number }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           if [ -z "$INPUT_PR" ]; then
@@ -117,6 +118,7 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
