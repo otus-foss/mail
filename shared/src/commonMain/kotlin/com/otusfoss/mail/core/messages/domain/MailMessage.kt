@@ -61,18 +61,19 @@ data class MailMessage(
     val awaited: MailSender? = null,
 ) {
     /** Source rows stay separate in the feed so a later match cannot widen a pending action. */
-    internal val sourceRowIds: List<String> get() = shipmentPages.map { it.id }.ifEmpty { listOf(id) }
+    internal val sourceRowIds: List<String> get() = localPages.map { it.id }.ifEmpty { listOf(id) }
 
-    internal val shipmentPages: List<MailMessage> get() = conversation?.shipmentPages.orEmpty()
+    internal val localPages: List<MailMessage>
+        get() = conversation?.let { it.shipmentPages.ifEmpty { it.codePages } }.orEmpty()
 }
 
 /** Whose avatar the row shows: the sender's, or that of the person who has not replied. */
 val MailMessage.pictured: MailSender
     get() = awaited ?: sender
 
-/** The rows this one stands for: each email of a parcel, or the row itself. */
+/** The rows this one stands for: each email of a local group, or the row itself. */
 internal val MailMessage.shownEmails: List<MailMessage>
-    get() = shipmentPages.ifEmpty { listOf(this) }
+    get() = localPages.ifEmpty { listOf(this) }
 
 /**
  * When the conversation's newest email arrived, a reply the user just sent among them. It dates and

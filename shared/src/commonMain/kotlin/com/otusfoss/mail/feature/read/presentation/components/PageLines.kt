@@ -36,7 +36,10 @@ internal class PageLines(
     val turnTo: (Int) -> Unit,
 ) {
     /** Whether the row groups a parcel's mails, which the parcel lists in place of the history. */
-    val grouped: Boolean get() = source.row.shipmentPages.isNotEmpty()
+    val grouped: Boolean get() =
+        source.row.conversation
+            ?.shipmentPages
+            ?.isNotEmpty() == true
 
     /** Whether the pages are messages of one conversation, which a word counts. */
     val conversation: Boolean get() = !grouped && state.messageCount(source.row) > 1

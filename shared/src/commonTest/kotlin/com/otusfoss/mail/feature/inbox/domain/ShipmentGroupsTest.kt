@@ -71,7 +71,7 @@ class ShipmentGroupsTest {
         val rows = listOf(other, delivery, order).grouped()
         assertEquals("UPS", other.previewShipment()?.carrier)
         assertEquals(other, rows.first())
-        assertEquals(listOf(delivery, order), rows.last().shipmentPages)
+        assertEquals(listOf(delivery, order), rows.last().localPages)
         assertEquals(setOf("delivery", "order"), rows.last().memberMailboxes.keys)
     }
 
@@ -81,7 +81,7 @@ class ShipmentGroupsTest {
         val second = upsUpdate("second", "SHOP.EXAMPLE").copy(received = carrier.received)
         val subdomain = upsUpdate("third", "news.shop.example")
         val rows = listOf(second, first, subdomain).grouped()
-        assertEquals(listOf(second, first), rows.first().shipmentPages)
+        assertEquals(listOf(second, first), rows.first().localPages)
         assertEquals(subdomain, rows.last())
     }
 
@@ -89,11 +89,11 @@ class ShipmentGroupsTest {
     fun newestUpdateRepresentsBothAndEachPageKeepsItsOwnSender() {
         val row = messages.grouped().single()
         assertEquals(carrier.subject, row.subject)
-        assertEquals(listOf(carrier, shop), row.shipmentPages)
+        assertEquals(listOf(carrier, shop), row.localPages)
         assertEquals(2, row.conversation?.messageCount)
         assertTrue(row.attributes.unread && row.attributes.flagged)
         assertEquals(setOf("old", "new"), row.memberMailboxes.keys)
-        assertTrue(row.shipmentPages.all { it.conversation == null })
+        assertTrue(row.localPages.all { it.conversation == null })
     }
 
     @Test
@@ -118,7 +118,7 @@ class ShipmentGroupsTest {
                 shop.copy(id = "a/fake", emailId = "fake", sender = shop.sender.copy(brandDomain = null)),
             )
         assertEquals(rest, (messages + rest).grouped().drop(1))
-        assertFalse(messages.grouped().single().canGroupShipment())
+        assertFalse(messages.grouped().single().canGroupLocally())
     }
 
     @Test

@@ -8,7 +8,8 @@ import com.otusfoss.mail.core.codes.domain.previewCode
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.core.tracking.domain.mayHaveShipment
-import com.otusfoss.mail.feature.inbox.domain.canGroupShipment
+import com.otusfoss.mail.feature.inbox.domain.canGroupLocally
+import com.otusfoss.mail.feature.inbox.domain.groupRepeatedCodes
 import com.otusfoss.mail.feature.inbox.domain.groupShipments
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
 import com.otusfoss.mail.feature.inbox.presentation.ShipmentLookup
@@ -26,10 +27,11 @@ internal fun rememberShipmentInbox(
     enabled: Boolean,
 ): ShipmentInbox {
     if (!enabled) return ShipmentInbox(messages, look)
+    val rows = remember(messages) { messages.groupRepeatedCodes() }
     val candidates =
-        remember(messages, look.junk) {
-            messages.filter {
-                it.canGroupShipment() && it.mayHaveShipment(look.junk[it.location.accountId].orEmpty())
+        remember(rows, look.junk) {
+            rows.filter {
+                it.canGroupLocally() && it.mayHaveShipment(look.junk[it.location.accountId].orEmpty())
             }
         }
     val shipments =
@@ -40,8 +42,8 @@ internal fun rememberShipmentInbox(
                 }
             message.id to shipment
         }
-    return remember(messages, shipments, look) {
-        ShipmentInbox(messages.groupShipments(shipments), look.copy(inboxShipments = shipments))
+    return remember(rows, shipments, look) {
+        ShipmentInbox(rows.groupShipments(shipments), look.copy(inboxShipments = shipments))
     }
 }
 

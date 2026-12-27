@@ -212,7 +212,7 @@ private fun ObserveConversation(
     pager: PagerState,
 ) {
     val edits = read.services.edits
-    val updates = message.shipmentPages
+    val updates = message.localPages
     LaunchedEffect(message.id, updates.map { it.id }) {
         val checkpoint = edits?.checkpoint()
         val found =

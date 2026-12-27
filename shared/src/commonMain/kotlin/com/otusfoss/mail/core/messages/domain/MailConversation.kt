@@ -32,6 +32,8 @@ data class MailConversation(
     val invite: Boolean = false,
     /** Verified shipment emails grouped locally across separate server threads, newest first. */
     val shipmentPages: List<MailMessage> = emptyList(),
+    /** Identical sign-in code deliveries across separate threads, newest first. */
+    val codePages: List<MailMessage> = emptyList(),
     /**
      * Every email of the thread the row knows, in any folder, newest first. A date is picked from
      * these, so a row and its open mail name the same one. Actions use [members] instead.

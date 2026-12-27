@@ -150,6 +150,6 @@ internal fun List<MailMessage>.openedRow(
     val id = ids.firstOrNull() ?: return null
     val row = firstOrNull { it.id == id }
     return row?.takeIf { ids.containsAll(it.sourceRowIds) }
-        ?: firstNotNullOfOrNull { item -> item.shipmentPages.firstOrNull { it.id == id } }
+        ?: firstNotNullOfOrNull { item -> item.localPages.firstOrNull { it.id == id } }
         ?: last?.takeIf { it.id == id && listing(it.location.accountId, it.emailId) != null }
 }

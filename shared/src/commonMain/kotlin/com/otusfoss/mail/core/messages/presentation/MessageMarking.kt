@@ -128,7 +128,7 @@ internal fun markEdit(
     on: Boolean,
 ): MailEdit {
     val before = message.hasFlag(flag)
-    val previous = message.shipmentPages.associate { it.id to it.hasFlag(flag) }
+    val previous = message.localPages.associate { it.id to it.hasFlag(flag) }
     return MailEdit(
         message,
         message.memberMailboxes.keys,

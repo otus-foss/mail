@@ -166,7 +166,7 @@ private fun ActionSubject.offerSuggestedMove(): OfferedAction? =
 
 /** In Read, Spam is under the current sender. A parcel can include other senders. */
 private fun ActionSubject.targetsOf(action: MailAction): List<MailMessage> =
-    if (action == MailAction.Spam && page != null && messages.singleOrNull()?.shipmentPages?.isNotEmpty() == true) {
+    if (action == MailAction.Spam && page != null && messages.singleOrNull()?.localPages?.isNotEmpty() == true) {
         listOf(page.message)
     } else {
         messages

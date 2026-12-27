@@ -64,7 +64,7 @@ class ReadState(
     row: MailMessage,
 ) {
     var pages: List<MailMessage> by mutableStateOf(
-        row.shipmentPages.ifEmpty {
+        row.localPages.ifEmpty {
             listOf(row.copy(conversation = null))
         },
     )

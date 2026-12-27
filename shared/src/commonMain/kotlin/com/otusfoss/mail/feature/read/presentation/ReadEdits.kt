@@ -37,7 +37,7 @@ class ReadEdits(
         flag: MessageFlag,
         on: Boolean,
     ) {
-        val singleRow = row.shipmentPages.isNotEmpty()
+        val singleRow = row.localPages.isNotEmpty()
         val alone = singleRow || row.memberMailboxes.keys == setOf(page.emailId)
         val before = page.hasFlag(flag)
         val edit =
@@ -73,7 +73,7 @@ class ReadEdits(
         val email = page.copy(conversation = null)
         val leaving = email.location.mailboxIds + email.location.mailboxId - ""
         val edit =
-            if (row.shipmentPages.isNotEmpty()) {
+            if (row.localPages.isNotEmpty()) {
                 MailEdit(email, setOf(email.emailId), leaves = feed.mailScope, page = { null }, discards = true)
             } else {
                 MailEdit(

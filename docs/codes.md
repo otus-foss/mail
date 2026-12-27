@@ -81,6 +81,16 @@ or the hour that repeats in autumn moves no end. The device's zone only decides 
 written. A phone clock that runs ahead makes a fresh code read as expired; the code still stands in
 the mail's text. While **Find dates in mail** is off, no code ends anywhere.
 
+## Repeated deliveries
+
+In the Inbox, identical codes from the same verified sender to the same recipient on one account
+share a counted row. The subject and preview must match exactly. Each copy must have arrived
+within ten minutes of the newest one. A different code gets its own row. Mail skips drafts,
+invitations, attachments and existing discussions. Search and Upcoming keep the original rows.
+
+The newest copy supplies the row's time and Copy action. Open the row to see each delivery in
+the message history. Grouping runs on the device without a model and leaves server threads intact.
+
 ## Where it shows
 
 `toMessageContent` sets `MessageContent.signInCode` when a body loads. The [Read view](read-view.md)
