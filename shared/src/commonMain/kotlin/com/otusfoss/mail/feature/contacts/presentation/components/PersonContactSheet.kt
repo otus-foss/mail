@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.avatar.shownName
 import com.otusfoss.core.designsystem.mail.read.components.MailLine
 import com.otusfoss.core.designsystem.mail.read.components.MailLineRow
 import com.otusfoss.core.designsystem.resources.Res

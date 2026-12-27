@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.notifications.data
 
+import com.otusfoss.core.avatar.shownName
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapCall

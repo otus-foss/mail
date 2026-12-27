@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.messages.domain
 
+import com.otusfoss.core.avatar.shownName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
