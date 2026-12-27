@@ -2,9 +2,12 @@ package com.otusfoss.mail.feature.contacts.presentation
 
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactStore
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
+import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
+import com.otusfoss.mail.feature.contacts.presentation.FakeCardServer.Companion.BOOK
 import com.otusfoss.mail.feature.contacts.presentation.FakeCardServer.Companion.card
 import com.otusfoss.mail.feature.contacts.presentation.FakeCardServer.Companion.creates
 import com.otusfoss.mail.feature.contacts.presentation.FakeCardServer.Companion.failure
@@ -46,6 +49,24 @@ class ContactSyncRestartTest {
                 assertEquals(listOf("Ada", "Alan", "Grace", "Joan", "Radia"), server.names)
                 assertTrue(sync.edits.isEmpty())
             }
+        }
+
+    /** The page may load a card before the lookup finds it, and two rows with one key crash the list. */
+    @Test
+    fun aCardThePageLoadedAlreadyIsListedOnceWhenTheLookupFindsIt() =
+        runTest {
+            val server = FakeCardServer(limit = 2)
+            server.beforeAnswer = { if (it.startsWith("create")) throw failure(ContactWriteFailure.Offline) }
+            val sync = ContactSync(server, null, this)
+            sync.add(creates("Ada", "Grace")) {}
+            runCurrent()
+            server.beforeAnswer = {}
+
+            val loaded = server.cards.map { (key, card) -> ContactCard(key, card, listOf(BOOK)) }
+            var page = ContactsSnapshot(emptyList(), loaded, hasContacts = true)
+            sync.flush { page = it(page) }
+            assertEquals(server.cards.keys.toList(), page.cards.map { it.key })
+            assertTrue(sync.edits.isEmpty())
         }
 
     @Test
