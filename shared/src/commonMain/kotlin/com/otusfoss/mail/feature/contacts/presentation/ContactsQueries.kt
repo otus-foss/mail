@@ -25,13 +25,11 @@ internal fun ContactsState.person(key: CardKey): ContactPerson? =
 
 /** Group cards whose members include [card]. */
 internal fun ContactsState.groupsOf(card: ContactCard): List<ContactCard> =
-    card.card.uid
-        ?.let { uid -> groups.filter { uid in it.members } }
-        .orEmpty()
+    groups.filter { group -> memberCards(group).any { it.key == card.key } }
 
 internal fun ContactsState.members(group: ContactCard): List<ContactPerson> {
-    val uids = group.members
-    return people.filter { person -> person.cards.any { it.card.uid in uids } }
+    val named = memberCards(group).map { it.key }.toSet()
+    return people.filter { person -> person.cards.any { it.key in named } }
 }
 
 /** Cards with [label] on an address or number, compared without case. */

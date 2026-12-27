@@ -20,6 +20,7 @@ import com.otusfoss.mail.feature.contacts.domain.ImportMode
 import com.otusfoss.mail.feature.contacts.domain.ImportPlan
 import com.otusfoss.mail.feature.contacts.domain.applyEdits
 import com.otusfoss.mail.feature.contacts.domain.duplicates
+import com.otusfoss.mail.feature.contacts.domain.notRefused
 import com.otusfoss.mail.feature.contacts.domain.people
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -114,7 +115,7 @@ internal class ContactsState(
     val duplicates by derivedStateOf { duplicates(cards, sync.links, sync.dismissed) }
 
     /** How many changes are waiting to reach the server, not counting refused ones. */
-    val waiting: Int get() = sync.edits.count { it.isReady(sync.refused) }
+    val waiting: Int get() = sync.edits.notRefused(sync.refused).size
 
     /**
      * Loads the cards and the most frequent people again. After the accounts changed, a load still

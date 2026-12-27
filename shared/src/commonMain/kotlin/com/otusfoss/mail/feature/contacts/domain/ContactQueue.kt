@@ -11,15 +11,20 @@ fun applyEdits(
     cards: List<ContactCard>,
     edits: List<ContactEdit>,
     refused: Map<String, ContactWriteFailure> = emptyMap(),
-): List<ContactCard> =
-    edits.fold(cards) { shown, edit ->
+): List<ContactCard> {
+    val stuck = edits.withWaiting(refused.keys)
+    return edits.fold(cards) { shown, edit ->
         val sync = refused[edit.id]?.let(CardSync::Refused) ?: CardSync.Waiting
         when (edit) {
             is ContactEdit.Create -> shown + ContactCard(edit.key, edit.card, listOf(edit.book), sync)
+
             is ContactEdit.Update -> shown.updated(edit, sync)
-            is ContactEdit.Delete -> shown.deleted(edit, sync, refused)
+
+            // A delete held by a refused change waits for the user, so its card still shows.
+            is ContactEdit.Delete -> if (edit.waitsFor in stuck) shown else shown.deleted(edit, sync)
         }
     }
+}
 
 private fun List<ContactCard>.updated(
     edit: ContactEdit.Update,
@@ -42,10 +47,8 @@ private fun List<ContactCard>.updated(
 private fun List<ContactCard>.deleted(
     edit: ContactEdit.Delete,
     sync: CardSync,
-    refused: Map<String, ContactWriteFailure>,
 ): List<ContactCard> =
     when {
-        edit.isHeld(refused) -> this
         sync is CardSync.Refused -> map { if (it.key == edit.key) it.copy(sync = sync) else it }
         else -> filterNot { it.key == edit.key }
     }
@@ -53,8 +56,8 @@ private fun List<ContactCard>.deleted(
 /**
  * [edits] with [edit] added, folded into a waiting change of the same card so the server sees one
  * change per card: an update of a card not sent yet changes its creation, a second update keeps
- * the first one's starting point, and deleting a card not sent yet drops it entirely. A delete
- * that waited for a change dropped so goes with it, or a merge never saved loses the other cards.
+ * the first one's starting point, and deleting a card not sent yet drops it entirely. A change
+ * that waited for one dropped so goes with it, or a merge never saved loses the other cards.
  * The change [sending] names is on its way to the server, so [edit] waits after it instead of
  * joining it.
  */
@@ -65,18 +68,37 @@ fun enqueue(
 ): List<ContactEdit> {
     val earlier = edits.lastOrNull { it.key == edit.key }?.takeIf { it.id != sending }
     val created = earlier as? ContactEdit.Create
-    val revised = earlier as? ContactEdit.Update
-    val update = edit as? ContactEdit.Update
+    // An update that waits for another change stays apart, or it would be sent before that change.
+    val revised = (earlier as? ContactEdit.Update)?.takeIf { it.waitsFor == null }
+    val update = (edit as? ContactEdit.Update)?.takeIf { it.waitsFor == null }
     return when {
-        created != null && update != null -> edits.map { if (it == created) created.copy(card = update.after) else it }
-        created != null && edit is ContactEdit.Delete -> edits.filterNot { it.key == edit.key || it.waitsOn(created) }
-        revised != null && update != null -> edits.map { if (it == revised) revised.copy(after = update.after) else it }
-        revised != null && edit is ContactEdit.Delete -> edits.filterNot { it == revised || it.waitsOn(revised) } + edit
-        else -> edits + edit
+        created != null && update != null -> {
+            edits.map { if (it == created) created.copy(card = update.after) else it }
+        }
+
+        created != null && edit is ContactEdit.Delete -> {
+            edits.without(created).filterNot { it.key == edit.key }
+        }
+
+        revised != null && update != null -> {
+            edits.map { if (it == revised) revised.copy(after = update.after) else it }
+        }
+
+        revised != null && edit is ContactEdit.Delete -> {
+            edits.without(revised) + edit
+        }
+
+        else -> {
+            edits + edit
+        }
     }
 }
 
-private fun ContactEdit.waitsOn(change: ContactEdit) = this is ContactEdit.Delete && waitsFor == change.id
+/** The changes without [change] and those that wait for it. */
+private fun List<ContactEdit>.without(change: ContactEdit): List<ContactEdit> {
+    val gone = withWaiting(setOf(change.id))
+    return filterNot { it.id in gone }
+}
 
 /** [edits] pointed at [created] where they named the card [local] before the server named it. */
 fun rekey(

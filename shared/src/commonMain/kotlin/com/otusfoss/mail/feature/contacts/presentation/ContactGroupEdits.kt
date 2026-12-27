@@ -36,6 +36,53 @@ internal fun ContactsState.addToGroup(
     update(group, group.card.copy(members = members))
 }
 
+/**
+ * Names the card with [uid] in place of the [removed] cards in every group the user may change, so
+ * merging keeps the person there. Each change waits for the one before, the first for [after], so
+ * the cards are only removed once all of them went through. Returns the last one to wait for.
+ */
+internal fun ContactsState.replaceInGroups(
+    removed: List<ContactCard>,
+    uid: String,
+    after: String?,
+): String? {
+    val gone = removed.map { it.key }.toSet()
+    return groups
+        .filter { canWrite(it) }
+        .fold(after) { last, group ->
+            val members = group.card.members.orEmpty()
+            val left =
+                memberCards(group)
+                    .groupBy { it.card.uid }
+                    .filterValues { found -> found.all { it.key in gone } }
+                    .keys
+            val replaced = if (left.isEmpty()) members else members.filterKeys { it !in left } + (uid to true)
+            if (replaced == members) {
+                last
+            } else {
+                send(ContactEdit.Update(newId(), group.key, group.card, group.card.copy(members = replaced), last))
+                sync.edits.lastOrNull { it.key == group.key }?.id
+            }
+        }
+}
+
+/**
+ * The cards [group]'s members name. A uid the group's own account holds means that card, not one
+ * with the same uid in another account.
+ */
+internal fun ContactsState.memberCards(group: ContactCard): List<ContactCard> {
+    val uids = group.members
+    return cards
+        .filter { it.card.uid in uids }
+        .groupBy { it.card.uid }
+        .values
+        .flatMap { found ->
+            found
+                .filter { it.key.loginId == group.key.loginId && it.key.accountId == group.key.accountId }
+                .ifEmpty { found }
+        }
+}
+
 /** Takes [person]'s cards out of [group]; the cards themselves stay. */
 internal fun ContactsState.removeFromGroup(
     group: ContactCard,

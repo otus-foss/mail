@@ -51,8 +51,9 @@ object ContactStore : StoreSpec<String, String>("contacts", TextCodec.Text, Text
             )
         val edits = EDITS.of(saved).orEmpty()
         val dropped = edits.filter { it.key.loginId == loginId }.map { it.id }.toSet()
-        // A delete that waits for a dropped change goes with it, or a merge never saved loses the other card.
-        val kept = edits.filterNot { it.id in dropped || (it as? ContactEdit.Delete)?.waitsFor in dropped }
+        // A change that waits for a dropped one goes with it, or a merge never saved loses the other card.
+        val gone = edits.withWaiting(dropped)
+        val kept = edits.filterNot { it.id in gone }
         return saved +
             listOfNotNull(
                 EDITS.entry(kept),

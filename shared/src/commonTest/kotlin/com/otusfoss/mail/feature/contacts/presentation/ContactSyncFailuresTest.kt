@@ -7,6 +7,7 @@ import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
+import com.otusfoss.mail.feature.contacts.domain.notRefused
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -34,7 +35,7 @@ class ContactSyncFailuresTest {
             repeat(MAX_TRIES - 1) { sync.flush {} }
             assertEquals(mapOf("1" to ContactWriteFailure.Failing), sync.refused)
             assertEquals(listOf("1"), sync.edits.map { it.id }, "It stays for the user to save elsewhere or drop")
-            assertEquals(0, sync.edits.count { it.isReady(sync.refused) })
+            assertEquals(0, sync.edits.notRefused(sync.refused).size)
         }
 
     @Test

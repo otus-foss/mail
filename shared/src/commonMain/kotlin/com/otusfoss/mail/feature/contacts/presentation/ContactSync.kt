@@ -15,27 +15,26 @@ import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
 import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import com.otusfoss.mail.feature.contacts.domain.afterSent
 import com.otusfoss.mail.feature.contacts.domain.enqueue
-import com.otusfoss.mail.feature.contacts.domain.isHeld
 import com.otusfoss.mail.feature.contacts.domain.rekey
+import com.otusfoss.mail.feature.contacts.domain.withWaiting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private val ContactEdit.dependsOn: String? get() = (this as? ContactEdit.Delete)?.waitsFor
-
-/** Whether the server has refused neither this change nor the one it waits for. */
-internal fun ContactEdit.isReady(refused: Map<String, ContactWriteFailure>): Boolean =
-    id !in refused && !isHeld(refused)
-
-/** The changes ready to send, in order, that are not about the card of one of [passed], nor wait for one of them. */
+/**
+ * The changes ready to send, in order: none refused or about the card of one of [passed], and none
+ * waiting for such a change.
+ */
 private fun List<ContactEdit>.readyToSend(
     refused: Map<String, ContactWriteFailure>,
     passed: List<ContactEdit>,
-): Sequence<ContactEdit> =
-    asSequence()
-        .filter { edit -> edit.isReady(refused) && passed.none { it.key == edit.key || it.id == edit.dependsOn } }
+): Sequence<ContactEdit> {
+    val passedCards = passed.map { it.key }.toSet()
+    val stuck = withWaiting(refused.keys + filter { it.key in passedCards }.map { it.id })
+    return asSequence().filterNot { it.id in stuck }
+}
 
 /**
  * How many changes a flush sends between two saves of the queue, so a large import does not
@@ -50,7 +49,7 @@ internal typealias SentChange = ((ContactsSnapshot) -> ContactsSnapshot) -> Unit
  * The device's contact data, kept in [store]: changes waiting for the server, cards shown as one,
  * and duplicate pairs dismissed. Changes go to [repository] one at a time, in order. Offline, the
  * rest wait for the next [flush]; a change the server refuses stays in [refused] until the user
- * saves it elsewhere or drops it, and so does each delete that waits for it. A change that fails
+ * saves it elsewhere or drops it, and so does each change that waits for it. A change that fails
  * without a clear answer is passed over for that flush and set aside as
  * [ContactWriteFailure.Failing] after [MAX_TRIES] tries, so one bad card does not hold up the rest.
  * A flush saves the queue once per [SAVE_BATCH] changes and once at the end, not per change.
@@ -224,10 +223,9 @@ internal class ContactSync(
             inFlight = null
         }
 
-    /** Drops every waiting change of [key], refused or not, and the deletes that wait for them. */
+    /** Drops every waiting change of [key], refused or not, and the changes that wait for them. */
     fun drop(key: CardKey) {
-        val dropped = edits.filter { it.key == key }.map { it.id }.toSet()
-        val gone = dropped + edits.filter { it.dependsOn in dropped }.map { it.id }
+        val gone = edits.withWaiting(edits.filter { it.key == key }.map { it.id }.toSet())
         edits = edits.filterNot { it.id in gone }
         refused = refused - gone
         tries.keep(edits)

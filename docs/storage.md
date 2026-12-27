@@ -306,9 +306,14 @@ changes that need it, and sets it aside after three tries. Two such failures in 
 flush, since then the server looks at fault. Tries and refusals live in memory, so a restart sends
 set-aside changes again, and so does saving the card with other contents. A refused change of a card
 that was deleted elsewhere still shows, as the only copy left of it. Removing an account drops its
-waiting changes and the deletes that wait for them, so an unsaved merge never deletes the card it
+waiting changes and the changes that wait for them, so an unsaved merge never deletes the card it
 was to replace; deleting an unsent merged card keeps those cards too. A contact load that runs while
 the accounts change is dropped and starts over.
+
+A merge that removes the other cards first names the merged card in their groups. Each group change
+waits for the one before it, and the removals for the last, so a refused change keeps the cards. A
+merged card saved as a new one gets a new `uid` when its account holds the old one. A group's `uid`
+names the card of the group's own account, and one of another account only when that has none.
 
 An import keeps each card's file `UID` unless the target account already holds it in any book,
 or an earlier card of the same file has it; then, or when the card has none, the card gets a new
