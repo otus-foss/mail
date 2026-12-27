@@ -23,6 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * Loaded messages of the unified inbox or one folder, or of the mailboxes a search or a folder
@@ -30,6 +32,7 @@ import kotlinx.coroutines.launch
  * looks up avatars with the [avatarOptions] of that moment, so a changed setting applies on the
  * next one. A page opened again starts with the list [RecentLists] kept of it. A page with an
  * [ownSearch], such as a saved view's text, loads its list too, while the server searches all of its mail.
+ * [avatarFiles] is where saved avatars are read.
  */
 class InboxFeedState(
     private val source: MailSource,
@@ -40,6 +43,7 @@ class InboxFeedState(
     private val dates: () -> DateFormatter = { DateFormatter() },
     recent: RecentLists = RecentLists(),
     private val ownSearch: InboxSearch? = null,
+    avatarFiles: CoroutineContext = EmptyCoroutineContext,
 ) : EditedList {
     /**
      * The page's own messages, such as the inbox with Spam and Trash as the user chose. A new one
@@ -82,7 +86,6 @@ class InboxFeedState(
     internal val rows =
         FeedRows({ mailScope }, { request }, recent).apply { messages = recent.of(defaultScope, query).orEmpty() }
     override val messages: List<MailMessage> get() = rows.messages
-
     private var listLoading by mutableStateOf(false)
     val loading: Boolean get() = listLoading || search.loading
 
@@ -91,7 +94,6 @@ class InboxFeedState(
     private var listHasMore by mutableStateOf(false)
     val loadingMore: Boolean get() = listLoadingMore || search.loadingMore
     private var listLoadingMore by mutableStateOf(false)
-
     private val notices = FeedNotice(dates)
 
     /** Shown when some accounts could not be loaded; messages from the others remain. */
@@ -99,15 +101,14 @@ class InboxFeedState(
     private var job: Job? = null
     private var request = 0
     private var autoPages = 0
-    private val avatars = FeedAvatars(avatars)
+    private val avatars = FeedAvatars(avatars, avatarFiles)
     val place = ListPlace { messages }
     private val search = FeedSearch(source, scope, SearchPool(), ownSearch)
 
     /** Whether the feed loads the list of what it shows: always, but for a search the user typed. */
     private val lists: Boolean get() = (mailScope to search.asked).isListed
 
-    private val Pair<MailScope, InboxSearch?>.isListed: Boolean
-        get() = second == null || this == defaultScope to ownSearch
+    private val Pair<MailScope, InboxSearch?>.isListed get() = second == null || this == defaultScope to ownSearch
 
     /** What the server found for the search the feed shows; null until it answers. */
     val found: FoundMail? get() = search.found

@@ -104,7 +104,7 @@ class MailServices(
     internal val stores: MailDeviceStores = MailDeviceStores(),
     internal val pickers: MailPickers = MailPickers(),
     internal val host: MailPlatform = MailPlatform(),
-    /** Where saved logins and waiting changes are read and written, off the main thread. */
+    /** Where saved logins, waiting changes, and the lists' avatars are read and written, off the main thread. */
     internal val io: CoroutineContext = Dispatchers.IO,
     /** Where the dates in mail change: the main thread. */
     internal val main: CoroutineContext = Dispatchers.Main,

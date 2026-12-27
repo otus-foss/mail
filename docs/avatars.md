@@ -101,7 +101,8 @@ the user picked. A Website style counts only on an own card of the same login, b
 the website icon with Website icons off. A color with letters or an icon counts on any card, as in
 core's server lookup, and draws nothing from the network.
 
-`InboxFeedState` restores local avatars before publishing refreshed messages, then resolves new
+`InboxFeedState` restores local avatars before publishing refreshed messages, all in one go off the main
+thread so a long list does not wait for that thread once per sender, then resolves new
 senders progressively. Reloading with the same Website icons setting does not clear avatars or
 replace known photos with initials.
 Lookups are deduplicated by normalized email within each login, and results update both inbox rows
