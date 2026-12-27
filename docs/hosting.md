@@ -10,7 +10,7 @@ New clones go next to core, which Mail builds from source:
 git clone git@github.com:otus-foss/core.git
 git clone git@github.com:otus-foss/mail.git
 cd mail
-git config --local core.hooksPath .githooks
+cp .githooks/commit-msg .githooks/pre-commit .git/hooks/
 ```
 
 CI checks Mail out to `mail` and core beside it, on the Core branch with this

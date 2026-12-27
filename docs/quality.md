@@ -13,7 +13,7 @@ Requires JDK 21, Python 3.11+, the Android SDK, and an core checkout at `../core
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-quality.txt
-git config --local core.hooksPath .githooks
+cp .githooks/commit-msg .githooks/pre-commit .git/hooks/
 ```
 
 `requirements-quality.txt` also installs the APNs bridge's packages, so `pushBridgeTest` can run.
