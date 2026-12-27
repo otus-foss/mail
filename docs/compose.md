@@ -92,7 +92,9 @@ tap on it brings the panel back. The bar stays bright, so the user can send from
   edited keeps it. Typing two or more characters suggests people from JMAP contacts and from the From
   and To of the account's newest matching mail (`JmapAddressBook`). Write loads both lists when it
   opens, so the first letters find people at once. Lists older than five minutes still answer
-  while new ones load. The suggestions end above the formatting bar and scroll.
+  while new ones load. The suggestions end above the formatting bar and scroll. With a hardware
+  keyboard, the arrow keys mark one, Enter or Tab adds it, and Escape closes the list. The people
+  lines of the inbox filter take the same keys.
 - **Subject** shows a "Subject" placeholder.
 - The body is formatted text (`RichTextBody`), with "Write your message" while it is empty.
 - A forward ends with the original behind a "Forwarded message" chip. Tapping it shows the

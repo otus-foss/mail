@@ -19,6 +19,8 @@ import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
+import com.otusfoss.core.designsystem.shared.selection.components.keptInView
+import com.otusfoss.core.designsystem.shared.selection.components.rememberSuggestionKeys
 import com.otusfoss.core.designsystem.theme.tokens.overlays.MenuTokens
 import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
 import com.otusfoss.mail.core.messages.domain.RecipientField
@@ -124,7 +126,9 @@ private fun FilterPeopleLine(
         onPick(person)
         search.clear()
     }
-    Box {
+    val matches = if (search.suggesting) people.filterNot(isPicked) else emptyList()
+    val keys = rememberSuggestionKeys(matches, search.text, onChoose = pick, onDismiss = search::dismiss)
+    Box(keys.field) {
         RecipientLine(
             label,
             picked.map { it.recipient },
@@ -148,7 +152,6 @@ private fun FilterPeopleLine(
             },
             style = FormRowStyle.Card,
         )
-        val matches = if (search.suggesting) people.filterNot(isPicked) else emptyList()
         if (matches.isNotEmpty()) {
             Dropdown(
                 search::dismiss,
@@ -156,7 +159,7 @@ private fun FilterPeopleLine(
                 focusable = false,
             ) {
                 matches.forEach { person ->
-                    FilterPersonChoice(person) { pick(person) }
+                    FilterPersonChoice(person, person == keys.highlighted) { pick(person) }
                 }
             }
         }
@@ -166,9 +169,16 @@ private fun FilterPeopleLine(
 @Composable
 private fun FilterPersonChoice(
     person: FilterPerson,
+    highlighted: Boolean,
     onPick: () -> Unit,
 ) {
-    PickRow(person.own?.address ?: person.label, person.subline, PickMark(false, style = PickStyle.Card), onPick) {
+    PickRow(
+        person.own?.address ?: person.label,
+        person.subline,
+        PickMark(highlighted, style = PickStyle.Card),
+        onPick,
+        Modifier.keptInView(highlighted),
+    ) {
         val avatar = chipAvatar(person.avatar, person.name, person.addresses.first())
         PersonAvatar(avatar, AvatarTokens.menuSize)
     }
