@@ -324,7 +324,8 @@ whether the sender can be trusted.
     an "Appointment" row. In French, "à 14 heures" and "à 8 heures 30" are hours, as "14h" is. Hours
     without "à" count an amount, as does "heures de", "heures avant", or "heures à l'avance", and "à
     dix heures" in words gives no time. A visit that another rule read without a time takes the one
-    a label puts right under its day ("Date", the day, "Heure", "15h00"). Italian "alle 13" after an
+    a label puts right under its day ("Date", the day, "Heure", "15h00"), or the one on the line right
+   below the day's line, under a start's label or alone, when the day has one such time. Italian "alle 13" after an
     Italian date is 13:00; German "alle 13" counts heads. In "Doors 7pm, show 8pm" the show is the
     start. A range after "between", "zwischen", "entre", or "tra" is one time, "4 o'clock in the
     afternoon" is 16:00, and "alle 8 e mezza" is 8:30 (`SpokenHour.kt`). A time zone, by its short

@@ -33,4 +33,26 @@ class HourLabelDatesTest {
                 "Event 2027-02-13 09:00",
             ),
         )
+
+    @Test
+    fun aTimeRightUnderTheDayIsItsStart() =
+        check(
+            mail("Ihre Kursanmeldung", "Kursbeginn: 03.02.2027\nZeit: 18:15", "Event 2027-02-03 18:15"),
+            mail(
+                "Your appointment is confirmed",
+                "Your appointment is confirmed\nSaturday, 6 February 2027\n11:15 AM",
+                "Event 2027-02-06 11:15",
+            ),
+        )
+
+    @Test
+    fun anOutboundHeadingLeadsToTheDayBelowIt() =
+        check(
+            mail(
+                "Your flight booking",
+                "Outbound: London Gatwick (LGW) to Lisbon (LIS)\nFri 12 Mar 2027, 07:05\n" +
+                    "Return: Lisbon (LIS) to London Gatwick (LGW)\nMon 15 Mar 2027, 18:20",
+                "Event 2027-03-12 07:05",
+            ),
+        )
 }

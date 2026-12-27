@@ -72,13 +72,17 @@ private fun List<DateLine>.tellOfAJourney(context: SourceContext): Boolean =
 
 /**
  * The time a label puts right under a day, for each day so written. "Date", the day, "Heure",
- * "15h00" says when, also where another rule found the day and the rows name no gathering.
+ * "15h00" says when, also where another rule found the day and the rows name no gathering. So does
+ * the line right below a day's line, a start's label or a clock alone, when the day has one such time.
  */
 internal fun timesUnderDays(
     lines: List<DateLine>,
     context: SourceContext,
-): Map<Set<LocalDate>, EventTime> {
-    val journey = lines.tellOfAJourney(context)
+): Map<Set<LocalDate>, EventTime> = lines.timesBelow(context) + lines.labelledTimes(context)
+
+private fun List<DateLine>.labelledTimes(context: SourceContext): Map<Set<LocalDate>, EventTime> {
+    val lines = this
+    val journey = tellOfAJourney(context)
     return lines.indices
         .flatMap { lines.daysAt(it) + lines.daysAt(it, BlockWords.departingLabel) }
         .mapNotNull { day ->
@@ -89,6 +93,19 @@ internal fun timesUnderDays(
             possibleDays(day.date, context.arrived, DateKind.Event)?.let { days -> hour?.let { days to it.time } }
         }.toMap()
 }
+
+private fun List<DateLine>.timesBelow(context: SourceContext): Map<Set<LocalDate>, EventTime> =
+    zipWithNext()
+        .mapNotNull { (line, below) ->
+            val date = line.dates.singleOrNull() ?: return@mapNotNull null
+            val time = below.onlyTime() ?: below.namedStart() ?: return@mapNotNull null
+            // A receipt prints the day it arrives over a clock, which makes no visit of it.
+            possibleDays(date, context.arrived, DateKind.Event)
+                ?.takeIf { context.arrived !in it }
+                ?.let { it to time.value }
+        }.groupBy({ it.first }, { it.second })
+        .mapNotNull { (days, times) -> times.distinctBy { it.start }.singleOrNull()?.let { days to it } }
+        .toMap()
 
 /** Of the days a trip leaves on the earliest is the one, and its time is when to be there. */
 internal fun Mention.asDeparture(): Mention =
