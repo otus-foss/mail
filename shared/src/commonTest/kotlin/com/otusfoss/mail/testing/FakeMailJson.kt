@@ -68,6 +68,12 @@ internal const val UNCHANGED_MAILBOXES =
     ["Mailbox/get", {"state": "m", "list": []}, "c1"],
     ["Mailbox/get", {"state": "m", "list": []}, "c2"]"""
 
+/** The `Mailbox/get` response of a hand-written fake that knows each mailbox's role, by id. */
+internal fun mailboxRoles(vararg roles: Pair<String, String>): String {
+    val list = roles.joinToString { (id, role) -> """{"id": "$id", "role": "$role"}""" }
+    return """{"methodResponses": [["Mailbox/get", {"state": "m", "list": [$list]}, "c0"]]}"""
+}
+
 /** [path] is a property, which [value] replaces, or `property/key`, which it sets or clears. */
 internal fun JsonObject.at(
     path: String,

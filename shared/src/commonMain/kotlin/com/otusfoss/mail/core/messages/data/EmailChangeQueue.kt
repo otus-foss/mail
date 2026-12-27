@@ -94,15 +94,14 @@ class EmailChangeQueue(
     /**
      * Sends [loginId]'s waiting changes, then runs [remove] only once none wait, so deleting for
      * good reads the folders as the user left them. Null when some still wait, such as offline or
-     * after a server error.
+     * after a server error, and when the server refused one, which left its email where it was.
      */
     internal suspend fun <T> afterSending(
         loginId: String,
         remove: suspend () -> T,
     ): T? =
         locks.of(loginId).withLock {
-            send(loginId)
-            if (pending(loginId).isEmpty()) remove() else null
+            if (send(loginId).refused.isEmpty() && pending(loginId).isEmpty()) remove() else null
         }
 
     /** Sends every login's waiting changes. True when some still wait for the network or server. */

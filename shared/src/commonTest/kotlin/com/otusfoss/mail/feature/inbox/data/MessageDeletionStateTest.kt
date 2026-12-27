@@ -8,6 +8,7 @@ import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.callsIn
 import com.otusfoss.mail.testing.emailWriter
 import com.otusfoss.mail.testing.mailMessage
+import com.otusfoss.mail.testing.mailboxRoles
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -98,6 +99,7 @@ class MessageDeletionStateTest {
             adaConnections { body ->
                 val (method, arguments) = callsIn(body).first()
                 when (method) {
+                    "Mailbox/get" -> mailboxRoles("trash" to "trash")
                     "Email/query" -> queryReply()
                     "Email/get" -> membershipReply(mailboxes)
                     "Email/set" -> setReply(arguments, stateMismatch)

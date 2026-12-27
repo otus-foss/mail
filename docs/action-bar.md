@@ -403,7 +403,9 @@ disabled. A minimized list bar lists the other actions, such as New mail, in its
 Each change takes the messages off the list at once. Messages the server keeps come back, and the
 list shows a notice. Deleting runs `Email/set` calls of at most `maxObjectsInSet` objects, capped
 at 256. Emptying first pages through the folder with `Email/query` and `Email/get` (ids and
-`mailboxIds` only), then deletes, so the pages do not shift while it reads them.
+`mailboxIds` only), then deletes, so the pages do not shift while it reads them. It deletes nothing
+while a move or mark still waits to be sent or the server refuses one now, nor from a folder the
+server no longer calls Spam or Trash.
 
 ## Deferred
 

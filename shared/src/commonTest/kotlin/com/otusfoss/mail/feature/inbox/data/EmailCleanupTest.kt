@@ -12,6 +12,7 @@ import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.conversationOf
 import com.otusfoss.mail.testing.emailWriter
 import com.otusfoss.mail.testing.mailMessage
+import com.otusfoss.mail.testing.mailboxRoles
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -59,11 +60,10 @@ class EmailCleanupTest {
     ): JmapEmailWriter =
         emailWriter(
             adaConnections(session) { body ->
-                if ("Email/get" in body && "Email/query" !in body) {
-                    membershipReply(body, mailboxes)
-                } else {
-                    sent += body
-                    reply(body)
+                when {
+                    "Mailbox/get" in body -> mailboxRoles("t" to "trash", "j" to "junk")
+                    "Email/get" in body && "Email/query" !in body -> membershipReply(body, mailboxes)
+                    else -> reply(body.also(sent::add))
                 }
             },
         )

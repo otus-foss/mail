@@ -16,6 +16,7 @@ import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.testing.adaServices
 import com.otusfoss.mail.testing.conversationOf
+import com.otusfoss.mail.testing.mailboxRoles
 import com.otusfoss.mail.testing.settle
 import com.otusfoss.mail.testing.testEdits
 import com.otusfoss.mail.testing.testFolders
@@ -83,7 +84,12 @@ class FolderCleaningTest {
             adaServices { body ->
                 sent.update { it + body }
                 val membershipRead = "Email/get" in body && "Email/query" !in body
-                val response = if (membershipRead) membership(body, messages.toList()) else reply(body)
+                val response =
+                    when {
+                        "Mailbox/get" in body -> mailboxRoles("j" to "junk", "t" to "trash")
+                        membershipRead -> membership(body, messages.toList())
+                        else -> reply(body)
+                    }
                 val destroyed =
                     Json
                         .parseToJsonElement(response)
