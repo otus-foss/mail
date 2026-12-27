@@ -23,7 +23,7 @@ internal fun pageInvite(
     page: MailMessage,
     content: MessageContent?,
 ): InviteCardState? {
-    val file = content?.attachments.orEmpty().firstOrNull { it.isInvite }
+    val file = content?.attachments.orEmpty().invite
     if (file == null || lines.inJunk(page)) return null
     val invites = lines.act.invites
     val changes = lines.act.services.events.changes[page.key]
