@@ -23,6 +23,7 @@ import com.otusfoss.mail.core.messages.domain.DateFilter
 import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.feature.inbox.domain.SearchField
 import com.otusfoss.mail.feature.inbox.domain.toggled
+import com.otusfoss.mail.feature.inbox.presentation.badgeCount
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
@@ -44,7 +45,7 @@ internal fun SearchNarrowRow(room: SearchRoom) {
             picking = filter
         }
     }
-    val badgeCount = room.sources.filters.applied.activeCount
+    val badgeCount = page.filterOptions.badgeCount(room.sources.filters.applied)
     PillRow(
         Modifier.padding(top = QuickViewTokens.topGap),
         trailing = {

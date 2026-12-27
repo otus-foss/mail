@@ -2,7 +2,10 @@ package com.otusfoss.mail
 
 import android.os.Bundle
 import android.os.Parcel
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -65,6 +68,35 @@ class RestoredPagesTest {
             logins.countDown()
 
             compose.waitForNode(hasContentDescription("Copy signature"))
+        }
+    }
+
+    @Test
+    fun aNewsletterOpenedAgainKeepsToItsAccountOnceAnotherJoins() {
+        val server = FakeFolderServer()
+        server.newsletters.mail = listOf(FakeNewsletter("n1", "Gazette", "gazette@example.org", "2026-10-31"))
+        var services = server.services()
+        val row = hasText("Gazette") and hasClickAction()
+        launchContent { App(services = services) }.use { activity ->
+            compose.waitForText("Welcome")
+            compose.onNodeWithContentDescription("Open navigation").performClick()
+            compose.onNodeWithText("Subscriptions", useUnmergedTree = true).performClick()
+            compose.waitForNode(row)
+            compose.onNode(row).performClick()
+            compose.waitForText("News from Gazette")
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.waitForNode(row)
+            services = server.services(withBob = true)
+
+            activity.recreate()
+            val adas = row and hasContentDescription("Ada account", substring = true)
+            compose.waitForNode(adas)
+            compose.onNode(adas).performClick()
+            compose.waitForText("News from Gazette")
+            compose.settlePages()
+
+            // Bob has the same mail, so without the account filter it would be listed twice.
+            compose.onAllNodes(hasText("News from Gazette")).assertCountEquals(1)
         }
     }
 

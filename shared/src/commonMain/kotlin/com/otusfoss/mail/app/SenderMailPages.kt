@@ -36,9 +36,7 @@ internal fun SenderMailPage(
         rememberNavigationEventState(NavigationEventInfo.None),
         onBackCompleted = { navigation.back(page) },
     )
-    // With one account there is nothing to tell apart, so no account filter shows.
-    val account = accountId.takeIf { states.accounts.accounts.size > 1 }
-    val filters = InboxFilters(from = setOf(sender), account = account)
+    val filters = InboxFilters(from = setOf(sender), account = accountId)
     val list = ListBase.folder(sender.label, states.behavior.behavior.list.pills, startingFilters = filters)
     FeedPage(page, MailScope.AllMail, list, states, navigation)
 }

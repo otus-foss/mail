@@ -46,6 +46,7 @@ import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.presentation.CategoryTabs
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
+import com.otusfoss.mail.feature.inbox.presentation.badgeCount
 
 /**
  * The inbox's control panel: the chevron, the "Search Inbox" pill, and the account stack, with the
@@ -160,7 +161,7 @@ private fun FilterButton(
     modifier: Modifier = Modifier,
     look: IconButtonLook = IconButtonLook.Bare,
 ) {
-    val count = filters.applied.activeCount
+    val count = filters.options.badgeCount(filters.applied)
     IconButton(
         if (count == 0) "Open filters" else "Open filters, $count active",
         onOpenFilters,

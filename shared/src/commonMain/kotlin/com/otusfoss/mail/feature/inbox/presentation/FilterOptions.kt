@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.settings.domain.FilterSection
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.core.settings.presentation.label
 import com.otusfoss.mail.feature.inbox.domain.GoneFilters
+import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.ListKind
 import org.jetbrains.compose.resources.DrawableResource
 
@@ -103,3 +104,10 @@ data class FilterOptions(
     val offersFrom: Boolean
         get() = !kind.outgoing
 }
+
+/** With only its own account offered, an account filter would tell nothing apart, so it shows nowhere. */
+internal fun FilterOptions.isSoleAccount(id: String?): Boolean = id != null && accounts.none { it.id != id }
+
+/** The number on a filter button: one for each pill the row shows, the sort order aside. */
+internal fun FilterOptions.badgeCount(applied: InboxFilters): Int =
+    applied.activeCount - if (isSoleAccount(applied.account)) 1 else 0

@@ -28,6 +28,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.withoutFolderOverride
 import com.otusfoss.mail.feature.inbox.presentation.FilterOptions
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
+import com.otusfoss.mail.feature.inbox.presentation.isSoleAccount
 
 /** One applied choice as its [pill], and what a tap on it does: [tap] removes it. */
 internal class ActiveFacet(
@@ -73,7 +74,7 @@ class ActiveFilters(
                 val recipients = recipientPill()
                 if (recipients != null) add(removing(InboxFilters::to, recipients, noRecipients))
                 val id = applied.account
-                if (id != null) {
+                if (id != null && !options.isSoleAccount(id)) {
                     // An account this page no longer offers still filters, so its pill stays to show it.
                     val pill =
                         options.account(id)?.let(::accountPill)
