@@ -9,6 +9,8 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileModificationDate
 import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
 import platform.Foundation.NSFileProtectionKey
+import platform.Foundation.NSFileSystemFreeSize
+import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.timeIntervalSince1970
@@ -32,6 +34,13 @@ internal actual fun modifiedAtMillis(file: Path): Long {
     val attributes = NSFileManager.defaultManager.attributesOfItemAtPath(file.toString(), null)
     val modified = attributes?.get(NSFileModificationDate) as? NSDate
     return ((modified?.timeIntervalSince1970 ?: 0.0) * MILLIS_PER_SECOND).toLong()
+}
+
+/** A volume that does not say is taken as having room, so downloads still work. */
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun usableBytes(folder: Path): Long {
+    val attributes = NSFileManager.defaultManager.attributesOfFileSystemForPath(folder.toString(), null)
+    return (attributes?.get(NSFileSystemFreeSize) as? NSNumber)?.longLongValue ?: Long.MAX_VALUE
 }
 
 @OptIn(ExperimentalForeignApi::class)

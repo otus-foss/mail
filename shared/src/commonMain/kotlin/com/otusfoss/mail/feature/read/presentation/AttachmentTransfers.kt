@@ -65,7 +65,7 @@ internal class AttachmentTransfers(
         val saved = saved ?: return toasts.show(notOpened(file, Any()))
         work {
             val group = Any()
-            val stored = download(message, listOf(file), "Downloading ${file.name}", group).single()
+            val stored = download(message, listOf(file), "Downloading ${file.name}", group) { it }.single()
             if (stored == null) return@work toasts.show(ToastMessage("Couldn't download ${file.name}", group = group))
             val open =
                 suspend {
@@ -90,25 +90,28 @@ internal class AttachmentTransfers(
         val saving = if (files.size == 1) "Saving ${files.single().name}" else "Saving ${files.size} files"
         toasts.show(ToastMessage("$saving…", group = group, sticky = true))
         work {
-            val stored = download(message, files, saving, group)
-            val failed = files.zip(stored).filterNot { (_, file) -> file != null && saved.save(file) }.map { it.first }
+            // Each file is copied out before the next comes, which may push it out of the cache.
+            val copied = download(message, files, saving, group) { it != null && saved.save(it) }
+            val failed = files.zip(copied).filterNot { it.second }.map { it.first }
             val text = if (failed.isEmpty()) "Saved to Downloads" else notSaved(failed)
             toasts.show(ToastMessage(text, group = group))
         }
     }
 
     /**
-     * Each of [files] on the device, in order, or null for one that failed. Once bytes arrive, a
+     * Downloads [files] in order and gives each to [then], null for one that failed, before the
+     * next starts; returns what [then] made of them. Once bytes arrive, a
      * sticky toast in [group] shows [label] with the share received of all of them; its Cancel
      * stops the downloads, and this throws the cancellation to the caller.
      */
-    private suspend fun download(
+    private suspend fun <T> download(
         message: MailMessage,
         files: List<MailAttachment>,
         label: String,
         group: Any,
-    ): List<StoredFile?> {
-        val offline = offline ?: return files.map { null }
+        then: suspend (StoredFile?) -> T,
+    ): List<T> {
+        val offline = offline ?: return files.map { then(null) }
         val total = files.sumOf { it.size }.coerceAtLeast(1)
         val received = MutableStateFlow(-1L)
         return coroutineScope {
@@ -127,15 +130,15 @@ internal class AttachmentTransfers(
                         .collect { toasts.show(ToastMessage("$label · $it%", cancel, group, sticky = true)) }
                 }
             var done = 0L
-            val stored =
+            val results =
                 buildList {
                     for (file in files) {
-                        add(offline.fetch(message, file) { received.value = done + it })
+                        add(then(offline.fetch(message, file) { received.value = done + it }))
                         done += file.size
                     }
                 }
             shown.cancel()
-            stored
+            results
         }
     }
 

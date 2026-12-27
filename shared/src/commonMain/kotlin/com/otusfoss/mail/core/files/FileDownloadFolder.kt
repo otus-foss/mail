@@ -18,6 +18,8 @@ import kotlinx.io.readByteArray
  */
 class FileDownloadFolder(
     root: String,
+    /** A write stops once less than this is free, so no file can take the last of the disk. */
+    private val reserveBytes: Long = RESERVE_BYTES,
 ) : DownloadFolder {
     private val root = Path(root)
 
@@ -39,7 +41,12 @@ class FileDownloadFolder(
             val partial = Path(folder, PARTIAL)
             try {
                 SystemFileSystem.createDirectories(folder)
-                SystemFileSystem.sink(partial).buffered().use { output -> fill { piece -> output.append(piece) } }
+                SystemFileSystem.sink(partial).buffered().use { output ->
+                    fill { piece ->
+                        if (usableBytes(folder) < reserveBytes) throw DownloadFolderException("The disk is almost full")
+                        output.append(piece)
+                    }
+                }
                 contentOf(folder)?.let { SystemFileSystem.delete(it) }
                 val file = Path(folder, safeFileName(name))
                 moveFile(partial, file)
@@ -109,6 +116,7 @@ class FileDownloadFolder(
     private companion object {
         const val PARTIAL = ".partial"
         const val KEPT = ".kept"
+        const val RESERVE_BYTES = 128L * 1024 * 1024
     }
 }
 

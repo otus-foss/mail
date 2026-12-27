@@ -10,6 +10,8 @@ import com.otusfoss.mail.core.files.StoredEntry
 import com.otusfoss.mail.core.files.StoredKey
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.storage.decodedOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * When downloaded attachments in [folder] leave the device. Files the user keeps stay until they
@@ -20,6 +22,16 @@ class AttachmentRetention(
     private val folder: DownloadFolder,
     val budgetBytes: Long = UNKEPT_BUDGET_BYTES,
 ) : LoginLifecycle {
+    // Marking a file kept and dropping it take turns, so no file is deleted after it was marked.
+    private val marks = Mutex()
+
+    /** Marks the file under [key] as kept; false when there is none. */
+    suspend fun keep(key: StoredKey): Boolean = marks.withLock { folder.setKept(key, kept = true) }
+
+    private suspend fun drop(key: StoredKey) {
+        marks.withLock { if (folder.find(key)?.kept == false) folder.delete(key) }
+    }
+
     /**
      * Deletes partial files left by an earlier process, unkept files last used before
      * [unusedBeforeMillis], and then the least recently used unkept files over the budget. Call
@@ -31,7 +43,7 @@ class AttachmentRetention(
             folder
                 .entries()
                 .filter { !it.kept && it.usedAtMillis < unusedBeforeMillis }
-                .forEach { folder.delete(it.key) }
+                .forEach { drop(it.key) }
             fitBudget(newest = null)
             true
         } catch (expected: DownloadFolderException) {
@@ -54,7 +66,7 @@ class AttachmentRetention(
             .zip(totals)
             .drop(1)
             .filter { (_, total) -> total > budgetBytes }
-            .forEach { (entry, _) -> folder.delete(entry.key) }
+            .forEach { (entry, _) -> drop(entry.key) }
     }
 
     /**

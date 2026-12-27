@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.data
 
+import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailAttachment
@@ -57,11 +58,13 @@ class AttachmentCacheTest {
             server.failing = false
             server.extra = 1
             assertNull(cache.fetch(ada, report))
+            server.extra = -8
+            assertNull(cache.fetch(ada, report), "A short answer is not the whole file")
             assertTrue(folder.entries().isEmpty())
 
             server.extra = 0
             assertNotNull(cache.fetch(ada, report))
-            assertEquals(3, server.streams)
+            assertEquals(4, server.streams)
         }
 
     @Test
@@ -120,6 +123,22 @@ class AttachmentCacheTest {
         }
 
     @Test
+    fun aFileMarkedWhileTheBudgetIsBeingFittedStays() =
+        runTest {
+            cache().fetch(ada, report)
+            val key = report.storedKey("ada")
+            // The mark lands after the listing that picked the file, as a tap on Keep offline can.
+            val marking =
+                object : DownloadFolder by folder {
+                    override suspend fun entries() = folder.entries().also { folder.setKept(key, kept = true) }
+                }
+
+            assertTrue(AttachmentRetention(marking, budgetBytes = 0).trim(unusedBeforeMillis = 2_000))
+
+            assertNotNull(folder.find(key))
+        }
+
+    @Test
     fun trimmingDropsUnkeptFilesUnusedForAWhile() =
         runTest {
             val cache = cache()
@@ -167,7 +186,7 @@ class AttachmentCacheTest {
             streams += 1
             gate?.await()
             if (failing) return false
-            val bytes = bytes(file) + ByteArray(extra)
+            val bytes = bytes(file).let { it.copyOf(it.size + extra) }
             bytes.toList().chunked(PIECE).forEach { piece ->
                 receive(piece.toByteArray())
                 if (stall) awaitCancellation()

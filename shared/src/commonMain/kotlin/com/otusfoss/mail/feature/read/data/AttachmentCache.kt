@@ -52,7 +52,7 @@ class AttachmentCache(
         progress: (Long) -> Unit,
     ): StoredFile? {
         val entry = entry(message, file, progress) ?: return null
-        val marked = onDevice { folder.setKept(entry.key, kept = true) } ?: false
+        val marked = onDevice { retention.keep(entry.key) } ?: false
         return if (marked) file.stored(entry.copy(kept = true)) else null
     }
 
@@ -89,8 +89,8 @@ class AttachmentCache(
     }
 
     /**
-     * Streams [file] into [append]. A server that sends more than the size the message gives,
-     * which is the decoded size (RFC 8621, section 4.1.4), is stopped, so it cannot fill the disk.
+     * Streams [file] into [append]. The message gives its decoded size (RFC 8621, section 4.1.4):
+     * a server that sends more is stopped, and one that sends less gave a file that is not whole.
      * A size of 0 or less means the server did not give one. Such a file may take up to the
      * retention budget, since a larger one would push every other unkept file out anyway.
      */
@@ -109,7 +109,7 @@ class AttachmentCache(
                 append(piece)
                 progress(received)
             }
-        if (!reached) throw TransferFailed()
+        if (!reached || (file.size > 0 && received != file.size)) throw TransferFailed()
     }
 
     private suspend fun lockOf(key: StoredKey): Mutex = locks.withLock { fileLocks.getOrPut(key) { Mutex() } }
