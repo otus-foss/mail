@@ -3,7 +3,13 @@ package com.otusfoss.mail.core.settings.data
 import com.otusfoss.core.avatar.IconSource
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.categories.domain.MailCategory
+import com.otusfoss.mail.core.messages.domain.ActionBarLayout
+import com.otusfoss.mail.core.messages.domain.ActionBarPlace
+import com.otusfoss.mail.core.messages.domain.BarButton
+import com.otusfoss.mail.core.messages.domain.BodyPrefetch
+import com.otusfoss.mail.core.messages.domain.ListFilter
 import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.domain.AvatarBehavior
@@ -201,6 +207,59 @@ class BehaviorPartTest {
                     ),
             )
         assertEquals(here, here.importing(file))
+    }
+
+    @Test
+    fun aChoiceThisVersionDoesNotKnowKeepsWhatIsHere() {
+        val here =
+            MailBehavior(
+                actions = ActionBehavior(startToEnd = null, endToStart = MailAction.Archive),
+                read = ReadBehavior(prefetch = BodyPrefetch.Never),
+            )
+        val file =
+            SettingsFile(
+                accounts = emptyList(),
+                sections =
+                    mapOf(
+                        "actions" to
+                            JsonObject(
+                                mapOf(
+                                    "swipe_start_to_end" to JsonPrimitive("future_action"),
+                                    "swipe_end_to_start" to JsonPrimitive("future_action"),
+                                    "action_bar_message" to JsonPrimitive("future_action|reply"),
+                                ),
+                            ),
+                        "reading" to JsonObject(mapOf("body_prefetch" to JsonPrimitive("unknown"))),
+                    ),
+            )
+        assertEquals(here, here.importing(file))
+
+        val off = MailBehavior(actions = ActionBehavior(startToEnd = null))
+        assertEquals(off.actions, MailBehavior().importing(off.exported()).actions, "No swipe is a choice it knows")
+    }
+
+    @Test
+    fun aReadLaterFilterStaysOutOfTheBarWhileReadLaterIsOff() {
+        val filter = BarButton.Filter(ListFilter.Quick(QuickFacet.ReadLater))
+        val bar = ActionBarLayout(listOf(filter), MailAction.NewMail)
+        val file =
+            MailBehavior(readLater = true, actions = ActionBehavior(bars = mapOf(ActionBarPlace.Inbox to bar)))
+                .exported()
+
+        val after = MailBehavior().importing(file)
+
+        assertEquals(ActionBarLayout(emptyList(), MailAction.NewMail), after.actions.savedLayout(ActionBarPlace.Inbox))
+    }
+
+    @Test
+    fun noViewIsInTheFile() {
+        val view = SidebarPin.View("private-view-id")
+        val layout = SidebarLayout(pinned = listOf(view, SidebarPin.Inbox), sizes = mapOf(view to PinSize.Wide))
+        val file = MailBehavior(sidebar = SidebarBehavior(layout, startPage = view)).exported()
+
+        assertFalse("private-view-id" in file.encoded())
+        val start = SidebarBehavior(startPage = SidebarPin.Contacts)
+        assertEquals(SidebarPin.Contacts, MailBehavior(sidebar = start).importing(file).sidebar.startPage)
     }
 
     private companion object {

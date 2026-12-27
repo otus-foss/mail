@@ -60,7 +60,13 @@ private fun problemOfUnparsed(text: String): SettingsFileProblem =
 
 private fun JsonElement.settings(): SettingsFileRead =
     try {
-        SettingsFileRead.Valid(settingsJson.decodeFromJsonElement(SettingsFile.serializer(), this))
+        val file = settingsJson.decodeFromJsonElement(SettingsFile.serializer(), this)
+        // Two accounts under one id would give both accounts' settings to one of them.
+        if (file.accounts.distinctBy { it.id }.size == file.accounts.size) {
+            SettingsFileRead.Valid(file)
+        } else {
+            SettingsFileRead.Refused(SettingsFileProblem.Damaged)
+        }
     } catch (expected: IllegalArgumentException) {
         // A field of the wrong type, or a missing one; SerializationException is one of these.
         SettingsFileRead.Refused(SettingsFileProblem.Damaged)

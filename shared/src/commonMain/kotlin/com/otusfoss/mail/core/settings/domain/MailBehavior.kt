@@ -53,7 +53,9 @@ data class MailBehavior(
                         if (on) {
                             actions.bars
                         } else {
-                            actions.bars.mapValues { (place, layout) -> layout.without(MailAction.ReadLater, place) }
+                            actions.bars.mapValues { (place, layout) ->
+                                READ_LATER_BUTTONS.fold(layout) { bar, button -> bar.without(button, place) }
+                            }
                         },
                 ),
         )
