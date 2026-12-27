@@ -6,6 +6,7 @@ import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
 import com.otusfoss.mail.core.mail.inMailbox
@@ -60,7 +61,8 @@ class JmapKnownPeople(
 
     /**
      * Everyone in To, Cc, and Bcc of the newest mail in the Sent folder; none without one. The
-     * emails are read at the same time, in batches the server's `maxObjectsInGet` allows.
+     * mail Mail wrote to leave a list is not the user writing to anyone ([Keywords.UNSUBSCRIBE]).
+     * The emails are read at the same time, in batches the server's `maxObjectsInGet` allows.
      */
     private suspend fun MailAccount.sentTo(): List<String> {
         val sent = mailboxes.of(this).firstOrNull { it.role == MailboxRole.Sent }?.id ?: return emptyList()
@@ -71,6 +73,7 @@ class JmapKnownPeople(
                 .map { async { connection.call(GetMethod(EmailType, id, JmapIds.Of(it), PROPERTIES)).list } }
                 .awaitAll()
                 .flatten()
+                .filterNot { it.keywords[Keywords.UNSUBSCRIBE] == true }
                 .flatMap { it.to.orEmpty() + it.cc.orEmpty() + it.bcc.orEmpty() }
                 .map { it.email }
         }
@@ -79,6 +82,6 @@ class JmapKnownPeople(
     private companion object {
         const val CONTACT_SCAN = 500
         const val SENT_SCAN = 500
-        val PROPERTIES = listOf("id", "receivedAt", "to", "cc", "bcc")
+        val PROPERTIES = listOf("id", "receivedAt", "keywords", "to", "cc", "bcc")
     }
 }

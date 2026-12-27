@@ -48,12 +48,14 @@ class ListUnsubscriberTest {
                 Result.success(SentMessage("ada", "s1", "sub1"))
             },
             AvatarDomainResolver { host -> host.split('.').takeLast(2).joinToString(".") },
-            OneClickPost(
-                MockEngine { request ->
-                    posts += request.url.toString()
-                    respond("")
-                },
-            ),
+            mark = {},
+            post =
+                OneClickPost(
+                    MockEngine { request ->
+                        posts += request.url.toString()
+                        respond("")
+                    },
+                ),
         )
 
     @Test

@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.messages.domain.DraftSender
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendTime
+import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.domain.sendingAs
 import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
@@ -24,6 +25,8 @@ internal class ListUnsubscriber(
     private val drafts: DraftRepository,
     private val sender: DraftSender,
     domains: AvatarDomainResolver,
+    /** Marks the sent copy of an unsubscribe mail; a failure leaves the mail sent and unmarked. */
+    private val mark: suspend (SentMessage) -> Unit,
     private val post: OneClickPost = OneClickPost(),
 ) : Unsubscriber {
     private val addresses = ListAddresses(domains)
@@ -62,7 +65,9 @@ internal class ListUnsubscriber(
                 to = listOf(MailSender(to, to, accountId)),
                 subject = DEFAULT_SUBJECT,
             )
-        return sender.send(draft, answered = null, SendTime.Now).isSuccess
+        val sent = sender.send(draft, answered = null, SendTime.Now).getOrNull()
+        if (sent != null) mark(sent)
+        return sent != null
     }
 
     /**

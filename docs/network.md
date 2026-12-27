@@ -386,9 +386,10 @@ sender; their avatars follow the Website icons switch like everywhere else.
   - **Sends:** one plain mail with the subject `unsubscribe` to the first address before the
     link's `?`, from the address the list reached. The link's subject, body, and further addresses
     are dropped. The mail leaves once the Undo toast closes; the toast does not name the address.
-  - **Sent copy:** the mail is filed in Sent like any other, so the list address counts as someone
-    the user wrote to for remote images. That list is kept in memory, and after ten minutes it still
-    answers while a new one loads.
+  - **Sent copy:** the mail is filed in Sent like any other. Mail then marks it with the keyword
+    `otus-unsubscribe`, and a marked mail does not make its recipient someone the user wrote to for
+    remote images. A server that refuses the keyword leaves the copy unmarked, and the list address
+    counts.
 - **One-click request.** When no mail can be sent and the message has
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, Mail sends the HTTPS POST of RFC 8058 itself
   ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/newsletters/data/OneClickPost.kt)).
