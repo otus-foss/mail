@@ -6,6 +6,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.time.Instant
 
 class ReplyObjectsTest {
     private val zone = TimeZone.of("Europe/Zurich")
@@ -30,13 +32,36 @@ class ReplyObjectsTest {
     @Test
     fun theDaysReadBackAsTheyWerePicked() {
         val stored = VacationResponseObject(true, "2026-10-23T22:00:00Z", "2026-10-25T23:00:00Z", "I'm away")
-        assertEquals(away, stored.toReply(zone))
+        val moments = away.copy(startsAt = Instant.parse(stored.fromDate!!), endsAt = Instant.parse(stored.toDate!!))
+        assertEquals(moments, stored.toReply(zone))
     }
 
     @Test
     fun anEndDuringADayCountsThatDay() {
         val stored = VacationResponseObject(toDate = "2026-10-25T12:00:00Z")
         assertEquals(LocalDate(2026, 10, 25), stored.toReply(zone).lastDay)
+    }
+
+    @Test
+    fun anEndThatPassedDuringTheDayCountsAsOffAndTurningOnDropsIt() {
+        // Another zone's midnight, which falls in the afternoon of the last day here.
+        val west = TimeZone.of("America/Los_Angeles")
+        val reply = VacationResponseObject(true, toDate = "2026-12-25T23:00:00Z", textBody = "Away").toReply(west)
+        val later = Instant.parse("2026-12-26T03:00:00Z")
+        val today = LocalDate(2026, 12, 25)
+
+        assertFalse(reply.isOn(today, later))
+        assertEquals(
+            """{"toDate":null}""",
+            reply.turned(on = true, today, later).patch(reply, west).toString(),
+        )
+    }
+
+    @Test
+    fun aStartLaterTodayHasNotBegun() {
+        val reply = VacationResponseObject(true, fromDate = "2026-12-25T18:00:00Z").toReply(zone)
+
+        assertFalse(reply.isSending(LocalDate(2026, 12, 25), Instant.parse("2026-12-25T09:00:00Z")))
     }
 
     @Test

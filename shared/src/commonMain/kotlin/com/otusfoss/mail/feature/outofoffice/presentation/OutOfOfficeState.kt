@@ -13,6 +13,7 @@ import com.otusfoss.mail.feature.outofoffice.domain.OutOfOfficeRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,25 +54,36 @@ class OutOfOfficeState(
     private val saved = mutableMapOf<String, OutOfOfficeReply>()
     private val locks = mutableMapOf<String, Mutex>()
     private val typing = mutableMapOf<String, Job>()
+    private var refreshing: Job? = null
+
+    /** By account, what saves may or may not have left on a server that then could not be read. */
+    private val unsure = mutableMapOf<String, OutOfOfficeReply>()
 
     /** Counts each account's edits and saves, so a read that began before one does not undo it. */
     private val versions = mutableMapOf<String, Int>()
 
     /** Reads every reply again, except where an edit has not reached the server. */
     fun refresh() {
-        scope.launch {
-            val before = versions.toMap()
-            val read = repository.replies()
-            accounts =
-                read.mapNotNull { account ->
-                    val id = account.accountId
-                    val current = accounts.reply(id)
-                    val edited = versions[id] != before[id] || (current != null && current != saved[id])
-                    val fresh = account.reply?.takeIf { !edited }
-                    if (fresh != null) saved[id] = fresh
-                    (fresh ?: current)?.let { ReplyAccount(id, account.accountName, it) }
-                }
-        }
+        // An earlier read may still name an account that has been removed since.
+        refreshing?.cancel()
+        refreshing =
+            scope.launch {
+                val before = versions.toMap()
+                val read = repository.replies()
+                ensureActive()
+                accounts =
+                    read.mapNotNull { account ->
+                        val id = account.accountId
+                        val current = accounts.reply(id)
+                        val edited = versions[id] != before[id] || (current != null && current != saved[id])
+                        val fresh = account.reply?.takeIf { !edited }
+                        if (fresh != null) {
+                            saved[id] = fresh
+                            unsure -= id
+                        }
+                        (fresh ?: current)?.let { ReplyAccount(id, account.accountName, it) }
+                    }
+            }
     }
 
     /** Asks the server whether the account's rules can run beside its reply; see [blocked]. */
@@ -94,7 +106,7 @@ class OutOfOfficeState(
         firstDay: LocalDate?,
         lastDay: LocalDate?,
     ) {
-        edit(accountId) { it.settled(today()).copy(firstDay = firstDay, lastDay = lastDay) }
+        edit(accountId) { it.settled(today()).withDays(firstDay, lastDay) }
         save(accountId)
     }
 
@@ -137,9 +149,13 @@ class OutOfOfficeState(
         // While a reply is on, an emptied message waits for new text or for its page to close.
         val waits = shown.enabled && shown.message.isBlank()
         val wanted = if (waits) shown.copy(message = before.message) else shown
-        if (wanted == before) return
-        val done = repository.save(accountId, before, wanted)
-        saved[accountId] = if (done) wanted else repository.reply(accountId) ?: before
+        // What may differ on the server is sent again, even where it matches the last known reply.
+        val baseline = before.doubting(unsure[accountId], wanted)
+        if (wanted == baseline) return
+        val done = repository.save(accountId, baseline, wanted)
+        val read = if (done) wanted else repository.reply(accountId)
+        if (read == null) unsure[accountId] = wanted.doubting(unsure[accountId], before) else unsure -= accountId
+        saved[accountId] = read ?: before
         versions.countUp(accountId)
         if (wanted.enabled && !before.enabled) turnedOn++
         if (done) {
@@ -169,6 +185,22 @@ class OutOfOfficeState(
 }
 
 internal fun List<ReplyAccount>.reply(accountId: String): OutOfOfficeReply? = firstOrNull { it.id == accountId }?.reply
+
+/** This reply, with [other]'s value in each part that [wanted] leaves as it is here. */
+private fun OutOfOfficeReply.doubting(
+    other: OutOfOfficeReply?,
+    wanted: OutOfOfficeReply,
+): OutOfOfficeReply =
+    if (other == null) {
+        this
+    } else {
+        copy(
+            enabled = if (enabled == wanted.enabled) other.enabled else enabled,
+            firstDay = if (firstDay == wanted.firstDay) other.firstDay else firstDay,
+            lastDay = if (lastDay == wanted.lastDay) other.lastDay else lastDay,
+            message = if (message == wanted.message) other.message else message,
+        )
+    }
 
 /** A reply whose last day has passed is off for good, so new dates do not turn it on by themselves. */
 private fun OutOfOfficeReply.settled(today: LocalDate): OutOfOfficeReply = copy(enabled = isOn(today))

@@ -133,6 +133,17 @@ class OutOfOfficeScreenshotTest {
     }
 
     @Test
+    fun doneWithoutAPickKeepsAnOpenEnd() {
+        val open = OutOfOfficeScene.AWAY.copy(lastDay = null)
+        val scene = OutOfOfficeScene(open)
+        showReply(scene)
+        compose.onNodeWithText("Dates").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        assertEquals(open, scene.stored["a"])
+    }
+
+    @Test
     fun aReplyThatCannotBeTurnedOnOffersRetry() {
         val scene = OutOfOfficeScene(OutOfOfficeScene.AWAY.copy(enabled = false))
         scene.fails = true

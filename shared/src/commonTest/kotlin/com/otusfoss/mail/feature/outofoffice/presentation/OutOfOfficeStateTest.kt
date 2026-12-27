@@ -158,6 +158,41 @@ class OutOfOfficeStateTest {
         }
 
     @Test
+    fun turningOffAfterALostAnswerIsStillSent() =
+        runTest {
+            val state = state("ada" to AWAY.copy(enabled = false))
+            server.losesAnswers = true
+            val slow = CompletableDeferred<Unit>()
+            server.beforeSave = slow
+            state.turn("ada", on = true)
+            runCurrent()
+            state.turn("ada", on = false)
+            slow.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf(true, false), server.saves.map { it.enabled })
+            assertFalse(server.stored.getValue("ada")!!.enabled)
+        }
+
+    @Test
+    fun aSlowReadDoesNotBringBackARemovedAccount() =
+        runTest {
+            val state = state("ada" to AWAY)
+            val slow = CompletableDeferred<Unit>()
+            server.beforeRead = slow
+            state.refresh()
+            runCurrent()
+            server.stored.clear()
+            server.beforeRead = null
+            state.refresh()
+            runCurrent()
+            slow.complete(Unit)
+            runCurrent()
+
+            assertTrue(state.accounts.isEmpty())
+        }
+
+    @Test
     fun anAccountThatCannotBeReadKeepsWhatItShowedOrStaysHidden() =
         runTest {
             val state = state("ada" to AWAY, "bob" to null)
@@ -206,7 +241,11 @@ class OutOfOfficeStateTest {
         val stored = mutableMapOf<String, OutOfOfficeReply?>()
         val saves = mutableListOf<OutOfOfficeReply>()
         var fails = false
+
+        /** The first save reaches the server, but neither its answer nor the read after it comes back. */
+        var losesAnswers = false
         var beforeRead: CompletableDeferred<Unit>? = null
+        var beforeSave: CompletableDeferred<Unit>? = null
 
         override suspend fun replies(): List<AccountReply> {
             val read = stored.map { (id, reply) -> AccountReply(id, id, reply) }
@@ -214,7 +253,7 @@ class OutOfOfficeStateTest {
             return read
         }
 
-        override suspend fun reply(accountId: String): OutOfOfficeReply? = stored[accountId]
+        override suspend fun reply(accountId: String): OutOfOfficeReply? = stored[accountId].takeUnless { losesAnswers }
 
         override suspend fun keepsRules(accountId: String): Boolean = true
 
@@ -223,11 +262,12 @@ class OutOfOfficeStateTest {
             saved: OutOfOfficeReply,
             reply: OutOfOfficeReply,
         ): Boolean {
+            beforeSave?.await()
             if (fails) return false
             assertEquals(stored[accountId], saved)
             saves += reply
             stored[accountId] = reply
-            return true
+            return !losesAnswers || saves.size > 1
         }
     }
 
