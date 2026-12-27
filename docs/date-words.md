@@ -329,7 +329,10 @@ whether the sender can be trusted.
     Italian date is 13:00; German "alle 13" counts heads. In "Doors 7pm, show 8pm" the show is the
     start. A range after "between", "zwischen", "entre", or "tra" is one time, "4 o'clock in the
     afternoon" is 16:00, and "alle 8 e mezza" is 8:30 (`SpokenHour.kt`). A time zone, by its short
-    name, in words or as an offset ("+05:30"), drops the time.
+    name, in words or as an offset ("+05:30"), drops the time, also in small letters where the name
+    spells no word ("pst"). "12:00 AM New York" is midnight; only a small "am" is the German
+    preposition. A later time in the same sentence after "now", "neu", "désormais", or "ora" is the
+    start ("09:40 now leaves at 07:05"), and after "or" the event keeps only its day.
 15. **Tables.** A label alone on its line may take the date on the next line. It does not when the
     line above is another date's label, or could be a label while a second date stands under no
     label of its own within the next eight lines (`LabelColumns.kt`), and it never takes the first

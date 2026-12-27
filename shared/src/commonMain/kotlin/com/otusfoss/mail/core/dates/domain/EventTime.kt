@@ -30,9 +30,21 @@ internal fun DateLine.timeAfter(
     // "ore 9" and "h 9" name an hour, as "9 Uhr" does.
     val said = words.any { it in HOUR_LEADS } || (ITALIAN_HOUR in words && followsAnItalianDate(last))
     val hour = if (said) first.saidAsHour() else first
-    val time = if (second == null) hour.alone(worded) else range(hour, second, worded)
+    val time = if (second == null) hour.alone(worded)?.let(::unlessAnotherStart) else range(hour, second, worded)
     // "3 pm ET" is another clock than the reader's, so only the day is sure.
     return time?.takeUnless { ZONE.matchesAt(text, it.end) }
+}
+
+/** "09:40, now leaving at 07:05" starts at the new time, and "09:00 or 11:00" at neither for sure. */
+private fun DateLine.unlessAnotherStart(time: EventTime): EventTime? {
+    val next = CLOCK.find(folded, time.end)?.range?.first
+    val other = next?.let { clockAt(it) }?.alone(worded = true)?.takeIf { it.start != time.start }
+    val between = other?.let { folded.substring(time.end, next) }.orEmpty()
+    return when {
+        EITHER.matches(between) -> null
+        NOW_AT.containsMatchIn(between) && !SENTENCE_END.containsMatchIn(between) -> other
+        else -> time
+    }
 }
 
 /** "sabato 20 novembre alle 13": in Italian no unit is owed. German "alle 13" counts heads. */
@@ -102,8 +114,10 @@ private fun DateLine.clockAt(at: Int): Clock? {
     val match = CLOCK.matchAt(folded, at) ?: return null
     val (hour, mark, minute) = match.destructured
     val (unit, minutes, end) = spokenHour(match)
-    // "12:00 am Bahnhof" is German for "at the station".
-    val atThe = unit == "am" && text.getOrNull(end) == ' ' && text.getOrNull(end + 1)?.isUpperCase() == true
+    // "12:00 am Bahnhof" is German for "at the station", which nobody writes as "12:00 AM".
+    val atThe =
+        unit == "am" && text.startsWith(unit, end - unit.length) &&
+            text.getOrNull(end) == ' ' && text.getOrNull(end + 1)?.isUpperCase() == true
     val form =
         when {
             mark.trim() == "h" || unit == "uhr" -> HOURS
@@ -151,13 +165,22 @@ private fun Regex.textAt(
 /** A time zone by its name or its offset, as senders write it. "Ortszeit" and "local time" are the reader's own. */
 private val ZONE =
     Regex(
-        """ ?\(?(?:(?:ET|EST|EDT|CT|CST|CDT|MT|MST|PT|PST|PDT|GMT|UTC|WET|WEZ|BST|CET|CEST|MEZ|MESZ|IST|JST|""" +
-            """AKST|AKDT|HST|AST|ADT|NST|NDT|BRT|EET|EEST|MSK|SAST|GST|PKT|SGT|HKT|KST|""" +
-            """AWST|ACST|ACDT|AEST|AEDT|NZST|NZDT)""" +
+        // Small letters count only where they spell no word: "um 10:00 ist" and "à 10:00 est" name no zone.
+        """ ?\(?(?:(?:(?i:pst|pdt|mst|mdt|cst|cdt|edt|gmt|utc|cest|mesz|akst|akdt|aest|aedt|nzst|nzdt)|""" +
+            """ET|EST|CT|MT|PT|WET|WEZ|BST|CET|MEZ|IST|JST|""" +
+            """HST|AST|ADT|NST|NDT|BRT|EET|EEST|MSK|SAST|GST|PKT|SGT|HKT|KST|AWST|ACST|ACDT)""" +
             """(?![\p{L}])|(?:Eastern|Central|Mountain|Pacific|UK|British|London|European)""" +
             """(?: Standard| Summer| Daylight)? [Tt]ime(?![\p{L}])|(?:Pacific|Eastern)(?![\p{L}]| \p{Lu})|""" +
             """[+-](?:(?:0\d|1[0-4]):?[0-5]\d|0\d)(?!\d))""",
     )
+
+/** "now leaves at", "startet neu um", "partira desormais a", in folded words. */
+private val NOW_AT =
+    Regex(
+        """(?<![\p{L}])(?:now|nun|jetzt|neu|desormais|maintenant|ora|adesso)(?: \p{L}{1,12})? (?:at|um|a|alle) $""",
+    )
+private val EITHER = Regex(""" ?(?:uhr )?(?:or|oder|ou|o)(?: at| um| a| alle)? """)
+private val SENTENCE_END = Regex("""[.!?](?= )""")
 
 private const val BARE = ' '
 private const val HOURS = 'h'
