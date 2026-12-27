@@ -77,7 +77,8 @@ Each run calls `JmapNewMailChecker`:
 - The first run for a login only saves its current Email state, so old mail never notifies.
 - Later runs read `Email/changes` since the saved state (RFC 8620, section 5.2), every page of
   100 changes, and fetch at most the 50 newest created messages. A login more than 100 pages
-  behind starts again from now, like one whose state the server forgot.
+  behind, or whose pages take more than a minute, starts again from now, like one whose state
+  the server forgot.
 - Phone rules (Settings › Rules › On this phone) decide each unread message's alert first: the
   first matching Notify rule sets its level, Never drops it, and Quietly and With priority post
   on the `new_mail_quiet` and `new_mail_priority` channels. Mail in Sent, Drafts, Scheduled,
@@ -87,6 +88,8 @@ Each run calls `JmapNewMailChecker`:
   `$draft`.
 - A message whose alert is still showing and that `Email/changes` lists is fetched again, and its
   alert [removed](#removing-alerts) once the message is handled.
+- Each login posts and saves as soon as it is read, so a slow server holds back only its own
+  alerts.
 - The new state is saved after the notifications are posted. A login that fails keeps its old
   state, so the next run reports its mail. When the server answers `cannotCalculateChanges`, or no
   state is saved, the login starts again from the current state without notifying, and every
