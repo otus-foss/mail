@@ -87,7 +87,11 @@ class RemoteImageServices internal constructor(
      * False when some still stayed; deleting the images of logins no longer saved at start-up
      * catches those. The web view's cache can't be told accounts apart, so all of it goes.
      */
-    internal suspend fun forget(loginId: String): Boolean = prefetcher.forget(loginId).also { clearWebCache() }
+    internal suspend fun forget(loginId: String): Boolean {
+        val isForgotten = prefetcher.forget(loginId)
+        clearWebCache()
+        return isForgotten
+    }
 
     /** Keeps images for [loginId] again, when its removal stopped and it stays signed in. */
     internal suspend fun restore(loginId: String) = downloads.restore(loginId)
