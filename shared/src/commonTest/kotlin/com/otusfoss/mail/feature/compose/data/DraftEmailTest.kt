@@ -59,6 +59,14 @@ class DraftEmailTest {
             .jsonPrimitive.content
 
     @Test
+    fun threadIdsWithSpacesOrLineBreaksStayOutOfTheHeaders() {
+        val ids = listOf("a@example.org", "b@example.org>\r\nBcc: eve@example.org", "c@example.org\rBcc:e@x")
+        val email = Draft("a1", inReplyTo = ids.drop(1), references = ids, messageId = ids.first()).toEmail("dr")
+        assertFalse("inReplyTo" in email.keys)
+        assertEquals("""["a@example.org"]""", email.getValue("references").toString())
+    }
+
+    @Test
     fun theSignatureFollowsTheBodyInBothParts() {
         val signature = Signature("<p><b>Alex</b></p>", "Alex")
         val email = Draft("a1", body = "Thanks.", signature = signature, quote = quote).toEmail("dr")

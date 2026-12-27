@@ -15,11 +15,11 @@ import kotlinx.serialization.json.putJsonObject
 /**
  * The Email object `Email/set` creates for this draft in the [draftsId] mailbox (RFC 8621,
  * section 4.6). It is marked `$draft`, and `$seen` so the Drafts folder does not count it as unread.
- * Empty recipient and thread headers are left out rather than written empty, and so is a missing
- * Message-ID, which the server then makes up. The body is plain text, or text and [html] as
- * alternatives; HTML with inline images puts them beside it in a `multipart/related` part, which
- * the HTML names by `cid:`; inline attachments and the images of a saved signature join them there,
- * each once.
+ * Empty recipient and thread headers are left out rather than written empty, as are thread ids that
+ * are no message ids. A missing Message-ID is left out too, and the server then makes one up. The
+ * body is plain text, or text and [html] as alternatives; HTML with inline images puts them beside
+ * it in a `multipart/related` part, which the HTML names by `cid:`; inline attachments and the
+ * images of a saved signature join them there, each once.
  * Other attachments uploaded to the draft's account follow the body in `multipart/mixed`. One
  * still uploading waits for a later save.
  */
@@ -39,7 +39,9 @@ internal fun Draft.toEmail(
             .forEach { (header, senders) -> put(header, addresses(senders)) }
         put("subject", subject)
         if (messageId != null) put("messageId", JsonArray(listOf(JsonPrimitive(messageId))))
+        // No message id holds spaces or control characters, which a server may write into the header as they are.
         mapOf("inReplyTo" to inReplyTo, "references" to references)
+            .mapValues { (_, ids) -> ids.filter { id -> id.none { it.isWhitespace() || it.isISOControl() } } }
             .filterValues { it.isNotEmpty() }
             .forEach { (header, ids) -> put(header, JsonArray(ids.map(::JsonPrimitive))) }
         putJsonObject("bodyValues") {
