@@ -36,8 +36,14 @@ internal class MessageOpens(
             return
         }
         if (!states.mailScope.shows(row)) states.chooseScope(MailScopeChoice.Account(request.mail.loginId))
-        if (request.reply) {
-            val answered = states.list.email(request.mail.key) ?: row
+        // The row may stand for a newer mail, which a reply to this one must not answer.
+        val answered =
+            if (request.reply) {
+                states.list.email(request.mail.key) ?: row.takeIf { it.emailId == request.mail.emailId }
+            } else {
+                null
+            }
+        if (answered != null) {
             val message = answered.withContent(states.messageContent(answered))
             states.requests.compose(ComposeRequest.Reply(message.original(), all = false))
         } else {

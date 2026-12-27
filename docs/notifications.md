@@ -255,8 +255,10 @@ preview to 400, and a list of more than 500 characters of addresses is left out.
 so an alert that comes back is never more open than the first one.
 
 Reply opens Mail as tapping the alert does, with `MailRequests.reply` instead of `openMessage`.
-The Inbox finds the message's row, loads its full body, and opens a reply to it on the compose
-page. The alert goes once Mail takes the request, since Android keeps an alert after a button that
+The Inbox finds the message's row, loads the named mail with its full body, and opens a reply to it
+on the compose page, also where the row stands for a newer mail of the conversation. When that mail
+cannot be loaded, the conversation opens instead. The alert goes once Mail takes the request, since
+Android keeps an alert after a button that
 opens an app.
 
 An alert about mail with a one-time code offers **Copy code**, as the setting's description says;

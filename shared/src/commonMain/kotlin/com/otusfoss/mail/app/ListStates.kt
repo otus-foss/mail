@@ -204,7 +204,7 @@ internal class ListStates(
     suspend fun email(mail: MessageKey): MailMessage? =
         listOf(true, false).firstNotNullOfOrNull { cached ->
             services.folderMail
-                .rowsOf(setOf(mail), cached)
+                .rowsOf(setOf(mail), cached, apart = true)
                 .messages
                 .firstOrNull { it.emailId == mail.emailId }
         }

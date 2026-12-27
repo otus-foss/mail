@@ -57,12 +57,13 @@ internal class JmapMailRows(
         mails: Set<MessageKey>,
         cached: Boolean,
         listed: Boolean,
+        apart: Boolean,
     ): InboxSnapshot {
         val ids = mails.groupBy({ it.loginId }, { it.emailId }).mapValues { it.value.toSet() }
         val rows =
             coroutineScope {
                 logins
-                    .mapNotNull { login -> ids[login.id]?.let { async { rowsOf(login, it, cached, listed) } } }
+                    .mapNotNull { login -> ids[login.id]?.let { async { rowsOf(login, it, cached, listed, apart) } } }
                     .awaitAll()
             }
         return InboxSnapshot(
@@ -108,13 +109,14 @@ internal class JmapMailRows(
         ids: Set<String>,
         cached: Boolean,
         listed: Boolean,
+        apart: Boolean,
     ): InboxSnapshot {
         val asked = ids.filterNot(::isDeviceDraftId).toSet()
         val brought = if (cached) InboxSnapshot(emptyList()) else bringRows(login, asked, listed)
         val folders = mailboxes.cached(login.id)
         val view = CachedView(Clock.System.now(), zone(), sites.known(login.id))
         val drafts = waiting.draftsOf(login.id)
-        val rows = cache.withAccount(login.id) { kept -> kept.rowsOf(login, folders, ids, view, drafts) }
+        val rows = cache.withAccount(login.id) { kept -> kept.rowsOf(login, folders, ids, view, drafts, apart) }
         return brought.copy(messages = rows)
     }
 
@@ -178,10 +180,17 @@ internal suspend fun MailCache.rowsOf(
     ids: Set<String>,
     view: CachedView,
     waiting: List<WaitingDraft>,
+    apart: Boolean = false,
 ): List<MailMessage> {
     val asked = heldMail(login.id, ids.filterNot(::isDeviceDraftId).toSet())
     val counted = mailboxes.shownFromFirst()
-    val choices = asked.rows.values.map { asked.rowsFor(it, counted) }
+    // A mail's own row is the last of its choices, after the one its conversation shows.
+    val choices =
+        asked.rows.values.map {
+            asked.rowsFor(it, counted).let { all ->
+                if (apart) all.takeLast(1) else all
+            }
+        }
     val held = heldMail(login.id, asked.rows.keys + choices.flatten().map { it.emailId })
     val shown = choices.mapNotNull { rows -> rows.firstOrNull { it.emailId in held.rows } }.distinctBy { it.emailId }
     val bins = mailboxes.filter { it.isBin }.map { it.id }.toSet()

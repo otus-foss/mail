@@ -120,7 +120,9 @@ class JmapMailSource(
         mails: Set<MessageKey>,
         cached: Boolean,
         listed: Boolean,
-    ): InboxSnapshot = cacheErrors { rows.of(connections.loginsReading(MailScope.AllMail), mails, cached, listed) }
+        apart: Boolean,
+    ): InboxSnapshot =
+        cacheErrors { rows.of(connections.loginsReading(MailScope.AllMail), mails, cached, listed, apart) }
 
     /** Runs [sync] for each login [scope] reads, then reads the lists from the cache. */
     private suspend fun load(
