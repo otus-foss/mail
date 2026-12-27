@@ -10,7 +10,7 @@ import com.otusfoss.mail.core.text.foldedRegex
 
 /** Whether this folded sentence calls off something other than the visit the mail is about. */
 internal fun isAboutAnother(sentence: String): Boolean =
-    AN_EXTRA.containsMatchIn(sentence) ||
+    AN_EXTRA.containsMatchIn(whatIsOff(sentence)) ||
         AN_OLDER_ONE.containsMatchIn(sentence) ||
         SOMEBODY_ELSES.containsMatchIn(sentence) ||
         THE_SENDERS_WAY.containsMatchIn(sentence) ||

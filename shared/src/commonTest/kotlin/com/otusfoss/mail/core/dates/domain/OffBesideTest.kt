@@ -20,6 +20,8 @@ class OffBesideTest {
         goes("Your breakfast has been cancelled. The breakfast was all you had booked with us.")
         goes("Your booking and its breakfast have been cancelled.")
         goes("La prenotazione, colazione inclusa, è stata annullata.")
+        goes("Your flight and breakfast have been cancelled.")
+        stands("Breakfast on your flight has been cancelled.")
     }
 
     @Test
@@ -61,6 +63,19 @@ class OffBesideTest {
             "Ria e Jonas devono disdire, quindi siamo in sei.",
         )
         visitTakenBack("Ria and I have to cancel, so we're out.")
+    }
+
+    @Test
+    fun anExtraGivenAsTheReasonTakesTheVisitAlong() {
+        visitTakenBack(
+            "Your concert has been cancelled because the support act is ill.",
+            "Das Konzert wurde abgesagt, weil die Vorband krank ist.",
+            "Das Konzert und das Vorprogramm wurden abgesagt.",
+        )
+        visitStays(
+            "Due to illness the support act has been cancelled.",
+            "Because the singer is ill, the support band has had to be cancelled.",
+        )
     }
 
     @Test

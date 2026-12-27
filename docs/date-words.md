@@ -542,7 +542,7 @@ door is only the reason. A "request for a cot" is what was asked on top of the b
 
 In the mail that states the visit, two more leave it (`OffBeside.kt`), each only when the mail names
 the thing nowhere else: an extra or another service (a cot, a sunshade, a parking space, breakfast,
-a blood test) beside no word for a booking or a visit, and another practitioner's whole diary ("Dr
+a blood test) beside no word for a booking, a flight, or a visit, and another practitioner's whole diary ("Dr
 Coste is away, her appointments are cancelled"). A later mail cannot tell whether that was all the
 older one booked, so there the older date goes.
 
@@ -569,7 +569,9 @@ A later mail also takes a visit back in these ways:
   more for you to do" beside it denies nothing;
 - somebody else who **cannot come**, or an **extra** of the evening (a support act, the cloakroom),
   leaves the reader's visit (`OthersOff.kt`). A sentence with "I", "we", or a word of the reader's
-  is not such a one, but a count of who is left ("…, so we're eight now") is no such word;
+  is not such a one, but a count of who is left ("…, so we're eight now") is no such word. An extra
+  given as the reason ("because the support act is ill") or named with the show ("the concert and the
+  support act") does not keep the visit;
 - a **whole day** is called off ("annullare la giornata di martedì", "den Dienstag leider absagen",
   `DayFails.kt`);
 - something **on board** that is off ("the buffet car is not running on your train") leaves the
