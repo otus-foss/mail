@@ -13,6 +13,7 @@ import com.otusfoss.core.designsystem.resources.symbol_calendar_add_on
 import com.otusfoss.core.designsystem.resources.symbol_person
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipLabel
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.label
@@ -60,6 +61,7 @@ fun SearchFilterChip(
         onClick,
         Modifier.mailboxDescription(label, mailboxes),
         selected = selected,
+        role = ChipRole.Button,
     ) { Symbol(filterIcon(filter)) }
 }
 

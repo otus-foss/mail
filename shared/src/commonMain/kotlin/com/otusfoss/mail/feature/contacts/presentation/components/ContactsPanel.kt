@@ -12,6 +12,7 @@ import com.otusfoss.core.designsystem.resources.symbol_contacts
 import com.otusfoss.core.designsystem.resources.symbol_filter_list
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipLook
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
@@ -61,6 +62,7 @@ internal fun ContactsPanel(
                         "All",
                         { filter.onChange(emptySet()) },
                         selected = chosen.isEmpty(),
+                        role = ChipRole.Radio,
                         look = ChipLook.Quiet,
                     ) { Symbol(Res.drawable.symbol_contacts) }
                 }

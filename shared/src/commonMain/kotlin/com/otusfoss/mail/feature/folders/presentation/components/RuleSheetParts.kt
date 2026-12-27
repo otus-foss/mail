@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.RuleTag
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
@@ -46,7 +47,7 @@ internal fun RuleKindChips(
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
         RuleKind.entries.forEach { option ->
-            Chip(option.label, { onChoose(option) }, selected = option == kind)
+            Chip(option.label, { onChoose(option) }, selected = option == kind, role = ChipRole.Radio)
         }
     }
 }

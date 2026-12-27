@@ -17,6 +17,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_call_merge
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
@@ -98,7 +99,7 @@ private fun ContactPanel(
         chips = {
             if (plan != null) {
                 item("cards") {
-                    Chip("Merge ${cards.size} cards", { onMerge(plan) }) {
+                    Chip("Merge ${cards.size} cards", { onMerge(plan) }, role = ChipRole.Button) {
                         Symbol(Res.drawable.symbol_call_merge)
                     }
                 }

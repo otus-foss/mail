@@ -20,6 +20,7 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
 import com.otusfoss.core.designsystem.resources.symbol_folder
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.IconPill
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
@@ -146,7 +147,7 @@ private fun SystemFolderPills(
             )
         }
         if (onNewFolder != null) {
-            IconPill(NEW_FOLDER, Res.drawable.symbol_add, selected = false, onNewFolder)
+            IconPill(NEW_FOLDER, Res.drawable.symbol_add, selected = false, onNewFolder, role = ChipRole.Button)
         }
     }
 }
