@@ -164,9 +164,9 @@ that fails to load is left out. The code calls these `SharedMailboxes`, to keep 
   don't list them yet. Settings › Folders & rules lists them after the login's own folders.
 - A shared mailbox's row reads "Shared by <owner> · can read", or "· can edit" when it has
   `mayAddItems`. The owner is the name the server gives the shared account, usually an address.
-- In All accounts, a shared mailbox shows once. When its owner is another connected account (by
-  the server's account name or the login's name) and that account has a mailbox with the same id,
-  it shows there as the owner's own folder, with the same "Shared by <owner> · can read" line. It
+- In All accounts, a shared mailbox shows once. When its owner is another connected account (the
+  same server, and the shared account is its mail account) and that account has a mailbox with the
+  same id, it shows there as the owner's own folder, with the same "Shared by <owner> · can read" line. It
   reads "can edit" when any login it is shared with has `mayAddItems`. Otherwise it shows under the
   login that sees it.
 - Changes to a shared mailbox go to the account it comes from. It has no color, because colors

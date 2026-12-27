@@ -48,8 +48,13 @@ class FolderColorsState(
         name: String?,
     ) = update { it.with(folders.filter(::colorable), name) }
 
-    /** Forgets [folder]'s color once the server has deleted it. */
-    fun forget(folder: MailFolder) = update { it.without(folder) }
+    /**
+     * Forgets [folder]'s color once the server has deleted it. A shared mailbox has none, and its id
+     * can be one of the login's own folders', whose color stays.
+     */
+    fun forget(folder: MailFolder) {
+        if (folder.sharedIn == null) update { it.without(folder) }
+    }
 
     /** The color name of the folder [parentId]; null at the top level or when it has none. */
     fun parentColorOf(

@@ -88,6 +88,14 @@ class FolderColorsStateTest {
     }
 
     @Test
+    fun aDeletedSharedMailboxLeavesTheOwnFolderWithItsIdItsColor() {
+        val state = FolderColorsState(MemoryStore().typed)
+        state.setColor(listOf(clients), "Pink")
+        state.forget(clients.copy(sharedIn = "g1"))
+        assertEquals("Pink", state.colorOf(clients))
+    }
+
+    @Test
     fun deletingAFolderForgetsItsColorOnlyOnceTheServerDeletesIt() =
         runTest {
             val store = MemoryStore()
