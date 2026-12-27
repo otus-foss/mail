@@ -31,6 +31,7 @@ internal class FeedEdits(
                             rows.change(
                                 id,
                                 it,
+                                edit.moreFollow,
                                 edit.undo,
                             )
                         }

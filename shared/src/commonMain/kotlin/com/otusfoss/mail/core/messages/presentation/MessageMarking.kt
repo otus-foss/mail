@@ -70,7 +70,7 @@ internal class MessageMarking(
         on: Boolean,
     ): List<Pair<MailMessage, MailEdit>> =
         messages.map { message ->
-            message to edits.show(markEdit(message, flag, on))
+            message to edits.show(markEdit(message, flag, on, moreFollow = message !== messages.last()))
         }
 
     /** Saves [shown] on the server, rolls back the refused ones, and offers to retry them. */
@@ -126,6 +126,7 @@ internal fun markEdit(
     message: MailMessage,
     flag: MessageFlag,
     on: Boolean,
+    moreFollow: Boolean = false,
 ): MailEdit {
     val before = message.hasFlag(flag)
     val previous = message.shipmentPages.associate { it.id to it.hasFlag(flag) }
@@ -136,5 +137,6 @@ internal fun markEdit(
         undo = { it.withFlag(flag, previous[it.id] ?: before) },
         page = { it.withFlag(flag, on) },
         counts = flag == MessageFlag.Read,
+        moreFollow = moreFollow,
     )
 }

@@ -21,6 +21,7 @@ internal class FeedRows(
 ) {
     var messages by mutableStateOf(emptyList<MailMessage>())
     val pending = PendingChanges()
+    private val held = mutableMapOf<String, (MailMessage) -> MailMessage>()
 
     /** Whether a search's rows are from before its filters or a refresh, so the next ones replace them. */
     var poolIsOld = false
@@ -84,11 +85,14 @@ internal class FeedRows(
     fun change(
         id: String,
         transform: (MailMessage) -> MailMessage,
+        moreFollow: Boolean = false,
         undo: (MailMessage) -> MailMessage,
     ): LocalChange {
-        val edited = { list: List<MailMessage> -> list.map { if (it.id == id) transform(it) else it } }
+        held[id] = transform
+        val edited = { list: List<MailMessage> -> if (moreFollow) list else list.map { held[it.id]?.invoke(it) ?: it } }
         messages = edited(messages)
         recent.edit(edited)
+        if (!moreFollow) held.clear()
         return tracked(pending.add(id, scope = null, edit = transform)) {
             messages = messages.map { if (it.id == id) undo(it) else it }
         }
