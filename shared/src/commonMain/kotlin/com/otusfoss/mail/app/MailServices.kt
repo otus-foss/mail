@@ -260,6 +260,8 @@ class MailServices(
 
     internal val contributors by lazy { ContributorsState(host.contributors(), work) }
 
+    internal val kept by lazy { KeptStates(this) }
+
     /** Create one per process. */
     override fun pushSubscriptions(
         states: StringMapStore,

@@ -10,7 +10,9 @@ import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactStore
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -62,6 +64,34 @@ class ContactSyncBatchesTest {
             assertEquals(3, queued.size)
             assertTrue(queued.all { it.sent == it.card }, "A lost answer is looked into after a restart")
             assertEquals(0, flushes, "Nothing was sent")
+        }
+
+    @Test
+    fun aScreenThatAsksDuringAFlushHearsWhatItStillSends() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            val slow =
+                object : StubContacts() {
+                    override suspend fun create(
+                        book: BookKey,
+                        card: Card,
+                    ): CardKey {
+                        gate.await()
+                        return super.create(book, card)
+                    }
+                }
+            val sync = sync(slow)
+            var heard = 0
+            var flushed = 0
+            sync.add(creates(1)) {}
+            runCurrent()
+
+            backgroundScope.launch { sync.flush({ flushed++ }) { heard++ } }
+            runCurrent()
+            gate.complete(Unit)
+            runCurrent()
+
+            assertEquals(listOf(1, 1), listOf(heard, flushed))
         }
 
     private fun creates(count: Int) =

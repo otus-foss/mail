@@ -80,6 +80,10 @@ internal class ContactSync(
 
     private val tries = FailedTries()
 
+    // Of the screen that asked last, which hears of what a flush that an earlier one started still sends.
+    private var onSent: SentChange = {}
+    private var onFlushed: () -> Unit = {}
+
     // The changes of the current batch, and its new cards first kept as sent when it began.
     private var batch = emptySet<String>()
     private var firstTries = emptySet<String>()
@@ -123,6 +127,8 @@ internal class ContactSync(
         flushed: () -> Unit = {},
         sent: SentChange,
     ) {
+        onSent = sent
+        onFlushed = flushed
         if (sending.isLocked) return
         sending.withLock {
             var passed = emptyList<ContactEdit>()
@@ -132,7 +138,7 @@ internal class ContactSync(
             try {
                 while (next != null && unclearInARow < MAX_UNCLEAR) {
                     if (next.id !in batch) startBatch(passed)
-                    val outcome = sendOne(next, sent)
+                    val outcome = sendOne(next)
                     if (outcome == SendOutcome.Offline) break
                     if (outcome == SendOutcome.Unclear) passed = passed + next
                     sentAny = sentAny || outcome == SendOutcome.Sent
@@ -144,7 +150,7 @@ internal class ContactSync(
                 batch = emptySet()
                 firstTries = emptySet()
             }
-            if (sentAny) flushed()
+            if (sentAny) onFlushed()
         }
     }
 
@@ -169,10 +175,7 @@ internal class ContactSync(
      * refused change is kept aside; one that keeps failing without a clear answer is too, after
      * [MAX_TRIES] tries.
      */
-    private suspend fun sendOne(
-        edit: ContactEdit,
-        sent: SentChange,
-    ): SendOutcome =
+    private suspend fun sendOne(edit: ContactEdit): SendOutcome =
         try {
             inFlight = edit.id
             val created =
@@ -200,7 +203,7 @@ internal class ContactSync(
                 edits = rekey(edits, edit.key, created)
                 links = ContactLinks(links.sets.map { set -> set.map { if (it == edit.key) created else it }.toSet() })
             }
-            sent { it.copy(cards = afterSent(it.cards, edit, created)) }
+            onSent { it.copy(cards = afterSent(it.cards, edit, created)) }
             SendOutcome.Sent
         } catch (error: ContactWriteException) {
             if (tries.setsAside(edit.id, error.failure)) refused = refused + (edit.id to error.failure)

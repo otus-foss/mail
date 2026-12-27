@@ -20,7 +20,6 @@ import com.otusfoss.mail.feature.compose.presentation.HeldEdits
 import com.otusfoss.mail.feature.compose.presentation.OutgoingMail
 import com.otusfoss.mail.feature.compose.presentation.ScheduledChanges
 import com.otusfoss.mail.feature.compose.presentation.SenderNamesState
-import com.otusfoss.mail.feature.compose.presentation.SignaturesState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -74,10 +73,7 @@ internal class ComposeStates(
     }
 
     /** Every address's signature, for Settings › Mail behavior › Signatures. */
-    val signatures =
-        SignaturesState(services.drafts, services.identities, services.pickers.signatureImages, scope) {
-            accounts.accounts.map { ComposeAccount(it.id, it.name) }
-        }
+    val signatures = services.kept.signatures { accounts.accounts.map { ComposeAccount(it.id, it.name) } }
 
     /** Every address's sender name, for Settings › Email accounts. */
     val senderNames =

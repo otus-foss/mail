@@ -106,6 +106,7 @@ private fun ServerChangeEffects(
             if (inboxShown()) states.list.feed.refresh(keepReport = true)
         }
     }
+    LaunchedEffect(states) { states.followLeftRemovals() }
     // Each run is its own job: one that an account removal cancels must not end the collecting.
     LaunchedEffect(services) {
         services.visibility.shown

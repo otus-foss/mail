@@ -22,7 +22,6 @@ import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
-import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.inbox.presentation.SavedViewsState
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
@@ -89,7 +88,7 @@ internal class MailStates(
     val addressPins = AddressPinsState(services.stores.addressPins)
 
     /** The templates Write inserts and Settings edits. */
-    val templates = TemplatesState(services.stores.templates)
+    val templates = services.kept.templates
 
     /** How long each account's mail stays on the device; a shorter time trims in [work]. */
     val storage = StorageState(behavior, services::storageUse, services::trimMail, services.work)
@@ -128,17 +127,12 @@ internal class MailStates(
 
     val accounts: AccountsState =
         AccountsState(
-            services.accounts,
+            services.kept.accounts,
             scope,
             services.signIns,
             services.host.calendarLogins?.let(::LoginOfferedAccounts),
-        ) {
-            list.refreshAll()
-            outOfOffice.refresh()
-            contacts.reload()
-            folders.reload()
-            addressPins.reload()
-        }
+            ::reloadForAccounts,
+        )
 
     /** Null where the platform has no instant pushes, which hides the Notifications page. */
     val notifications =
@@ -171,6 +165,23 @@ internal class MailStates(
             // On the relay route pages show images from the prefetch's cache, by its states.
             ReadRelay(services.remoteImages.images, services.stores.images.cache),
         )
+
+    /** Loads what differs by account again. */
+    private fun reloadForAccounts() {
+        list.refreshAll()
+        outOfOffice.refresh()
+        contacts.reload()
+        folders.reload()
+        addressPins.reload()
+    }
+
+    /** Catches up with a removal that another screen asked for and left, as on rotation. */
+    suspend fun followLeftRemovals() {
+        services.kept.removalsLeft.changes.collect {
+            reloadForAccounts()
+            accounts.reload()
+        }
+    }
 
     /** The message's body without waiting for its inline images, which a reply does not quote. */
     suspend fun messageContent(message: MailMessage): MessageContent? =
