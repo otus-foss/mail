@@ -28,9 +28,9 @@ import kotlinx.coroutines.withContext
 /**
  * The draft [request] starts in the [origin] account, as the user edits it. Each change saves to the
  * Drafts folder [saveDelayMillis] after the last one, and [close] saves at once. Saves run one at a
- * time, and a started save finishes, so each knows the copy it replaces. A failed save shows a
- * [notice] until one succeeds. [handOff] hands the draft over for sending and reports the address it
- * went from to [onSent]. [scope] outlives the page, so a save started on closing finishes. */
+ * time and always finish, so each knows the copy it replaces. A failed one shows a [notice] until one
+ * succeeds. [handOff] sends the draft and tells [onSent] its address. [scope] outlives the page.
+ */
 class ComposeState(
     services: ComposeServices,
     private val scope: CoroutineScope,
