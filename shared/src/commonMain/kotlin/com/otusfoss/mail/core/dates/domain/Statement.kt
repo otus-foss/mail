@@ -23,7 +23,7 @@ internal fun String.states(fact: IntRange): Boolean {
     return !asksByItsOrder(reach + substring(from, to)) &&
         !CONDITION.containsMatchIn(reach) &&
         !CONDITION.containsMatchIn(tail) &&
-        !dependsOrIsWished(lead, substring(from, to)) &&
+        !dependsOrIsWished(fact) &&
         !TO_COME.matchesAt(this, to) &&
         !speaksOfAnyone(clause, lead)
 }
@@ -61,15 +61,14 @@ private fun asksByItsOrder(part: String): Boolean {
 }
 
 /** Whether what leads to [fact] makes it wished, asked, still to come or denied. */
-private fun dependsOrIsWished(
-    lead: String,
-    fact: String,
-): Boolean {
-    val said = ANNOUNCING.replace(lead, " ")
+internal fun String.dependsOrIsWished(fact: IntRange): Boolean {
+    val from = minOf(fact.first, length)
+    val said = ANNOUNCING.replace(substring(startOfPart(from, SOFT_BREAK), from), " ")
+    val own = substring(from, minOf(fact.last + 1, length))
     // The fact's own words tell "we will have to cancel" from "we will cancel".
-    val inability = NEGATION.containsMatchIn(fact)
-    return WISHED.findAll(said + fact).any { it.range.first < said.length && !(inability && CAN.matches(it.value)) } ||
-        NOT_YET_THERE.findAll(said + fact).any { it.range.first < said.length } ||
+    val inability = NEGATION.containsMatchIn(own)
+    return WISHED.findAll(said + own).any { it.range.first < said.length && !(inability && CAN.matches(it.value)) } ||
+        NOT_YET_THERE.findAll(said + own).any { it.range.first < said.length } ||
         said.negatesAtItsEnd()
 }
 

@@ -605,6 +605,8 @@ before.
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that
 the paper or form **came in**, that it is **no longer needed**, or that the earlier message is
 **void**. It stays when the mail asks for money, when something is still missing, when another way
-of handing it in is named ("an email will do"), when what need not be sent is no paper ("a packed
-lunch"), when only some forms came in ("lots of forms"), or when the void message is about something
+of handing it in is named ("an email will do"), when it is asked for again ("please sign it and
+send it back"), when what came is a question about it or the thanks are in advance, when what need
+not be sent is no paper ("a packed lunch"), when only some forms came in ("lots of forms"), or when
+the void message is about something
 else.
