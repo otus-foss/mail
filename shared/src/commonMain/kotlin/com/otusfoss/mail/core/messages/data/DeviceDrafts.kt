@@ -72,6 +72,7 @@ class DeviceDrafts(
                     waiting,
                     draft.emailId,
                 ).then { server.save(copy.copy(emailId = it)) }
+            if (waiting == null && result.isSuccess) shelf.supersede(draft.emailId)
             when {
                 result.isUnreachable -> {
                     wait(draft, copy, waiting, otherwise = result)
@@ -139,6 +140,7 @@ class DeviceDrafts(
         val id = waiting?.id ?: newId()
         val stored = shelf.keep(id, copy.withoutUnuploaded(), onlyStored = otherwise != null)
         if (!stored && otherwise != null) return otherwise
+        if (waiting == null) shelf.supersede(draft.emailId)
         follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), id)
         return Result.success(id)
     }
@@ -184,6 +186,7 @@ class DeviceDrafts(
         waiting: WaitingDraft?,
     ): Result<Unit> {
         val replaced = shelf.serverCopy(id, waiting)
+        if (waiting == null) shelf.supersede(id)
         val entry = waiting?.id ?: newId()
         if (replaced != null) shelf.keep(entry, Draft(loginId, emailId = replaced), discarded = true)
         // The server's copy keeps what the draft had until the server has destroyed it.

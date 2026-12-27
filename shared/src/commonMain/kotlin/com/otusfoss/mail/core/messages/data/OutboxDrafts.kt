@@ -27,9 +27,9 @@ internal class OutboxDrafts(
 
     override suspend fun takenBack(draft: Draft) {
         val id = draft.emailId?.takeIf(::isDeviceDraftId) ?: return
-        turns
-            .of(
-                draft.accountId,
-            ).withLock { shelf.keep(id, draft.copy(emailId = shelf.serverCopy(id, waiting = null))) }
+        turns.of(draft.accountId).withLock {
+            // The page Undo opened may have saved before this: its text is newer than what was sent.
+            if (!shelf.isSuperseded(id)) shelf.keep(id, draft.copy(emailId = shelf.serverCopy(id, waiting = null)))
+        }
     }
 }

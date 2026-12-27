@@ -64,6 +64,20 @@ class HandedDraftsTest {
         }
 
     @Test
+    fun undoDoesNotBringBackTextThatThePageSavedOverMeanwhile() =
+        runTest {
+            val id = drafts.save(Draft("ada", subject = "Old")).getOrThrow()
+            val entry = outbox.add(Draft("ada", subject = "Old", emailId = id), null, due = NOW + 10.seconds)
+
+            // The page Undo opened saves before the outbox let the message go.
+            val saved = drafts.save(Draft("ada", subject = "New", emailId = id)).getOrThrow()
+            outbox.cancel(entry)
+
+            assertEquals(listOf(saved), drafts.list.waiting("ada").map { it.id })
+            assertEquals("New", drafts.list.load(saved)?.subject)
+        }
+
+    @Test
     fun aDraftWaitsOnTheDeviceUntilTheOutboxHoldsIt() =
         runTest {
             val id = drafts.save(Draft("ada", subject = "Offline")).getOrThrow()

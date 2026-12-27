@@ -30,6 +30,9 @@ internal class WaitingDraftShelf(
     // page that still holds that id replaces the server's copy instead of adding another.
     private var arrived = emptyMap<String, String>()
 
+    // Device ids a page saved or discarded again while the outbox held what they had named.
+    private var superseded = emptySet<String>()
+
     suspend fun all(): Map<String, WaitingDraft> = lock.withLock { held() }
 
     /**
@@ -86,6 +89,15 @@ internal class WaitingDraftShelf(
             change { it - id }
         }
     }
+
+    /** A page saved or discarded the draft [emailId] names, which no longer waits under that id. */
+    suspend fun supersede(emailId: String?) {
+        if (emailId == null || !isDeviceDraftId(emailId)) return
+        lock.withLock { superseded = superseded + emailId }
+    }
+
+    /** Whether a page saved or discarded something newer than what left the shelf under [id]. */
+    suspend fun isSuperseded(id: String): Boolean = lock.withLock { id in superseded }
 
     /**
      * The server's copy a save, discard, or send of [emailId] replaces: the one its [waiting] draft
