@@ -91,7 +91,10 @@ class SealedMailCache(
 
     override suspend fun sizes(): Map<String, Long> = cache.sizes()
 
-    override suspend fun forget(loginId: String) = cache.forget(loginId)
+    override suspend fun forget(loginId: String) {
+        cache.forget(loginId)
+        opens.update { rows -> rows.filterNot { it.startsWith(objectsOf(loginId)) }.toSet() }
+    }
 
     private suspend fun opened(
         loginId: String,
@@ -147,7 +150,10 @@ private fun objectContext(
     loginId: String,
     kind: CacheKind,
     id: String,
-) = "object/${loginId.length}:$loginId/${kind.name}/$id"
+) = "${objectsOf(loginId)}${kind.name}/$id"
+
+/** What the context of every object of [loginId] starts with. */
+private fun objectsOf(loginId: String) = "object/${loginId.length}:$loginId/"
 
 private fun valueContext(
     loginId: String,

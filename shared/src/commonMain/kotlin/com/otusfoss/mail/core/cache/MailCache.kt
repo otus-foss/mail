@@ -40,8 +40,8 @@ enum class CacheKind {
  */
 interface MailCache {
     /**
-     * The objects of [kind] with [ids] that the cache holds, by id. A write that lands while many are
-     * read can show in some of them and not yet in others; each object is whole.
+     * The objects of [kind] with [ids] that the cache holds, by id, all from one moment: a write that
+     * lands meanwhile shows in each of them or in none.
      */
     suspend fun read(
         loginId: String,
