@@ -52,9 +52,10 @@ class MailOutbox(
     internal val lock = Mutex()
     private val entries = OutboxEntries(store, io)
     private val reminding = OutboxReminders(entries, reminders)
-    private val sends = OutboxSends(entries, reminding, server.sender, server.checker, wake, now)
-    private val holds = OutboxHolds(entries, reminding, server.scheduled, server.checker, wake, now)
     private val dropped = MutableStateFlow<Set<String>>(emptySet())
+    private val sends =
+        OutboxSends(entries, reminding, server.sender, server.checker, wake, now) { id -> dropped.update { it + id } }
+    private val holds = OutboxHolds(entries, reminding, server.scheduled, server.checker, wake, now)
 
     /** Keeps each Undo the moment it is tapped, before the server hears of it. */
     val undos = OutboxUndos(entries, wake, now)
@@ -62,7 +63,10 @@ class MailOutbox(
     /** The reminders of the messages it sent. */
     val reminders = SentReminders(lock, entries, reminding)
 
-    /** The ids of the messages this process dropped with their account before they went. */
+    /**
+     * The ids of the messages this process dropped before they went, with their account or because
+     * another client canceled them.
+     */
     val droppedUnsent: StateFlow<Set<String>> = dropped
 
     /**
@@ -131,7 +135,7 @@ class MailOutbox(
     /**
      * Sends message [id] now, or for the server to hold until [holdUntil]. A message an earlier try
      * may have sent is looked for first. The result holds the server's copy, or null when it went
-     * before. A missing message counts as sent, unless it was dropped with its account, and so does
+     * before. A missing message counts as sent, unless it was dropped before it went, and so does
      * one the server holds or the user took back, which this call leaves alone. A message stays
      * after a failure: on a dropped connection to go again by itself, otherwise with a
      * [OutboxProblem] until the user acts. The caller shows that failure, so [offers] leaves the
@@ -223,7 +227,7 @@ private suspend fun step(
     }
 }
 
-/** What sending the missing message [id] gives: it [went], unless it is one of these, dropped with their account. */
+/** What sending the missing message [id] gives: it [went], unless it is one of these, which never did. */
 private fun <T> Set<String>.missing(
     id: String,
     went: T,

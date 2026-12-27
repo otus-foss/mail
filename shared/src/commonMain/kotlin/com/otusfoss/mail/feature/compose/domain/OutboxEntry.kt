@@ -118,6 +118,9 @@ enum class SendCheck {
 
     /** The server cannot look the message up, so only the user can tell. */
     Unconfirmable,
+
+    /** Another client canceled the send, which left the copy a draft. */
+    Canceled,
 }
 
 /**

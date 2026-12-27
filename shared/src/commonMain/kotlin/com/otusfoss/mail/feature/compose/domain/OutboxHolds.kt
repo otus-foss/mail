@@ -131,7 +131,7 @@ private fun OutboxEntry.withCopy(emailId: String?) = copy(draft = draft.copy(ema
 /** What the lookup of a withdrawn message means for its Undo. */
 private fun SendCheck.asCancel(): SendCancel =
     when (this) {
-        SendCheck.NotSent -> SendCancel.Stopped
+        SendCheck.NotSent, SendCheck.Canceled -> SendCancel.Stopped
         SendCheck.Sent -> SendCancel.Final
         SendCheck.Unreachable -> SendCancel.Waiting
         SendCheck.Unconfirmable -> SendCancel.Unknown

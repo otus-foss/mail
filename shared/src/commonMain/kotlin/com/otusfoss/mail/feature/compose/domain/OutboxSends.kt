@@ -23,6 +23,7 @@ internal class OutboxSends(
     private val checker: SendChecker,
     private val wake: (Instant) -> Unit,
     private val now: () -> Instant,
+    private val dropped: (id: String) -> Unit,
 ) {
     /** Sends [entry] now, or for the server to hold until [holdUntil]; see [MailOutbox.send]. */
     suspend fun deliver(
@@ -34,6 +35,7 @@ internal class OutboxSends(
             SendCheck.Sent -> gone(entry)
             SendCheck.Unconfirmable -> entries.unconfirmed(entry)
             SendCheck.NotSent -> submit(entry, holdUntil)
+            SendCheck.Canceled -> drop(entry).let { sendFailure(SendFailure.CanceledElsewhere) }
         }
 
     private suspend fun submit(
@@ -90,7 +92,14 @@ internal class OutboxSends(
             SendCheck.Sent -> reminders.leave(entry.remindingFound())
             SendCheck.NotSent -> entries.replace(entry.copy(attempted = false, storedCopy = null))
             SendCheck.Unconfirmable -> entries.replace(entry.copy(problem = OutboxProblem.Unconfirmed))
+            SendCheck.Canceled -> drop(entry)
         }
+    }
+
+    /** Forgets [entry], whose send another client canceled, so its draft is sent only from a page. */
+    private suspend fun drop(entry: OutboxEntry) {
+        entries.remove(entry.id)
+        dropped(entry.id)
     }
 
     /**

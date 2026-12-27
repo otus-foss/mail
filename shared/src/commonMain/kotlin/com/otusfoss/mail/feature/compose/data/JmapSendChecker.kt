@@ -29,7 +29,8 @@ import com.otusfoss.mail.feature.compose.domain.SendChecker
  * means it went, and so does a copy without `$draft` whose submission the server no longer keeps.
  * Otherwise the draft is found by its Message-ID with the `header` filter of `Email/query`
  * (section 4.4.1): a copy without `$draft` went, and one that kept it was refused. A copy that did
- * not go is destroyed so the next send leaves no second copy. A copy the server holds, whose
+ * not go is destroyed so the next send leaves no second copy. A stored copy whose submissions were
+ * all canceled, though nothing here withdrew it, stays as it is. A copy the server holds, whose
  * submission is canceled after Undo, is destroyed too. A copy that went is tidied up as a send
  * would have: the saved draft is deleted and the answered message marked.
  */
@@ -62,6 +63,8 @@ class JmapSendChecker(
             // A server down for now can be asked later; one that cannot look the message up, as with
             // `unsupportedFilter`, never can.
             if (error.isTemporary) SendCheck.Unreachable else SendCheck.Unconfirmable
+        } catch (expected: JmapException.Forbidden) {
+            SendCheck.Unconfirmable
         } catch (expected: JmapException) {
             SendCheck.Unreachable
         } catch (expected: LoginStoreException) {
@@ -78,19 +81,31 @@ private suspend fun MailAccount.findCopy(
     changes: EmailChangeQueue,
 ): SendCheck {
     val state = copyState(copy)
+    val settled = state.settled(cancelHeld)
+    if (settled != null) return settled
     // `$draft` goes only when a submission was made, so a copy without it whose submission the
     // server has since dropped went.
     val sentAndForgotten = state.statuses.isEmpty() && state.isDraft == false
     val went = if (state.live.isEmpty()) sentAndForgotten else !(cancelHeld && cancelHeld(listOf(copy)))
-    // Neither a copy nor a submission: the user may have deleted what went, so only they can tell.
-    val nothingLeft = state.isDraft == null && state.statuses.isEmpty()
-    val cannotTell = !went && nothingLeft && !cancelHeld
-    // A list the server cut short may leave out the submission that is still waiting.
-    if (cannotTell || (state.cutShort && state.live.isEmpty())) return SendCheck.Unconfirmable
     if (!went && state.isDraft != null) connection.call(SetMethod(EmailType, id, destroy = listOf(copy)))
     if (went) tidySent(draftId?.takeIf { it != copy }, answered, changes)
     return if (went) SendCheck.Sent else SendCheck.NotSent
 }
+
+/** What this state alone says, before anything is canceled or destroyed; null when not enough. */
+private fun CopyState.settled(cancelHeld: Boolean): SendCheck? =
+    when {
+        // Another client canceled the send, which leaves the copy a draft that must not go again.
+        !cancelHeld && canceled -> SendCheck.Canceled
+
+        // Neither a copy nor a submission: the user may have deleted what went, so only they can tell.
+        !cancelHeld && isDraft == null && statuses.isEmpty() -> SendCheck.Unconfirmable
+
+        // A list the server cut short may leave out the submission that is still waiting.
+        cutShort && live.isEmpty() -> SendCheck.Unconfirmable
+
+        else -> null
+    }
 
 private suspend fun MailAccount.findSent(
     messageId: String,

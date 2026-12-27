@@ -46,6 +46,9 @@ sealed interface SendFailure {
     /** The message left the device with its account before it went. */
     data object AccountRemoved : SendFailure
 
+    /** Another client canceled the send, which left the message a draft, so it does not go again. */
+    data object CanceledElsewhere : SendFailure
+
     /** A send may have gone, and the server cannot say whether it did, so only the user can tell. */
     data object Unconfirmed : SendFailure
 

@@ -233,7 +233,7 @@ internal class OutgoingMail(
     /**
      * A failed send's toast; offline, the outbox sends it once the network is back. A send nobody
      * can confirm would fail the same way again, so it offers the message to open instead of Retry.
-     * One dropped with its account has nothing left to offer.
+     * One dropped with its account, or canceled from another client, has nothing left to offer.
      */
     private fun failed(
         outgoing: Outgoing,
@@ -272,7 +272,8 @@ private fun Result<*>.isOffline() = exceptionOrNull()?.isOffline() == true
 
 private fun Throwable.isUnconfirmed() = sendFailure == SendFailure.Unconfirmed
 
-private fun Throwable.isRemoval() = sendFailure == SendFailure.AccountRemoved
+private fun Throwable.isRemoval() =
+    sendFailure == SendFailure.AccountRemoved || sendFailure == SendFailure.CanceledElsewhere
 
 private const val WILL_SEND = "Will send when online"
 private const val UNCONFIRMED = "Couldn't confirm sending"

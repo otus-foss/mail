@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.compose.data
 
+import com.otusfoss.core.jmap.JmapClient
+import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.receivedAt
@@ -9,10 +11,13 @@ import com.otusfoss.mail.feature.compose.domain.SendCheck
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
 import com.otusfoss.mail.testing.adaConnections
+import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.ids
 import com.otusfoss.mail.testing.only
 import com.otusfoss.mail.testing.receivedAt
+import com.otusfoss.mail.testing.stalwartAnswering
 import com.otusfoss.mail.testing.strings
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -153,10 +158,26 @@ class JmapSendCheckerTest {
             val copy = """{"id": "e9", $RECEIVED, "keywords": {"${'$'}draft": true}}"""
             assertEquals(SendCheck.NotSent, checker(found = copy).check(draft, answered, false, storedCopy = "e9"))
             assertEquals(listOf("e9"), sets.first().destroyed())
+        }
 
-            sets.clear()
-            val canceled = checker(found = copy, submitted = "canceled")
-            assertEquals(SendCheck.NotSent, canceled.check(draft, answered, false, storedCopy = "e9"))
+    @Test
+    fun aSendCanceledElsewhereKeepsItsCopyAndDoesNotGoAgain() =
+        runTest {
+            for (keywords in listOf("""{"${'$'}draft": true}""", "{}")) {
+                val copy = """{"id": "e9", $RECEIVED, "keywords": $keywords}"""
+                val canceled = checker(found = copy, submitted = "canceled")
+                assertEquals(SendCheck.Canceled, canceled.check(draft, answered, false, storedCopy = "e9"))
+            }
+            assertTrue(sets.isEmpty(), "Nothing is destroyed or marked")
+        }
+
+    @Test
+    fun aLookupTheServerForbidsLeavesItToTheUser() =
+        runTest {
+            val engine = stalwartAnswering(SUBMISSION_SESSION) { HttpStatusCode.Forbidden to "" }
+            val connections = JmapConnections(JmapClient(engine), adaLogins())
+            val checker = JmapSendChecker(connections, EmailChangeQueue(connections, InMemoryMailCache(), store = null))
+            assertEquals(SendCheck.Unconfirmable, checker.check(draft, null, false, storedCopy = "e9"))
         }
 
     @Test

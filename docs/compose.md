@@ -362,7 +362,9 @@ gets its own Message-ID, `<id>@otus.mail`, which every try reuses.
   up by its id, so no search index that may lag behind decides: a submission of it that nobody
   canceled (`EmailSubmission/query` with `emailIds`, RFC 8621, section 7.3) means it went, and
   so does a copy without `$draft` whose submission the server no longer keeps. A copy that kept
-  `$draft` without a submission is destroyed and the message goes again. With neither a copy nor
+  `$draft` without a submission is destroyed and the message goes again. A copy whose submissions
+  were all canceled, when this device did not withdraw it, was canceled from another client: it stays
+  where it is and the message leaves the outbox. With neither a copy nor
   a submission, only the user can tell. The lookup waits until 2 minutes after the copy was
   stored, so a submission the server is still working on is not taken for a missing one.
 - When no copy was stored, the submission never started. A copy whose storing lost its answer is
@@ -371,7 +373,7 @@ gets its own Message-ID, `<id>@otus.mail`, which every try reuses.
   still looked up this way: a copy without `$draft` went, so nothing goes twice. A copy that went
   is tidied up as after a send: the saved draft is deleted and the message it answered gets its
   mark.
-- A server that cannot run that lookup leaves the message to the user: a "Couldn't confirm
+- A server that cannot run that lookup, or refuses it with HTTP 403, leaves the message to the user: a "Couldn't confirm
   sending" toast offers to open it, at once or after the next start. A server down for now is
   asked again later.
 - A failed send that may hide a lost answer, such as a gateway error, is looked up before Retry

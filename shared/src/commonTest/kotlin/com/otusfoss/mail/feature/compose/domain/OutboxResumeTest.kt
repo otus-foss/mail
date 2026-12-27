@@ -91,6 +91,26 @@ class OutboxResumeTest {
             assertEquals(1, sent.size, "It waits for the user")
         }
 
+    @Test
+    fun aSendCanceledElsewhereLeavesTheOutboxAndNeverGoesAgain() =
+        runTest {
+            val first = outbox()
+            val id = first.add(draft, null, NOW)
+            failure = SendFailure.Mail(MailFailure.Unreachable)
+            first.send(id)
+
+            failure = null
+            check = SendCheck.Canceled
+            now = NOW + 10.minutes
+            val restarted = outbox()
+            restarted.resume()
+
+            assertTrue(saved().isEmpty())
+            assertEquals(1, sent.size, "It does not go again")
+            assertEquals(setOf(id), restarted.droppedUnsent.value, "Its toast goes too")
+            assertTrue(restarted.send(id).isFailure, "A Retry still on screen does not say it went")
+        }
+
     /** A server refuses a hold in the past, so the message would never go. */
     @Test
     fun aScheduledMessageWhoseTimePassedOfflineGoesAtOnce() =
