@@ -66,4 +66,44 @@ class SomethingDueDatesTest {
             DateCase("the line beside", "Importo 45 euro\nScadenza: 29/01/2027", DUE),
             DateCase("two lines away", "Importo 45 euro\nGentile cliente\nScadenza: 29/01/2027"),
         )
+
+    @Test
+    fun aBillForASurveyOrAnExtractionKeepsItsDay() =
+        check(
+            DateCase("survey", "Amount due: £480.00\nDue date: 29 January 2027", DUE, "Invoice: building survey"),
+            DateCase(
+                "extraction",
+                "Importo da pagare: 140,00 €\nScadenza: 29/01/2027",
+                DUE,
+                "Fattura estrazione dente",
+            ),
+            DateCase("a draw", "Enter the prize draw: deadline to reply 29 January."),
+        )
+
+    @Test
+    fun aMonthIsNoTenant() =
+        check(
+            DateCase("English", "February's rent is due on 29 January 2027.", DUE),
+            DateCase("German", "Die Miete von Februar ist am 29. Januar 2027 fällig.", DUE),
+            DateCase("another's", "Sarah's rent is due on 29 January 2027."),
+        )
+
+    @Test
+    fun whatWasDueAndTheSendersOwnBillAreNoDeadline() =
+        check(
+            DateCase("French", "Votre facture était à régler avant le 29 janvier 2027."),
+            DateCase("Italian", "La fattura era da pagare entro il 29 gennaio 2027."),
+            DateCase("French own", "J'ai une facture à payer avant le 29 janvier 2027."),
+            DateCase("Italian own", "Ho una bolletta da pagare entro il 29 gennaio 2027."),
+            DateCase("German own", "Ich habe eine Rechnung, zahlbar bis 29. Januar 2027."),
+            DateCase("English own", "I have a bill to pay by 29 January."),
+        )
+
+    @Test
+    fun aDotAfterASumIsNoDayAndASumAfterADayIsNoCurrencyOfIt() =
+        check(
+            DateCase("amount", "Amount due: 29.01."),
+            DateCase("francs", "Betrag fällig: Fr. 29.01."),
+            DateCase("sum behind", "Fällig am 29.01. CHF 120.00", DUE),
+        )
 }

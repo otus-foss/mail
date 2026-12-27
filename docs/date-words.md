@@ -124,12 +124,15 @@ whether the sender can be trusted.
    before paying, returning, replying, sending, enrolling, or submitting, not before claiming.
    "scadenza" needs a word about a bill in the sentence, beside it, or in the subject. "Échéance:"
    with its colon is a bill's unless a contract or a card is named, and without a colon it needs the
-   bill. A job advert's closing day is no due date. Nor is a day that "was due", a birth's due date,
+   bill. A job advert's closing day is no due date. Nor is a day that "was due" ("était à régler",
+   "era da pagare"), a bill the sender says they have to pay ("J'ai une facture à payer"), a birth's due date,
    an "Einsendeschluss" with nothing to hand in, goods of an order to send back, or work someone
    else takes on ("Our accountant is on it", "Dora pays it"). Nothing is owed for a survey, a
    contest, a gift in return, a donation, a vote, or a call for papers, for a reminder or a task
    that is someone else's, for money that comes to the reader, or for the day a term deposit
-   matures. A short label that ends in a word for a limit is a deadline too, whatever it names
+   matures. A subject that names a bill names what was billed, so "Invoice: building survey" keeps
+   its deadline. "Amount due: 29.01." and "Betrag fällig: Fr. 29.01." are sums, while in "Fällig am
+   29.01. CHF 120.00" the currency opens a sum of its own. A short label that ends in a word for a limit is a deadline too, whatever it names
    ("Unterlagen bis", "Documents needed by", "À rendre avant le", "Consegna entro"), with the date
    after it or in the next cell. It has at most two words before the limit, or a colon after it,
    which a sentence has not. One of an offer, a delivery, opening hours, validity, an order, a job
@@ -439,7 +442,8 @@ whether the sender can be trusted.
     expected ("wir melden uns in der Regel innert zwei Arbeitstagen"), a support act that is off, an
     option or an add-on that ended, or a price list below an appointment. A booking the reader
     started and never finished gives nothing, and neither does another person's rent ("Sarah's rent
-    is due"), also when "just so you know" or "comme tu sais" comes before it.
+    is due"), also when "just so you know" or "comme tu sais" comes before it. A month is no tenant
+    ("February's rent").
 17. **Agreement.** All mentions of a kind must fit one day. Of two instalments, each named as one
     ("Prima rata" over "Seconda rata"), the earlier counts. Two different times leave an event
     without a time. A trial and a renewal on the same day are the trial.

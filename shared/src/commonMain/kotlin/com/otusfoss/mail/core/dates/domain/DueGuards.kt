@@ -225,7 +225,7 @@ private val BILL =
     )
 
 /** A subject about a payment names no bill: "Your card payment" may be about a card that expires. */
-private val BILL_SUBJECT =
+internal val BILL_SUBJECT =
     wholeWords(
         listOf("fattur[ae]", "bollett[ae]", "rat[ae]", "factures?", "invoices?", "bills?", "\\p{L}{0,20}rechnung"),
     )

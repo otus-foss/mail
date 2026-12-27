@@ -24,8 +24,9 @@ internal fun DateLine.isNotTheReaders(
         (context.words.order && SENT_BACK.containsMatchIn(sentence)) ||
         takenOn(cue, context) ||
         HANDED_IN_BY_ANOTHER.containsMatchIn(sentence) ||
+        SENDERS_OWN.containsMatchIn(sentence) ||
         isAnothersRent(cue) ||
-        asksForNothingOwed("${context.subject} $sentence", "$folded ${context.below}") ||
+        asksForNothingOwed("${context.subjectOfNoBill()} $sentence", "$folded ${context.below}") ||
         (context.words.deposit && said.isAMaturity())
 }
 
@@ -34,10 +35,25 @@ private fun DateLine.isAnothersRent(cue: Cue): Boolean {
     val around = sentence(cue.range)
     val written = text.substring(around)
     val asked = NEWS_ONLY.replace(written) { " ".repeat(it.value.length) }
-    return ANOTHERS_RENT.containsMatchIn(written) &&
+    return ANOTHERS_RENT.findAll(written).any { !namesAMonth(it.value) } &&
         !speaksToTheReader(asked.folded(), asked) &&
         !ASKED_TO_PAY_IT.containsMatchIn(asked.folded())
 }
+
+/** "February's rent" and "die Miete von Februar" say which rent, not whose. */
+private fun namesAMonth(words: String): Boolean =
+    words.folded().split(' ', '\'').any { isMonth(it) || isMonth(it.removeSuffix("s")) }
+
+/** The subject of a bill names what was billed, a building survey or a tooth extraction. */
+private fun SourceContext.subjectOfNoBill(): String = subject.takeUnless(BILL_SUBJECT::containsMatchIn).orEmpty()
+
+/** "J'ai une facture à payer": the sender's own bill. */
+private val SENDERS_OWN =
+    foldedRegex(
+        """(?<![\p{L}])(?:i have|i've got|j'ai|ho|ich habe) (?:a|an|une|una|eine) """ +
+            """\p{L}{0,20}(?:bill|invoice|facture|fattura|bolletta|rechnung),? """ +
+            """(?:to pay|à payer|à régler|da pagare|zahlbar|zu (?:be)?zahlen)(?![\p{L}])""",
+    )
 
 /** "Just so you know", "comme tu sais": words to the reader that only bring news. */
 private val NEWS_ONLY =
@@ -155,10 +171,13 @@ private fun String.isAMaturity(): Boolean = MATURITY.containsMatchIn(this)
 private val MATURITY = foldedRegex("^fällig|^scadenza|echeance$")
 
 private const val LOOK = 200
-private const val LEAD = 10
+private const val LEAD = 16
 
 private val WAS_DUE =
-    wholeWords(listOf("was due", "were due", "war(?:en)? fällig", "était due?", "scadeva", "was payable"))
+    wholeWords(
+        listOf("was due", "were due", "war(?:en)? fällig", "était due?", "scadeva", "was payable") +
+            listOf("était à (?:régler|payer)", "era da (?:pagare|saldare)"),
+    )
 private val HANDED_IN =
     wholeWords(listOf("formular", "unterlagen", "antrag", "arbeit(?:en)?", "aufgaben?", "gesuch", "anmeldung"))
 
