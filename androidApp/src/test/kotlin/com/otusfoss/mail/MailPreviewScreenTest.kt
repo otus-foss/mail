@@ -79,6 +79,17 @@ class MailPreviewScreenTest {
     }
 
     @Test
+    fun aPreviewStaysClosedWhenItsMailReturns() {
+        compose.show { PreviewInbox(messages) }
+        compose.hold(INVOICE)
+        messages = messages - previewText
+        compose.waitForIdle()
+        messages = previewMail
+        compose.waitForIdle()
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test
     fun aHoldAndDragWhileSelectingAddsRowsWithoutAPreview() {
         compose.show { PreviewInbox() }
         compose.startSelecting("Q4 launch plan")

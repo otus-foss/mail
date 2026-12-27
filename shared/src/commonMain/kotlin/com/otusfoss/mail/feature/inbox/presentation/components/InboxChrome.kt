@@ -29,9 +29,9 @@ import com.otusfoss.mail.feature.inbox.presentation.showLabel
 import com.otusfoss.mail.feature.inbox.presentation.viewToSave
 
 /**
- * The bar under the list: the selection's while rows are selected, none while searching, and the
- * list's otherwise. Without [actions] there is no bar, and Scheduled has none: its mail is
- * edited or sent from its Read view. While the [header] panel shows every
+ * The bar under the list: the selection's while rows are selected, also among search results, and
+ * otherwise the list's, or none while searching. Without [actions] there is no bar, and Scheduled
+ * has none: its mail is edited or sent from its Read view. While the [header] panel shows every
  * filter, its Show button takes the bar's place, and while it shows a typed search, the search's.
  */
 internal fun inboxBar(
@@ -62,14 +62,16 @@ internal fun inboxBar(
             }
         }
 
-        actions == null ||
-            state.searching ||
-            actions.cleanup?.listRole?.invoke() == MailboxRole.Scheduled -> {
+        actions == null || actions.cleanup?.listRole?.invoke() == MailboxRole.Scheduled -> {
             null
         }
 
         rows.selected.isNotEmpty() -> {
             { SelectionBar(rows.selected, actions, rows.clearSelection) }
+        }
+
+        state.searching -> {
+            null
         }
 
         else -> {

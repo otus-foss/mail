@@ -95,14 +95,37 @@ internal fun rememberInboxRows(
             },
             preview,
         ) { if (it.attributes.draft) opensDraft(it) else openedIds = it.sourceRowIds }
+    val previewed = messages.openedRow(preview.ids)
+    SideEffect { preview.follow(previewed) }
     return InboxRows(
         rememberOpenedRow(messages, openedIds),
         selected,
-        messages.openedRow(preview.ids),
+        previewed,
         gestures,
         sheets,
         selectAll = { rows -> selectedIds = rows.map { it.sourceRowIds } },
     ) { openedIds = emptyList() }
+}
+
+/**
+ * A selected row that leaves what [listed] shows for [search] leaves the selection, so it neither
+ * comes back selected nor is acted on out of sight. Only a row seen selected can leave, so a
+ * restored selection waits for its rows to load.
+ */
+@Composable
+internal fun InboxRows.KeepSelectionListed(
+    listed: ListedMail,
+    search: InboxSearch,
+) {
+    var seen by remember { mutableStateOf(emptySet<List<String>>()) }
+    SideEffect {
+        if (selected.isEmpty() && seen.isEmpty()) return@SideEffect
+        val shown = listed.matching(search).map { it.sourceRowIds }.toSet()
+        val kept = selected.filter { it.sourceRowIds in shown }
+        val keptIds = kept.map { it.sourceRowIds }.toSet()
+        if (!keptIds.containsAll(seen)) selectAll(kept)
+        seen = keptIds
+    }
 }
 
 /**

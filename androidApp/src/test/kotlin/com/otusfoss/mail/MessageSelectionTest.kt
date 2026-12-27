@@ -1,6 +1,11 @@
 package com.otusfoss.mail
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -8,9 +13,19 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import com.otusfoss.core.designsystem.theme.OtusTheme
+import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.inbox.domain.FoundMail
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
+import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
+import com.otusfoss.mail.feature.inbox.presentation.screens.InboxScreen
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -72,7 +87,68 @@ class MessageSelectionTest {
         assertNothingSelected()
     }
 
+    @Test
+    fun rowsSelectedInSearchResultsKeepTheSelectionBar() {
+        compose.show { PreviewInbox() }
+        compose.openSearch()
+        compose.searchField().performTextInput("october")
+        compose.searchField().performImeAction()
+        compose.waitForIdle()
+        select(previewText.subject)
+        selectionBar.assertIsDisplayed()
+    }
+
+    @Test
+    fun aRowThatLeftTheListDoesNotComeBackSelected() {
+        var messages by mutableStateOf(listOf(budget, invoice))
+        compose.show { PreviewInbox(messages) }
+        select("Budget")
+        messages = listOf(invoice)
+        compose.waitForIdle()
+        selectionBar.assertDoesNotExist()
+        select("Invoice")
+        messages = listOf(budget, invoice)
+        compose.waitForIdle()
+        compose.onNode(hasText("Invoice") and isSelected()).assertIsDisplayed()
+        compose.onNode(hasText("Budget") and isSelected()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aHitTheServerDropsLeavesTheSelection() {
+        val search = InboxSearch(query = "invoice")
+        var found by mutableStateOf(FoundMail(search, setOf("email:a")))
+        val filed = mutableListOf<String>()
+        val actions = ReadViewFixtures.actions(systemFolders) { message, _ -> filed += message.id }
+        compose.show {
+            OtusTheme {
+                InboxScreen(
+                    listOf(budget, invoice),
+                    context = inboxContext { defaultSearch = search },
+                    status = InboxStatus(found = found),
+                    messageActions = actions,
+                )
+            }
+        }
+        select("Budget")
+        select("Invoice")
+        found = FoundMail(search, emptySet())
+        compose.waitForIdle()
+        compose.onNode(hasContentDescription("Delete") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(invoice.id), filed)
+    }
+
+    private fun select(subject: String) {
+        compose.onNodeWithText(subject).performTouchInput {
+            click(Offset(EntryTokens.avatarSideWidth.toPx() / 2, centerY))
+        }
+        compose.waitForIdle()
+    }
+
     private companion object {
         const val SHELL = "Move, 1 message"
+        val budget =
+            previewText.copy(id = "a", emailId = "a", subject = "Budget", body = "Approved", conversation = null)
+        val invoice = budget.copy(id = "b", emailId = "b", subject = "Invoice")
     }
 }

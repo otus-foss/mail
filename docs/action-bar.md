@@ -29,8 +29,8 @@ Switching modes keeps every saved bar, so switching back restores each screen's 
 ### Message list
 
 With nothing selected, the inbox and folder pages show the **Message list** bar
-(`InboxBar`). The selection bar replaces it while rows are selected, and it hides while the
-search field is open.
+(`InboxBar`). The selection bar replaces it while rows are selected, also among search results,
+and it hides while searching without a selection.
 
 - **New mail** starts a blank draft. When the list is filtered to one account, the draft sends
   from it.
