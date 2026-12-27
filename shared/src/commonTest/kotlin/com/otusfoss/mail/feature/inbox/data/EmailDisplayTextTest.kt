@@ -8,12 +8,15 @@ import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.data.toMessage
 import com.otusfoss.mail.core.messages.data.toSender
 import com.otusfoss.mail.core.messages.domain.MailLocation
+import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.isUsableAddress
+import com.otusfoss.mail.core.messages.domain.withContent
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class EmailDisplayTextTest {
     private val hostile =
@@ -45,6 +48,16 @@ class EmailDisplayTextTest {
 
         assertEquals("482913", mail.toMessage(place, TimeZone.UTC).previewCode()?.value)
         assertNull(mail.copy(listId = "<news.example.org>").toMessage(place, TimeZone.UTC).previewCode())
+    }
+
+    @Test
+    fun aPreviewIsMarkedAsOnlyTheStartUntilTheBodyReplacesIt() {
+        val message = hostile.toMessage(MailLocation("Inbox", "Ada", "work"), TimeZone.UTC)
+        val content = MessageContent("Line one\nLine two\nLine three", truncated = false, html = null)
+
+        assertTrue(message.bodyTruncated)
+        assertFalse(message.withContent(content).bodyTruncated)
+        assertFalse(message.withContent(content.copy(text = "")).bodyTruncated)
     }
 
     @Test

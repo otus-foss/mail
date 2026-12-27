@@ -135,8 +135,9 @@ internal class ReadMenuActions(
             }
         }
 
+    // Until the body is here, the page holds only its preview, which would print as the whole mail.
     private fun print(): OptionsItem? =
-        read.services.files.printer?.let { printer ->
+        read.services.files.printer?.takeIf { content != null }?.let { printer ->
             action("Print or save as PDF", Res.drawable.symbol_print) {
                 printer.print(page.subject, printable(page, content))
             }

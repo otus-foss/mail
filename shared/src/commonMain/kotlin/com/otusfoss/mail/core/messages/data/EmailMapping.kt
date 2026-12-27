@@ -62,6 +62,7 @@ internal fun EmailObject.toMessage(
         replyTo = replyTo.orEmpty().map { it.toSender(accountId) },
         messageIds = messageId.orEmpty(),
         references = references.orEmpty(),
+        bodyTruncated = shortText.isNotEmpty(),
         preview = shortText,
         hasListId = listId != null,
         arrived = receivedTime,

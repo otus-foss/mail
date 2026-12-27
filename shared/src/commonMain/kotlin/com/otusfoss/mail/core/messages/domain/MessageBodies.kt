@@ -60,11 +60,12 @@ interface MessageBodies {
 
 /**
  * This message with its full text from [content], so a reply or forward quotes all of it. Without
- * content, or with an empty text, it keeps the preview it has.
+ * content it keeps the preview it has, still marked as cut short. With an empty text it keeps the
+ * preview too, as all there is to read.
  */
 fun MailMessage.withContent(content: MessageContent?): MailMessage =
-    if (content == null || content.text.isBlank()) {
-        this
-    } else {
-        copy(body = content.text, bodyTruncated = content.truncated)
+    when {
+        content == null -> this
+        content.text.isBlank() -> copy(bodyTruncated = content.truncated)
+        else -> copy(body = content.text, bodyTruncated = content.truncated)
     }
