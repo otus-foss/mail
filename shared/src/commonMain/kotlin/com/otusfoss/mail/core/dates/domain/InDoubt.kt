@@ -28,7 +28,7 @@ private val A_DAY = foldedRegex("""(?<![\p{L}])$NAMED_DAY(?![\p{L}])""")
 
 private fun callsItOff(sentence: String): Boolean {
     // "Nothing more for you to do" denies nothing of what was done.
-    val words = NOTHING_LEFT_TO_DO.replace(PLACE_MOVED.replace(sentence, " "), "")
+    val words = NOTHING_LEFT_TO_DO.replace(PLACE_MOVED.replace(FEE_OFF.replace(sentence, " "), " "), "")
     return CALLING.containsMatchIn(words) &&
         (BY_THE_SENDER.containsMatchIn(words) || DONE.containsMatchIn(words)) &&
         !leavesTheVisit(words)
@@ -161,7 +161,7 @@ private const val PARTICIPLE =
 /** The thing done, or a word that is news by itself. */
 private val DONE =
     foldedRegex(
-        """(?<![\p{L}])(?:$AUXILIARY(?: (?:[^ .!?]|(?<=\d)\.){1,20}){0,10}? $PARTICIPLE|""" +
+        """(?<![\p{L}])(?:$AUXILIARY(?:(?! $PERMITS) (?:[^ .!?]|(?<=\d)\.){1,20}){0,10}? $PARTICIPLE|""" +
             """$PARTICIPLE(?: [^ .!?]{1,20}){0,3}? $AUXILIARY|""" +
             """(?:is|are)(?: now)? off(?! (?:sick|ill|work|duty|today|on|for|until))|salta(?:no)?|slitta(?:no)?|""" +
             """(?:has|have) had to (?:cancel|postpone)|(?:a|ont) dû (?:annuler|reporter)|""" +

@@ -68,9 +68,9 @@ internal fun saysOff(
     // A reason counts from the sentence before, so this one sees every sentence in its place.
     if (saysNeedsNewDay(lines.flatMap { it.sentences() })) return Taken.ALL
     val heading = if (callsOff(title)) datedSentences(title) else emptyList()
+    // A line that stands twice may point at another day each time, so only whole sentences are dropped.
     val body =
         lines
-            .distinct()
             .said()
             .withTheDayPointedAt(arrived)
             .distinctBy { it.wordsAndDays }

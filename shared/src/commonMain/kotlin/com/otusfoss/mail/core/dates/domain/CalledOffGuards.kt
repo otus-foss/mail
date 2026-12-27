@@ -8,9 +8,12 @@ import com.otusfoss.mail.core.text.wholeWords
  * Whether [sentence], folded, states that this visit or booking was called off. The finder, the
  * booking data and the conversation all ask here.
  */
-internal fun saysCalledOff(sentence: String): Boolean =
-    mayCallOff(sentence) &&
-        saysSo(if (VISIT_WORDS.containsMatchIn(sentence)) sentence else PLACE_MOVED.replace(sentence, " "))
+internal fun saysCalledOff(sentence: String): Boolean = mayCallOff(sentence) && saysSo(aboutTheVisit(sentence))
+
+private fun aboutTheVisit(sentence: String): String {
+    val words = FEE_OFF.replace(sentence, " ")
+    return if (VISIT_WORDS.containsMatchIn(words)) words else PLACE_MOVED.replace(words, " ")
+}
 
 /**
  * "There is no class" reads like a denial, and is none. The sender's own jazz night is not the
@@ -30,6 +33,8 @@ internal fun mayCallOff(text: String): Boolean = STEMS.any { it in text }
 
 private fun happened(sentence: String): Boolean =
     sentence.statesAny(CALLED_OFF) ||
+        // "We can't see you before noon" rules out an hour, not the visit.
+        (!ONLY_PARTLY.containsMatchIn(sentence) && sentence.statesAny(REFUSED)) ||
         OFF_ALONE.matches(sentence) ||
         saysSenderCallsOff(sentence) ||
         (SORRY.containsMatchIn(sentence) && sentence.statesAny(MUST)) ||
@@ -110,8 +115,14 @@ private val STEMS =
 /** The dot in "27. Januar" ends no sentence. */
 private const val UNTIL_REFUSED = """$SAME_SENTENCE{0,60}?"""
 
+/**
+ * "Kann bis 18 Uhr storniert werden" permits and calls nothing off. A "kann" before a comma ends a
+ * reason, as in "wird, weil er nicht kommen kann, abgesagt".
+ */
+internal const val PERMITS = """(?<![\p{L}])(?:kann(?:st)?|koe?nn(?:en|t)|darf(?:st)?|due?rf(?:en|t))(?![\p{L},])"""
+
 private const val DROPPED =
-    """$SAME_SENTENCE{0,60}?(?<![\p{L}])""" +
+    """(?:(?!$PERMITS)$SAME_SENTENCE){0,60}?(?<![\p{L}])""" +
         """(?:abgesagt|absagen|storniert|stornieren|verschoben|verschieben|gestrichen|gelöscht|annulliert)(?![\p{L}])"""
 
 private val OFF_WORDS =
@@ -180,11 +191,6 @@ private val CALLED_OFF =
                     "unable to honou?r (?:this|your|the)",
                     "(?:given|gave) (?:your|the) (?:slot|place) to someone else",
                 ) +
-                listOf(
-                    "(?:can ?not|can't|won't be able to|are unable to) (?:host|seat|accommodate|see) you$NOT_ON_A_LIST",
-                ) +
-                listOf("non (?:potremo|potro) (?:visitarla|visitarti)") +
-                listOf("(?:wir|ich) (?:sie|dich|euch)$UNTIL_REFUSED nicht (?:empfangen|behandeln|bedienen)") +
                 listOf("we(?:'ll| will)? (?:need|have) to (?:find|arrange|agree) (?:a new|another) (?:date|day|time)") +
                 listOf(
                     "müssen(?: wir)?(?: leider)? einen (?:neuen|anderen) (?:termin|tag) (?:finden|vereinbaren|suchen)",
@@ -201,6 +207,15 @@ private val CALLED_OFF =
                 ) +
                 listOf("(?:sono|sono(?: $WORD)? stat[ie](?: $WORD)?) (?:annullat[ie]|soppress[ie])"),
         ).pattern + """|(?<![\p{L}])(?:wurde|wurden|ist|sind|wird)(?![\p{L}])$DROPPED""",
+    )
+
+private val REFUSED =
+    wholeWords(
+        listOf(
+            "(?:can ?not|can't|won't be able to|are unable to) (?:host|seat|accommodate|see) you$NOT_ON_A_LIST",
+            "non (?:potremo|potro) (?:visitarla|visitarti)",
+            "(?:wir|ich) (?:sie|dich|euch)$UNTIL_REFUSED nicht (?:empfangen|behandeln|bedienen)",
+        ),
     )
 
 private val YOU_CANCELLED =
@@ -236,7 +251,7 @@ private val WE_CANCELLED =
                         "(?:$WORD )?(?:réservation|rendez-vous|séance|cours|commande|visite)",
                 ) +
                 listOf(
-                    "(?:abbiamo|ho)(?: $WORD)? (?:annullato|disdetto|rinviato|spostato|cancellato) (?:la |il |lo )" +
+                    "(?:abbiamo|ho)(?: $WORD)? (?:annullato|disdetto|rinviato|spostato|cancellato) (?:la |il |lo |l')" +
                         "(?:(?:tu|su|vostr)[oa] )?(?:prenotazione|appuntamento|corso|lezione|visita|spettacolo|ordine)",
                 ) +
                 listOf(

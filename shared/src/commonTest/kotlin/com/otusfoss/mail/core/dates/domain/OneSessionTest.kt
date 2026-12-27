@@ -47,4 +47,15 @@ class OneSessionTest {
             "Ich bin bis zum 23. Februar krankgeschrieben. Diese Stunde fällt aus.",
             "I'm back on 23 February. This lesson is cancelled.",
         ).forEach { assertContains(daysOff(it), null, it) }
+
+    @Test
+    fun theSameSentenceUnderTwoDaysTakesBoth() =
+        check(
+            mail(
+                "Your course",
+                "Your lesson is confirmed for Friday 12 March 2027 at 18:00.\n" +
+                    "The hall is taken on 5 March 2027.\nThis lesson is cancelled.\n" +
+                    "The hall is taken on 12 March 2027.\nThis lesson is cancelled.",
+            ),
+        )
 }

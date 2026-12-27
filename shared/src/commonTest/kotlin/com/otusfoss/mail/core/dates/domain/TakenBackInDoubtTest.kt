@@ -94,4 +94,19 @@ class TakenBackInDoubtTest {
     private companion object {
         val ARRIVED_ON = LocalDate(2027, 1, 12)
     }
+
+    @Test
+    fun whatTheReaderMayCancelAndAFeeOrAnHourThatIsOffLeaveIt() =
+        visitStays(
+            "Ihre Buchung ist bezahlt und kann bis 48 Stunden vor Anreise kostenlos storniert werden.",
+            "The late fee for your appointment has been cancelled.",
+            "Sorry, we can't see you before noon.",
+        )
+
+    @Test
+    fun aCancelledStayIsNoStayThatStays() =
+        visitTakenBack(
+            "Your stay on 12 March 2027 has been cancelled.",
+            "Your stay from 12 to 15 March 2027 has been cancelled free of charge.",
+        )
 }

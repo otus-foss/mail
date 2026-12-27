@@ -94,7 +94,10 @@ private val HARMLESS =
             """(?: pas)?[^.!?,;]*|non (?:mangiare|bere|mangi|beva|arrivare|arrivate|presentarti|presentarsi)""" +
             """[^.!?,;]*|non[- ](?:refundable|remboursable|rimborsabile)|nicht (?:erstattungsfähig|erstattbar)|""" +
             """full (?:service|check|health|body|day|set|clean)|voll (?:ausgestattet|möblierte?|klimatisiert)|""" +
-            """(?:service|tagliando) complet[o]?)(?![\p{L}])""",
+            """(?:service|tagliando) complet[o]?|""" +
+            // "Und kann online verschoben werden" says what the reader may do.
+            """$PERMITS(?:(?! nicht(?![\p{L}])| muss)[^.!?,;]){0,60}? (?:storniert|abgesagt|verschoben)""" +
+            """(?: (?:oder|und) \p{L}{3,20})? werden)(?![\p{L}])""",
     )
 
 /** "Hasn't been moved" takes nothing back. */

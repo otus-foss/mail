@@ -89,6 +89,19 @@ private val STILL_ON =
             """non cambia) (?:nichts|rien|nulla|niente))(?![\p{L}])""",
     )
 
+/** "The late fee for your appointment has been cancelled": the fee is off, and the visit stays. */
+internal val FEE_OFF =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:the|a|an|your|this) (?:[\p{L}-]{1,20} ){0,2}?(?:fee|charge|penalty|surcharge)s?""" +
+            """(?: (?:for|on) (?:[^,.;:!?]|(?<=\d)\.){1,50}?)? (?:has been|have been|was|were|is|are)""" +
+            """(?: now| also)? cancell?ed|""" +
+            """(?:die|eine|ihre|deine|diese) (?:\p{L}{1,20} )?\p{L}{0,16}gebühr(?:en)?""" +
+            """(?: für (?:[^,.;:!?]|(?<=\d)\.){1,50}?)? (?:wurde|wurden|ist|sind) """ +
+            """(?:storniert|gestrichen|annulliert)|""" +
+            """(?:la pénalité|les frais|vos frais)(?: (?:de|pour) [^,.;:!?]{1,50}?)? (?:a|ont) été annulée?s?|""" +
+            """(?:la penale|il supplemento)(?: per [^,.;:!?]{1,50}?)? è stat[oa] annullat[oa])(?![\p{L}])""",
+    )
+
 /** A practice or an office that moved, which is no moved appointment. */
 internal val PLACE_MOVED =
     Regex(

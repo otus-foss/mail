@@ -174,4 +174,37 @@ class CalledOffDatesTest {
             "Qualora il concerto venga annullato, sarà rimborsato.",
             "Se il volo è annullato, sarà avvisato.",
         )
+
+    @Test
+    fun whatMayBeCancelledAFeeAndARuledOutHourKeepTheVisit() {
+        stands(
+            "The late fee for your appointment has been cancelled.",
+            "Die Gebühr für Ihren Termin wurde storniert.",
+            "Your stay is confirmed. We can't see you before noon.",
+        )
+        check(
+            mail(
+                "Ihre Buchung",
+                "Ihre Buchung ist bestätigt und kann bis 18 Uhr am Anreisetag kostenlos storniert werden.\n" +
+                    "Anreise: 12. März 2027",
+                "Event 2027-03-12",
+            ),
+            mail(
+                "Ihr Termin",
+                "Ihr Termin ist am 4. Februar 2027 um 10:30 Uhr und kann online verschoben werden.",
+                "Event 2027-02-04 10:30",
+            ),
+        )
+        off("Abbiamo annullato l'appuntamento.", "Der Termin wird, weil er nicht kommen kann, abgesagt.")
+    }
+
+    @Test
+    fun aCancelledStayGoesWithItsCheckOut() =
+        check(
+            mail(
+                "Your booking",
+                "Your stay on 12 March 2027 has been cancelled.\n\n" +
+                    "Check-in: 12 March 2027\nCheck-out: 15 March 2027",
+            ),
+        )
 }

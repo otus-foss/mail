@@ -411,7 +411,8 @@ whether the sender can be trusted.
     - an event that was cancelled, not confirmed, or said not to take place ("findet nicht statt",
       "won't go ahead", "there is no class", "Friday's session is off"), unless the mail names its
       new day. "We have cancelled" counts when the booked thing is what was cancelled, not a fee or
-      a setting beside it. A sender who asks for another day and says why (illness, "unfortunately")
+      a setting beside it, and "the late fee has been cancelled" says nothing of the visit. A sender
+      who asks for another day and says why (illness, "unfortunately")
       calls it off too, while "To arrange another day, call us" does not. A delay leaves the day. A
       practice that moved and the sender's own party silence nothing;
     - an event from a request, an offer, a quote, a price alert, a basket, a booking left unfinished
@@ -450,7 +451,7 @@ check (`Statement.kt`). These state nothing:
 
 - a question, also one without a question mark ("Wurde die Rechnung bezahlt");
 - anything asked, wished, allowed, or still to come before the fact ("please make sure", "bis",
-  "veuillez", "receipt to follow");
+  "veuillez", "receipt to follow", "kann kostenlos storniert werden");
 - a condition or a rule ("if", "sobald", "au cas où", "when", "es sei denn", "außer eine Vorstellung
   fällt aus", a cancellation policy);
 - anyone's case ("a booking that is cancelled", "passengers whose flight");

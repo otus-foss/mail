@@ -52,22 +52,35 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     val mentions = stated(sources, SourceContext(mail.arrived, title, renews = false, words = MailWords(lines)))
     val dueAhead = mentions.any { it.kind == DateKind.Due && it.days.any { day -> day > mail.arrived } }
     // A new day for a visit outweighs the words that called the old one off, unless it is cancelled in its turn.
-    val moved = mentions.any { it.anew }
-    val again = if (moved) daysCancelledAgain(lines.said(), mail.arrived) else emptyList()
+    val newDays = mentions.filter { it.anew }.flatMapTo(mutableSetOf()) { it.days }
+    val moved = newDays.isNotEmpty()
+    val again = if (moved) daysCancelledAgain(lines.said(), newDays, mail.arrived) else emptyList()
     val advert = DateKind.Due.takeIf { isJobAdvert(title, lines) }
     val off = if (moved) null else saysOff(title, lines, mail.arrived)
     val ruledOut = ruledOut(title, lines, mail.fromList, dueAhead) + listOfNotNull(advert)
-    val standing = mentions.filterNot { it.kind in ruledOut || (it.kind == DateKind.Event && isGone(it, off, again)) }
+    val firstDay = mentions.filter { it.earliest && it.kind == DateKind.Event }.flatMap { it.days }.minOrNull()
+    val standing =
+        mentions.filterNot { it.kind in ruledOut || (it.kind == DateKind.Event && isGone(it, off, again, firstDay)) }
     val billed by lazy { billedMonth(mail.subject.folded(), lines.distinctSentences()) }
     return agreed(standing, mail.arrived).map { if (it.kind == DateKind.Due) it.copy(billed = billed) else it }
 }
 
-/** Whether a visit is called off. After a move, [off] is null and only the new day stands. */
+/**
+ * Whether a visit is called off. A stay's check-out goes with its [firstDay]. After a move, [off] is
+ * null and only the new day stands.
+ */
 private fun isGone(
     visit: Mention,
     off: Taken?,
     again: List<LocalDate>,
-): Boolean = off?.takes(visit.days) ?: (!visit.anew || visit.days.any(again::contains))
+    firstDay: LocalDate?,
+): Boolean {
+    if (off == null) return !visit.anew || visit.days.any(again::contains)
+    val endsAStay = A_LAST_DAY.containsMatchIn(visit.words.text.folded())
+    return off.takes(if (endsAStay) visit.days + listOfNotNull(firstDay) else visit.days)
+}
+
+private val A_LAST_DAY = Regex("""(?<![\p{L}])(?:check[- ]?out|abreise)(?![\p{L}])""")
 
 /** What the phrases of each source say, and what the mail says as a whole when they name no visit. */
 private fun stated(
