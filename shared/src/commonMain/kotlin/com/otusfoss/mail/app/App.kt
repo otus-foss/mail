@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -88,7 +90,7 @@ fun App(
                 // Subpages lead back to their parent, so only top-level pages swipe the sidebar open.
                 SidebarSwipeArea(sidebar, enabled = page.parent == null) {
                     SlidingPages(page, depth = MailPage::depth) { shown ->
-                        pages.SaveableStateProvider(shown.toString()) {
+                        pages.PageState(shown, left = { page != shown }) {
                             MailPageContent(shown, states, settings, navigation)
                         }
                     }
@@ -135,6 +137,17 @@ private fun rememberMailStates(
     return remember(services, behaviorState) {
         MailStates(services, settings, scope, behaviorState, { chosenScope }, { chosenScope = it }, dates)
     }
+}
+
+/** Keeps what [shown] saves for its next visit. A Write that was [left] is closed and has none. */
+@Composable
+private fun SaveableStateHolder.PageState(
+    shown: MailPage,
+    left: () -> Boolean,
+    content: @Composable () -> Unit,
+) {
+    DisposableEffect(shown) { onDispose { if (shown is MailPage.Compose && left()) removeState(shown.stateKey) } }
+    SaveableStateProvider(shown.stateKey, content)
 }
 
 /** The theme, font, motion speed, date format, time, and bottom clearance every page reads. */

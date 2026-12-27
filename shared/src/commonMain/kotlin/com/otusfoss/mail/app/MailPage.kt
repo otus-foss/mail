@@ -14,6 +14,10 @@ internal sealed interface MailPage {
     val root: MailPage
         get() = parent?.root ?: this
 
+    /** The key of the page's saved state. Write's stays short, since its request holds a whole mail. */
+    val stateKey: String
+        get() = if (this is Compose) "Compose:${hashCode()}" else toString()
+
     /** How many parents lead back to a sidebar destination, which is at depth 0. */
     val depth: Int
         get() = parent?.let { it.depth + 1 } ?: 0

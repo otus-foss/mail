@@ -3,6 +3,7 @@ package com.otusfoss.mail
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.app.FolderStores
 import com.otusfoss.mail.app.MailDeviceStores
@@ -123,11 +124,10 @@ class FakeFolderServer {
         reminders: DeviceStore<MessageKey, Reminder>? = null,
         clock: MailClock = MailClock(),
         pickers: MailPickers = MailPickers(),
-        unsubscribed: DeviceStore<SubscriptionKey, Instant> =
-            DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
+        unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
         templates: DeviceStore<String, String>? = null,
+        store: LoginStore = InMemoryLoginStore(),
     ): MailServices {
-        val store = InMemoryLoginStore()
         store.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
         if (withBob) {
             store.save(JmapLogin("bob", "https://mail.example.org/jmap/session", "bob@example.org", "Bob"), "secret")
