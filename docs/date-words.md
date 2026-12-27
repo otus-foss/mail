@@ -409,8 +409,10 @@ whether the sender can be trusted.
     - a due date beside money that comes in or is taken without the reader, a moved deadline, or
       turned round ("nothing is due");
     - a due date on a bill that was cancelled or voided, needs no payment, or is taken back by a
-      credit note named in the subject or a heading. It counts for this bill only: another number,
-      or "this one replaces it", leaves the new bill due;
+      credit note named in the subject or a heading that leaves no amount open. A subject that names
+      a bill as well ("Rechnung mit Gutschrift") keeps a date that the mail asks to pay by. It counts
+      for this bill only: another number, or "this one replaces it", leaves the new bill due, while
+      "no replacement is needed" does not;
     - a due date on a paid bill, also one that still prints a due date ahead (see [Paid](#paid));
     - a due date in the minutes of a meeting, as the subject or a heading names them. "Recap" and
       "Zusammenfassung" name minutes only beside a word for a meeting;
@@ -576,7 +578,8 @@ this bill is paid:
 - by a payment the reader has set up ("your payment is scheduled"), unless the mail asks to pay.
 
 What a bill says beside itself is not about it. A block headed by the last bill ("Last month",
-"Letzte Rechnung: …") is left out up to the line that comes back to this one or says what is owed.
+"Letzte Rechnung: …") is left out with all the lines of its payment, up to the line that comes
+back to this one or says what is owed.
 The sentence after a question about having paid ("Already paid? Then there's nothing to pay")
 answers that question and states nothing.
 

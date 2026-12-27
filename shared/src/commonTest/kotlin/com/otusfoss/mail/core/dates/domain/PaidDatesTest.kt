@@ -170,6 +170,17 @@ class PaidDatesTest {
                 "Due 2027-02-26",
             ),
         )
+
+    @Test
+    fun anEarlierBillsBlockMayHaveManyRows() =
+        check(
+            DateCase(
+                "four rows",
+                "Previous invoice\nDate: 29 December\nTotal: CHF 80.00\nPayment method: card\nStatus: Paid\n" +
+                    "Due date: 29 January 2027",
+                DUE,
+            ),
+        )
 }
 
 private fun paid(

@@ -19,16 +19,28 @@ internal fun saysBillOff(
         money.sentences.any { takesTheBillBack(it.words) && isAboutThisBill(it.words, title, money) } ||
             (title.statesAny(BILL_OFF_TITLE) && isAboutThisBill(title, title, money))
 
-    // A bill with a discount may head it "Gutschrift". A credit note states no total to be paid.
+    // A credit note leaves no amount open and states no total to be paid.
     fun credit() =
-        lines.distinct().any { CREDIT_HEADING.matches(it.folded.trim()) } &&
+        (namesACreditNote(title, money) || lines.distinct().any { CREDIT_HEADING.matches(it.folded.trim()) }) &&
             !money.owesAnAmount &&
             !(money.statesATotal() && ASKS_TO_PAY.containsMatchIn(money.page))
 
-    return CREDIT_NOTE.containsMatchIn(title) ||
-        (!BILL_REPLACED.containsMatchIn(money.page) && cancelled()) ||
-        credit()
+    return (!money.replacesItsBill() && cancelled()) || credit()
 }
+
+/** A bill with a discount may name it in its subject, "Rechnung mit Gutschrift", and still ask to be paid. */
+private fun namesACreditNote(
+    title: String,
+    money: Money,
+): Boolean =
+    CREDIT_NOTE.containsMatchIn(title) &&
+        !(money.asksToPay && BILL_SUBJECT.containsMatchIn(CREDIT_NOTE.replace(title, " ")))
+
+/** "No replacement is needed" says that there is none. */
+internal fun Money.replacesItsBill(): Boolean =
+    sentences.any { sentence ->
+        BILL_REPLACED.findAll(sentence.words).any { !sentence.words.negates(it.range) }
+    }
 
 /** Whether what [sentence] says of a bill is said of this one: the page and the subject [title] number no other. */
 internal fun isAboutThisBill(
@@ -37,7 +49,8 @@ internal fun isAboutThisBill(
     money: Money,
 ): Boolean {
     val named = billNumbers(sentence)
-    return named.isEmpty() || (money.numbered.keys + billNumbers(title)).all { it in named }
+    // Not joined into one set: that would copy every number of a long list once for each sentence.
+    return named.isEmpty() || (money.numbered.keys.all { it in named } && billNumbers(title).all { it in named })
 }
 
 /**
@@ -60,7 +73,7 @@ internal fun billNumbers(text: String): Set<String> = billNumbersIn(text).toSet(
 /** Each place where [text], folded, numbers a bill. */
 internal fun billNumbersIn(text: String): List<String> = BILL_NUMBER.findAll(text).map { it.groupValues[1] }.toList()
 
-internal val BILL_REPLACED =
+private val BILL_REPLACED =
     wholeWords(
         listOf("replaces?", "replaced", "replacement", "new invoice", "corrected invoice", "revised invoice") +
             listOf("ersetzt", "korrigierte", "neue rechnung", "remplace", "remplacée?", "rectificative") +

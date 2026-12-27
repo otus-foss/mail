@@ -14,13 +14,10 @@ import com.otusfoss.mail.core.text.foldedRegex
  */
 internal fun List<DateLine>.ofThisBill(): List<DateLine> {
     val earlier =
-        indices
-            .filter { EARLIER_HEADING.matches(get(it).folded) }
-            .flatMap { heading ->
-                val below = (heading + 1..heading + BLOCK_LINES).takeWhile { getOrNull(it)?.tellsOfAPayment() == true }
-                listOf(heading) + below
-            }.toSet()
-    return filterIndexed { at, _ -> at !in earlier }
+        runningFold(false) { under, line ->
+            EARLIER_HEADING.matches(line.folded) || (under && line.tellsOfAPayment())
+        }.drop(1)
+    return filterIndexed { at, _ -> !earlier[at] }
 }
 
 private fun DateLine.tellsOfAPayment(): Boolean =
@@ -34,8 +31,6 @@ internal fun List<Placed>.withoutAnswers(): List<Placed> =
     filterIndexed { at, _ -> at == 0 || !asksWhetherPaid(get(at - 1).words) }
 
 private fun asksWhetherPaid(sentence: String): Boolean = sentence.endsWith('?') && PAID_ASKED.containsMatchIn(sentence)
-
-private const val BLOCK_LINES = 3
 
 private const val EARLIER_WORD =
     """(?:last|previous|prior|letzte[mnrs]?|vorherige[mnrs]?|vorige[mnrs]?|derniere?|precedente?|ultim[oa]|scors[oa])"""

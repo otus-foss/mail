@@ -92,7 +92,7 @@ private fun takesBackADeadline(
     return saysBillOff(title, whole, lines) ||
         // The body alone: a reply's subject still asks for the "missing documents".
         (!body.asksForMoney && saysThePaperIsSettled(body.sentences.map { it.words })) ||
-        (!BILL_REPLACED.containsMatchIn(whole.page) && whole.sentences.any { saysTheBillIsGone(it.words, title) }) ||
+        (!whole.replacesItsBill() && whole.sentences.any { saysTheBillIsGone(it.words, title) }) ||
         (
             sentences.none(UNSETTLED::containsMatchIn) &&
                 !body.leavesARest &&

@@ -95,6 +95,26 @@ class OffBillDatesTest {
         )
 
     @Test
+    fun aPartialCreditLeavesTheBalanceDue() =
+        check(
+            DateCase(
+                "left to pay",
+                "We have credited £40.00. £300.00 is left to pay.\n$PLEASE",
+                DUE,
+                "Credit note for invoice 2041",
+            ),
+            DateCase(
+                "discount",
+                "Bitte überweisen Sie CHF 100.00 bis 29. Januar 2027.",
+                DUE,
+                "Rechnung Januar mit Gutschrift",
+            ),
+        )
+
+    @Test
+    fun noReplacementIsNoNewBill() = off("We have cancelled invoice INV-0042. No replacement is needed.")
+
+    @Test
     fun nothingDueTodayOrForOneThingKeepsTheBill() =
         stands(
             "No payment is due today.",

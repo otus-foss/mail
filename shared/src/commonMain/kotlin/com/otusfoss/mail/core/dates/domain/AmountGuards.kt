@@ -263,8 +263,8 @@ private val REQUEST =
 /** "£64.17 is still open": the amount comes first. */
 private val STILL_OPEN =
     Regex(
-        """($AMOUNT)(?: is| are| remains?)?(?: still)? (?:open|outstanding|owing|to be paid|noch offen|offen|""" +
-            """reste(?:nt)? a payer|restent? dus?|(?:ancora )?da pagare)(?![\p{L}])""",
+        """($AMOUNT)(?: is| are| remains?)?(?: still)? (?:open|outstanding|owing|to be paid|left to pay|noch offen|""" +
+            """offen|reste(?:nt)? a payer|restent? dus?|(?:ancora )?da pagare)(?![\p{L}])""",
     )
 
 private val REST_OPEN =
