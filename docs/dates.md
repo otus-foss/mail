@@ -301,7 +301,8 @@ Many senders use no such word at all. A later mail also takes the visit back whe
 - **gives another day** (`AnotherDay.kt`): "as discussed, we'll see you on Thursday 4 February". The
   finder may not know the words around the new day, and the old one is wrong all the same. So every
   day but the named one goes (`Withdrawal.except`). So does a visit that is put off when the
-  sentence says when the sender comes instead ("on décale … : je viendrai le 26 mai", `PutOff.kt`).
+  sentence says when the sender comes instead ("on décale … : je viendrai le 26 mai", `PutOff.kt`;
+  "I'll email you on Friday" says no such thing).
   A deadline, an offer, a question, and a second visit ("your next one") replace nothing;
 - **shows two weak signs** (`WeakSigns.kt`): an apology, somebody ill, something broken, a refund, a
   "no" near a day, talk of another day, a promise to be in touch. One alone says little. At least

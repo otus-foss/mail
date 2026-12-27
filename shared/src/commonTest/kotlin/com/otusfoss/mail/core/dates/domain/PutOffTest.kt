@@ -26,6 +26,10 @@ class PutOffTest {
             "On décale la livraison des poignées. Pour les portes, rien ne change.",
             "Rimandiamo la consegna delle sedie, passo giovedì 28 gennaio.",
         )
+
+    @Test
+    fun theDayTheSenderOnlyWritesGivesNoVisit() =
+        check(mail("Hello", "I need to move it by a week, so I'll email you on Friday 29 January."))
 }
 
 private val PUT_OFF_BY_A_WEEK =
