@@ -18,6 +18,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_filter_list
@@ -27,6 +30,7 @@ import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.panels.components.AccountStack
 import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
+import com.otusfoss.core.designsystem.shared.panels.components.GROWN_EXPANDED_STOP
 import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
 import com.otusfoss.core.designsystem.shared.panels.components.PanelMotion
 import com.otusfoss.core.designsystem.shared.panels.components.PanelSearchPill
@@ -67,6 +71,8 @@ fun InboxPanel(
         return
     }
     val scope = context.scope
+    // While searching, the room the panel grows is the search's.
+    val quickView = Modifier.opensQuickView(look.expansion.takeUnless { searching })
     ContextPanel(
         // Without pills, the filter button moves into the header and the list gets the row's space.
         placement = if (railShown) ChipPlacement.Overlapping else ChipPlacement.None,
@@ -80,7 +86,7 @@ fun InboxPanel(
             FilterButton(
                 look.filters,
                 actions.onOpenFilters,
-                Modifier.focusRequester(look.filters.button),
+                quickView.focusRequester(look.filters.button),
                 IconButtonLook.Filled,
             )
         },
@@ -88,7 +94,8 @@ fun InboxPanel(
         motion = PanelMotion(look.collapse, look.expansion, expanded = look.expanded),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InboxHeaderField(searching, search, context, actions, look, filterInPill = railShown, Modifier.weight(1f))
+            val pillFilter = quickView.takeIf { railShown }
+            InboxHeaderField(searching, search, context, actions, look, pillFilter, Modifier.weight(1f))
             scope?.let { InboxAccountStack(it, look.collapse, actions.opens.onOpenAccounts) }
         }
     }
@@ -96,7 +103,8 @@ fun InboxPanel(
 
 /**
  * The search pill, which is the search field itself while [searching], so nothing moves when a
- * search starts. It takes the filter button once the pills fade on scroll when [filterInPill].
+ * search starts. It takes the filter button, with [filterInPill], once the pills fade on scroll; null
+ * keeps the button out of the pill.
  */
 @Composable
 private fun InboxHeaderField(
@@ -105,7 +113,7 @@ private fun InboxHeaderField(
     context: InboxContext,
     actions: InboxPanelActions,
     look: PanelLook,
-    filterInPill: Boolean,
+    filterInPill: Modifier?,
     modifier: Modifier,
 ) {
     val field = searchFieldModifier(look.searchFocused, actions.field.onFocus)
@@ -114,7 +122,10 @@ private fun InboxHeaderField(
         onClick = { actions.onSearchingChange(true) },
         modifier = modifier,
         collapse = look.collapse,
-        filter = if (filterInPill && !searching) ({ FilterButton(look.filters, actions.onOpenFilters) }) else null,
+        filter =
+            filterInPill
+                ?.takeUnless { searching }
+                ?.let { inPill -> { FilterButton(look.filters, actions.onOpenFilters, inPill) } },
         search =
             if (searching) {
                 PillSearch(search.query, { actions.onChange(search.copy(query = it)) }, actions.field.onSubmit, field)
@@ -122,6 +133,20 @@ private fun InboxHeaderField(
                 null
             },
     )
+}
+
+/**
+ * Gives screen readers and switch access a way to the quick view [expansion] grows, which touch
+ * opens by a drag.
+ */
+private fun Modifier.opensQuickView(expansion: PanelExpansion?): Modifier {
+    if (expansion == null) return this
+    val open =
+        CustomAccessibilityAction("Open quick view") {
+            expansion.expandTo(GROWN_EXPANDED_STOP)
+            true
+        }
+    return semantics { customActions = listOf(open) }
 }
 
 /**

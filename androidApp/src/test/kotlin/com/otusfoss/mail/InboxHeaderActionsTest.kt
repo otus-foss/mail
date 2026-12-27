@@ -3,6 +3,7 @@ package com.otusfoss.mail
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -62,6 +63,21 @@ class InboxHeaderActionsTest {
         compose.searchField().assertDoesNotExist()
         compose.onNodeWithText("Unread").assertIsOn()
         compose.onNodeWithContentDescription("Open filters, 1 active").assertIsDisplayed()
+    }
+
+    @Test
+    fun accessibilityServicesOpenTheQuickViewWithoutStartingASearch() {
+        compose.waitForIdle()
+        val open =
+            compose
+                .onNodeWithContentDescription("Open filters")
+                .fetchSemanticsNode()
+                .config[SemanticsActions.CustomActions]
+                .single { it.label == "Open quick view" }
+        compose.runOnUiThread { open.action() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("All filters").assertIsDisplayed()
+        compose.searchField().assertDoesNotExist()
     }
 
     @Test
