@@ -88,7 +88,8 @@ shows the code as the mail's item, before the mail's [date](dates.md): the code,
 "Valid until 14:32", and **Copy**. A code that ends on another day names the day, as in "Valid until
 Mon 25 Jan, 14:32". Copy puts the code on the clipboard without its spaces, marked sensitive, and the
 item turns into "Copied" with **Delete**, which runs the bar's Delete. Opened again, the mail shows
-the code as a word, and a tap copies it.
+the code as a word, and a tap copies it. An iPhone has no sensitive mark, so there the code stays on
+the device and leaves the clipboard after ten minutes, as a copied tracking number does.
 
 A code that ends while the mail is open dims, says "Expired at 14:32", and offers **Delete** in place
 of Copy, also after a copy. Mail that cannot be deleted has no button then. Core's `MailItem` keeps a

@@ -19,7 +19,7 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.shortLabel
-import com.otusfoss.mail.core.text.presentation.plainTextClip
+import com.otusfoss.mail.core.text.presentation.setPlainText
 import com.otusfoss.mail.core.tracking.domain.ArrivalEstimate
 import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import com.otusfoss.mail.core.tracking.domain.Shipment
@@ -52,7 +52,7 @@ internal fun ParcelItem(
             if (copied) Res.drawable.symbol_check else Res.drawable.symbol_content_copy,
         ) {
             scope.launch {
-                clipboard.setClipEntry(plainTextClip("Tracking number", shipment.number, sensitive = true))
+                clipboard.setPlainText("Tracking number", shipment.number, sensitive = true)
                 copied = true
                 lines.act.sayCopied()
             }

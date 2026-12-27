@@ -23,7 +23,7 @@ import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelTitle
 import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
-import com.otusfoss.mail.core.text.presentation.plainTextClip
+import com.otusfoss.mail.core.text.presentation.setPlainText
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.CardSync
 import com.otusfoss.mail.feature.contacts.domain.ContactAddress
@@ -184,7 +184,7 @@ private fun PersonBody(
         onEditAvatar = { editing = true }.takeIf { writable },
         onWriteTo = { address -> navigation.onWrite(listOf(ContactAddress(name, address))) },
         onCopyNumber = { number ->
-            scope.launch { clipboard.setClipEntry(plainTextClip("Phone number", number)) }
+            scope.launch { clipboard.setPlainText("Phone number", number) }
             state.notice = "Copied phone number"
         },
         onOpen = navigation.onOpen,

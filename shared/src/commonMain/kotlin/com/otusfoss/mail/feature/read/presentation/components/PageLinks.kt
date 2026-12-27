@@ -15,7 +15,7 @@ import com.otusfoss.core.designsystem.mail.read.components.LinkWarningSheet
 import com.otusfoss.core.designsystem.mail.read.html.HtmlLink
 import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.text.presentation.plainTextClip
+import com.otusfoss.mail.core.text.presentation.setPlainText
 import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.domain.LinkReport
 import com.otusfoss.mail.feature.read.domain.ShownAddress
@@ -81,7 +81,7 @@ internal fun PageLinks.Sheet() {
     if (claims != null) return LinkWarningSheet(claims, opens, openAndClose, dismiss)
     val copy: () -> Unit = {
         scope.launch {
-            clipboard.setClipEntry(plainTextClip("Link", link.url))
+            clipboard.setPlainText("Link", link.url)
             dismiss()
         }
     }
