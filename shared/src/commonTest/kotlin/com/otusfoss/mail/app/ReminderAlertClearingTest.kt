@@ -24,6 +24,23 @@ class ReminderAlertClearingTest {
     private val lunch = reminder("m1", Instant.parse("2026-10-16T12:00:00Z"))
 
     @Test
+    fun aReminderWhoseLoginIsNoLongerSavedGoesAtTheNextCheck() =
+        runTest {
+            val services = alertingServices(server, alerts)
+            services.reminders.kept.set(reminder("m1", lunch.at, loginId = "gone"))
+
+            services.reminders.check()
+
+            assertEquals(
+                emptyList(),
+                services.reminders.kept
+                    .load()
+                    .values
+                    .toList(),
+            )
+        }
+
+    @Test
     fun staysWhileItsMailIsOnlyRead() =
         runTest {
             val services = reminded()

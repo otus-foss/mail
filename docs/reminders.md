@@ -89,6 +89,8 @@ sent mail then has a reminder like any other, with its own reason. It differs in
   each sent mail that waits for a reply.
 - A reply ends the reminder of mail that waits for one.
 - A reminder the device cannot store is not set, and a toast says so.
+- The next check drops the reminders of a login that is no longer saved, as after an older version
+  removed the account.
 
 ## How it works
 

@@ -82,6 +82,28 @@ class ReminderCodeAlertsTest {
             assertNull(alert.codeExpiresAt)
         }
 
+    @Test
+    fun anAccountRemovedWhileTheCacheIsReadGetsNoAlert() =
+        runTest {
+            arrived(5.minutes)
+            var removeAccount: suspend () -> Unit = {}
+            val cache =
+                object : MailCache by stored {
+                    override suspend fun read(
+                        loginId: String,
+                        kind: CacheKind,
+                        ids: Collection<String>,
+                    ) = stored.read(loginId, kind, ids).also { if (kind == CacheKind.Dates) removeAccount() }
+                }
+            val services = services(cache = cache)
+            removeAccount = { services.reminders.kept.removed(ADA_LOGIN.id) }
+            services.reminders.kept.set(reminder("m1", Clock.System.now() - 1.minutes))
+
+            services.reminders.check()
+
+            assertEquals(emptyList(), alerts.shown)
+        }
+
     /** Makes m1 a mail with a code that arrived [ago]; the time it did. */
     private fun arrived(ago: Duration): Instant {
         val arrived = Instant.fromEpochSeconds((Clock.System.now() - ago).epochSeconds)
@@ -107,18 +129,24 @@ class ReminderCodeAlertsTest {
         findDates: Boolean = true,
         cache: MailCache = stored,
     ): List<NewMail> {
-        val scheduler = StandardTestDispatcher(testScheduler)
-        val services =
-            MailServices(
-                logins = adaLogins(),
-                stores = MailDeviceStores(cache = cache),
-                host = MailPlatform(alerts = alerts, readBehavior = { ReadBehavior(findDates = findDates) }),
-                io = scheduler,
-                createClient = { JmapClient(stalwartLike(STALWART_SESSION, emptyMap(), server::answer, scheduler)) },
-            )
+        val services = services(findDates, cache)
         services.reminders.kept.set(reminder("m1", Clock.System.now() - 1.minutes))
         services.reminders.check()
         return alerts.shown
+    }
+
+    private fun TestScope.services(
+        findDates: Boolean = true,
+        cache: MailCache = stored,
+    ): MailServices {
+        val scheduler = StandardTestDispatcher(testScheduler)
+        return MailServices(
+            logins = adaLogins(),
+            stores = MailDeviceStores(cache = cache),
+            host = MailPlatform(alerts = alerts, readBehavior = { ReadBehavior(findDates = findDates) }),
+            io = scheduler,
+            createClient = { JmapClient(stalwartLike(STALWART_SESSION, emptyMap(), server::answer, scheduler)) },
+        )
     }
 
     private fun assertOneAlert(shown: List<NewMail>): NewMail {
