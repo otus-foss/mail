@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.dates.domain
 
-import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 
 /*
@@ -64,48 +63,11 @@ private fun List<DateLine>.wayBack(): Int {
 }
 
 /** A show's or a journey's words, or a label for setting off. There an arrival is not the start. */
-private fun List<DateLine>.tellOfAJourney(context: SourceContext): Boolean =
+internal fun List<DateLine>.tellOfAJourney(context: SourceContext): Boolean =
     BlockWords.showOrTrip.containsMatchIn(context.subject) ||
         any {
             BlockWords.showOrTrip.containsMatchIn(it.folded) || BlockWords.departingLabel.containsMatchIn(it.folded)
         }
-
-/**
- * The time a label puts right under a day, for each day so written. "Date", the day, "Heure",
- * "15h00" says when, also where another rule found the day and the rows name no gathering. So does
- * the line right below a day's line, a start's label or a clock alone, when the day has one such time.
- */
-internal fun timesUnderDays(
-    lines: List<DateLine>,
-    context: SourceContext,
-): Map<Set<LocalDate>, EventTime> = lines.timesBelow(context) + lines.labelledTimes(context)
-
-private fun List<DateLine>.labelledTimes(context: SourceContext): Map<Set<LocalDate>, EventTime> {
-    val lines = this
-    val journey = tellOfAJourney(context)
-    return lines.indices
-        .flatMap { lines.daysAt(it) + lines.daysAt(it, BlockWords.departingLabel) }
-        .mapNotNull { day ->
-            val hour =
-                (day.at + 1..minOf(day.at + 2, lines.lastIndex))
-                    .flatMap { lines.hoursAt(it, journey) }
-                    .firstOrNull { it.rank >= Rank.Time }
-            possibleDays(day.date, context.arrived, DateKind.Event)?.let { days -> hour?.let { days to it.time } }
-        }.toMap()
-}
-
-private fun List<DateLine>.timesBelow(context: SourceContext): Map<Set<LocalDate>, EventTime> =
-    zipWithNext()
-        .mapNotNull { (line, below) ->
-            val date = line.dates.singleOrNull() ?: return@mapNotNull null
-            val time = below.onlyTime() ?: below.namedStart() ?: return@mapNotNull null
-            // A receipt prints the day it arrives over a clock, which makes no visit of it.
-            possibleDays(date, context.arrived, DateKind.Event)
-                ?.takeIf { context.arrived !in it }
-                ?.let { it to time.value }
-        }.groupBy({ it.first }, { it.second })
-        .mapNotNull { (days, times) -> times.distinctBy { it.start }.singleOrNull()?.let { days to it } }
-        .toMap()
 
 /** Of the days a trip leaves on the earliest is the one, and its time is when to be there. */
 internal fun Mention.asDeparture(): Mention =
