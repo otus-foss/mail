@@ -184,23 +184,3 @@ internal class TakenChanges(
     /** The changes that no send has answered yet. */
     val fresh: Map<String, JsonObject> get() = round?.patches.orEmpty()
 }
-
-/**
- * These patches with [later] ones merged in, email by email. A later key wins; setting a whole
- * property replaces the keys below it, and a key below a property sent whole changes that value,
- * because one patch cannot name a path and a path inside it (RFC 8620, section 5.3).
- */
-internal fun Map<String, JsonObject>.merged(later: Map<String, JsonObject>): Map<String, JsonObject> =
-    this + later.mapValues { (id, patch) -> get(id)?.mergedPatch(patch) ?: patch }
-
-private fun JsonObject.mergedPatch(later: JsonObject): JsonObject =
-    JsonObject(
-        later.entries.fold(toMap()) { patch, (path, value) ->
-            val property = path.substringBefore('/')
-            when {
-                path == property -> patch.filterKeys { !it.startsWith("$property/") } + (path to value)
-                patch[property] is JsonObject -> JsonObject(patch).patchedAt(path, value)
-                else -> patch + (path to value)
-            }
-        },
-    )
