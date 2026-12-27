@@ -112,7 +112,12 @@ internal class ContactSync(
         flushed: () -> Unit = {},
         sent: SentChange,
     ) {
-        edits = changes.fold(edits) { queued, edit -> enqueue(queued, edit, inFlight) }
+        val queued = edits
+        edits = changes.fold(edits) { all, edit -> enqueue(all, edit, inFlight) }
+        // A change the user revised goes again, whatever the server said of its earlier version.
+        val revised = edits.filterNot { it in queued }.map { it.id }.toSet()
+        refused = refused - revised
+        tries.keep(edits.filterNot { it.id in revised })
         save()
         scope.launch { flush(flushed, sent) }
     }

@@ -50,6 +50,22 @@ class ContactSyncFailuresTest {
         }
 
     @Test
+    fun aRefusedCardGoesAgainOnceTheUserCorrectsIt() =
+        runTest {
+            val refusal = ContactWriteException(ContactWriteFailure.Refused)
+            val repository = ScriptedRepository(mapOf("Ada" to refusal))
+            val sync = sync(repository)
+            val ada = create("1", "Ada")
+            sync.add(listOf(ada)) {}
+            runCurrent()
+            val corrected = Card(name = Name(full = "Ada King"))
+            sync.add(listOf(ContactEdit.Update("2", ada.key, ada.card, corrected))) {}
+            runCurrent()
+            assertEquals(listOf("Ada King"), repository.created)
+            assertTrue(sync.edits.isEmpty() && sync.refused.isEmpty())
+        }
+
+    @Test
     fun noConnectionKeepsEveryChangeWaiting() =
         runTest {
             val offline = ContactWriteException(ContactWriteFailure.Offline)

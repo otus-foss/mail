@@ -24,14 +24,20 @@ fun applyEdits(
 private fun List<ContactCard>.updated(
     edit: ContactEdit.Update,
     sync: CardSync,
-): List<ContactCard> =
-    map { card ->
+): List<ContactCard> {
+    // A refused change of a card deleted elsewhere is the only copy of it left, so it still shows.
+    if (sync is CardSync.Refused && none { it.key == edit.key }) {
+        val left = ContactCard(edit.key, edit.after, emptyList(), sync)
+        return this + left.copy(books = left.booksAfter(edit.after))
+    }
+    return map { card ->
         if (card.key == edit.key) {
             card.copy(card = edit.after, books = card.booksAfter(edit.after), sync = sync)
         } else {
             card
         }
     }
+}
 
 private fun List<ContactCard>.deleted(
     edit: ContactEdit.Delete,
@@ -90,8 +96,11 @@ fun afterSent(
     created: CardKey?,
 ): List<ContactCard> =
     when (edit) {
-        is ContactEdit.Create -> cards + edit.sentCard(created)
+        // A load may hold the new card already, when the answer to an earlier try was lost.
+        is ContactEdit.Create -> cards.filterNot { it.key == created } + edit.sentCard(created)
+
         is ContactEdit.Update -> cards.afterUpdate(edit)
+
         is ContactEdit.Delete -> cards.filterNot { it.key == edit.key }
     }
 
