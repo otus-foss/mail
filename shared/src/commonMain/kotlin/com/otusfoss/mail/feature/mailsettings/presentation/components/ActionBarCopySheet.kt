@@ -43,7 +43,7 @@ internal fun ActionBarCopySheet(
     val source = behavior.actions.savedLayout(from)
     val (targets, unusable) =
         (ActionBarPlace.entries - from).partition { behavior.actions.copiedBar(from, it, readLater).shares(source) }
-    SheetFrame("Copy to", onDismiss, done = null) {
+    SheetFrame("Copy ${from.title.lowercase()} bar to", onDismiss, done = null) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             ActionBarPreview(source, Modifier.sheetPreviewInset())
             targets.forEach { place ->

@@ -74,5 +74,5 @@ internal val IconSource.description: String
         when (this) {
             IconSource.Websites -> "Each website sees your IP address"
             IconSource.DuckDuckGo -> "Only DuckDuckGo sees your IP address"
-            IconSource.Bulwark -> "Only your Bulwark server sees your IP address"
+            IconSource.Bulwark -> "Only your Bulwark webmail sees your IP address"
         }

@@ -290,8 +290,8 @@ it is. While the bar has room, its group ends in a plus, whose screen reader lab
   account has a button's folder any more, the row says "Folder not found. Pick another."
 - Each change is saved at once.
 
-The editor's copy button opens **Copy to** (`ActionBarCopySheet`), which lists the other places to
-tick. Each row says what that place would get: only the actions it can offer, in the same order.
+The editor's copy button opens `ActionBarCopySheet`, whose title names the bar it copies, such as
+**Copy writing bar to**. It lists the other places to tick. Each row says what that place would get: only the actions it can offer, in the same order.
 When it cannot offer the main button, it keeps its own. A place that would get none of the buttons
 is named in a note instead. **Replace** changes the ticked places' bars; closing any other way changes
 nothing.

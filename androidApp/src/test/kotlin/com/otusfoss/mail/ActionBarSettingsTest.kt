@@ -173,6 +173,7 @@ class ActionBarSettingsTest {
         openActionBarSettings()
         compose.onNodeWithText("Open message").performScrollTo().performClick()
         button("Copy to other screens").performClick()
+        compose.onNodeWithText("Copy open message bar to").assertIsDisplayed()
         compose.onNodeWithText("Message list and Writing can't use these buttons.").performScrollTo()
         compose
             .onNode(hasText("Selected messages") and isToggleable())
@@ -181,7 +182,7 @@ class ActionBarSettingsTest {
             .assertIsOn()
         compose.onNodeWithText("Replace").performClick()
         // Replace leads back to the bar it copied.
-        compose.waitForNoNode(hasText("Copy to"))
+        compose.waitForNoNode(hasText("Copy open message bar to"))
 
         val saved = AndroidMailBehaviorStore(compose.activity).read()
         val selection = ActionBarLayout(listOf(MailAction.Trash), MailAction.Move)
