@@ -271,7 +271,8 @@ whether the sender can be trusted.
     such a stretch is never a date of its own, for a visit or for a deadline. A course's numbered
     dates and a tour's numbered days start on the first still to come (`SeriesDays.kt`): numbered
     from one, each with a time beside it or opening the next line, and nothing in words after the
-    time. A table headed "Session", "Kursteil", "Séance", "Lezione" or the like has a row for each
+    time. A row whose day has passed still counts, and a session with a time on the day the mail
+    arrives is still to come. A table headed "Session", "Kursteil", "Séance", "Lezione" or the like has a row for each
     session: its rows need no time, may go on in words, and count as days in turn. A list of days
     starts a settled mail's series when its sentence speaks of sessions ("we meet on", "die
     Kursabende sind") and not of opening days, closures, holidays or a choice. A date after "please

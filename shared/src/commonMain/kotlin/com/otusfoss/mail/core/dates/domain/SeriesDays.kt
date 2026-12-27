@@ -23,8 +23,7 @@ internal fun seriesStart(
             .map { it.value }
     return series
         .takeIf { found -> found.map { it.days }.distinct().size > 1 }
-        ?.firstOrNull { day -> day.days.any { it > context.arrived } }
-        ?.mention
+        ?.firstNotNullOfOrNull { row -> row.mention?.takeIf { row.isToCome(context.arrived) } }
 }
 
 /** The lists of days [lines] write of sessions, and not of opening days, holidays or a choice. */
@@ -47,8 +46,11 @@ private fun DateLine.tellsOfSessions(date: WrittenDate): Boolean {
 private class NumberedDay(
     val number: Int,
     val days: Set<LocalDate>,
-    val mention: Mention,
-)
+    val mention: Mention?,
+) {
+    /** The day the mail arrived counts for a session with a time: tonight's class is still to come. */
+    fun isToCome(arrived: LocalDate): Boolean = days.any { it > arrived || (it == arrived && mention?.time != null) }
+}
 
 /**
  * A line that opens with its number and its day, with the time beside it or opening the next line.
@@ -67,12 +69,15 @@ private fun List<DateLine>.numberedDay(
     val time = beside ?: getOrNull(at + 1)?.openingTime()
     // A row that goes on in words may be a list of anything that falls due.
     val bare = line.folded.substring(beside?.end ?: (date.range.last + 1)).none { it.isLetter() }
-    val days = possibleDays(date, context.arrived, DateKind.Event)
-    val mention =
+    val cue =
         Cue(DateKind.Event, date.range, time = time)
             .takeIf { number != null && (session || (time != null && bare)) && nothingIsOff(line.folded) }
-            ?.let { line.mention(date, it, follows = false, context) }
-    return mention?.let { NumberedDay(checkNotNull(number).toInt(), days.orEmpty(), it) }
+    val days = possibleDays(date, context.arrived, DateKind.Event)
+    val mention = cue?.let { line.mention(date, it, follows = false, context) }
+    // A row whose day has passed gives no mention, and still counts in the numbering.
+    return cue
+        ?.takeIf { mention != null || days == null }
+        ?.let { NumberedDay(checkNotNull(number).toInt(), days.orEmpty(), mention) }
 }
 
 internal fun List<DateLine>.isUnderSessionHeadings(at: Int): Boolean =
