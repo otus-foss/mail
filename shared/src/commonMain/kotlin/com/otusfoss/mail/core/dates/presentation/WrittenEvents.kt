@@ -1,6 +1,8 @@
 package com.otusfoss.mail.core.dates.presentation
 
+import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.SavedDate
+import com.otusfoss.mail.core.dates.domain.isNamedWith
 
 /**
  * Whether this device added the event of a file's [uid], from any mail of the login and [sender].
@@ -29,6 +31,21 @@ internal fun MailDates.written(
     sender: String?,
     uid: String?,
 ): List<SavedDate> = if (uid == null) emptyList() else written(loginId, sender).filter { it.uid == uid }
+
+/**
+ * The uid this device added the booking of [dated] under, at the same time, from another mail of
+ * [sender]. That mail's file may have had a uid of its own.
+ */
+internal fun MailDates.bookedUid(
+    dated: DatedMail,
+    sender: String?,
+): String? {
+    val (mail, date) = dated
+    if (date.booking == null || sender == null) return null
+    return written(mail.loginId, sender)
+        .firstOrNull { it.date.booking == date.booking && it.date.isNamedWith(date) }
+        ?.uid
+}
 
 /** The server's ids of these events; empty when one of them has none. */
 internal fun List<SavedDate>.eventIds(): Set<String> =

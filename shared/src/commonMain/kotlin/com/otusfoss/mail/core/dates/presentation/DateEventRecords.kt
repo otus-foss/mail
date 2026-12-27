@@ -117,21 +117,6 @@ private fun MailDates.fileUid(
 }
 
 /**
- * The uid this device added the booking of [dated] under, at the same time, from another mail of
- * [sender]. That mail's file may have had a uid of its own.
- */
-private fun MailDates.bookedUid(
-    dated: DatedMail,
-    sender: String?,
-): String? {
-    val (mail, date) = dated
-    if (date.booking == null || sender == null) return null
-    return written(mail.loginId, sender)
-        .firstOrNull { it.date.booking == date.booking && it.date.isNamedWith(date) }
-        ?.uid
-}
-
-/**
  * What each mail that can name the event of [dated] gives under its name. For a booking that is every
  * mail of this login and [sender] about it: when a confirmation gives it two dates, as of a trip there
  * and back, a reminder of one of them shares it too. Any other date is its own mail's alone.
