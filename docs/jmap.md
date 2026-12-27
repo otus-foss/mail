@@ -207,6 +207,19 @@ the cached emails at once and keeps it in the change queue until the server answ
 before the next refresh reads the change back. Deleting for good asks the server first and then
 takes the destroyed emails out of the cache.
 
+### A conversation
+
+`JmapConversationMessages` reads the pages of an open conversation in one request: `Email/get` for
+its `threadId`, `Thread/get`, and `Email/get` of the thread's emails by back-reference.
+
+A thread the last sync saw with 16 emails or more keeps its emails on the device (`LongThreads`).
+Opened again, the last call asks only for `keywords`, `mailboxIds`, `receivedAt`, and `size`, and the
+same request asks for the emails the cached thread names and the device lacks. An email that arrived
+since the last sync takes a second request. When a `receivedAt` or `size` differs, the server gave
+the id to another email, so the whole thread is read. A thread with more than `MAX_REFERENCES`
+characters of `references` is not kept and arrives whole each time. So does a shorter thread, because
+one more round trip would take as long as its emails.
+
 ## Invitations
 
 A mail with an invitation shows its time and answers above the text (`JmapInvites`, JMAP Calendars, IETF

@@ -17,6 +17,12 @@ enum class CacheKind {
     /** The list headers of newsletter emails, as the Subscriptions page last read them from the server. */
     Newsletter,
 
+    /**
+     * Email objects of long conversations, as the Read view's pages read them. Their keywords and
+     * mailboxes are those of the last read, so a page takes them from the server.
+     */
+    Page,
+
     /** An email's text and HTML body values. Emails never change, so a body stays valid. */
     Body,
 
