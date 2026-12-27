@@ -55,4 +55,10 @@ class HourLabelDatesTest {
                 "Event 2027-03-12 07:05",
             ),
         )
+
+    @Test
+    fun aDistanceBehindTheHourIsNoMinutes() =
+        check(
+            mail("Ihr Termin", "Ihr Termin ist am 12. März 2027 um 10 Uhr 12 km von hier.", "Event 2027-03-12 10:00"),
+        )
 }

@@ -40,7 +40,8 @@ private fun unitOf(said: String): String =
         else -> "uhr"
     }
 
-private val MINUTES_AFTER = Regex(""" ([0-5]\d)(?![\d\p{L}]|[.:]\d)""")
+/** Not the "12" of "um 10 Uhr 12 km von hier". */
+private val MINUTES_AFTER = Regex(""" ([0-5]\d)(?![\d\p{L}]|[.:]\d| ?(?:km|kilometer|m|meter)(?![\p{L}]))""")
 
 private val PART_OF_AN_HOUR = Regex(""" ?(?:e|et) (mezz[ao]|un quarto|tre quarti|demie|quart)(?![\p{L}])""")
 
