@@ -67,7 +67,7 @@ class InboxFeedState(
             rows.startList(poolIsOld = true)
             search.forget()
             val shown = rows.recent.of(mailScope, value).takeIf { lists }
-            rows.messages = shown ?: narrowed.ifEmpty { messages }
+            rows.carry(shown ?: narrowed.ifEmpty { null })
             refresh(cachedFirst = shown == null)
         }
 
@@ -106,7 +106,8 @@ class InboxFeedState(
     /** Whether the feed loads the list of what it shows: always, but for a search the user typed. */
     private val lists: Boolean get() = (mailScope to search.asked).isListed
 
-    private val Pair<MailScope, InboxSearch?>.isListed: Boolean get() = second == null || this == defaultScope to ownSearch
+    private val Pair<MailScope, InboxSearch?>.isListed: Boolean
+        get() = second == null || this == defaultScope to ownSearch
 
     /** What the server found for the search the feed shows; null until it answers. */
     val found: FoundMail? get() = search.found
@@ -255,12 +256,8 @@ class InboxFeedState(
     ) {
         val incoming = avatars.restored(snapshot.messages, messages, load.options)
         if (load.number != request || load.served) return
-        val filters = load.query.filters
-        val partial = fromServer && snapshot.hasMore && filters.activeCount > 0
-        when {
-            !lists -> rows.showPool(incoming, load, found, search.asked)
-            else -> rows.showList(if (partial) incoming.withShownBeyond(rows.listed, filters.sort) else incoming, load, found)
-        }
+        val partial = fromServer && snapshot.hasMore && load.query.filters.activeCount > 0
+        if (lists) rows.showList(incoming, load, found, partial) else rows.showPool(incoming, load, found, search.asked)
         listHasMore = snapshot.hasMore
         avatars.shown(load.options)
         if (fromServer) {
