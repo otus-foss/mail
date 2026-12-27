@@ -26,7 +26,7 @@ fun AllowedSendersScreen(
     val senders = state.behavior.read.allowedSenders
     Subpage("Allowed senders", onBack) {
         if (senders.isEmpty()) {
-            EmptyNote("No allowed senders yet. Show a mail's images, then tap Always.")
+            EmptyNote("No allowed senders yet. Open a mail's More actions, then choose Always show images.")
         } else {
             Column {
                 RowCaption("Images always load from")

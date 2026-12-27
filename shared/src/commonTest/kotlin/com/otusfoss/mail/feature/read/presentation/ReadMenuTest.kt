@@ -107,4 +107,12 @@ class ReadMenuTest {
         assertEquals(listOf(emptyList(), listOf(ReadMenuEntry.AlwaysShowImages(null))), images(true))
         assertEquals(listOf(emptyList(), emptyList()), images(newsletter = true, blocked = false))
     }
+
+    @Test
+    fun theUsersOwnMailStillOffersToAlwaysShowItsImages() {
+        listOf(false, true).forEach {
+            val menu = readMenu(ReadPage(message(sender = me), own, newsletter = it, imagesBlocked = true))
+            assertTrue(ReadMenuEntry.AlwaysShowImages("Ada") in menu.first(), "newsletter=$it")
+        }
+    }
 }

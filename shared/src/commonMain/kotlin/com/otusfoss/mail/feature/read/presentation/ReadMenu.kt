@@ -177,7 +177,8 @@ private fun ReadPage.messageEntries(): List<ReadMenuEntry> =
         add(ReadMenuEntry.ViewDetails)
         category?.let { add(ReadMenuEntry.WhyCategory(it.category)) }
         add(ReadMenuEntry.Print)
-        if (imagesBlocked && !newsletter && !fromUser) add(ReadMenuEntry.AlwaysShowImages(senderName))
+        // The user's own mail has no sender section to offer it, such as mail from an alias of theirs.
+        if (imagesBlocked && (fromUser || !newsletter)) add(ReadMenuEntry.AlwaysShowImages(senderName))
         if (thread && index > 0) add(ReadMenuEntry.DeleteThisMessage)
         if (!thread) peopleEntry?.let(::add)
     }
