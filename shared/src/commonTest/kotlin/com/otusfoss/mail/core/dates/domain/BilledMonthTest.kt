@@ -40,6 +40,14 @@ class BilledMonthTest {
                 "Wir haben Ihre Zahlung erhalten. Die Rechnung für Juni erhalten Sie in drei Wochen.",
         ).forEach { (subjects, thanks) -> assertEquals(true, takes(subjects.first, subjects.second, thanks), thanks) }
 
+    @Test
+    fun anAttachedReceiptOrADecimalPointKeepsTheMonths() =
+        listOf(
+            "Your May invoice" to "Payment received" to
+                "Thank you for your April payment, your receipt is attached.",
+            "Your invoice of £38.50 for May" to "Payment received" to "Thank you for your April payment.",
+        ).forEach { (subjects, thanks) -> assertEquals(false, takes(subjects.first, subjects.second, thanks), thanks) }
+
     /** Whether the later mail takes back the date of the bill whose mail is headed [bill]. */
     @Test
     fun aPaymentForAnEarlierMonthLeavesTheBillOfMay() {

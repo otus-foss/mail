@@ -103,10 +103,14 @@ private fun List<Mention>.ofOneKind(
         }
 
         else -> {
-            filter { mention -> mention.days.any { it >= arrived } }
-                .map { Mention(it.kind, it.days, it.time, it.words, earliest = true) }
+            earliestAhead(arrived)
         }
     }
+
+/** Of the rows of one table the earliest day that is not past speaks. */
+internal fun List<Mention>.earliestAhead(arrived: LocalDate): List<Mention> =
+    filter { mention -> mention.days.any { it >= arrived } }
+        .map { Mention(it.kind, it.days, it.time, it.words, earliest = true) }
 
 private const val ENDS_A_SENTENCE = ".!?:"
 private const val LONGEST_HEADINGS = 100

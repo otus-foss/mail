@@ -7,55 +7,77 @@ import com.otusfoss.mail.core.text.foldedRegex
  * in the row under the sum, or in a column next to it.
  */
 
-/** The due day under a bare limit word, when the line at [index] has a sum to pay beside it. */
+/** The due days under a bare limit word, when the line at [index] has a sum to pay beside it. */
 internal fun dueBesideSum(
     lines: List<DateLine>,
     index: Int,
     context: SourceContext,
 ): List<Mention> {
     val line = lines[index]
-    val found =
-        when {
-            line.isSettledRow() -> {
-                null
-            }
-
-            line.dates.isEmpty() -> {
-                lines.getOrNull(index + 1)?.let { line.columnUnder(it) }
-            }
-
-            else -> {
-                // The word is looked for first, since the line above is only read for one that has it.
-                line.cells
-                    .filterNot { it.isEmpty() }
-                    .takeIf { line.isBareLimit(it.first()) && lines.getOrNull(index - 1)?.asksForASum() == true }
-                    ?.let { (label, value) ->
-                        line.dates.singleOrNull { it.range.first in value }?.let { Triple(line, label, it) }
-                    }
-            }
+    return when {
+        line.isSettledRow() -> {
+            emptyList()
         }
-    val (value, label, date) = found ?: return emptyList()
-    return listOfNotNull(value.mention(date, Cue(DateKind.Due, label), follows = false, context))
+
+        line.dates.isEmpty() -> {
+            val rows = (index + 1..index + MOST_TABLE_ROWS).asSequence().mapNotNull(lines::getOrNull)
+            line.columnUnder(rows, context).earliestAhead(context.arrived)
+        }
+
+        else -> {
+            listOfNotNull(line.besideTheSum(lines.getOrNull(index - 1), context))
+        }
+    }
 }
 
-/** The date in the column of [row] that these headings head with a bare limit, beside a sum. */
-private fun DateLine.columnUnder(row: DateLine): Triple<DateLine, IntRange, WrittenDate>? {
+/** The day of a row that opens with a bare limit, under the row of the [sum]. */
+private fun DateLine.besideTheSum(
+    sum: DateLine?,
+    context: SourceContext,
+): Mention? =
+    // The word is looked for first, since the line above is only read for one that has it.
+    cells
+        .filterNot { it.isEmpty() }
+        .takeIf { isBareLimit(it.first()) && sum?.asksForASum() == true }
+        ?.let { (label, value) ->
+            dates
+                .singleOrNull { it.range.first in value }
+                ?.let { mention(it, Cue(DateKind.Due, label), follows = false, context) }
+        }
+
+/** The dates in the column that these headings head with a bare limit, in each row with a sum. */
+private fun DateLine.columnUnder(
+    rows: Sequence<DateLine>,
+    context: SourceContext,
+): List<Mention> {
     val place = cells.indexOfFirst { isBareLimit(it) }
-    val heads = place >= 0 && row.cells.size == cells.size && TO_PAY.containsMatchIn(folded)
-    val date =
-        row
-            .takeIf { heads && MONEY.containsMatchIn(it.folded) && !it.isSettledRow(statusColumn()) }
-            ?.dates
-            ?.singleOrNull { it.range.first in row.cells[place] }
-            ?: return null
-    val value = DateLine("${text.substring(cells[place])}: ${row.text.substring(date.range)}")
-    return value.dates.singleOrNull()?.let { Triple(value, 0 until cells[place].count(), it) }
+    if (place < 0 || !namesASumToPay()) return emptyList()
+    return rows
+        .takeWhile { it.cells.size == cells.size }
+        .filter { it.holdsASum() && !it.isSettledRow(statusColumn()) }
+        .mapNotNull { row ->
+            val date = row.dates.singleOrNull { it.range.first in row.cells[place] } ?: return@mapNotNull null
+            val value = DateLine("${text.substring(cells[place])}: ${row.text.substring(date.range)}")
+            val label = 0 until cells[place].count()
+            value.dates.singleOrNull()?.let { value.mention(it, Cue(DateKind.Due, label), follows = false, context) }
+        }.toList()
 }
 
 private fun DateLine.isBareLimit(cell: IntRange): Boolean =
     !cell.isEmpty() && BARE_LIMIT.matches(folded.substring(cell).trim(' ', ':'))
 
-private fun DateLine.asksForASum(): Boolean = TO_PAY.containsMatchIn(folded) && MONEY.containsMatchIn(folded)
+private fun DateLine.asksForASum(): Boolean = namesASumToPay() && holdsASum()
+
+/** Money paid back or paid already is no sum to pay. */
+private fun DateLine.namesASumToPay(): Boolean =
+    cells.any { cell ->
+        val words = folded.substring(cell)
+        TO_PAY.containsMatchIn(words) && !NOT_OWED.containsMatchIn(words)
+    }
+
+/** Cell by cell: a figure may hold spaces, so "0.00" would take in the day beside it. */
+private fun DateLine.holdsASum(): Boolean =
+    cells.any { cell -> MONEY.findAll(folded.substring(cell)).any { sum -> sum.value.any { it in '1'..'9' } } }
 
 private val BARE_LIMIT =
     foldedRegex(
@@ -66,4 +88,11 @@ private val TO_PAY =
     foldedRegex(
         """(?<![\p{L}])(?:pay|total|amount|zu zahlen|zu bezahlen|zahlbetrag|rechnungsbetrag|gesamtbetrag|""" +
             """à payer|à régler|montant|da pagare|da saldare|importo|totale)(?![\p{L}])""",
+    )
+
+private val NOT_OWED =
+    foldedRegex(
+        """(?<![\p{L}])(?:refund\p{L}{0,3}|paid|credited|credit note|bezahlt\p{L}{0,3}|\p{L}{0,12}erstattung|""" +
+            """gutschrift|remboursée?|remboursement|montant payé|réglée?|rimborso|rimborsat[oa]|pagat[oa]|""" +
+            """saldat[oa])(?![\p{L}])""",
     )

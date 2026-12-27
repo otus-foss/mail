@@ -41,6 +41,30 @@ class BesideSumDatesTest {
             ),
         )
 
+    @Test
+    fun ofSeveralOpenRowsTheEarliestDayCounts() =
+        check(
+            mail(
+                "Invoice",
+                rows("Amount to pay|By|Status", "£23.50|15 March 2027|Open", "£47.00|12 March 2027|Open"),
+                "Due 2027-03-12",
+            ),
+            mail(
+                "Your invoice",
+                rows("Amount to pay|By|Status", "£23.50|12 March 2027|Paid", "£47.00|15 March 2027|Open"),
+                "Due 2027-03-15",
+            ),
+        )
+
+    @Test
+    fun moneyPaidBackPaidAlreadyOrOfZeroIsNotToPay() =
+        check(
+            mail("Your refund", rows("Refund amount|By", "£100.00|12 March 2027")),
+            mail("Refund", rows("Refund amount|£100.00", "By|12 March 2027")),
+            mail("Nothing owed", rows("Amount to pay|By", "£0.00|12 March 2027")),
+            mail("Receipt", rows("Amount paid|£100.00", "By|12 March 2027")),
+        )
+
     private fun rows(vararg rows: String): String =
         rows
             .joinToString("", "<table>", "</table>") { row ->

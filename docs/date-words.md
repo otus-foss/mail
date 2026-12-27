@@ -363,7 +363,8 @@ whether the sender can be trusted.
     request to the reader somewhere in the mail, so the "Due" column of a project plan says nothing.
     A cell that lists days ("June 2, 4 and 11") names no one of them. A bare "By" or "Entro il" says
     nothing, but beside a sum to pay, in the row under it or in a column next to it, it heads the
-    day to pay by (`BareLimit.kt`). A row that is paid gives nothing there either.
+    day to pay by (`BareLimit.kt`). Of several such rows the earliest that is not past counts. A row
+    that is paid gives nothing there, nor does a sum of zero, a refund or an amount paid.
 
     A block of labels and values gives a visit, a trip or a show (`BlockDates.kt`, its words in
     `BlockWords.kt`): "Date" with a time within six lines, in any order, one per line, side by side,
@@ -614,7 +615,8 @@ April. A due date keeps that month when its mail names one (`BilledMonth.kt`: "P
 one month of its text. A later mail that names one of the six months before it that way ("Ihre
 Zahlung für den Monat April") leaves the date. A later month is the next bill's, so the thanks are
 for this one. There the month counts only beside a payment, in the sentence about paying or the one
-after it, so what else the mail sends or attaches for a month is not read. Its subject counts only
+after it, so a bill the mail attaches for a month is not read, while an attached receipt leaves the
+payment's month. Its subject counts only
 when no such sentence names a month, since a reply keeps the subject of the bill. "Paid in April"
 and "12 April" name the day of paying, and a sentence about the next bill or one the reader has or
 gets with the mail is not counted. "Already" beside a payment is about the payment ("we have already
