@@ -86,8 +86,8 @@ whether the sender can be trusted.
    wieder mit"). A questionnaire counts when the mail says what cannot happen without it, or asks to
    have it handed back and seeks no opinion and offers no prize. These ask nothing:
    - "please note that" and its likes, and a day until which the sender stays closed;
-   - someone else who acts ("we will send it by"), a condition, a word for cancelling, or a negation
-     beside the verb;
+   - someone else who acts ("we will send it by", "must be paid by the landlord by"), a condition, a
+     word for cancelling, or a negation beside the verb;
    - "must be filed" and its likes without "your", "this", or a form in the sentence;
    - a reward for acting early ("nous vous offrons"), which makes the day an offer's;
    - a question that the mail answers right after it, or one about a survey, feedback, a review, a
@@ -100,7 +100,8 @@ whether the sender can be trusted.
    wish to be rated and a lure ask nothing.
 
    "can" and its kin grant when no question mark ends the sentence, and silence a date only when
-   they govern the verb asked for.
+   they govern the verb asked for. An "or" or "and" before another "can" starts a new clause, as in
+   "pay by 1 February or we may take action".
 
    An Italian bill may say what can be done: "Può pagare con bonifico entro il" asks, when a word
    for how or what stands before "entro" and no discount comes with it. Papers that are "à renvoyer"

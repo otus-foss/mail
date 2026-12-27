@@ -23,12 +23,27 @@ internal fun DateLine.isNotTheReaders(
         (said == "einsendeschluss" && !HANDED_IN.containsMatchIn(sentence)) ||
         (context.words.order && SENT_BACK.containsMatchIn(sentence)) ||
         takenOn(cue, context) ||
-        HANDED_IN_BY_ANOTHER.containsMatchIn(sentence) ||
+        isByAnother(sentence) ||
         SENDERS_OWN.containsMatchIn(sentence) ||
         isAnothersRent(cue) ||
         asksForNothingOwed("${context.subjectOfNoBill()} $sentence", "$folded ${context.below}") ||
         (context.words.deposit && said.isAMaturity())
 }
+
+/** Whether [sentence] names who hands in or pays, and it is not the reader. */
+private fun isByAnother(sentence: String): Boolean =
+    HANDED_IN_BY_ANOTHER.containsMatchIn(sentence) || PAID_BY_ANOTHER.containsMatchIn(sentence)
+
+/** "Must be paid by the landlord by": somebody who is not the reader pays it. */
+private val PAID_BY_ANOTHER =
+    foldedRegex(
+        """(?<![\p{L}])(?:be (?:paid|settled) by (?:the|your) (?:landlord|landlady|insurer|employer) """ +
+            """(?:by|before|on or before|no later than)|""" +
+            """(?:muss|wird) (?:vom|von (?:ihrem|deinem)) (?:vermieter|versicherer|arbeitgeber) """ +
+            """$SAME_SENTENCE{0,60}?(?:bezahlt|beglichen) werden|""" +
+            """(?:être|sera) (?:réglée?|payée?) par (?:le |l'|votre )(?:propriétaire|bailleur|assureur|employeur))""" +
+            """(?![\p{L}])""",
+    )
 
 /** "Sarah's rent", "le loyer de Julien": somebody else pays it, unless the reader is asked to. */
 private fun DateLine.isAnothersRent(cue: Cue): Boolean {

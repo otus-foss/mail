@@ -28,6 +28,26 @@ class AllowedAskingDatesTest {
             DateCase("proprietario", "Il proprietario deve restituire la cauzione entro il 29/01/2027."),
             DateCase("we'll pay by", "We'll pay by 29 January."),
             DateCase("our payment", "We will make the payment by 29 January."),
+            DateCase("landlord", "The invoice must be paid by the landlord by 29 January."),
+            DateCase("Vermieter", "Die Rechnung muss vom Vermieter bis 29.01.2027 bezahlt werden."),
+            DateCase("bailleur", "La facture doit être réglée par le bailleur avant le 29/01/2027."),
+        )
+
+    @Test
+    fun theReadersOwnWayOfPayingIsNoOtherPayer() =
+        check(
+            DateCase("by you", "The invoice must be paid by you by 29 January.", DUE),
+            DateCase("by transfer", "The invoice must be paid by bank transfer by 29 January.", DUE),
+        )
+
+    @Test
+    fun whatMayFollowLeavesTheDeadline() =
+        check(
+            DateCase("or we may", "You must pay £152.00 by 29 January 2027 or we may take further action.", DUE),
+            DateCase("and can be", "Your payment of £42.00 is due on 29 January and can be made online.", DUE),
+            DateCase("und kann", "Ihre Rechnung ist am 29.01.2027 fällig und kann per eBill bezahlt werden.", DUE),
+            DateCase("ou peut", "Merci de régler 84 € avant le 29/01/2027 ou votre ligne peut être suspendue.", DUE),
+            DateCase("e può", "La fattura di 84 € scade il 29/01/2027 e può essere pagata online.", DUE),
         )
 
     @Test
