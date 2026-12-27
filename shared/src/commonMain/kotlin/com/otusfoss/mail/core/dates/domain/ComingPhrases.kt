@@ -21,6 +21,12 @@ private val COMES =
             listOf("interviendra", "verrà", "verranno", "passerà", "passeranno"),
     )
 
+/** A rule "comes into effect" and "incoming calls" are a noun: neither brings anybody. */
+private val NOBODY_COMES =
+    wholeWords(
+        listOf("comes? into (?:effect|force|place)", "(?:incoming|outgoing|phone|telephone|nuisance|the|all) calls"),
+    )
+
 /** A parcel that comes to the door is a delivery, whoever carries it; a collector or snow is no visit. */
 private val CARRIER =
     wholeWords(
@@ -46,7 +52,8 @@ private fun DateLine.homeMention(
     val around = sentence(date.range)
     val sentence = folded.substring(around)
     val place = HOME.find(sentence)?.range
-    val comes = place != null && COMES.containsMatchIn(sentence) && isSettledVisit(sentence)
+    val comes =
+        place != null && COMES.containsMatchIn(NOBODY_COMES.replace(sentence, " ")) && isSettledVisit(sentence)
     if (!comes || isADelivery("${context.subject} $sentence")) return null
     val cue = Cue(DateKind.Event, around.first + place.first..around.first + place.last)
     return mention(

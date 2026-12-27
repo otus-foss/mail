@@ -86,7 +86,7 @@ private val SETTLED_SUBJECT =
             """appointment (?:card|reminder)|termin(?:karte|erinnerung|zettel)|""" +
             """(?:carte|rappel) de (?:votre )?rendez-vous|promemoria (?:dell')?appuntamento|""" +
             """invitation|invited|your (?:e-?)?(?:tickets|seats|place|table)|\p{L}{0,16}bestätig|bestätigt|""" +
-            """\p{L}{0,12}anmeldung|angemeldet|\p{L}{0,12}buchung|gebucht|\p{L}{0,8}reservierung|einladung|""" +
+            """\p{L}{0,12}anmeldung|angemeldet|$GERMAN_BOOKING|gebucht|einladung|""" +
             """(?:deine|ihre|eure) (?:tickets|plätze|karten)|inscription|inscrite?|confirmee?|""" +
             """(?:vos|votre) (?:e-)?(?:billets?|places?)|""" +
             """prenotazione|iscrizione|confermat[oa]|conferma|invito|i (?:tuoi|suoi) (?:biglietti|posti))""",
@@ -119,8 +119,8 @@ private val SETTLED_FOR_READER =
             """(?:te|vous) compter parmi nous|feter (?:ca|""" +
             """cela) (?:avec (?:toi|vous))?|festeggiare con (?:voi|te)|""" +
             // German
-            """(?:ihre?|deine?|eure?) (?:\p{L}{0,12}buchung|\p{L}{0,12}reservierung|\p{L}{0,12}anmeldung|""" +
-            """plätze?|tickets|karten|\p{L}{0,16}termin)|(?:sie sind|du bist|ihr seid) (?:\p{L}{1,12} )?""" +
+            """(?:ihre?|deine?|eure?) (?:$GERMAN_BOOKING|\p{L}{0,12}anmeldung|""" +
+            """plätze?|tickets|karten|$TERMIN)|(?:sie sind|du bist|ihr seid) (?:\p{L}{1,12} )?""" +
             """(?:angemeldet|eingeladen|dabei|eingetragen|vorgemerkt|gebucht|eingeplant)|""" +
             """wir (?:haben|freuen uns)$SAME_SENTENCE{0,60}?(?:eingetragen|vorgemerkt|reserviert|angemeldet|""" +
             """gebucht|""" +

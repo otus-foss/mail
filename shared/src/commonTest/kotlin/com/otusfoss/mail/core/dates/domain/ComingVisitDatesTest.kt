@@ -82,4 +82,14 @@ class ComingVisitDatesTest {
             tuesday("Unterlagen", "Wir prüfen Ihre Unterlagen am 4. Februar 2027."),
             tuesday("repair", "We will repair your boiler on 4 February 2027.", DAY),
         )
+
+    @Test
+    fun aRuleACallOrAnOfferBringsNobody() =
+        check(
+            tuesday("in effect", "The new rules come into effect at your property on 4 February 2027."),
+            tuesday("calls", "Incoming calls to your home will stop on 4 February 2027."),
+            tuesday("if you agree", "If you agree, our engineer will come to your home on 4 February 2027."),
+            tuesday("on consent", "Your appointment is on 4 February 2027 at 09:00 if you accept."),
+            tuesday("if not", "Our engineer will come to your home on 4 February 2027, ring us if you cannot.", DAY),
+        )
 }

@@ -213,7 +213,9 @@ whether the sender can be trusted.
     le …" and their like give the day without a time (`EventPhrases.kt`).
 
     A sentence with a verb of coming and a phrase for the reader's home ("at your property", "bei
-    Ihnen vorbei") gives its day. A parcel, a courier, or a driver is a delivery and gives nothing.
+    Ihnen vorbei") gives its day. A parcel, a courier, or a driver is a delivery and gives nothing,
+    and so do a rule that "comes into effect" and "incoming calls". A visit that waits for the
+    reader's consent ("if you agree") gives nothing anywhere.
 
     A visit said in the active voice needs no time either (`PromisedVisits.kt`): "We've booked an
     engineer … on Wednesday", "I'll be with you", "Ich komme bei dir vorbei", "je passerai chez
@@ -399,7 +401,10 @@ whether the sender can be trusted.
     gift voucher ("billet cadeau") is no ticket. An order or a total counts
     against it unless a ticket, a seat, a venue or the like stands there too, or the table says
     where the trip leaves from and where it goes. Headings over rows are judged with the whole
-    table, not with the rows beside one, and a row that says it is off gives nothing.
+    table, not with the rows beside one, and a row that says it is off gives nothing. A first row with
+    more cells than the headings gives nothing, since nothing tells which of its times is meant. A day
+    that its own line marks as cancelled or still to be confirmed ("12 March (provisional)",
+    "tentative 12 March") gives nothing.
 
     Of a table that sets "Before" beside "Now", only the "Now" column is read (`FormerColumns.kt`).
 

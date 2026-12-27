@@ -33,7 +33,7 @@ private fun labelledDays(
             // "Departure: 07.00" under a sentence that names the day.
             listOfNotNull(lines.onlyDay(context).takeIf { hours.any { it.rank == Rank.Start } })
         }
-    return days.mapNotNull { day ->
+    return days.filterNot { lines[it.at].marksTheDayOff(it.date) }.mapNotNull { day ->
         // "Sailing: Friday, 14:20" states its start, "Date: Friday, 14:20" only a time beside it.
         val beside = day.beside?.let { Hour(day.at, it, if (rank(day.said) == Rank.Start) Rank.Start else Rank.Beside) }
         val hour =

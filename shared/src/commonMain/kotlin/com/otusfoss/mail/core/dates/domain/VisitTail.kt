@@ -13,8 +13,23 @@ internal fun nothingIsOff(words: String): Boolean {
             CONDITIONAL.replace(STILL_ON.replace(HARMLESS.replace(words, " "), " "), " "),
             " ",
         )
-    return !OFF.containsMatchIn(said)
+    return !OFF.containsMatchIn(said) && !AWAITS_CONSENT.containsMatchIn(words)
 }
+
+/** "12 March 2027 (cancelled)", "Date: tentative 12 March": the line says it of this very day. */
+internal fun DateLine.marksTheDayOff(date: WrittenDate): Boolean =
+    MARKED_BEFORE.containsMatchIn(folded.substring(0, date.range.first)) ||
+        MARKED_AFTER.matchesAt(folded, date.range.last + 1)
+
+private const val MARKED_OFF =
+    """(?:$CALLED|called off|entfällt|tentative|provisional(?:ly)?|unconfirmed|(?:not (?:yet )?|to be )confirmed|""" +
+        """tbc|vorläufig|provisorisch|unbestätigt|noch offen|zu bestätigen|à confirmer|provisoire|provvisorio|""" +
+        """da confermare|non confermat[oa])(?![\p{L}])"""
+
+private val MARKED_BEFORE = foldedRegex("""(?<![\p{L}])$MARKED_OFF ?$""")
+
+/** Past a time and a bracket at most, so a word about something else is out of reach. */
+private val MARKED_AFTER = foldedRegex("""[^\p{L}]{0,14}$MARKED_OFF""")
 
 /**
  * Whether the [rest] of a sentence whose verb is still to come is known to be harmless: nothing, a
@@ -69,6 +84,15 @@ private val CONDITIONAL =
     Regex(
         """(?<![\p{L}])(?:if|unless|in case|falls|wenn|sollten?|sofern|si|se|s'il|qualora)""" +
             """(?![\p{L}])[^,;:!?]*""",
+    )
+
+/** "If you agree, …" is an offer. Read before [CONDITIONAL] blanks every condition. */
+private val AWAITS_CONSENT =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:if|provided)(?: that)? you|(?:falls|wenn|sofern) (?:sie|du|ihr)|si (?:vous|tu)|se)""" +
+            """(?![\p{L}])(?:(?!n't|(?<![\p{L}])(?:not|nicht|pas|non)(?![\p{L}]))[^,.;:!?]){0,40}?""" +
+            """(?<![\p{L}])(?:agree|accept|approve|consent|zustimmen|zustimmst|einverstanden|annehmen|acceptez|""" +
+            """acceptes|d'accord|accetta|accettate|d'accordo)(?![\p{L}])""",
     )
 
 /** A day until which the reader may cancel for free takes nothing back and is no limit to keep. */

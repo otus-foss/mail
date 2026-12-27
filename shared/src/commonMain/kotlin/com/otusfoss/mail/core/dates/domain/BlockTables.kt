@@ -20,7 +20,8 @@ internal fun tableDays(
             // A break inside a cell cuts the first row short after its day and time.
             .takeWhile {
                 val cells = lines.getOrNull(it)?.cells?.size ?: 0
-                cells == headings.cells.size || (it == index + 1 && cells > maxOf(dayColumn, timeColumn))
+                cells == headings.cells.size ||
+                    (it == index + 1 && cells in maxOf(dayColumn, timeColumn) + 1..<headings.cells.size)
             }
     // The whole table says what it is about, not the rows that happen to stand beside one.
     val table = index..(rows.lastOrNull() ?: index)
@@ -74,6 +75,12 @@ internal fun DateLine.timeUnder(
 private fun DateLine.namesBothEnds(): Boolean {
     val names = cells.map { folded.substring(it) }
     return names.any(BlockWords.fromHeading::matches) && names.any(BlockWords.toHeading::matches)
+}
+
+/** A row with more cells than the headings of days and times over it: which of its times is meant? */
+internal fun List<DateLine>.hasACellTooMany(index: Int): Boolean {
+    val headings = getOrNull(index - 1) ?: return false
+    return get(index).cells.size > headings.cells.size && headings.dayAndTimeColumns(get(index)) != null
 }
 
 internal fun List<Mention>.firstOfEachDay(): List<Mention> = distinctBy { it.days }.map { it.asDeparture() }

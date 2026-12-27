@@ -108,8 +108,8 @@ internal object BlockWords {
 
     val visit =
         wholeWords(
-            listOf("appointment", "reservation", "booking", "booked", "visit", "table", "trip", "class", "lesson") +
-                listOf("\\p{L}{0,14}termin", "\\p{L}{0,14}buchung", "reservierung", "besuch", "tisch", "reise") +
+            listOf("appointments?", "reservation", "booking", "booked", "visit", "table", "trip", "class", "lesson") +
+                listOf(TERMIN, PICK_UP_TERMIN, GERMAN_BOOKING, "besuch", "tisch", "reise") +
                 listOf("kurs", "rendez-vous", "réservation", "visite", "voyage", "cours", "séjour") +
                 listOf("terminbestätigung", "terminerinnerung", "spitaleintritt", "eintritt ins") +
                 listOf("appuntamento", "prenotazione", "visita", "viaggio", "corso", "soggiorno", "tavolo") +
