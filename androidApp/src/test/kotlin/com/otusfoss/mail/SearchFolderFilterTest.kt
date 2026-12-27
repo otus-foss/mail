@@ -84,7 +84,7 @@ class SearchFolderFilterTest {
 
     @Test
     fun folderSearchStaysOnItsFolderWithoutAPanePillUntilChanged() {
-        val loaded = mutableListOf<MailScope?>()
+        val loaded = mutableListOf<Pair<MailScope?, String?>>()
         val dev = FolderRef("ada", "dev", includeSubfolders = false)
         val travel = FolderRef("ada", "travel", includeSubfolders = false)
         var filterState: InboxFilterState? = null
@@ -102,16 +102,19 @@ class SearchFolderFilterTest {
                             this.filters = filters
                             filterOptions =
                                 FilterPanelFixtures.options.copy(folders = false, kind = ListKind.Folder)
-                            mailboxSearch = MailboxSearch(load = { scope, _ -> loaded += scope })
+                            mailboxSearch = MailboxSearch(load = { scope, search -> loaded += scope to search?.query })
                             searchFolders = setOf(dev)
                         },
                 )
             }
         }
+        val closed: Pair<MailScope?, String?> = null to null
+        compose.runOnIdle { assertEquals(listOf(closed), loaded) }
         compose.openSearch("Search Dev")
         // The search starts on the page's own scope, with no load of all mail on the way.
+        val searching: Pair<MailScope?, String?> = null to ""
         compose.runOnIdle {
-            assertEquals(setOf<MailScope?>(null), loaded.toSet())
+            assertEquals(listOf(closed, searching), loaded)
             assertEquals(InboxFilters(), filterState?.applied)
         }
         // Default folder selection is not counted as an active filter in the pane.
@@ -125,14 +128,14 @@ class SearchFolderFilterTest {
         compose.onNodeWithContentDescription("Show 5 mails").performClick()
         compose.runOnIdle {
             assertEquals(setOf(dev, travel), filterState?.applied?.folders)
-            assertEquals(MailScope.AllMail, loaded.last())
+            assertEquals(listOf(closed, searching, MailScope.AllMail to ""), loaded)
         }
         compose.onNode(hasText("Dev") and hasContentDescription("Folders:", substring = true)).assertIsDisplayed()
         // Closing search returns the folder page to its own scope and clears search folders.
         compose.onNodeWithContentDescription("Back to inbox").performClick()
         compose.runOnIdle {
             assertEquals(InboxFilters(), filterState?.applied)
-            assertEquals(null, loaded.last())
+            assertEquals(listOf(closed, searching, MailScope.AllMail to "", closed), loaded)
         }
     }
 
