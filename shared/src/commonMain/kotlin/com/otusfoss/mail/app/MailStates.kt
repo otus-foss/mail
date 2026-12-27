@@ -164,6 +164,7 @@ internal class MailStates(
     /** Loads what differs by account again. */
     private fun reloadForAccounts() {
         list.refreshAll()
+        notifications?.reloadPreviews()
         outOfOffice.refresh()
         contacts.reload()
         folders.reload()

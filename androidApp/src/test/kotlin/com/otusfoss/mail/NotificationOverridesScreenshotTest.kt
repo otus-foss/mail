@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,11 +39,14 @@ class NotificationOverridesScreenshotTest {
             ConnectedAccount("grace", "Grace", "grace@example.org", "example.org", listOf("grace@example.org")),
         )
 
-    private fun show(saved: PreviewChoices = PreviewChoices()) {
+    private fun show(
+        saved: PreviewChoices = PreviewChoices(),
+        shown: List<ConnectedAccount> = accounts,
+    ) {
         compose.show {
             val scope = rememberCoroutineScope()
             val state = remember { NotificationSettingsState(FakeNotificationPush(emptyList()), scope, store(saved)) }
-            OtusTheme { NotificationOverridesScreen(state, accounts, onBack = {}) }
+            OtusTheme { NotificationOverridesScreen(state, shown, onBack = {}) }
         }
         compose.waitForIdle()
     }
@@ -74,6 +78,19 @@ class NotificationOverridesScreenshotTest {
             ),
         )
         compose.screenshot("notifications/overrides_own")
+    }
+
+    @Test
+    fun anAddressUnderAWildcardNamesTheWildcardsChoice() {
+        val addresses = listOf("*@example.org", "ada@example.org")
+        show(
+            PreviewChoices(
+                logins = mapOf("ada" to NotificationPreviews.Hidden),
+                addresses = mapOf("ada" to mapOf("*@example.org" to NotificationPreviews.Device)),
+            ),
+            listOf(ConnectedAccount("ada", "Ada", "ada@example.org", "example.org", addresses)),
+        )
+        compose.onNode(hasText("ada@example.org") and hasText("Device setting")).assertExists()
     }
 
     @Test

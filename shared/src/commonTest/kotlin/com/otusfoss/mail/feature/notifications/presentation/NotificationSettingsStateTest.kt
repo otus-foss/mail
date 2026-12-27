@@ -108,6 +108,25 @@ class NotificationSettingsStateTest {
             assertEquals(NotificationPreviews.Hidden, saved.forAddress("work", "sales@example.org"))
         }
 
+    @Test
+    fun aRemovedAccountsChoicesDoNotComeBackWithTheNextOne() =
+        runTest {
+            var saved = PreviewChoices(logins = mapOf("work" to NotificationPreviews.Device))
+            val store =
+                object : NotificationPreviewStore {
+                    override fun read() = saved
+
+                    override fun write(choices: PreviewChoices) {
+                        saved = choices
+                    }
+                }
+            val state = NotificationSettingsState(push, backgroundScope, store)
+            // Removing the account drops its choice from the store.
+            saved = PreviewChoices()
+            state.choosePreviews { it.copy(all = NotificationPreviews.Hidden) }
+            assertEquals(PreviewChoices(all = NotificationPreviews.Hidden), saved)
+        }
+
     /** Records each service [use] receives. */
     private class Push(
         private val installed: List<PushDistributor>,
