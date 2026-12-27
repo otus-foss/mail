@@ -396,9 +396,11 @@ user can write to. The one that already holds the event is chosen, else the defa
   day, or per day and time when both are on one day. Any other booking gets one uid for its number
   alone. A date tries both kinds, so a confirmation and a reminder find each other's event
   (`DateUids`), also when only one of them has a file. When the same sender's second file for a
-  booking has a uid of its own, it finds the event added at that time under the first. Two mails that each give one of the two dates
-  read as one date that moved, until a mail that names both was read. No server is asked to write to
-  anybody.
+  booking has a uid of its own, it finds the event added at that time under the first. Two mails that
+  each give one of the two dates read as one date that moved, until a mail that names both was read. A
+  booking that gained or lost a session on a day changes which of the two uids of that day is new; the
+  other one is looked up too and counts where its event starts at the date. No server is asked to write
+  to anybody.
 - **What the device knows.** A date is looked up when the open mail or a sheet shows it. An event that
   starts where the date does marks it saved, also one saved on another device, and a missing event
   unmarks it. An event someone moved elsewhere changes nothing.
@@ -580,7 +582,8 @@ flight, train, bus, or boat has a length only between two offsets other than `Z`
 ends read on the device's clock, since its two local clocks can lie in two time zones.
 
 **One booking.** Each entry of `reservationFor` is a reservation of its own. Those with the same
-start and title, such as two passengers on a flight, make one date.
+start and title, such as two passengers on a flight, make one date. It keeps the booking of each
+(`alsoBooked`), and goes only once a later mail takes back all of them.
 
 `booking` names the same booking in a later mail: the `reservationNumber`, else the `reservationId`,
 with the leg of the trip. A flight's leg is the digits of its number, without the airline's code and

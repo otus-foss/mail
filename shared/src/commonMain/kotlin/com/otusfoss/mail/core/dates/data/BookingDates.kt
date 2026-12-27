@@ -59,7 +59,9 @@ internal fun bookingDates(
         standing
             .map { (_, date) -> date }
             // Passengers on one flight, or seats for one event, come as several reservations.
-            .distinctBy { listOf(it.day, it.time, it.offset, it.title) }
+            .groupBy { listOf(it.day, it.time, it.offset, it.title) }
+            .values
+            .map { seats -> seats.first().copy(alsoBooked = seats.drop(1).mapNotNull { it.booking }.distinct()) }
             .soonestFirst()
     // Where the data marks a cancellation itself, it says which one, and the words add nothing.
     val marked = reservations.any { it.status == BookingStatus.CalledOff }

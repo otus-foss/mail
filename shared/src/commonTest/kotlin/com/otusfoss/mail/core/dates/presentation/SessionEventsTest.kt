@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.presentation
 
+import com.otusfoss.mail.core.dates.data.show
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -48,6 +49,20 @@ class SessionEventsTest {
 
             open(MAIL, day = 12, hour = 9)
             assertTrue(isSaved(MAIL, day = 12, hour = 9))
+            assertEquals(listOf(12), eventDays())
+        }
+
+    @Test
+    fun aSecondShowAddedToTheDayStillFindsTheSavedFirstOne() =
+        bookings {
+            val first = show("2027-03-12T20:00:00+01:00")
+            val other = show("2027-03-15T20:00:00+01:00")
+            arrive(MAIL, "[$first,$other]")
+            save(MAIL, day = 12)
+
+            arrive("update", "[$first,$other,${show("2027-03-12T22:00:00+01:00")}]")
+            save("update", day = 12, hour = 20)
+
             assertEquals(listOf(12), eventDays())
         }
 

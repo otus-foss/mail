@@ -23,7 +23,7 @@ fun datesThatCount(
     val found =
         timed.mapValues { (mail, record) ->
             record.found.dates.filterNot { date ->
-                date.bookings.any { TakenBack(mail, it, date.slot) in takenBack }
+                date.isTakenBack { TakenBack(mail, it, date.slot) in takenBack }
             }
         }
     val decided = decisions.mapNotNull { (mail, decision) -> decision.dates?.let { mail to it } }
@@ -45,8 +45,14 @@ private data class Slot(
 
 private val MailDate.slot: Slot get() = Slot(day, time)
 
-/** What a later mail can name this date by: its booking number, and the uid of its calendar file. */
-private val MailDate.bookings: List<String> get() = listOfNotNull(booking, uid?.let(::fileBooking)).distinct()
+private val MailDate.seats: List<String> get() = listOfNotNull(booking) + alsoBooked
+
+/** What a later mail can name this date by: its booking numbers, and the uid of its calendar file. */
+private val MailDate.bookings: List<String> get() = (seats + listOfNotNull(uid?.let(::fileBooking))).distinct()
+
+/** A date of several seats stands while one of them does, unless its calendar file's event is taken. */
+private fun MailDate.isTakenBack(taken: (String) -> Boolean): Boolean =
+    uid?.let { taken(fileBooking(it)) } == true || (seats.isNotEmpty() && seats.all(taken))
 
 /** A date a later mail took back from [mail]. */
 private data class TakenBack(

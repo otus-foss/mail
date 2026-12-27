@@ -55,6 +55,8 @@ data class MailDate(
     val uid: String? = null,
     /** The month a bill is for, when its mail names one, which need not be the month it is due in. */
     val billed: Int? = null,
+    /** The bookings of the other seats or passengers this date stands for, besides [booking]. */
+    val alsoBooked: List<String> = emptyList(),
 )
 
 /** The number of [MailDate.booking], without the part of the trip it is for. */

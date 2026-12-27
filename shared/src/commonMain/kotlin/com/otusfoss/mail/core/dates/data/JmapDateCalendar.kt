@@ -104,7 +104,7 @@ class JmapDateCalendar(
 
     private suspend fun MailAccount.lookUp(date: CalendarDate): Found {
         val uids = date.uids(id)
-        val known = listOfNotNull(date.uid, uids.ofFile, uids.ofDay, uids.ofBooking).distinct()
+        val known = listOfNotNull(date.uid, uids.ofFile, uids.ofDay, uids.ofBooking, uids.ofStart).distinct()
         lateinit var calendars: JmapCall<GetResult<Calendar>>
         lateinit var events: JmapCall<GetResult<CalendarEvent>>
         val response =
