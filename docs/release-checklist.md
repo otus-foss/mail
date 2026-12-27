@@ -31,12 +31,12 @@ check.
 | Check | How to run | State on 2026-12-22 |
 | --- | --- | --- |
 | Mail, submission and delivery | [Live server tests](live-servers.md) | Fails. Passes on Stalwart. James refuses delayed send, and Mail cannot send from Cyrus. |
-| Sieve rules on delivery | `run.py stalwart cyrus` | Partial. Passes on Stalwart. On Cyrus the first save on a new account fails and delivery is not reached. |
-| Contacts | `run.py stalwart cyrus` | Passes on both. |
-| A read-only shared mailbox | `run.py stalwart cyrus` | Passes on both. |
-| A server without contacts, Sieve or submission | `run.py stalwart james` | Fails. Passes on James. On Stalwart the contacts page offers an import to an account without contacts. |
-| Changes made by a second client | `run.py stalwart cyrus` | Partial. Mail changes and stale rule writes pass. Contacts and two devices running Mail are not covered. |
-| OAuth sign-in | | Missing. Mail signs in with a password only. |
+| Sieve rules on delivery | `python3 tools/live_servers/run.py stalwart cyrus --stalwart ~/stalwart/stalwart` | Partial. Passes on Stalwart. On Cyrus the first save on a new account fails and delivery is not reached. |
+| Contacts | `python3 tools/live_servers/run.py stalwart cyrus --stalwart ~/stalwart/stalwart` | Passes on both. |
+| A read-only shared mailbox | `python3 tools/live_servers/run.py stalwart cyrus --stalwart ~/stalwart/stalwart` | Passes on both. |
+| A server without contacts, Sieve or submission | `python3 tools/live_servers/run.py stalwart james --stalwart ~/stalwart/stalwart` | Fails. Passes on James. On Stalwart the contacts page offers an import to an account without contacts. |
+| Changes made by a second client | `python3 tools/live_servers/run.py stalwart cyrus --stalwart ~/stalwart/stalwart` | Partial. Mail changes and stale rule writes pass. Contacts and two devices running Mail are not covered. |
+| OAuth sign-in | | Missing. No live server test signs in with a provider. |
 | Calendar scheduling and recurring changes | | Missing. Calendar has no JMAP code. |
 | A hosted provider such as Fastmail | | Not run. |
 
