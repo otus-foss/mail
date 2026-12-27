@@ -25,6 +25,7 @@ import com.otusfoss.core.designsystem.shared.pages.elements.EdgeFade
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageLine
 import com.otusfoss.mail.feature.read.presentation.PageScroll
@@ -91,7 +92,7 @@ private fun PinnedWords(
         MailWords(
             listOfNotNull(
                 files?.let { filesWord(lines, page, it, PageLine.PinnedFiles) },
-                messagesWord(lines, index, grow),
+                messagesWord(lines, index, grow, LocalDateFormatter.current),
             ),
             rowModifier.then(grow.modifier),
         )

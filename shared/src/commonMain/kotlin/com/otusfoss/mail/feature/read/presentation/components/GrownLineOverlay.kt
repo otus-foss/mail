@@ -51,7 +51,13 @@ internal fun GrownLineOverlay(
     val shown = last ?: return
     if (grown == null && progress == 0f) return
     val fold = { state.grown = null }
-    Scrim("Close", progress, fold)
+    // The backdrop folds as the card's heading does, so it says the same.
+    val foldLabel =
+        when (shown.kind) {
+            GrownReadLine.Kind.History -> "Hide the messages"
+            GrownReadLine.Kind.Invite -> "Hide the event"
+        }
+    Scrim(foldLabel, progress, fold)
     Box(
         Modifier
             .fillMaxSize()

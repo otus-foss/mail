@@ -17,23 +17,27 @@ import kotlinx.datetime.LocalDate
 
 /**
  * How many messages the conversation has, over the list a tap grows. Only an older message says
- * which one it is. Null outside a conversation.
+ * which one it is, while screen readers hear the sender, the place, and the date of every one.
+ * Null outside a conversation.
  */
 internal fun messagesWord(
     lines: PageLines,
     index: Int,
     grow: LineGrow,
+    dates: DateFormatter,
 ): MailWord? {
     if (!lines.conversation) return null
     val count = lines.state.messageCount(lines.source.row)
     val place = "${threadNumber(index, count)} of $count"
     val newest = index == 0
+    val source = lines.source
+    val shown = threadEntry(lines.state.pages[index], source.own, source.today, dates)
     return MailWord(
         MessagesKey,
         Res.drawable.symbol_forum,
         if (newest) messagesTitle(count) else place,
         short = if (newest) "$count" else null,
-        spoken = if (newest) messagesTitle(count) else "$place messages",
+        spoken = "${shown.name}, message $place, ${shown.date}",
         onClickLabel = "Show the messages",
         onClick = { grow.open(GrownReadLine.Kind.History) },
     )
