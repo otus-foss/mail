@@ -73,6 +73,7 @@ import com.otusfoss.mail.feature.read.presentation.components.rememberReadAction
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadExpansion
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadMenu
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadSwipes
+import com.otusfoss.mail.feature.read.presentation.saver
 import kotlinx.coroutines.launch
 
 /**
@@ -81,7 +82,8 @@ import kotlinx.coroutines.launch
  * replies and the ⋯ menu's message entries follow the page on screen. What the app knows about a page
  * shows above its text and scrolls away with it. A change the server refuses says so in a toast.
  * Back folds the message list or an invite's day, then the details, then runs [onClose]. The
- * details and the page on screen survive a recreated screen.
+ * details and the page on screen, with its open files and a text page's scroll, survive a recreated
+ * screen.
  */
 @Composable
 fun MessageScreen(
@@ -102,7 +104,8 @@ fun MessageScreen(
     val parts = ReadParts(message, actions, read, state, moveChoice, onClose)
     val index = pager.currentPage.coerceIn(0, state.pages.lastIndex)
     val page = state.pages[index].withContent(parts.content(state.pages[index]))
-    SideEffect { state.shownId = page.id }
+    // Until the pages load, the only page is the row's, which must not replace the one a recreated screen returns to.
+    SideEffect { if (state.loaded) state.shownId = page.id }
     val confirmation = rememberConfirmation()
     val look = rememberPageLook(read, state, message)
     val act = rememberLineActions(read)

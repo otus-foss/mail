@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation
 
+import androidx.compose.runtime.saveable.SaverScope
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -12,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What an open mail keeps: only so many bodies. */
+/** What an open mail keeps: its page across a recreated screen, and only so many bodies. */
 class ReadStateTest {
     private fun message(number: Int) =
         MailMessage(
@@ -24,6 +25,24 @@ class ReadStateTest {
             MailLocation("Inbox", "Ada", "ada"),
             emailId = "$number",
         )
+
+    @Test
+    fun aRecreatedScreenReturnsToThePlaceAndTheOpenFiles() {
+        val page = message(1)
+        val state = ReadState(page)
+        state.shownId = page.id
+        state.scroll(page).list.requestScrollToItem(3, 40)
+        state.openLines.toggle(page.id, PageLine.Files)
+        val saver = ReadState.saver(page)
+        val saved = with(saver) { SaverScope { true }.save(state) }
+
+        val recreated = saver.restore(checkNotNull(saved))!!
+        recreated.resumeScroll(page)
+
+        val list = recreated.scroll(page).list
+        assertEquals(3 to 40, list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset)
+        assertTrue(recreated.openLines.isOpen(page.id, PageLine.Files))
+    }
 
     @Test
     fun onlyTheLastBodiesStayAndAnOlderOneLoadsAgain() =

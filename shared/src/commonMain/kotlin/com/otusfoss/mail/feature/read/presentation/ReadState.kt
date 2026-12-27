@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -92,8 +91,18 @@ class ReadState(
 
     private val scrolls = mutableMapOf<String, PageScroll>()
 
+    /** Where the page a recreated screen returns to was scrolled, until its body is back. */
+    internal var resume: Pair<String, ScrollPoint>? = null
+
     /** Where [page] is scrolled to. */
     internal fun scroll(page: MailMessage): PageScroll = scrolls.getOrPut(page.id, ::PageScroll)
+
+    /** Scrolls [page]'s text back to where it was before the screen was recreated. */
+    internal fun resumeScroll(page: MailMessage) {
+        val point = resume?.takeIf { it.first == page.id }?.second ?: return
+        resume = null
+        scroll(page).list.requestScrollToItem(point.item, point.offset.toInt())
+    }
 
     var sheet by mutableStateOf<ReadSheet?>(null)
 
@@ -194,14 +203,7 @@ class ReadState(
         return true
     }
 
-    companion object {
-        /** Keeps the page on screen across a recreated screen; the pages load again. */
-        fun saver(row: MailMessage): Saver<ReadState, String> =
-            Saver(
-                save = { it.shownId },
-                restore = { shown -> ReadState(row).apply { shownId = shown } },
-            )
-    }
+    companion object
 }
 
 /**
