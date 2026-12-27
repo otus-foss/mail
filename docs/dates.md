@@ -310,6 +310,7 @@ Many senders use no such word at all. A later mail also takes the visit back whe
 - **shows two weak signs** (`WeakSigns.kt`): an apology, somebody ill, something broken, a refund, a
   "no" near a day, talk of another day, a promise to be in touch. One alone says little. At least
   one of the two has to be of the visit itself, so "sorry, the card machine is broken" leaves it.
+  Beside such a promise, "next week" says when the call comes and is no talk of another day.
 
 A sentence that keeps the visit outweighs a call-off without a day: "yours stays as it is", "the
 time is the same", "looking forward to it", "see you on Thursday" (`Standing.kt`).

@@ -35,7 +35,8 @@ whether the sender can be trusted.
    or a weekday settles it. A date without a year is the next such day within 184 days, or 366 for a
    renewal and for a date with its weekday. A renewal date without a year that passed within the
    last 31 days gives nothing. A date before the arrival, more than five years after it, or on the
-   wrong weekday does not count. How far ahead one of the two readings lies does not settle them, so
+   wrong weekday does not count. "Do" and "So" are German weekdays only before a day written with a
+   dot ("Do, 22. Januar"), since "we'll do 22 January" is English. How far ahead one of the two readings lies does not settle them, so
    "10/12/2031" stays open too. A weekday and a day of the month with no month ("Thursday the 14th",
    "den 29.") is the next such day that falls on that weekday (`WeekdayDates.kt`). A list of days
    that writes its month once ("5, 12 et 19 mai", "March 4, 11 and 18", `ListedDays.kt`) is one date
@@ -164,7 +165,8 @@ whether the sender can be trusted.
     - whose: it speaks to the reader ("your", "Sie", "votre", "tuo"), or it confirms, reminds, or
       invites, and it gives the visit to nobody else ("Dad has", "my appointment", "Tom's lesson",
       "your neighbour", the flat above, "sie hat", a name that "has been offered" or "hat …
-      bekommen"). A pet or a child is the reader's when the subject calls their visit booked
+      bekommen"). The "vous" of "j'ai rendez-vous" addresses nobody, and a parents' evening is no
+      parents' visit. A pet or a child is the reader's when the subject calls their visit booked
       ("Biscuit's appointment") and the mail looks forward to seeing them, or confirms it and asks
       to bring something or to say when they cannot come. A sentence that states the visit as a fact
       ("The interview will take place …", "First lesson is …") is the reader's when the mail says

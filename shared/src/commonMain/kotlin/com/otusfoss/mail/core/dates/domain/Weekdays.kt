@@ -14,7 +14,9 @@ internal fun withWeekday(
 ): WrittenDate {
     val from = maxOf(notBefore, date.range.first - WINDOW)
     val match = WEEKDAY_BEFORE.find(folded.substring(from, date.range.first))
-    val days = match?.let { WEEKDAYS[it.groupValues[1]] }
+    val word = match?.groupValues?.get(1)
+    val german = word !in ALSO_ENGLISH || DOTTED_DAY.matchesAt(folded, date.range.first)
+    val days = word?.takeIf { german }?.let(WEEKDAYS::get)
     return if (days == null) date else date.copy(range = from + match.range.first..date.range.last, weekdays = days)
 }
 
@@ -40,6 +42,10 @@ private val WEEKDAYS: Map<String, Set<DayOfWeek>> =
 internal fun isWeekday(word: String): Boolean = word in WEEKDAYS
 
 private const val WINDOW = 20
+
+/** "We'll do 22 January", "So 22 January": German writes its day with a dot, as in "Do, 22. Januar". */
+private val ALSO_ENGLISH = setOf("do", "so")
+private val DOTTED_DAY = Regex("""\d{1,2}\.""")
 
 /** A word right before a date, perhaps with a dot, a comma and an article: "Freitag, den ". */
 private val WEEKDAY_BEFORE = Regex("""(?<![\p{L}])(\p{L}{2,12})\.?,? ?(?:[·•|] ?)?(?:(?:den|dem|the|le|il) )?$""")

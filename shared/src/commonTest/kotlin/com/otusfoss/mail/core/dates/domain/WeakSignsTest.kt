@@ -12,6 +12,15 @@ class WeakSignsTest {
             "Frau Keller ist krank. Wir suchen einen neuen Termin.",
             "Notre hygiéniste est en arrêt maladie. Nous vous proposerons une autre date.",
             "La dottoressa è malata. Le proporremo un'altra data.",
+            "I'm off sick today. I'll call you next week.",
+        )
+
+    @Test
+    fun aCallNextWeekIsNoTalkOfAnotherDay() =
+        visitStays(
+            "Thanks! I'll call you next week.",
+            "I'll call you next week about the parking.",
+            "Danke! Wir melden uns nächste Woche.",
         )
 
     @Test

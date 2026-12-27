@@ -92,6 +92,35 @@ class NotTheReadersVisitDatesTest {
     }
 
     @Test
+    fun theVousOfARendezVousIsNoAddress() =
+        check(
+            tuesday("mine", "J'ai rendez-vous chez le dentiste le lundi 18 janvier 2027 à 10h00."),
+            tuesday(
+                "yours",
+                "Votre rendez-vous est confirmé le lundi 18 janvier 2027 à 10h00.",
+                "Event 2027-01-18 10:00",
+            ),
+        )
+
+    @Test
+    fun aParentsEveningIsNoRelativesVisit() =
+        check(
+            tuesday(
+                "parents' evening",
+                "Your parents' evening appointment is on Thursday 11 February 2027 at 6pm with Mr Okafor.",
+                "Event 2027-02-11 18:00",
+            ),
+        )
+
+    @Test
+    fun anEnglishDoOrSoIsNoGermanWeekday() =
+        check(
+            tuesday("do", "We'll do 22 January at 10:00 for your fitting.", "Event 2027-01-22 10:00"),
+            tuesday("so", "So 22 January at 10:00 is confirmed for your appointment.", "Event 2027-01-22 10:00"),
+            tuesday("Do.", "Ihr Termin ist am Do, 22. Januar 2027 um 10 Uhr bestätigt."),
+        )
+
+    @Test
     fun whatSomeoneElseIsToldToPayIsNotTheReaders() =
         check(mail("Hello", "Please tell Anna that she has to pay by 15 February 2027."))
 }
