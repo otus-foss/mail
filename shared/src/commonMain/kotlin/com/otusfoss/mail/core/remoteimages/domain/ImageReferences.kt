@@ -4,7 +4,7 @@ package com.otusfoss.mail.core.remoteimages.domain
  * The remote image addresses a message's [html] shows, each once, in document order: every `<img>`
  * `src`, or the first `srcset` candidate of an `<img>` without one. Only `https:` addresses count;
  * `http:` images keep their placeholder on the relay route. Character references in the attribute
- * are decoded the way a browser would for the common cases (`&amp;`, `&quot;`, `&#39;`).
+ * are decoded as a browser does: `&amp;`, `&quot;`, and the numeric ones, such as `&#x3D;` for "=".
  */
 fun remoteImageUrls(html: String): List<String> =
     imageTags(html)
@@ -28,8 +28,16 @@ private fun shownAddress(attributes: Map<String, String>): String? =
             ?.takeWhile { !it.isWhitespace() }
 
 private fun decodeEntities(value: String): String =
-    value
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&#x27;", "'")
-        .replace("&amp;", "&")
+    REFERENCE.replace(value) { match ->
+        val (name, decimal, hex) = match.destructured
+        val code = decimal.toIntOrNull() ?: hex.toIntOrNull(HEX)
+        when {
+            name == "quot" -> "\""
+            name.isNotEmpty() -> "&"
+            code != null && code <= Char.MAX_VALUE.code -> code.toChar().toString()
+            else -> match.value
+        }
+    }
+
+private val REFERENCE = Regex("""&(?:(amp|AMP|quot);|#(\d+);?|#[xX]([0-9a-fA-F]+);?)""")
+private const val HEX = 16
