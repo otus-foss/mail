@@ -50,9 +50,9 @@ The `nightly` build type is the release build with these changes:
 - It is signed with the nightly key. Android installs an update only when its key matches the
   installed app's key, so keep the same key for every nightly.
 
-At each launch the nightly app reads the recent releases of the nightly repository. When one is
-newer than the installed build, a circled arrow leads the version in the sidebar footer. Tapping
-the version opens a sheet with the changes of every newer build, grouped by commit scope. Scopes spelled with and without hyphens share a group, and a change
+Each time it comes on screen, the nightly app reads the recent releases of the nightly repository.
+When one is newer than the installed build, a circled arrow leads the version in the sidebar
+footer. Tapping the version opens a sheet with the changes of every newer build, grouped by commit scope. Scopes spelled with and without hyphens share a group, and a change
 listed by both Mail and Core appears once. Only
 `feat`, `fix`, and `perf` commits appear there. Core's `changeGroups` turns the commit titles into areas and lines,
 as it does for the Changelog page in Settings. Changelog, beside Install update, lists the nightlies

@@ -321,7 +321,8 @@ Only the Android nightly build checks for updates. Other builds never do
   The APK comes from the release asset's `browser_download_url` on `github.com`, which GitHub
   redirects to its download host
   ([`AndroidUpdateInstaller.kt`](../androidApp/src/main/kotlin/com/otusfoss/mail/AndroidUpdateInstaller.kt)).
-- **When:** the release list once per launch; the APK only after a tap on **Install update**.
+- **When:** the release list each time Mail comes on screen; the APK only after a tap on
+  **Install update**.
 - **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or
   installed version leaves the device; the comparison runs locally.
 - **Off:** not a setting. Install a non-nightly build. See [nightly builds](nightly.md).
