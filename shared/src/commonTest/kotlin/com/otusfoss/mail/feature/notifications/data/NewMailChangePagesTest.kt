@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.notifications.data
 
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.testing.FakeChangeLog
+import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.answerEach
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
@@ -108,20 +109,45 @@ class NewMailChangePagesTest {
             assertEquals(2, requests)
         }
 
-    /** Answers a request [body] for folders and mails, which come back unread. */
-    private fun mailIn(body: String): String =
+    @Test
+    fun aServerThatAllowsFewMailsARequestStillAlertsAndClears() =
+        runTest {
+            val log = FakeChangeLog(size = 60)
+            val alerts = Alerts((1..30).map { AlertedMail("ada", "m$it") }.toSet())
+            val session = STALWART_SESSION.replace("$CORE: {}", "$CORE: {\"maxObjectsInGet\": 20}")
+            checkMail(States(mapOf("ada" to "s0")), alerts, session) { body ->
+                log.answer(body)
+                    ?: mailIn(body, read = setOf("m1", "m30"), most = 20)
+            }
+            assertEquals((41..60).map { "m$it" }, alerts.shown.map { it.emailId })
+            assertEquals(listOf("m1", "m30"), alerts.cleared.map { it.emailId })
+        }
+
+    /** Answers a request [body] for folders and mails, which come back unread but for those in [read]. */
+    private fun mailIn(
+        body: String,
+        read: Set<String> = emptySet(),
+        most: Int = 50,
+    ): String =
         answerEach(body) { method, arguments, _ ->
             when (method) {
                 "Mailbox/get" -> """{"state": "b1", "list": [{"id": "i", "role": "inbox"}]}"""
-                "Email/get" -> """{"state": "s1", "list": [${arguments.askedMails()}]}"""
+                "Email/get" -> """{"state": "s1", "list": [${arguments.askedMails(read, most)}]}"""
                 else -> """{"state": "t1", "list": []}"""
             }
         }
 
-    private fun JsonObject.askedMails(): String {
+    private fun JsonObject.askedMails(
+        read: Set<String>,
+        most: Int,
+    ): String {
         // The members of a thread are asked for by reference, and no thread is listed.
         val ids = (this["ids"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
-        assertTrue(ids.size <= 50, "asked for ${ids.size} mails")
-        return ids.joinToString { id -> emailJson(id, "i", "{}") }
+        assertTrue(ids.size <= most, "asked for ${ids.size} mails")
+        return ids.joinToString { id -> emailJson(id, "i", if (id in read) "{\"\$seen\": true}" else "{}") }
+    }
+
+    private companion object {
+        const val CORE = "\"urn:ietf:params:jmap:core\""
     }
 }

@@ -136,7 +136,7 @@ class JmapNewMailChecker(
         val listed = pages.flatMap { it.created + it.updated + it.destroyed }.toSet()
         // Mail listed as created has an alert when a check posted it and could not save its state.
         val changed = showing.filter { it in listed }
-        val newest = pages.flatMap { it.created }.takeLast(MAX_FETCHED)
+        val newest = pages.flatMap { it.created }.takeLast(minOf(MAX_FETCHED, account.session.getBatch))
         return LoginCheck(
             account.login.id,
             pages.last().newState,
