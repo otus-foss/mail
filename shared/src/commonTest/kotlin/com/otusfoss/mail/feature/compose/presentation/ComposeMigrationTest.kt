@@ -39,24 +39,14 @@ class ComposeMigrationTest {
             drafts.fail = "b"
             state.chooseFrom(home)
             advanceTimeBy(DELAY + 1)
-            assertEquals(
-                setOf("a"),
-                drafts.copies.values
-                    .map { it.accountId }
-                    .toSet(),
-            )
+            assertEquals(setOf("a"), drafts.accounts)
             assertTrue(drafts.removed.isEmpty())
             assertNotNull(state.notice)
 
             drafts.fail = null
             state.close()
             runCurrent()
-            assertEquals(
-                setOf("b"),
-                drafts.copies.values
-                    .map { it.accountId }
-                    .toSet(),
-            )
+            assertEquals(setOf("b"), drafts.accounts)
             assertEquals(listOf("a" to "1"), drafts.removed)
         }
 
@@ -162,8 +152,7 @@ class ComposeMigrationTest {
             val drafts = Copies()
             val state = state(drafts)
             // A file of Work keeps the copy there after the draft moved to Home.
-            val file = DraftAttachment("f", "plan.pdf", "application/pdf", 2, AttachmentBlob("a", "blob"))
-            state.edit { it.copy(attachments = listOf(file)) }
+            state.edit { it.copy(attachments = listOf(file("a"))) }
             advanceTimeBy(DELAY + 1)
             state.chooseFrom(home)
             advanceTimeBy(DELAY + 1)
@@ -187,12 +176,7 @@ class ComposeMigrationTest {
             val resumed = state(drafts, request = state.reopeningSaved())
             resumed.edit { it.copy(attachments = listOf(file("b"))) }
             advanceTimeBy(DELAY + 1)
-            assertEquals(
-                setOf("b"),
-                drafts.copies.values
-                    .map { it.accountId }
-                    .toSet(),
-            )
+            assertEquals(setOf("b"), drafts.accounts)
         }
 
     @Test
@@ -259,6 +243,7 @@ class ComposeMigrationTest {
 
     private class Copies : DraftRepository {
         val copies = mutableMapOf<Pair<String, String>, Draft>()
+        val accounts: Set<String> get() = copies.keys.map { it.first }.toSet()
         val writes = mutableListOf<Draft>()
         val removed = mutableListOf<Pair<String, String>>()
         var fail: String? = null
