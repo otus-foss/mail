@@ -8,11 +8,16 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
-/** A [MessageKey] as a store's key: the login, then the email, a line each. */
+/**
+ * A [MessageKey] as a store's key: the login, then the email, on a line of its own. A login id can
+ * hold a line break, an email id cannot.
+ */
 internal val MESSAGE_KEY_TEXT =
     TextCodec(
         { key: MessageKey -> "${key.loginId}\n${key.emailId}" },
-        { text -> text.split('\n').takeIf { it.size == 2 }?.let { (login, email) -> MessageKey(login, email) } },
+        { text ->
+            text.lastIndexOf('\n').takeIf { it >= 0 }?.let { MessageKey(text.take(it), text.drop(it + 1)) }
+        },
     )
 
 /**
