@@ -26,8 +26,10 @@ both repositories, so a nightly's Changelog page lists everything in that build.
 token, which can read code and pull requests. The job then runs Gradle without it and uploads the unsigned APK. The `release`
 job, which runs no Gradle, signs it with `zipalign` and `apksigner` from build-tools 36.0.0 and
 publishes it with a token that can write releases. So Core's build scripts and the Gradle plugins
-never see the key, its password, or a write token. The key file is deleted afterwards, even when a
-step failed. The `version` job also gets a write token, because only that sees draft releases.
+never see the key, its password, or a write token. The `release` job downloads the APK outside its
+checkout, so the build job cannot put files among the scripts it runs. The key file is deleted
+afterwards, even when a step failed. The `version` job also gets a write token, because only that
+sees draft releases.
 
 Core source is used because package publishing is paused. The first release after this workflow
 change rebuilds even if Mail is unchanged, since older releases have no Core provenance. Its code
