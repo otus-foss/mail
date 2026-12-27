@@ -167,11 +167,11 @@ class ReadState(
     /** The view keeps at least one page, so an edit never drops the last. */
     private fun apply(edit: MailEdit) {
         val change = edit.page ?: return
-        val hit = pages.withIndex().filter { it.value.emailId in edit.emailIds }
+        val hit = pages.withIndex().filter { it.value.isReachedBy(edit) }
         if (hit.isEmpty()) return
         before[edit] = hit
         edited += hit.map { it.value.emailId }
-        pages = pages.mapNotNull { if (it.emailId in edit.emailIds) change(it) else it }.ifEmpty { pages }
+        pages = pages.mapNotNull { if (it.isReachedBy(edit)) change(it) else it }.ifEmpty { pages }
     }
 
     private fun restore(edit: MailEdit) {
@@ -179,7 +179,8 @@ class ReadState(
         pages =
             old.fold(pages) { list, (index, page) ->
                 if (list.any { it.id == page.id }) {
-                    list.map { if (it.id == page.id) page else it }
+                    val made = edit.page?.invoke(page) ?: return@fold list
+                    list.map { if (it.id == page.id) it.takingBack(page, made) else it }
                 } else {
                     list.take(index) + page + list.drop(index)
                 }

@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
+import com.otusfoss.mail.core.messages.presentation.markEdit
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
@@ -138,6 +139,29 @@ class ReadEditsTest {
             assertEquals(setOf("a", "cl"), shown.location.mailboxIds)
             assertEquals(listOf(setOf("a", "cl"), setOf("a", "cl")), shown.conversation?.members?.map { it.mailboxIds })
         }
+
+    @Test
+    fun aRefusedFlagLeavesALaterUnreadMarkOnThePage() {
+        val flag = markEdit(email("e3"), MessageFlag.Flagged, on = true)
+        val unread = markEdit(email("e3"), MessageFlag.Read, on = false)
+        state.edits.shown(flag)
+        state.edits.shown(unread)
+        state.edits.settled(flag, kept = false)
+        state.edits.settled(unread, kept = true)
+        val page = state.pages.first().attributes
+        assertEquals(true to false, page.unread to page.flagged)
+    }
+
+    @Test
+    fun anotherAccountsEditOfTheSameIdLeavesThePageAlone() {
+        val other = email("e3").run { copy(id = "bo/e3", location = location.copy(accountId = "bo")) }
+        state.edits.shown(markEdit(other, MessageFlag.Flagged, on = true))
+        assertFalse(
+            state.pages
+                .first()
+                .attributes.flagged,
+        )
+    }
 
     @Test
     fun aPageMarkChangesOnlyItsOwnEmailAndReloadsTheCombinedRow() =
