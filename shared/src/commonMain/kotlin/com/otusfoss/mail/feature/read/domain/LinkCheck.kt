@@ -12,11 +12,13 @@ data class ShownAddress(
 
 /**
  * Where a link goes: the address it [opens], and, only when the link's text names another site, the
- * one the text [claims].
+ * one the text [claims]. [mixed] when another site stands among other words, which claims nothing
+ * for certain, so the address should show before it opens.
  */
 data class LinkReport(
     val opens: ShownAddress,
     val claims: ShownAddress? = null,
+    val mixed: Boolean = false,
 )
 
 /**
@@ -40,10 +42,29 @@ class LinkCheck(
     ): LinkReport {
         val opened = webAddress(url)
         val opens = opened?.shown() ?: ShownAddress(url, site = null)
-        val claimed = shownAddress(text, site) ?: return LinkReport(opens)
+        val claimed = shownAddress(text, site) ?: return LinkReport(opens, mixed = mixes(text, opened, sender))
+        return LinkReport(opens, claimed.shown().takeUnless { isHonest(claimed, opened, sender) })
+    }
+
+    /** Whether a word of [text] is the address of a site that the link does not open. */
+    private suspend fun mixes(
+        text: String,
+        opened: WebAddress?,
+        sender: MailSender,
+    ): Boolean {
+        val words = text.split(WORD_GAP).filter { '.' in it }.distinct()
+        // More of them than any honest link holds are not read one by one.
+        if (words.size > MOST_WORDS) return true
+        return words.any { word -> shownAddress(word, site)?.let { !isHonest(it, opened, sender) } == true }
+    }
+
+    private suspend fun isHonest(
+        claimed: WebAddress,
+        opened: WebAddress?,
+        sender: MailSender,
+    ): Boolean {
         val claimedSite = siteOf(claimed.host)
-        val honest = claimedSite == opened?.let { siteOf(it.host) } || isOwnSite(sender, claimedSite)
-        return LinkReport(opens, claimed.shown().takeUnless { honest })
+        return claimedSite == opened?.let { siteOf(it.host) } || isOwnSite(sender, claimedSite)
     }
 
     private suspend fun isOwnSite(
@@ -76,3 +97,6 @@ private fun WebAddress.lastLabels(count: Int): IntRange {
     val start = dots.getOrNull(dots.size - count)?.plus(1) ?: 0
     return written.first + start..<written.first + name.length
 }
+
+private val WORD_GAP = Regex("""[\s\p{Z}]+""")
+private const val MOST_WORDS = 32

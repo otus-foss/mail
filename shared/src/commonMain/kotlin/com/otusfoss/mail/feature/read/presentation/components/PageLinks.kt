@@ -42,7 +42,8 @@ internal class PageLinks(
         scope.launch {
             val report = report(link)
             // A link hidden from the check may show any text, so its address shows before it opens.
-            if (report.claims != null || link.text == null) held = link to report else open(link.url)
+            val unsure = report.mixed || link.text == null
+            if (report.claims != null || unsure) held = link to report else open(link.url)
         }
     }
 

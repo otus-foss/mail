@@ -79,11 +79,16 @@ than the link opens, a tap or a hold shows "This link opens another site" with b
   clicks through another domain. A provider where anyone can get an address, such as gmail.com, is
   no sender's own site (`SHARED_MAIL_PROVIDERS`). Holding such a link still shows the address it
   opens.
-- A web link that the message's markup hides from `HtmlView`, so its text is unknown, shows the
-  **Link** sheet on a tap too.
+- The text is only what the reader sees, by Core's
+  [rule for hidden text](https://github.com/otus-foss/core/blob/main/docs/designsystem.md#what-a-reader-does-not-see).
+- A web link whose text cannot be known for sure shows the **Link** sheet on a tap too: its parts may
+  show after all, a style sheet writes into it, or it has neither text nor a picture. So does a link
+  whose text has a web address of another site among other words, as in "Sign in at
+  companya.example now".
 
-Email and phone links open at once. The check does not see text that a style sheet hides, letters of
-other scripts that look like Latin ones, or text that the markup shows in reverse.
+Email and phone links open at once. The check does not see letters of other scripts that look like
+Latin ones, text that the markup shows in reverse, or text hidden in a way that Core's rule does not
+read.
 
 The bar shows the **Open message** layout. **More actions** opens a menu in sections: what acts on
 the page's own message (the other reply, Forward, Mark read or unread, Flag, View details, Print),
