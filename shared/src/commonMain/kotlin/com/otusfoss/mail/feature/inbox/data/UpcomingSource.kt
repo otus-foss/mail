@@ -40,7 +40,7 @@ class UpcomingSource(
             found.messages
                 .map { it.location.accountId }
                 .distinct()
-                .associateWith { folders(it) }
+                .associateWith { cacheErrors { folders(it) } }
         val rows =
             found.messages
                 .mapNotNull { row -> row.dateOn(day, counting[row.location.accountId].orEmpty())?.let(row::placedOn) }
