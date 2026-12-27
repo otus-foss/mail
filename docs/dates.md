@@ -394,7 +394,8 @@ user can write to. The one that already holds the event is chosen, else the defa
   finds the event an earlier mail of the booking added. A booking with two dates gets one uid per
   day, or per day and time when both are on one day. Any other booking gets one uid for its number
   alone. A date tries both kinds, so a confirmation and a reminder find each other's event
-  (`DateUids`), also when only one of them has a file. Two mails that each give one of the two dates
+  (`DateUids`), also when only one of them has a file. When the same sender's second file for a
+  booking has a uid of its own, it finds the event added at that time under the first. Two mails that each give one of the two dates
   read as one date that moved, until a mail that names both was read. No server is asked to write to
   anybody.
 - **What the device knows.** A date is looked up when the open mail or a sheet shows it. An event that

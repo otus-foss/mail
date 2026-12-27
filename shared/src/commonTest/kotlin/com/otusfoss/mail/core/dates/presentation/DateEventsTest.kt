@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.dates.presentation
 
 import com.otusfoss.mail.core.dates.domain.DateFile
+import com.otusfoss.mail.core.dates.domain.DateLookup
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.dates.domain.EventMove
@@ -296,5 +297,40 @@ class DateEventsTest {
             runCurrent()
 
             assertEquals(emptyList(), scene.calendar.calls)
+        }
+
+    @Test
+    fun aRefusedMoveLeavesTheDateToAddAndTheEventWhereItWas() =
+        runTest {
+            val events = scene.events(this)
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+
+            scene.calendar.moves = EventMove.Failed
+            events.change(scene.ticket, on(19), scene.toasts)
+            runCurrent()
+            assertFalse(events.isSaved(scene.ticket.copy(date = on(19))))
+
+            scene.calendar.moves = EventMove.Moved
+            events.change(scene.ticket.copy(date = on(19)), on(25), scene.toasts)
+            runCurrent()
+
+            assertEquals(listOf(leg(12), leg(12)), scene.calendar.movedFrom)
+            assertTrue(events.isSaved(scene.ticket.copy(date = on(25))))
+        }
+
+    @Test
+    fun aRefusedSaveAsksAgainWhatCanBeWrittenTo() =
+        runTest {
+            val events = scene.events(this)
+            val view = scene.open(this, events)
+            scene.calendar.works = false
+            scene.calendar.answer = DateLookup.ReadOnly
+
+            events.save(scene.ticket, scene.entry, scene.toasts)
+            runCurrent()
+
+            assertFalse(events.canAdd(scene.ticket))
+            view.cancel()
         }
 }
