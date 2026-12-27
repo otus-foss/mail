@@ -298,6 +298,10 @@ that started before the server saved a change can return the old state, so the f
 change to every load requested before the server confirmed it. A refused change is dropped at
 once, and later loads show the server's state.
 
+A move that waited, such as one made offline, can be refused later. A toast then says "Couldn't
+move the message", or "Couldn't move 3 messages", as soon as Mail is on screen, also after the app
+was closed.
+
 ## Open message and selection
 
 Tapping a row opens the message as a page over the list, with a back chevron, the subject, and a

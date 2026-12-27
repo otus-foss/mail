@@ -1,9 +1,13 @@
 package com.otusfoss.mail.core.messages.data
 
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MessageFlag
+import com.otusfoss.mail.core.messages.domain.RefusedMoveStore
+import com.otusfoss.mail.core.messages.domain.RefusedMoves
+import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.adaConnections
@@ -45,6 +49,27 @@ class EmailChangeQueueFailureTest {
             // Third try drops m1 so later background runs and deletes are no longer blocked.
             assertFalse(queue.flushAll(), "The third unclear failure drops m1 and leaves nothing to retry")
             assertEquals("ran", queue.afterSending(ADA_LOGIN.id) { "ran" })
+        }
+
+    @Test
+    fun aRefusedMoveNoPageReportedIsCountedAndARefusedMarkIsNot() =
+        runTest {
+            val server = FakeMailServer(INBOX, "${emailAt("m1", 10)}, ${emailAt("m2", 10)}, ${emailAt("m3", 10)}")
+            val refusals = RefusedMoves(DeviceStore(InMemoryStringMapStore(), RefusedMoveStore))
+            val queue =
+                EmailChangeQueue(server.connections(store), cache, store = null, moveRefused = refusals::add)
+            val move = JsonObject(mapOf("mailboxIds/archive" to JsonPrimitive(true)))
+            server.down = true
+            queue.update(ADA_LOGIN.id, mapOf("m1" to move, "m2" to move, "m3" to read))
+            server.down = false
+            server.refusedUpdates = setOf("m1", "m2", "m3")
+
+            queue.flushAll()
+
+            assertEquals(2, refusals.take(), "Both moves that waited, not the mark")
+            assertEquals(0, refusals.take(), "Told once")
+            queue.update(ADA_LOGIN.id, mapOf("m1" to move))
+            assertEquals(0, refusals.take(), "The page that just moved it says so itself")
         }
 
     @Test

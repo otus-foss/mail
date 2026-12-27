@@ -397,6 +397,8 @@ gets its own Message-ID, `<id>@otus.mail`, which every try reuses.
   goes out, and Undo before anything else waits for the server. When the app closes or the server
   cannot be reached first, the next start or `OutboxWorker` finishes them from that record. A
   message taken back that the server never got, and that no page opened yet, stays in Drafts.
+  When the device cannot store an Undo, such as with full storage, a "Couldn't cancel" toast with
+  Retry says so and the message still goes.
 - A refused message stays too. An error the server gives for this one message counts as a refusal
   whatever its type, unless it names trouble of the server itself, such as `serverFail`. After a restart a "Couldn't send" toast offers to open it, and
   opening it keeps it on the device as a draft and takes it out of the outbox once its page shows.

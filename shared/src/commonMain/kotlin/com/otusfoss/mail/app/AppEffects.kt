@@ -3,15 +3,18 @@ package com.otusfoss.mail.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.compose.presentation.followRemovals
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.seconds
 
 /** Everything the app loads and follows while it runs, for the page [current] shows, which [show] changes. */
@@ -77,9 +80,27 @@ private fun PageRequestEffects(
     LaunchedEffect(services) { services.requests.pages.collect { show(it) } }
     LaunchedEffect(states) { states.compose.outgoing.resume { states.requests.pages.show(MailPage.Compose(it)) } }
     LaunchedEffect(services) { services.outbox.followRemovals(services.moveToasts.toasts) }
+    LaunchedEffect(services) { sayRefusedMoves(services) }
     // Accounts load after launch, so filing scheduled mail waits for them.
     LaunchedEffect(states.accounts.accounts.map { it.id }) { states.compose.fileScheduled() }
 }
+
+/**
+ * Says in a toast, while Mail is on screen, that the server refused moves which no page reported,
+ * also those of a background run or an earlier process.
+ */
+private suspend fun sayRefusedMoves(services: MailServices) {
+    val refused = services.stores.refusedMoves
+    combine(services.visibility.shown, refused.arrivals) { shown, _ -> shown }
+        .filter { it }
+        .collect {
+            val count = withContext(services.io) { refused.take() }
+            if (count > 0) services.moveToasts.toasts.show(ToastMessage(refusedMovesNotice(count)))
+        }
+}
+
+private fun refusedMovesNotice(count: Int): String =
+    if (count == 1) "Couldn't move the message" else "Couldn't move $count messages"
 
 /**
  * Shows mail that arrives or changes elsewhere without a pull: each push, and each change a check

@@ -251,6 +251,10 @@ more.
   as a try only when the server took another change in the same flush, or answers an empty
   `Email/set`; a server that fails everything counts nothing. An email with three such tries
   leaves the queue and the cache, and two unclear failures in a row end the flush.
+- A refused move that no page reported, such as one made offline, is counted by login in the
+  `refused_moves` store until Mail is on screen and says so. A refused mark stays silent, and so
+  does a move the user just made, which the page reports itself. Removing the account drops its
+  count.
 - Every login's changes share one stored value, so one lock covers each read and rewrite of it,
   and changes made on two accounts at once both stay.
 - Android keeps the queue in the `otus_mail_pending_changes` shared preferences file, written at

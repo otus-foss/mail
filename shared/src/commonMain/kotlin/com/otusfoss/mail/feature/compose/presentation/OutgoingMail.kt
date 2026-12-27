@@ -69,23 +69,18 @@ internal class OutgoingMail(
                 holdOnServer(outgoing, id, hold)
             }
         val early = CompletableDeferred<Unit>()
-        val onDevice =
-            scope.launch {
-                if (held.await() != null) return@launch
-                withTimeoutOrNull(hold) { early.await() }
-                toasts.show(ToastMessage("Sending…", group = id))
-                deliver(outgoing, id)
-            }
+        // Kept before anything waits for the server, so it stays taken back if the app ends.
         val takeBack =
-            UiAction("Undo") {
-                onDevice.cancel()
-                scope.launch {
-                    // Kept before anything waits for the server, so it stays taken back if the app ends.
-                    outbox.undos.keep(id)
-                    val sent = held.await()?.getOrNull()
-                    undo.takeBack(outgoing, sent, id) { outbox.cancel(id) }
-                }
+            undo.tap(keep = { outbox.undos.keep(id) }) {
+                undo.takeBack(outgoing, held.await()?.getOrNull(), id) { outbox.cancel(id) }
             }
+        scope.launch {
+            if (held.await() != null) return@launch
+            withTimeoutOrNull(hold) { early.await() }
+            if (takeBack.stopped()) return@launch
+            toasts.show(ToastMessage("Sending…", group = id))
+            deliver(outgoing, id)
+        }
         val sentToast = { scope.launch { if (held.await()?.isSuccess == true) reminders.sent(id) } }
         val send =
             UiAction("Send") {
@@ -95,7 +90,7 @@ internal class OutgoingMail(
         toasts.show(
             ToastMessage(
                 "Sending…",
-                takeBack,
+                takeBack.action,
                 id,
                 onClose = { sentToast() },
                 durationMillis = hold,

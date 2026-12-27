@@ -16,9 +16,11 @@ class OutboxUndos internal constructor(
 
     operator fun contains(id: String): Boolean = id in ids
 
-    suspend fun keep(id: String) {
+    /** False when the Undo could not be stored, so the message still goes. */
+    suspend fun keep(id: String): Boolean {
         ids = ids + id
-        entries.withdraw(id)
-        wake(now())
+        val kept = entries.withdraw(id)
+        if (kept) wake(now()) else ids = ids - id
+        return kept
     }
 }

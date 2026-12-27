@@ -6,6 +6,7 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.messages.domain.SendCancel
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -43,12 +44,41 @@ internal class SendUndo(
         group: Any?,
         cancel: suspend () -> SendCancel,
     ) {
-        val retry = UiAction("Retry") { scope.launch { held(outgoing, sent, group, cancel) } }
         when (cancel()) {
             SendCancel.Stopped -> reopen(outgoing, sent)
             SendCancel.Final -> toasts.show(ToastMessage(ALREADY_SENT, group = group))
             SendCancel.Unknown -> toasts.show(ToastMessage(NOT_CONFIRMED))
-            SendCancel.Waiting -> toasts.show(ToastMessage("Couldn't cancel", retry, sticky = true))
+            SendCancel.Waiting -> couldNotCancel { scope.launch { held(outgoing, sent, group, cancel) } }
+        }
+    }
+
+    private fun couldNotCancel(retry: () -> Unit) {
+        toasts.show(ToastMessage("Couldn't cancel", UiAction("Retry") { retry() }, sticky = true))
+    }
+
+    /**
+     * The Undo of a send. [keep] stores it the moment it is tapped, and [then] takes the message back
+     * once it is stored. One that could not be stored says so with Retry, and the message still goes.
+     */
+    fun tap(
+        keep: suspend () -> Boolean,
+        then: suspend () -> Unit,
+    ) = Tap(keep, then)
+
+    inner class Tap(
+        private val keep: suspend () -> Boolean,
+        private val then: suspend () -> Unit,
+    ) {
+        private var kept: Deferred<Boolean>? = null
+        val action = UiAction("Undo") { tapped() }
+
+        /** Whether Undo was tapped and is stored, so the message must not go. */
+        suspend fun stopped(): Boolean = kept?.await() == true
+
+        private fun tapped() {
+            val keeping = scope.async { keep() }
+            kept = keeping
+            scope.launch { if (keeping.await()) then() else couldNotCancel(::tapped) }
         }
     }
 

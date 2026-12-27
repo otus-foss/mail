@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.folders.domain.FolderNudgeStore
 import com.otusfoss.mail.feature.folders.domain.FolderNudges
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -22,4 +23,13 @@ class FolderNudgeRemovalTest {
 
         assertEquals(FolderNudges(setOf(FolderKey(bob, "M1"))), FolderNudges.of(store.read()))
     }
+
+    @Test
+    fun removingAnAccountForgetsItsRefusedMoves() =
+        runTest {
+            val stores = MailDeviceStores()
+            stores.refusedMoves.add("ada", 2)
+            stores.forgetAccount("ada")
+            assertEquals(0, stores.refusedMoves.take())
+        }
 }

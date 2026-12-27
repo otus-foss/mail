@@ -40,14 +40,26 @@ internal class OutboxEntries(
 
     suspend fun removeIf(predicate: (OutboxEntry) -> Boolean) = change { it.filterNot(predicate) }
 
-    /** Replaces the messages with what [edit] makes of them, and saves that. */
-    suspend fun change(edit: (List<OutboxEntry>) -> List<OutboxEntry>) {
+    /**
+     * Replaces the messages with what [edit] makes of them, and saves that. With [mustStore], false
+     * when it could not be stored, which leaves the saved messages as they were. Other changes go on
+     * unchecked, so a device whose store fails still sends.
+     */
+    suspend fun change(
+        mustStore: Boolean = false,
+        edit: (List<OutboxEntry>) -> List<OutboxEntry>,
+    ): Boolean =
         writing.withLock {
             val entries = edit(all())
             memory = entries
-            store?.let { saved -> withContext(io) { saved.update { it + OutboxStore.ENTRIES.entry(entries) } } }
+            val saved = store ?: return@withLock true
+            withContext(io) {
+                val values = saved.read() + OutboxStore.ENTRIES.entry(entries)
+                if (mustStore) return@withContext saved.commit(values)
+                saved.write(values)
+                true
+            }
         }
-    }
 
     /** Drops what failed of [entry], which the user sent again, so it may be offered anew. */
     suspend fun retrying(entry: OutboxEntry) {
@@ -98,9 +110,9 @@ internal suspend fun OutboxEntries.replaceCopy(
     replace(entry.copy(draft = entry.draft.copy(emailId = emailId), deviceDraftId = deviceDraftId))
 }
 
-/** Marks message [id] as taken back, whatever else a send under way writes of it. */
-internal suspend fun OutboxEntries.withdraw(id: String) =
-    change { all -> all.map { if (it.id == id) it.copy(withdrawn = true) else it } }
+/** Marks message [id] as taken back, whatever else a send under way writes of it; false when not stored. */
+internal suspend fun OutboxEntries.withdraw(id: String): Boolean =
+    change(mustStore = true) { all -> all.map { if (it.id == id) it.copy(withdrawn = true) else it } }
 
 /** Keeps [entry] with [problem], for the user. */
 internal suspend fun OutboxEntries.fail(
