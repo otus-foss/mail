@@ -28,8 +28,10 @@
     android:icon="@mipmap/otus_mail_icon_otus_blue"
     android:label="@string/app_name"
     android:supportsRtl="true"
+    android:taskAffinity=""
     android:theme="@style/OtusTheme"
   >
+    <!-- The empty task affinity above keeps another app from placing its screen in this app's task. -->
     <!-- Every WebView, for message bodies and printing, keeps usage metrics and the addresses it loads from Google. -->
     <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
     <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
