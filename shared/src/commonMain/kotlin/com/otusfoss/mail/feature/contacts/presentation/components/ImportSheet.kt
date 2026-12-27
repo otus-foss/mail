@@ -38,6 +38,7 @@ import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactFile
 import com.otusfoss.mail.feature.contacts.domain.ImportMode
 import com.otusfoss.mail.feature.contacts.domain.ImportPlan
+import com.otusfoss.mail.feature.contacts.domain.emailAddresses
 import com.otusfoss.mail.feature.contacts.presentation.icon
 import com.otusfoss.mail.feature.contacts.presentation.owner
 
@@ -123,8 +124,8 @@ private fun Failures(failures: List<Pair<Int, String>>) {
 }
 
 /**
- * Every card by name over address, folded away until the heading is tapped. A card whose person is
- * already in the book carries [mode] as its label.
+ * Every card by name over its addresses, folded away until the heading is tapped. A card whose person
+ * is already in the book carries [mode] as its label.
  */
 @Composable
 private fun Preview(
@@ -142,25 +143,28 @@ private fun Preview(
         )
         Collapsible(expanded) {
             Column {
-                cards.forEach { card -> PreviewRow(card, mode.label.takeIf { plan?.match(card) != null }) }
+                cards.forEach { card ->
+                    PreviewRow(
+                        card,
+                        plan?.emailAddresses(card, mode) ?: card.emailAddresses,
+                        mode.label.takeIf { plan?.match(card) != null },
+                    )
+                }
             }
         }
     }
 }
 
-/** A card's name over its first address, or the address alone when the card has no other name. */
+/** A card's name over its [addresses], one a line; without a name the first address is the title. */
 @Composable
 private fun PreviewRow(
     card: Card,
+    addresses: List<String>,
     label: String?,
 ) {
-    val address =
-        card.emails
-            ?.values
-            ?.firstOrNull()
-            ?.address
-    val name = card.name?.full ?: address ?: "No name"
-    SettingRow(name, onClick = null, description = address.takeIf { it != name }) {
+    val name = card.name?.full ?: addresses.firstOrNull() ?: "No name"
+    val others = addresses.filterNot { it == name }.joinToString("\n")
+    SettingRow(name, onClick = null, description = others.ifEmpty { null }) {
         if (label != null) ValueButton(label)
     }
 }

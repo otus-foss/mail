@@ -23,6 +23,28 @@ class ContactImportTest {
         )
 
     @Test
+    fun thePreviewListsAddressesAMergeWouldAddFirst() {
+        val file =
+            Card(
+                emails =
+                    mapOf(
+                        "a" to EmailAddress("Grace@Example.org"),
+                        "b" to EmailAddress("new@example.org"),
+                        "c" to EmailAddress("g@navy.example"),
+                        "d" to EmailAddress("newer@example.org"),
+                    ),
+            )
+        val plan = ImportPlan(listOf(file), book, listOf(existing))
+        assertEquals(
+            listOf("new@example.org", "newer@example.org", "Grace@Example.org", "g@navy.example"),
+            plan.emailAddresses(file, ImportMode.Merge),
+        )
+        val inFileOrder = listOf("Grace@Example.org", "new@example.org", "g@navy.example", "newer@example.org")
+        assertEquals(inFileOrder, plan.emailAddresses(file, ImportMode.Skip))
+        assertEquals(inFileOrder, plan.emailAddresses(file, ImportMode.AddAsNew))
+    }
+
+    @Test
     fun aMergeKeepsEveryAddressAndBookTheCardHad() {
         val file =
             Card(

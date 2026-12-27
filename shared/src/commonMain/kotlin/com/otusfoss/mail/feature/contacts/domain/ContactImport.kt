@@ -50,6 +50,18 @@ data class ImportPlan(
                 .values
                 .firstNotNullOfOrNull { byAddress[EmailAddressKey(it.address)] }
 
+    /**
+     * [card]'s addresses in the file's order. When [mode] merges it, those its match lacks come first.
+     */
+    fun emailAddresses(
+        card: Card,
+        mode: ImportMode,
+    ): List<String> {
+        val addresses = card.emailAddresses
+        val known = match(card)?.takeIf { mode == ImportMode.Merge }?.card?.addressKeys ?: return addresses
+        return addresses.sortedBy { EmailAddressKey(it) in known }
+    }
+
     val newCards: List<Card> get() = cards.filter { match(it) == null }
     val matched: List<Card> get() = cards.filter { match(it) != null }
 
@@ -88,6 +100,13 @@ data class ImportPlan(
     }
 }
 
+/** The card's addresses, in the order of its file. */
+internal val Card.emailAddresses: List<String>
+    get() = emails.orEmpty().values.map { it.address }
+
+private val Card.addressKeys: Set<EmailAddressKey>
+    get() = emailAddresses.map { EmailAddressKey(it) }.toSet()
+
 /** These cards, each with a uid neither [taken] nor used by an earlier one; [uid] makes a new one. */
 private fun List<Card>.withFreeUids(
     taken: Set<String>,
@@ -108,12 +127,7 @@ private fun List<Card>.withFreeUids(
  * Its books and everything it has stay as they are, and the address Mail fills in stays the same.
  */
 private fun Card.mergedWith(file: Card): Card {
-    val known =
-        emails
-            .orEmpty()
-            .values
-            .map { EmailAddressKey(it.address) }
-            .toSet()
+    val known = addressKeys
     val newEmails =
         file.emails
             .orEmpty()

@@ -327,7 +327,9 @@ An import keeps each card's file `UID` unless the target account already holds i
 or an earlier card of the same file has it; then, or when the card has none, the card gets a new
 `urn:uuid:` uid. A server may allow a uid once per account, and RFC 9610 lets one card belong to
 several books, so a second card with the same uid is refused. A file card with the uid of a card
-already in the target book counts as that card, like a matching address.
+already in the target book counts as that card, like a matching address. The preview lists every
+address of each card under its name, in file order; for a card that Merge adds to another, the
+addresses that card lacks come first.
 
 ## Retention and removal
 
