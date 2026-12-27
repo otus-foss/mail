@@ -317,7 +317,8 @@ whether the sender can be trusted.
     the sentence says that it is the reader's ("your check", "spostiamo Pepe") and keeps a time of
     day or "same time", while "we've moved our newsletter to Thursday" is none. A move in doubt
     ("might be moved", a question) and a new day that is only proposed or waits for a yes give no
-    new day, and a moved deadline, payment, or delivery is no visit. What stands before a colon is
+    new day, and a moved deadline, payment, or delivery is no visit, also under a label such as
+    "New date:" when the words name no visit. What stands before a colon is
     an answer and leaves no doubt ("Sì, si può fare: vi ho spostati a domenica"). A booking stated
     again ("your new time is", "is replaced by") gives its day the same way, past words that took
     the old one. A table's row "New visit" or "Neuer Beginn" needs no colon. A block's day stands as
@@ -327,9 +328,10 @@ whether the sender can be trusted.
     or called the old one is not marked, and neither is a block whose subject or text moves a
     deadline, payment, or delivery. A mail that gives a visit one new day in words no phrase knows
     ("that works for me, so it's Thursday at 11:00") has that day as its own (`NewDay.kt`), when it
-    speaks of meeting the reader and states no other event day. An offer ("can see you"), a day that
-    is full, and a day the mail calls off give none. When a later sentence cancels the new day in
-    its turn, that day goes too. A subject alone can also say that the visit moved ("Appointment
+    speaks of meeting the reader and states no other event day. "We have made a change to your privacy
+    settings" speaks of nobody to meet unless the mail names a visit. An offer ("can see you"), a day
+    that is full, and a day the mail calls off give none. When a later sentence cancels the new day in
+    its turn, also at its new hour, that day goes too. A subject alone can also say that the visit moved ("Appointment
     rescheduled", "Terminverschiebung").
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was

@@ -160,6 +160,10 @@ private val NOW_ON =
             """(?:e ora|ora e|ed e ora) il),? (?:\p{L}{2,12},? )?$""",
     )
 
+/** "New date:" under "Delivery postponed" is the parcel's, unless the words name a visit. */
+internal fun movesNoVisit(about: String): Boolean =
+    NO_VISIT.containsMatchIn(about) && !VISIT_NOUN.containsMatchIn(about)
+
 /** A deadline, a payment or a parcel that moves is no visit. */
 internal val NO_VISIT =
     wholeWords(

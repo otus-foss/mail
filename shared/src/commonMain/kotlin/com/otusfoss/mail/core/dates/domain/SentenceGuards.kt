@@ -42,6 +42,7 @@ private fun DateLine.allowsVisit(
 ): Boolean =
     !thanksToday(date, sentence, context.arrived) &&
         !saysWhenConfirmed(cue, date) &&
+        !(cue.anew && movesNoVisit("${context.subject} $sentence")) &&
         !(cue.stay && isAboutGoods(sentence, context)) &&
         !(PARCEL_OR_CAR.containsMatchIn(folded.substring(cue.range)) && !context.words.car)
 

@@ -113,4 +113,22 @@ class MovedVisitDatesTest {
                 MOVED,
             ),
         )
+
+    @Test
+    fun aMovedDeliveryOrDeadlineNamesNoVisit() =
+        check(
+            tuesday("delivery", "New date: 28 January 2027", subject = "Delivery postponed"),
+            tuesday("deadline", "New date: 28 January 2027", subject = "Payment deadline extended"),
+            tuesday("a lesson", "New date: 28 January 2027", MOVED, subject = "Your lesson was postponed"),
+        )
+
+    @Test
+    fun theNewHourCancelledSinceIsGone() =
+        check(
+            tuesday(
+                "that hour of it",
+                "Your appointment was moved to 28 January 2027 at 10:00. " +
+                    "The appointment on 28 January 2027 at 10:00 has since been cancelled.",
+            ),
+        )
 }

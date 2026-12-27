@@ -54,7 +54,8 @@ fun findWrittenDates(mail: DateMail): List<MailDate> {
     // A new day for a visit outweighs the words that called the old one off, unless it is cancelled in its turn.
     val newDays = mentions.filter { it.anew }.flatMapTo(mutableSetOf()) { it.days }
     val moved = newDays.isNotEmpty()
-    val again = if (moved) daysCancelledAgain(lines.said(), newDays, mail.arrived) else emptyList()
+    val newTimes = mentions.filter { it.anew }.mapNotNullTo(mutableSetOf()) { it.time?.start }
+    val again = if (moved) daysCancelledAgain(lines.said(), newDays, newTimes, mail.arrived) else emptyList()
     val advert = DateKind.Due.takeIf { isJobAdvert(title, lines) }
     val off = if (moved) null else saysOff(title, lines, mail.arrived)
     val ruledOut = ruledOut(title, lines, mail.fromList, dueAhead) + listOfNotNull(advert)

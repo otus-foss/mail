@@ -2,6 +2,7 @@ package com.otusfoss.mail.core.dates.domain
 
 import com.otusfoss.mail.core.text.foldedRegex
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 /*
  * Whether a mail that takes a visit back moves it or cancels it, in the four languages. A moved visit
@@ -40,21 +41,33 @@ private fun cancelsIt(sentence: String): Boolean =
 /**
  * The days that a sentence after the one that gave the [newDays] cancels in their turn: "The
  * appointment on 19 March has since been cancelled", or without a day "The new appointment has been
- * cancelled". One that gives an hour may mean the hour that the visit had before.
+ * cancelled". One that gives an hour may mean the hour that the visit had before, unless it is one of
+ * the [newTimes].
  */
 internal fun daysCancelledAgain(
     mail: List<Said>,
     newDays: Set<LocalDate>,
+    newTimes: Set<LocalTime>,
     arrived: LocalDate,
 ): List<LocalDate> =
     mail
         .dropWhile { said -> said.days.none { daysNamed(it.date, arrived).orEmpty().any(newDays::contains) } }
         .drop(1)
-        .filter { CANCELLED.containsMatchIn(it.words) && !NAMES_AN_HOUR.containsMatchIn(it.words) }
+        .filter { CANCELLED.containsMatchIn(it.words) }
+        .filter { !NAMES_AN_HOUR.containsMatchIn(it.words) || saysOneOf(it.words, newTimes) }
         .filter { saysCalledOff(it.words) }
         .flatMap { said ->
             if (THE_NEW_ONE_IS_OFF.containsMatchIn(said.words)) newDays else Taken.of(listOf(said), arrived).days
         }
+
+/** Whether an hour right after a day of the folded [sentence] is one of [times]. */
+private fun saysOneOf(
+    sentence: String,
+    times: Set<LocalTime>,
+): Boolean {
+    val line = DateLine(sentence)
+    return line.dates.any { line.timeAfter(it.range.last)?.start in times }
+}
 
 internal fun leavesTheDayOpen(mail: List<String>): Boolean =
     saysNeedsNewDay(mail) ||

@@ -16,7 +16,7 @@ internal fun daysReplaced(
 ): List<Withdrawal> {
     val agreed by lazy { sentences.any { AGREED_ANEW.containsMatchIn(it.words) } }
     // The time of a sign-in or an invoice is "now" too, so a clock alone needs a visit or a move.
-    val visit by lazy { sentences.any { speaksOfMeeting(it.words) || putsItOff(it.words) } }
+    val visit by lazy { speakOfMeeting(sentences) || sentences.any { putsItOff(it.words) } }
     return sentences
         .filter { it.days.isNotEmpty() }
         .filterNot { ONLY_POSSIBLE.containsMatchIn(it.words) || TAKEN_BY_NOW.containsMatchIn(it.words) }
@@ -54,12 +54,24 @@ private fun givesAnotherDay(
         !BY_THEN.containsMatchIn(sentence) &&
         !AS_WELL.containsMatchIn(sentence)
 
-internal fun speaksOfMeeting(sentence: String): Boolean =
+/** Whether [sentences] speak of meeting the reader, which a new time alone does not say. */
+internal fun speakOfMeeting(sentences: List<Said>): Boolean {
+    val namesAVisit = sentences.any { VISIT_NOUN.containsMatchIn(it.words) }
+    return sentences.any { speaksOfMeeting(it.words, namesAVisit) }
+}
+
+private fun speaksOfMeeting(
+    sentence: String,
+    namesAVisit: Boolean,
+): Boolean =
     MEETS.containsMatchIn(sentence) ||
         comesAnotherDay(sentence) ||
-        AGREED_ANEW.containsMatchIn(sentence) ||
+        (AGREED_ANEW.containsMatchIn(sentence) && (namesAVisit || !A_CHANGE.containsMatchIn(sentence))) ||
         THE_READERS_OWN.containsMatchIn(sentence) ||
         saysItIsGivenUp(sentence)
+
+/** "We have made a change to your privacy settings" agrees on nothing by itself. */
+private val A_CHANGE = foldedRegex("""chang|änder|modifi|cambi""")
 
 /** "Your appointment is on 9 February but is now full" speaks of the day that stood. */
 private val TAKEN_BY_NOW =

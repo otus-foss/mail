@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.dates.domain
 
-import com.otusfoss.mail.core.text.foldedRegex
 import kotlinx.datetime.LocalDate
 
 /*
@@ -23,7 +22,7 @@ private fun newDayOf(
 ): LocalDate? {
     val all = lines.takeIf { read -> read.any { mayGiveAnotherDay(it.folded) } }?.said().orEmpty()
     // The time of a sign-in is "new" too, so the mail has to speak of meeting the reader.
-    val moves = all.any { speaksOfMeeting(it.words) } && !leavesTheDayOpen(all.map { it.words })
+    val moves = speakOfMeeting(all) && !leavesTheDayOpen(all.map { it.words })
     return all
         .takeIf { moves }
         .orEmpty()

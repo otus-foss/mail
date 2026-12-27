@@ -67,8 +67,17 @@ private fun monthFirst(
     // "29 January 27" is a day in 2027 at most, never 27 January. A full year settles it.
     val head = folded.wordsBefore(match.range.first, DAY_BEFORE_WIDTH)
     return writtenDate(match.range, listOf(Reading(year.toIntOrNull(), month, day.toInt())))
-        ?.takeUnless { open || beforeMonth || (year.isEmpty() && DAY_BEFORE.containsMatchIn(head)) }
+        ?.takeUnless {
+            open || beforeMonth || (year.isEmpty() && (DAY_BEFORE.containsMatchIn(head) || counts(folded, name, after)))
+        }
 }
+
+/** "set 30 days after activation" counts days: "set" is also how September is cut short. */
+private fun counts(
+    folded: String,
+    name: String,
+    after: Int,
+): Boolean = name.length == SHORTEST_NAME && name !in FULL_NAMES && DURATION.matchesAt(folded, after)
 
 internal val MONTH_NUMBERS: Map<String, Int> =
     MESSAGE_MONTHS
@@ -78,6 +87,10 @@ internal val MONTH_NUMBERS: Map<String, Int> =
 private val MONTH_NAME = Regex("""(?<![\p{L}])\p{L}{4,}""")
 
 private const val SHORT_NAME = 4
+private const val SHORTEST_NAME = 3
+private val FULL_NAMES = setOf("may", "mai")
+private val DURATION =
+    Regex(""" (?:days?|weeks?|months?|tagen?|wochen|monaten?|jours?|semaines|giorni|settimane)(?![\p{L}])""")
 private const val DAY_BEFORE_WIDTH = 8
 
 private val DAY_MONTH =
