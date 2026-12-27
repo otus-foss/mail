@@ -91,7 +91,7 @@ class ReadEdits(
                 moved = edits.writer.move(email, target.folderId, leaving)
                 moved
             }
-        edits.toasts.moved(target) {
+        edits.toasts.moved(target, email.location.accountId) {
             move.join()
             if (!moved) return@moved
             val done = edits.writer.moveBack(email, target.folderId, leaving)

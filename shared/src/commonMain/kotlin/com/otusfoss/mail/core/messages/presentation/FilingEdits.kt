@@ -102,7 +102,7 @@ internal fun MailEdits.moveWithUndo(
     // Made now: the list may show another scope by the time Undo is tapped.
     val edit = moveEdit(feed, message, target, leaving)
     val move = move(feed, message, target, leaving, edit)
-    toasts.moved(target) { moveBack(feed, message, target, leaving, edit, after = move) }
+    toasts.moved(target, message.location.accountId) { moveBack(feed, message, target, leaving, edit, after = move) }
 }
 
 /**

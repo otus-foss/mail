@@ -35,7 +35,7 @@ class MoveToastsTest {
             val undone = mutableListOf<Int>()
             (1..3).forEach { n -> moves.moved(trash) { undone += n } }
             moves.moved(clients) { undone += 4 }
-            assertEquals(listOf<Any>(MailboxRole.Trash, clients.folderId), toasts.messages.map { it.group })
+            assertEquals(listOf<Any>(MailboxRole.Trash, null to clients.folderId), toasts.messages.map { it.group })
             val deleted = toasts.messages.first()
             assertEquals("3 emails deleted", deleted.text)
             deleted.action?.onClick?.invoke()
@@ -51,6 +51,16 @@ class MoveToastsTest {
         moves.moved(MoveTarget("put-away", listOf("Archive"), MailboxRole.Archive)) {}
 
         assertEquals("2 emails archived", toasts.messages.single().text)
+    }
+
+    @Test
+    fun foldersOfTwoAccountsWithOneIdCountApart() {
+        val toasts = ToastState()
+        val moves = MoveToasts(toasts, CoroutineScope(Job()))
+        moves.moved(MoveTarget("c", listOf("Work")), accountId = "ada") {}
+        moves.moved(MoveTarget("c", listOf("Home")), accountId = "grace") {}
+
+        assertEquals(listOf("Moved to Work", "Moved to Home"), toasts.messages.map { it.text })
     }
 
     @Test
