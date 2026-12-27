@@ -91,12 +91,16 @@ internal class InviteCardState(
     var picking by mutableStateOf(false)
 
     private var saved = found
+
+    /** The calendar the user picked that no save has put it in yet. */
+    private var picked: String? = null
     private var newest = 0
     private val saving = Mutex()
 
     /** Takes what the server holds now, unless a change of this card is still on its way. */
     fun refresh(found: Invite) {
         if (saving.isLocked) return
+        picked = null
         saved = found
         invite = found
     }
@@ -104,8 +108,18 @@ internal class InviteCardState(
     fun answer(answer: InviteAnswer) {
         if (answer == invite.answer) return
         unsent = null
-        val shown = invite.copy(answer = answer, stored = true, movedFrom = null)
-        change(shown, { unsent = answer }) { invites.save(source, shown.calendar.id, answer) }
+        val calendar = invite.calendar
+        change(
+            { it.copy(calendar = calendar, answer = answer, stored = true, movedFrom = null) },
+            { unsent = answer },
+            // Offered again, unless the user gave another answer since.
+            overtaken = {
+                if (invite.answer == answer) {
+                    invite = invite.copy(answer = saved.answer)
+                    unsent = answer
+                }
+            },
+        ) { invites.save(source, picked, answer) }
     }
 
     fun retry() {
@@ -113,50 +127,72 @@ internal class InviteCardState(
     }
 
     fun add() {
-        val shown = invite.copy(stored = true)
-        change(shown, { failed("Couldn't add it. Try again.") }) {
-            invites.save(source, shown.calendar.id, answer = null)
+        val calendar = invite.calendar
+        change({ it.copy(calendar = calendar, stored = true) }, { failed("Couldn't add it. Try again.") }) {
+            invites.save(source, picked, answer = null)
         }
     }
 
     fun remove() {
-        val shown = invite.copy(stored = false)
-        change(shown, { failed("Couldn't remove it. Try again.") }) { invites.remove(source) }
+        change({ it.copy(stored = false) }, { failed("Couldn't remove it. Try again.") }) { invites.remove(source) }
     }
 
     /** Moves an event that is in a calendar; one that is not only goes to [calendar] once it is saved. */
     fun pick(calendar: CalendarChoice) {
         if (calendar == invite.calendar) return
-        val shown = invite.copy(calendar = calendar)
-        if (!shown.stored) {
-            invite = shown
+        picked = calendar.id
+        if (!invite.stored) {
+            invite = invite.copy(calendar = calendar)
             saved = saved.copy(calendar = calendar)
             return
         }
         // Moving adds and takes out nothing.
-        change(shown, { failed("Couldn't move it. Try again.") }, done = {}) { invites.move(source, calendar.id) }
+        change({ it.copy(calendar = calendar) }, { failed("Couldn't move it. Try again.") }, done = {}) {
+            invites.move(source, calendar.id)
+        }
     }
 
+    /**
+     * Shows [edit] and saves it. What the server has then is [edit] of what it had before, so an
+     * answer that did not go out is never taken as sent with a later change. [overtaken] hears when
+     * this change did not go out and a newer one is under way.
+     */
     private fun change(
-        shown: Invite,
+        edit: (Invite) -> Invite,
         onFailed: () -> Unit,
-        done: () -> Unit = { stored(source.message, shown) },
+        done: (Invite) -> Unit = { stored(source.message, it) },
+        overtaken: () -> Unit = {},
         save: suspend () -> Boolean,
     ) {
-        invite = shown
+        invite = edit(invite)
         val turn = ++newest
         effects.launch {
             saving.withLock {
-                if (turn != newest) return@withLock
-                if (save()) {
-                    saved = shown
-                    done()
-                } else if (turn == newest) {
-                    invite = saved
-                    onFailed()
+                val went = turn == newest && save()
+                when {
+                    went -> keep(edit(saved), done, shows = turn == newest)
+                    turn != newest -> overtaken()
+                    else -> goBack(onFailed)
                 }
             }
         }
+    }
+
+    private fun keep(
+        now: Invite,
+        done: (Invite) -> Unit,
+        shows: Boolean,
+    ) {
+        saved = now
+        picked = picked.takeUnless { it == now.calendar.id }
+        if (shows) invite = now
+        done(now)
+    }
+
+    private fun goBack(onFailed: () -> Unit) {
+        invite = saved
+        picked = picked.takeUnless { saved.stored }
+        onFailed()
     }
 
     private fun failed(text: String) = effects.toasts.show(ToastMessage(text))

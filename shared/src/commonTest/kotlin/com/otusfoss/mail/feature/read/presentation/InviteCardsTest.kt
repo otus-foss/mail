@@ -82,7 +82,7 @@ class InviteCardsTest {
                 invites.settle(saved = true)
             }
             runCurrent()
-            assertEquals(listOf("work Accepted", "work Declined"), invites.sent)
+            assertEquals(listOf("null Accepted", "null Declined"), invites.sent)
             assertEquals(InviteAnswer.Declined, card.invite.answer)
         }
 
@@ -101,6 +101,41 @@ class InviteCardsTest {
             runCurrent()
             assertEquals(listOf("home Accepted", "move work"), invites.sent)
             invites.settle(saved = true)
+        }
+
+    @Test
+    fun aMoveThatGoesThroughDoesNotSendTheRefusedAnswerBeforeIt() =
+        runTest {
+            val invites = SlowInvites(invite.copy(stored = true))
+            val card = card(invites)
+            card.answer(InviteAnswer.Accepted)
+            runCurrent()
+            card.pick(home)
+            invites.settle(saved = false)
+            runCurrent()
+            invites.settle(saved = true)
+            runCurrent()
+
+            assertEquals(listOf("null Accepted", "move home"), invites.sent)
+            assertNull(card.invite.answer)
+            assertEquals(home, card.invite.calendar)
+            assertEquals(InviteAnswer.Accepted, card.unsent)
+        }
+
+    @Test
+    fun anAnswerAfterASavedMoveLeavesTheEventWhereItNowIs() =
+        runTest {
+            val invites = SlowInvites(invite.copy(stored = true))
+            val card = card(invites)
+            card.pick(home)
+            runCurrent()
+            invites.settle(saved = true)
+            card.answer(InviteAnswer.Accepted)
+            runCurrent()
+            invites.settle(saved = true)
+
+            // Another app may have moved it on since, so the answer names no calendar.
+            assertEquals(listOf("move home", "null Accepted"), invites.sent)
         }
 
     @Test
@@ -210,7 +245,7 @@ private class SlowInvites(
 
     override suspend fun save(
         source: InviteFile,
-        calendarId: String,
+        calendarId: String?,
         answer: InviteAnswer?,
     ) = send("$calendarId $answer")
 

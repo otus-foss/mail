@@ -110,7 +110,7 @@ internal class FakeInvites(
 
     override suspend fun save(
         source: InviteFile,
-        calendarId: String,
+        calendarId: String?,
         answer: InviteAnswer?,
     ) = send("$calendarId $answer")
 
@@ -135,7 +135,7 @@ internal class HeldInvites(
 
     override suspend fun save(
         source: InviteFile,
-        calendarId: String,
+        calendarId: String?,
         answer: InviteAnswer?,
     ) = false
 

@@ -222,7 +222,8 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
   answered, the calendar stands under the time, where the invitation said before how it fits into the
   day.
 - Answering sets the user's `participationStatus` with `CalendarEvent/set` and
-  `sendSchedulingMessages`, so the server replies to the organizer. An event the user is not asked
+  `sendSchedulingMessages`, so the server replies to the organizer. An event stays in the calendar it
+  is in unless the user picks another. An event the user is not asked
   about is only added.
 - `InvitationFile` in Core's `jmap-calendars` compares the file with the stored event and makes the
   change that saves an answer. Calendar uses it too: its Invitations list also has the invitations that

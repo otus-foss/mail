@@ -25,12 +25,13 @@ interface Invites {
     suspend fun find(source: InviteFile): Invite?
 
     /**
-     * Puts the event in the calendar [calendarId]. With an [answer] the server also sends it to
-     * the organizer; without one, as for an event file, it sends nothing.
+     * Puts the event in the calendar [calendarId]; without one, as when the user picked none, it
+     * stays where it is, or goes to the default calendar. With an [answer] the server also sends it
+     * to the organizer; without one, as for an event file, it sends nothing.
      */
     suspend fun save(
         source: InviteFile,
-        calendarId: String,
+        calendarId: String?,
         answer: InviteAnswer?,
     ): Boolean
 

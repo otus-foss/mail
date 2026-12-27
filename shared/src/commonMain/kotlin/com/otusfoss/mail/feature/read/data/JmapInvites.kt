@@ -54,11 +54,12 @@ class JmapInvites(
 
     override suspend fun save(
         source: InviteFile,
-        calendarId: String,
+        calendarId: String?,
         answer: InviteAnswer?,
     ): Boolean =
         change(source) { accountId, lookup ->
-            lookup.file.takeUnless { it.cancelled }?.set(accountId, calendarId, answer)
+            val target = calendarId ?: lookup.calendar?.id
+            target?.let { id -> lookup.file.takeUnless { it.cancelled }?.set(accountId, id, answer) }
         }
 
     override suspend fun move(
