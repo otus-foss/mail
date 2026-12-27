@@ -98,7 +98,8 @@ serves the cache, every store, and the image cache.
 What is not encrypted: downloaded attachments and contact avatars, which are files (see below), the
 plain settings such as the theme, the Mail behavior, and the notification preview choices, the
 row ids and times named above, list names, which hold their filters, and the WebView's own HTTP
-cache of remote images the user chose to load.
+cache of remote images the user chose to load. Removing an account clears that cache on Android, also
+for the other accounts, which fetch their images again when a mail shows them.
 
 Sealing ties a value to its store or row, not to a time. Someone who can write the app's files can
 put back an older sealed copy of a store, such as the outbox, and it opens. Sealing does not stop

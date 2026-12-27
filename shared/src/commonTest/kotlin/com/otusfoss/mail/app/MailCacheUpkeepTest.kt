@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -113,6 +114,18 @@ class MailCacheUpkeepTest {
             MailServices(logins, host = MailPlatform(savedBehavior = { behavior })).accounts.remove("ada")
 
             assertEquals(mapOf("bob" to KeepMail.Month), behavior.behavior.keepMail)
+        }
+
+    @Test
+    fun removingAnAccountClearsWhatTheWebViewCachedFromMail() =
+        runTest {
+            val logins = InMemoryLoginStore()
+            logins.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
+            var cleared = 0
+
+            MailServices(logins, host = MailPlatform(clearWebCache = { cleared++ })).accounts.remove("ada")
+
+            assertTrue(cleared > 0)
         }
 
     @Test

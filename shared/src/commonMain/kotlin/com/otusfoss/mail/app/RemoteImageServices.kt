@@ -45,6 +45,7 @@ class RemoteImageServices internal constructor(
         }
     }
     private val kept = stores.images
+    private val clearWebCache = host.clearWebCache
     private val queue = PrefetchQueue(kept.jobs, kept.states, { logins()?.map { it.id }?.toSet() }, io)
     private val facts = RelayFacts(kept.facts, io)
     private val scope = CoroutineScope(SupervisorJob() + io)
@@ -84,9 +85,9 @@ class RemoteImageServices internal constructor(
      * Forgets what the relay route keeps for [loginId], when its account is removed, which calls it
      * before and after the login goes, so an image file that could not be deleted gets a second try.
      * False when some still stayed; deleting the images of logins no longer saved at start-up
-     * catches those.
+     * catches those. The web view's cache can't be told accounts apart, so all of it goes.
      */
-    internal suspend fun forget(loginId: String): Boolean = prefetcher.forget(loginId)
+    internal suspend fun forget(loginId: String): Boolean = prefetcher.forget(loginId).also { clearWebCache() }
 
     /** Keeps images for [loginId] again, when its removal stopped and it stays signed in. */
     internal suspend fun restore(loginId: String) = downloads.restore(loginId)

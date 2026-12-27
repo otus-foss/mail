@@ -6,6 +6,7 @@ import androidx.work.Configuration
 import com.otusfoss.core.accounts.data.SignInClient
 import com.otusfoss.core.accounts.data.fastmail
 import com.otusfoss.core.avatar.FileAvatarStore
+import com.otusfoss.core.designsystem.mail.read.elements.clearHtmlViewCache
 import com.otusfoss.core.jmap.login.AndroidLoginStore
 import com.otusfoss.core.jmap.login.AppLoginOffers
 import com.otusfoss.core.jmap.login.OtusApp
@@ -127,6 +128,7 @@ open class OtusMailApplication :
                     calendar = AndroidPhoneCalendar(this),
                     calendarLogins = AppLoginOffers(this, OtusApp.Calendar),
                     savedBehavior = { behavior },
+                    clearWebCache = { clearHtmlViewCache(this) },
                     signIn = browserSignIn(),
                 ),
         )
