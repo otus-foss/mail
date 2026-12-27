@@ -30,7 +30,9 @@ Switching modes keeps every saved bar, so switching back restores each screen's 
 
 With nothing selected, the inbox and folder pages show the **Message list** bar
 (`InboxBar`). The selection bar replaces it while rows are selected, also among search results,
-and it hides while searching without a selection.
+and it hides while searching without a selection. When the list's bar comes back after the
+selection's or the filters', it takes no taps for a moment, so a double tap on **Mark read** does not
+run **Mark all read**.
 
 - **New mail** starts a blank draft. When the list is filtered to one account, the draft sends
   from it.

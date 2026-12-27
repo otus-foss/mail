@@ -190,11 +190,14 @@ so either can find mail the other misses. `FoundMail` names the conversations th
 those match without the device checking the text again. While the text's end changes, the last answer
 stays until the next one arrives, so rows do not leave and come back between two letters. The server
 can find a conversation by an older email than the one its row shows, such as one by the person
-searched for. The row then shows the email that was found, whichever answer came first.
+searched for. The row then shows the email that was found, whichever answer came first, also in place
+of a later reply that lacks the words. A change of who or when the search looks for reads the device's
+copy again, so a reply it holds shows before the server answers.
 
 Until the server answers, a search without matches says "Searching mail". When an account cannot be
-reached, the search says so in place of "No matching mail". The Show button names no number while
-the server has more. A found email that the device already holds shows as the last sync left it.
+reached, a search or filtered list without matches says so in place of "No matching mail". The Show
+button names no number while the server has more. A found email that the device already holds shows as
+the last sync left it.
 
 ### How a filter shows its mail
 
@@ -508,8 +511,11 @@ way keeps the old one. A new install shows **Unread** and **Attachments**. With 
 filter button moves into the header beside the search prompt and the list starts right below the
 header; search still shows its own filters.
 
+Dragging the panel down opens its quick view. TalkBack and Switch Access open it with the filter
+button's **Open quick view** action.
+
 - A filter pill turns its filter on and off: **Unread**, **Attachments**, or **Flagged** (the
-  `$flagged` keyword).
+  `$flagged` keyword). The **Unread** pill counts the unread mail among what the list shows.
 - A folder pill shows that folder's mail in place of the inbox. Pressing it again returns to the
   inbox, and one folder pill is on at a time. Filters and search then apply to the folder's mail,
   and the prompt reads "Search <folder>". In search, the pill stays first. The account picker has
