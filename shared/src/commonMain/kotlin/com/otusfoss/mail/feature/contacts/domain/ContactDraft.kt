@@ -56,20 +56,12 @@ data class ContactDraft(
 
     /** [card] with the draft's values; [card] is an empty individual for a new contact. */
     fun applyTo(card: Card = Card(kind = CardKind.Individual)): Card {
-        val keptEmails = emails.filter { it.value.isNotBlank() }
         val keptPhones = phones.filter { it.value.isNotBlank() }
-        val emailKeys = valueKeys(keptEmails, "e", card.emails.orEmpty().keys)
         val phoneKeys = valueKeys(keptPhones, "p", card.phones.orEmpty().keys)
         return card
             .copy(
                 name = nameFor(card),
-                emails =
-                    keptEmails
-                        .mapIndexed { index, value ->
-                            val old = value.id?.let { id -> card.emails?.get(id) }
-                            emailKeys[index] to value.toEmail(old, preferred = value.preferred && keptEmails.size > 1)
-                        }.toMap()
-                        .takeIf { it.isNotEmpty() },
+                emails = emailsFor(card),
                 phones =
                     keptPhones
                         .mapIndexed { index, value ->
@@ -78,20 +70,53 @@ data class ContactDraft(
                         }.toMap()
                         .takeIf { it.isNotEmpty() },
                 organizations =
-                    replaceFirst(card.organizations, organization) { old, text ->
+                    replaceFirst(card.organizations, organization, card.organizationName) { old, text ->
                         old?.copy(name = text) ?: Organization(name = text)
                     },
-                titles = replaceFirst(card.titles, title) { old, text -> old?.copy(name = text) ?: Title(text) },
-                anniversaries =
-                    card.anniversaries
-                        .orEmpty()
-                        .filterValues { it.kind != AnniversaryKind.Birth }
-                        .plus(listOfNotNull(birthday?.let { BIRTHDAY to Anniversary(AnniversaryKind.Birth, it) }))
-                        .takeIf { it.isNotEmpty() },
-                notes = replaceFirst(card.notes, note) { old, text -> old?.copy(note = text) ?: Note(text) },
+                titles =
+                    replaceFirst(card.titles, title, card.titleName) { old, text ->
+                        old?.copy(name = text) ?: Title(text)
+                    },
+                anniversaries = anniversariesFor(card),
+                notes =
+                    replaceFirst(card.notes, note, card.firstNote) { old, text ->
+                        old?.copy(note = text) ?: Note(text)
+                    },
             ).let {
                 if (photo == card.photo && style == card.avatarStyle) it else it.withPhoto(photo).withAvatarStyle(style)
             }
+    }
+
+    private fun emailsFor(card: Card): Map<String, EmailAddress>? {
+        val kept = emails.filter { it.value.isNotBlank() }
+        val keys = valueKeys(kept, "e", card.emails.orEmpty().keys)
+        // While the star stays where the card had it, every address keeps its own preference.
+        val primary = card.primaryEmailId.takeIf { card.emails.orEmpty().size > 1 }
+        val restarred = kept.any { it.preferred && (it.id == null || it.id != primary) }
+        val saved =
+            kept
+                .mapIndexed { index, value ->
+                    val email = value.toEmail(value.id?.let { id -> card.emails?.get(id) })
+                    val pref = 1.takeIf { value.preferred && kept.size > 1 }
+                    keys[index] to if (restarred) email.copy(pref = pref) else email
+                }.toMap()
+        val grown = !restarred && kept.size > 1 && kept.any { it.id == null }
+        // The form shows the starred address as primary, or the first one with none starred.
+        val shown = keys.getOrNull(kept.indexOfFirst { it.preferred }.coerceAtLeast(0))
+        return (if (grown) saved.pinned(shown) else saved).takeIf { it.isNotEmpty() }
+    }
+
+    // A birthday the editor cannot show, such as one with a time, stays until the user picks another.
+    private fun anniversariesFor(card: Card): Map<String, Anniversary>? {
+        if (birthday == card.birthday) return card.anniversaries
+        val births = card.anniversaries.orEmpty().filterValues { it.kind == AnniversaryKind.Birth }
+        val old = births.entries.firstOrNull()
+        val new =
+            birthday?.let { date ->
+                (old?.key ?: BIRTHDAY) to
+                    (old?.value?.copy(date = date) ?: Anniversary(AnniversaryKind.Birth, date))
+            }
+        return (card.anniversaries.orEmpty() - births.keys + listOfNotNull(new)).takeIf { it.isNotEmpty() }
     }
 
     // Rebuilding the name sets its full form, order and separators from the two fields alone, so a
@@ -110,9 +135,13 @@ data class ContactDraft(
                 it.kind != NameComponentKind.Given &&
                     it.kind != NameComponentKind.Surname
             }
+        val components = parts + others
         return (old ?: Name()).copy(
-            components = parts + others,
-            full = fullName,
+            components = components,
+            full =
+                FULL_NAME_ORDER
+                    .flatMap { kind -> components.filter { it.kind == kind } }
+                    .joinToString(" ") { it.value },
             isOrdered = null,
             defaultSeparator = null,
         )
@@ -139,6 +168,18 @@ data class ContactDraft(
             )
 
         private const val BIRTHDAY = "birthday"
+
+        // The parts a rebuilt full name holds, in the order it writes them.
+        private val FULL_NAME_ORDER =
+            listOf(
+                NameComponentKind.Title,
+                NameComponentKind.Given,
+                NameComponentKind.Given2,
+                NameComponentKind.Surname,
+                NameComponentKind.Surname2,
+                NameComponentKind.Generation,
+                NameComponentKind.Credential,
+            )
     }
 }
 
@@ -212,13 +253,16 @@ private const val NEW_SUFFIX = "n"
 
 /**
  * [values] with its first entry set to [text] through [update], which gets the old entry so its
- * other properties stay, or removed when [text] is blank; the other entries stay.
+ * other properties stay, or removed when [text] is blank; the other entries stay. Nothing changes
+ * while [text] is what the editor [shown] when it opened.
  */
 private fun <T> replaceFirst(
     values: Map<String, T>?,
     text: String?,
+    shown: String?,
     update: (old: T?, text: String) -> T,
 ): Map<String, T>? {
+    if (text.orEmpty() == shown.orEmpty()) return values
     val first = values?.keys?.firstOrNull() ?: "1"
     val rest = values.orEmpty() - first
     val kept =
@@ -230,20 +274,15 @@ private fun <T> replaceFirst(
     return (kept + rest).takeIf { it.isNotEmpty() }
 }
 
-private fun DraftValue.toEmail(
-    old: EmailAddress?,
-    preferred: Boolean,
-): EmailAddress =
-    (old ?: EmailAddress(value.trim())).copy(
-        address = value.trim(),
-        contexts = label.contexts(old?.contexts),
-        label = label.custom,
-        pref = if (preferred) 1 else null,
-    )
+// A label the user left alone keeps the card's own contexts, such as both work and private.
+private fun DraftValue.toEmail(old: EmailAddress?): EmailAddress {
+    val email = (old ?: EmailAddress(value.trim())).copy(address = value.trim())
+    if (old != null && label == ContactLabel.of(old.contexts, old.label)) return email
+    return email.copy(contexts = label.contexts(old?.contexts), label = label.custom)
+}
 
-private fun DraftValue.toPhone(old: Phone?): Phone =
-    (old ?: Phone(value.trim())).copy(
-        number = value.trim(),
-        contexts = label.contexts(old?.contexts),
-        label = label.custom,
-    )
+private fun DraftValue.toPhone(old: Phone?): Phone {
+    val phone = (old ?: Phone(value.trim())).copy(number = value.trim())
+    if (old != null && label == ContactLabel.of(old.contexts, old.label)) return phone
+    return phone.copy(contexts = label.contexts(old?.contexts), label = label.custom)
+}

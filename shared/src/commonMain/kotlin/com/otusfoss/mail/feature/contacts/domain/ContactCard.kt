@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.contacts.domain
 import com.otusfoss.core.jscontact.AnniversaryKind
 import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.CardKind
+import com.otusfoss.core.jscontact.EmailAddress
 import com.otusfoss.core.jscontact.NameComponentKind
 import com.otusfoss.core.jscontact.PartialDate
 import com.otusfoss.mail.core.mail.EmailAddressKey
@@ -122,6 +123,22 @@ data class ContactValue(
     val label: ContactLabel,
     val preferred: Boolean,
 )
+
+/** The key of the address [ContactCard.emails] puts first; null without one. */
+internal val Card.primaryEmailId: String?
+    get() =
+        emails
+            .orEmpty()
+            .sortedByPref { it.pref }
+            .firstOrNull()
+            ?.key
+
+/**
+ * These addresses with [shown], the one Mail fills in, marked preferred when it says nothing, so
+ * an address added beside it cannot take its place by sorting first.
+ */
+internal fun Map<String, EmailAddress>.pinned(shown: String?): Map<String, EmailAddress> =
+    mapValues { (id, email) -> if (id == shown && email.pref == null) email.copy(pref = 1) else email }
 
 /** The entries in [pref] order (RFC 9553, section 1.5.3: lower wins, none last), then by key. */
 private fun <T> Map<String, T>.sortedByPref(pref: (T) -> Int?): List<Map.Entry<String, T>> =

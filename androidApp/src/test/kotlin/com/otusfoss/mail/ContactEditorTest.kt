@@ -1,10 +1,12 @@
 package com.otusfoss.mail
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -50,8 +52,7 @@ class ContactEditorTest {
                     .single()
                     .getValue("grace")
                     .jsonObject.keys
-            // Every save marks the first of several addresses as preferred, so emails/e1 is sent too.
-            assertEquals(setOf("emails/e1", "notes/n1"), changed)
+            assertEquals(setOf("notes/n1"), changed)
         }
     }
 
@@ -66,6 +67,41 @@ class ContactEditorTest {
             compose.settlePages()
             compose.onNode(hasText("Brewster ", substring = true) and hasSetTextAction()).assertExists()
         }
+    }
+
+    @Test
+    fun aLabelDeletedWhileAddingAnotherStaysDeleted() {
+        launchApp(server.services()).use {
+            openGracesPage()
+            openEditor()
+            compose.settlePages()
+            manageLabels("Email 1")
+            addLabel("Volunteer")
+            manageLabels("Email 2")
+            tap(hasContentDescription("Delete Volunteer"))
+            tap(hasText("Delete") and hasClickAction())
+            addLabel("Billing")
+            compose.waitForNode(hasContentDescription("Email 2 label: Billing", substring = true))
+            compose.onNode(hasContentDescription("label: Volunteer", substring = true)).assertDoesNotExist()
+        }
+    }
+
+    private fun manageLabels(field: String) {
+        tap(hasContentDescription("$field label:", substring = true))
+        tap(hasText("Manage labels"))
+    }
+
+    private fun addLabel(name: String) {
+        tap(hasText("New label"))
+        compose.waitForText("Custom label")
+        compose.onNode(hasSetTextAction() and isFocused()).performTextInput(name)
+        tap(hasText("Use") and hasClickAction())
+        compose.settlePages()
+    }
+
+    private fun tap(node: SemanticsMatcher) {
+        compose.waitForNode(node)
+        compose.onNode(node).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun cardReads() = server.calls.count { "ContactCard/get" in it }

@@ -58,6 +58,10 @@ internal fun List<DraftValue>.replaced(
     value: DraftValue,
 ): List<DraftValue> = mapIndexed { i, old -> if (i == index) value else old }
 
+/** The list with the value at [choice]'s index given its label. */
+internal fun List<DraftValue>.relabelled(choice: IndexedValue<ContactLabel>): List<DraftValue> =
+    replaced(choice.index, this[choice.index].copy(label = choice.value))
+
 /** A birthday as the picker takes it; null without a month and day. */
 internal fun PartialDate.yearly(): YearlyDate? {
     val monthNumber = month ?: return null
