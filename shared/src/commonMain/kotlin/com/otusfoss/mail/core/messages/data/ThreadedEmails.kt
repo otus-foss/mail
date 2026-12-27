@@ -21,14 +21,15 @@ import com.otusfoss.mail.core.mail.unlessRefused
  * What a list still needs from the server: [rows] to read with every row property, [threads] of
  * rows the device already holds, and thread [members] to read with only what a row counts. The
  * emails of [kept] only need their marks. Of [keptThreads], whose emails are mostly in [kept], only
- * the emails that are not are read.
+ * the emails that are in neither [kept] nor [held] are read.
  */
 internal class WantedMail(
-    val rows: Set<String> = emptySet(),
+    val rows: Set<String>,
     val threads: Set<String> = emptySet(),
     val members: Set<String> = emptySet(),
     val keptThreads: Set<String> = emptySet(),
     val kept: KeptMail = KeptMail(),
+    val held: Set<String> = emptySet(),
 ) {
     val isEmpty: Boolean
         get() = listOf(rows, threads, members, keptThreads, kept.ids).all { it.isEmpty() }
@@ -73,7 +74,7 @@ internal suspend fun JmapConnection.fetchMail(
     val parts = sendAll(groups)
     if (parts.any { it.otherMail }) return fetchMail(accountId, WantedMail(wanted.rows + wanted.kept.rows.keys))
     val read = wanted.kept.ids + parts.flatMap { it.members }.map { it.id }
-    val unread = parts.flatMap { it.unreadMembers }.distinct() - read
+    val unread = parts.flatMap { it.unreadMembers }.distinct() - read - wanted.held
     val later = sendAll(unread.chunked(chunk).map { memberGroup(accountId, it) })
     return FetchedMail(
         rows = parts.flatMap { it.rows },
