@@ -111,8 +111,11 @@ class JmapConversationMessages(
         // page keeps its own server's verdict, since another email can claim the same address.
         val sender =
             row.sender
-                .copy(brandDomain = page.sender.brandDomain)
-                .takeIf { page.sender.address.equals(row.sender.address, ignoreCase = true) }
+                .copy(
+                    avatar = row.sender.avatar.takeUnless { page.sender.failedCheck },
+                    brandDomain = page.sender.brandDomain,
+                    failedCheck = page.sender.failedCheck,
+                ).takeIf { page.sender.address.equals(row.sender.address, ignoreCase = true) }
                 ?: page.sender
         return page.copy(sender = sender)
     }

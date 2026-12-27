@@ -54,7 +54,7 @@ internal class JmapMailSearch(
         login: JmapLogin,
         asked: ServerSearch,
     ): SearchAnswer {
-        val view = CachedView(clock.now(), zone(), sites.known(login.id))
+        val view = CachedView(clock.now(), zone(), sites.known(login))
         val conditions = emailConditions(asked.query, login.id, view.now, view.zone) ?: return SearchAnswer()
         return try {
             SearchAnswer(page(login, asked, conditions, view))

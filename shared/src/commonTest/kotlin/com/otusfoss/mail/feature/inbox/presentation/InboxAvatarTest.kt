@@ -229,6 +229,21 @@ class InboxAvatarTest {
             assertNull(row.sender.avatar)
         }
 
+    @Test
+    fun mailThatFailedTheSenderCheckShowsNoPhotoAndTheSendersOtherMailKeepsIt() =
+        runTest {
+            val image = AvatarImage(byteArrayOf(1))
+            val avatars = AvatarService(photoSource { _, _ -> image })
+            val failed = message("failed").run { copy(sender = sender.copy(failedCheck = true)) }
+            val source = mailSourceOf { InboxSnapshot(listOf(failed, message("good"))) }
+            val feed = InboxFeedState(source, this, avatars)
+            feed.refresh()
+            testScheduler.advanceUntilIdle()
+            val (spoofed, good) = feed.messages
+            assertNull(spoofed.sender.avatar)
+            assertSame(image, good.sender.avatar?.image)
+        }
+
     private fun message(id: String) =
         MailMessage(
             id,

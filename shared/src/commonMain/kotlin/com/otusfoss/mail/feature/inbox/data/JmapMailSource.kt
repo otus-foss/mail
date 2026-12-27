@@ -99,7 +99,7 @@ class JmapMailSource(
                 query,
                 clock.now(),
                 unavailable = emptyList(),
-            ) { sites.known(it.id) }
+            ) { sites.known(it) }
         }
 
     override fun narrowed(

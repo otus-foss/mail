@@ -62,6 +62,17 @@ its parts cannot be told apart. The domain goes to `MailSender.brandDomain` and 
 Email objects cached before the inbox requested the field, or that hold it under the older
 `asText` name, decode without it, so their senders show the icon until the message changes.
 
+### Mail that fails the sender check
+
+A stranger can write a contact's address in From. When the topmost field, read as for brand logos,
+says `dmarc=fail` for the From domain, `dmarcFails` marks `MailSender.failedCheck` and
+`avatarRequest` gives null, so that mail shows initials: in the list and its cached rows, in the open
+mail and on the Subscriptions page. No photo and no icon is looked up for it, and nothing on screen
+says why. The sender's other mail, and the same address as a recipient, keep their photo. A mail
+without a result, or with `none`, `temperror` or `permerror`, keeps it too. Before a load has found
+the server's domain, as for the cached rows at launch, only a field the JMAP host or a host under it
+wrote counts.
+
 Turned off, Mail loads contact photos stored as JMAP blobs or embedded data URIs, which come from
 the user's own JMAP server, and the website icon of a contact styled to show it; other senders show
 initials. Contact cache keys include the

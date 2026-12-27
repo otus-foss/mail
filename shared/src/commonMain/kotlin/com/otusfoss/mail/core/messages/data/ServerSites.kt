@@ -21,6 +21,12 @@ class ServerSites(
     /** The domain a load found for login [loginId], or empty before one did, which trusts no field. */
     fun known(loginId: String): String = sites.value[loginId].orEmpty()
 
+    /**
+     * [known] for [login], or before a load found it the server's own host, which the domain covers,
+     * so cached rows at launch already leave out the photo of mail that failed DMARC.
+     */
+    fun known(login: JmapLogin): String = known(login.id).ifEmpty { login.host }
+
     suspend fun find(login: JmapLogin): String =
         sites.value[login.id] ?: run {
             val site = of(login.host) ?: login.host

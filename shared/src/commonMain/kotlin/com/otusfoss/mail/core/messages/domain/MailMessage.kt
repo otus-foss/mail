@@ -139,7 +139,10 @@ data class RowFolder(
 
 enum class FolderKind { Folder, Inbox }
 
-/** [brandDomain] is the From domain the message passed DMARC for, which lets its avatar show a brand logo. */
+/**
+ * [brandDomain] is the From domain the message passed DMARC for, which lets its avatar show a brand logo.
+ * [failedCheck] is true when it failed DMARC, which leaves the avatar as initials.
+ */
 @Serializable
 data class MailSender(
     val name: String,
@@ -147,6 +150,7 @@ data class MailSender(
     val accountKey: String = "",
     @Transient val avatar: ResolvedAvatar? = null,
     val brandDomain: String? = null,
+    val failedCheck: Boolean = false,
 )
 
 /**

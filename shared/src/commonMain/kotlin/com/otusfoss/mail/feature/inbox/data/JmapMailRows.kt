@@ -115,7 +115,7 @@ internal class JmapMailRows(
         val asked = ids.filterNot(::isDeviceDraftId).toSet()
         val brought = if (cached) InboxSnapshot(emptyList()) else bringRows(login, asked, listed)
         val folders = mailboxes.cached(login.id)
-        val view = CachedView(Clock.System.now(), zone(), sites.known(login.id))
+        val view = CachedView(Clock.System.now(), zone(), sites.known(login))
         val drafts = waiting.draftsOf(login.id)
         val rows = cache.withAccount(login.id) { kept -> kept.rowsOf(login, folders, ids, view, drafts, apart) }
         return brought.copy(messages = rows)

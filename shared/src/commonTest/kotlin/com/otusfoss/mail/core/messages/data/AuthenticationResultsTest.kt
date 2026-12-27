@@ -5,7 +5,9 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.decoded
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AuthenticationResultsTest {
     private val server = "mx.example.net; dkim=pass header.d=shop.com; spf=pass smtp.mailfrom=shop.com"
@@ -72,6 +74,18 @@ class AuthenticationResultsTest {
     fun aPassForAnotherDomainOrAnyFailDoesNotCount() {
         assertNull(passOf("$server; dmarc=pass header.from=other.com"))
         assertNull(passOf("$server; dmarc=pass header.from=shop.com; dmarc=fail header.from=shop.com"))
+    }
+
+    @Test
+    fun onlyAFailForTheFromDomainByTheUsersServerIsAFail() {
+        fun fails(field: String?) = dmarcFails(listOfNotNull(field), "news@shop.com", site)
+        assertTrue(fails("$server; dmarc=fail (p=reject) header.from=Shop.com"))
+        assertFalse(fails(null))
+        for (result in listOf("pass", "none", "temperror", "permerror")) {
+            assertFalse(fails("$server; dmarc=$result header.from=shop.com"), result)
+        }
+        assertFalse(fails("$server; dmarc=fail header.from=other.com"))
+        assertFalse(fails("evil.example; dmarc=fail header.from=shop.com"))
     }
 
     @Test

@@ -39,7 +39,7 @@ internal fun EmailObject.toMessage(
     val shortText = preview.displayText()
     return MailMessage(
         id = "$accountId/$id",
-        sender = from?.firstOrNull().toSender(accountId).withBrand(authenticationResults, serverSite),
+        sender = from?.firstOrNull().toSender(accountId).checked(authenticationResults, serverSite),
         subject = subject.orEmpty().displayLine(),
         body = shortText,
         received = receivedAt(receivedTime, zone),
@@ -69,6 +69,23 @@ internal fun EmailObject.toMessage(
     )
 }
 
+/**
+ * The lowercase domain of this email's sender when the user's own server verified it, by
+ * [dmarcPassDomain] with [serverSite]; null when it did not, so anyone could have written the
+ * address. It needs `from` and the `Authentication-Results` fields.
+ */
+internal fun EmailObject.verifiedDomain(serverSite: String): String? {
+    val address =
+        from
+            ?.firstOrNull()
+            ?.email
+            .orEmpty()
+            .displayAddress()
+    // The address has to end in the very domain that passed, as MailSender.isVerified asks.
+    return dmarcPassDomain(authenticationResults, address, serverSite)
+        ?.takeIf { address.endsWith("@$it", ignoreCase = true) }
+}
+
 /** When an email arrived, as the date and minute in [zone]. */
 internal fun receivedAt(
     value: Instant,
@@ -93,10 +110,14 @@ internal fun cleanSender(
     address: String,
 ): MailSender = MailSender(name.orEmpty().displayLine(), address.displayAddress())
 
-private fun MailSender.withBrand(
+/** This sender with what the user's own server, at [serverSite], says of its DMARC check. */
+private fun MailSender.checked(
     authenticationResults: List<String>?,
     serverSite: String,
-) = copy(brandDomain = dmarcPassDomain(authenticationResults, address, serverSite))
+) = copy(
+    brandDomain = dmarcPassDomain(authenticationResults, address, serverSite),
+    failedCheck = dmarcFails(authenticationResults, address, serverSite),
+)
 
 private fun EmailBodyPart.displayName(): String = name.orEmpty().displayLine().ifBlank { UNNAMED_FILE }
 
