@@ -21,7 +21,11 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   own task, so Back returns to the inbox, not to the app that sent the link.
 - **Reply** goes to the original's Reply-To addresses when present, otherwise its sender. The subject gets "Re: " unless it already starts with
   "Re:" in any case. `inReplyTo` holds the original's Message-ID, and `references` holds its
-  References followed by its Message-ID, so the reply stays in the thread. The body starts
+  References followed by its Message-ID, so the reply stays in the thread. Most pages of a
+  [long conversation](jmap.md#a-conversation) do not know their References. `unreadReferences` then
+  names the original, and `OriginalReferences` adds them when the reply is saved or sent, from the
+  original's body on the device or else from the server. While neither answers, the reply waits on
+  the device or in the outbox, and nothing is stored with short References. The body starts
   empty. The quote, kept apart from it in `Draft.quote`, is "On <date>, <name> wrote:" and the
   original with each line quoted by "> ". When only the start of the original was loaded, the
   quote ends with "> [The rest of the original message is not included.]".

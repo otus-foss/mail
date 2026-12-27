@@ -76,32 +76,40 @@ class LongThreadsTest {
         }
 
     @Test
-    fun everyPageKnowsItsReferencesForAReply() =
+    fun theOpenedAndTheNewestMailKnowTheirReferencesInOneRequest() =
         runTest {
             repeat(LONG_THREAD) { arrive(it) }
-            val row = row()
+            val newest = row()
             repeat(2) {
-                assertEquals(setOf(listOf("m0@example.org")), open(row).map { it.references }.toSet())
+                server.bodies.clear()
+                assertEquals(setOf(newest.emailId), knownReferences(open(newest)))
+                assertEquals(1, server.bodies.size)
+            }
+            // A search can open an older mail, whose copy came without them.
+            repeat(2) {
+                server.bodies.clear()
+                assertEquals(setOf(newest.emailId, "m3"), knownReferences(open(newest.copy(emailId = "m3"))))
+                assertEquals(1, server.bodies.size)
             }
         }
 
     @Test
-    fun aConversationThatOutgrowsTheReferencesLimitIsNoLongerKept() =
+    fun aNewMailKnowsItsReferencesWhetherTheListKnowsItOrNot() =
         runTest {
             repeat(LONG_THREAD) { arrive(it) }
-            open(row())
-            assertEquals(LONG_THREAD, keptIds().size)
+            val before = row()
+            open(before)
             arrive(LONG_THREAD)
-            val long = JsonArray(listOf(JsonPrimitive("m".repeat(MAX_REFERENCES))))
-            server.update("m$LONG_THREAD") { it + ("references" to long) }
-            val row = row()
-            repeat(2) {
-                server.bodies.clear()
-                assertEquals(LONG_THREAD + 1, open(row).size)
-                assertEquals(1, server.bodies.size)
-                assertEquals(emptySet(), keptIds())
-            }
+            assertTrue("m$LONG_THREAD" in knownReferences(open(before)))
+            arrive(LONG_THREAD + 1)
+            assertTrue("m${LONG_THREAD + 1}" in knownReferences(open(row())))
         }
+
+    private fun knownReferences(pages: List<MailMessage>): Set<String> {
+        val known = pages.filter { it.references != null }
+        assertTrue(known.all { it.references == listOf("m0@example.org") })
+        return known.map { it.emailId }.toSet()
+    }
 
     @Test
     fun aShortConversationIsReadWholeAndNotKept() =
