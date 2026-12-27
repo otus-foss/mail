@@ -276,7 +276,8 @@ whether the sender can be trusted.
     leaves and arrives on one day, the time of leaving or checking in counts. A return is no start.
     "Departure:" and "Arrival:" need a word of a trip or a stay, or a second label, and "Pick-up:"
     needs a car. A hire with a timed pick-up and a timed return below it starts at the pick-up, and
-    its return day is no second date (`HireDays.kt`); a quote, an offer, a parcel and a library's
+    its return day is no second date, while a payment due that day on its own line stays
+    (`HireDays.kt`); a quote, an offer, a parcel and a library's
     loan are no hire. A time or a station may stand between a trip's label and its date ("Departs:
     09:30, Saturday"), and the date line under a trip's heading may run on to a station. A block's
     hour may also stand under "Horaire", "Treffpunkt", "Meeting point", "Gates open", "Ritrovo",

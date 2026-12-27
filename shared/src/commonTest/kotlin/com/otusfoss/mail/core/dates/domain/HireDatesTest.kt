@@ -32,4 +32,13 @@ class HireDatesTest {
                 "Due 2027-05-06",
             ),
         )
+
+    @Test
+    fun aPaymentDueOnTheReturnDayStays() {
+        val hire = "Collection\t3 May 2027 16:00\nReturn by\t6 May 2027 12:00"
+        check(
+            mail("Costume hire", "$hire\nPayment due: 6 May 2027", "Event 2027-05-03 16:00, Due 2027-05-06"),
+            mail("Costume hire", "$hire\nDue date: 6 May 2027", "Event 2027-05-03 16:00, Due 2027-05-06"),
+        )
+    }
 }
