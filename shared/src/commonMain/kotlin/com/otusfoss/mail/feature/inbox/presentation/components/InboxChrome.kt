@@ -1,13 +1,16 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.filters.components.FilterShowBar
+import com.otusfoss.core.designsystem.shared.pages.components.ignoreSecondTap
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -33,6 +36,8 @@ import com.otusfoss.mail.feature.inbox.presentation.viewToSave
  * otherwise the list's, or none while searching. Without [actions] there is no bar, and Scheduled
  * has none: its mail is edited or sent from its Read view. While the [header] panel shows every
  * filter, its Show button takes the bar's place, and while it shows a typed search, the search's.
+ * The list's bar takes no taps for a moment when it comes back after the selection's or the filters',
+ * so a double tap on Mark read or Show does not go on to press Mark all read or New mail.
  */
 internal fun inboxBar(
     loaded: LoadedMail,
@@ -42,48 +47,64 @@ internal fun inboxBar(
     page: InboxContext,
     header: InboxHeaderActions,
     dateFormatter: DateFormatter,
-): (@Composable () -> Unit)? =
-    when {
-        header.showsFilters -> {
-            {
-                val filters = header.overlays.filters
-                val view = filters.draft?.let { page.viewToSave(it, filters.home, state, dateFormatter) }
-                InboxFilterBar(filters, header::showFiltered, page.views?.barActions(view, header).orEmpty())
+): (@Composable () -> Unit)? {
+    val shown: (@Composable () -> Unit)? =
+        when {
+            header.showsFilters -> {
+                {
+                    val filters = header.overlays.filters
+                    val view = filters.draft?.let { page.viewToSave(it, filters.home, state, dateFormatter) }
+                    InboxFilterBar(filters, header::showFiltered, page.views?.barActions(view, header).orEmpty())
+                }
+            }
+
+            header.showsSearchBar(state) -> {
+                {
+                    SearchResultsBar(
+                        loaded.listed,
+                        state,
+                        loaded.status,
+                    ) { header.expansion.let { !it.moving && it.position >= 1f } }
+                }
+            }
+
+            actions == null || actions.cleanup?.listRole?.invoke() == MailboxRole.Scheduled -> {
+                null
+            }
+
+            rows.selected.isNotEmpty() -> {
+                { SelectionBar(rows.selected, actions, rows.clearSelection) }
+            }
+
+            state.searching -> {
+                null
+            }
+
+            else -> {
+                InboxBarActions(
+                    header::openFilters,
+                    header.overlays.filters::update,
+                    rows.selectAll,
+                    page.onCompose,
+                    page.folderPage,
+                ).let { bar -> { InboxBar(loaded.listed, state, actions, bar) } }
             }
         }
+    return shown?.let { bar -> { SettlingBar(header.showsFilters || rows.selected.isNotEmpty(), bar) } }
+}
 
-        header.showsSearchBar(state) -> {
-            {
-                SearchResultsBar(
-                    loaded.listed,
-                    state,
-                    loaded.status,
-                ) { header.expansion.let { !it.moving && it.position >= 1f } }
-            }
-        }
-
-        actions == null || actions.cleanup?.listRole?.invoke() == MailboxRole.Scheduled -> {
-            null
-        }
-
-        rows.selected.isNotEmpty() -> {
-            { SelectionBar(rows.selected, actions, rows.clearSelection) }
-        }
-
-        state.searching -> {
-            null
-        }
-
-        else -> {
-            InboxBarActions(
-                header::openFilters,
-                header.overlays.filters::update,
-                rows.selectAll,
-                page.onCompose,
-                page.folderPage,
-            ).let { bar -> { InboxBar(loaded.listed, state, actions, bar) } }
-        }
-    }
+/**
+ * [bar], which takes no taps for a moment when it is the list's coming back after one that [covered]
+ * it, the selection's or the filters'. Every bar goes through here, so that it sees this happen.
+ */
+@Composable
+private fun SettlingBar(
+    covered: Boolean,
+    bar: @Composable () -> Unit,
+) {
+    val settling = Modifier.ignoreSecondTap(covered)
+    Box(if (covered) Modifier else settling) { bar() }
+}
 
 /** [state]'s Show, Reset, and [more] actions in an action bar of their own; Show runs [onApply]. */
 @Composable

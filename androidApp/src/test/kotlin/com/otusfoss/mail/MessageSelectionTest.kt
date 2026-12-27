@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -11,7 +12,9 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
@@ -20,6 +23,8 @@ import androidx.compose.ui.test.swipeLeft
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.messages.presentation.MessageActions
+import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.MessageReminders
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
@@ -159,6 +164,62 @@ class MessageSelectionTest {
         compose.onNode(hasText("Budget") and isSelected()).assertDoesNotExist()
     }
 
+    @Test
+    fun aSecondTapOnMarkReadDoesNotMarkEveryMessage() {
+        val marked = mutableListOf<Int>()
+        val base = ReadViewFixtures.actions(systemFolders)
+        val actions =
+            MessageActions(
+                base.moves,
+                MessageMarks(can = { _, _ -> true }, set = { rows, _, _ -> marked += rows.size }),
+                base.ruleForSender,
+                base.readLater,
+                base.saved,
+                base.markReadOnOpen,
+                cleanup = null,
+            )
+        val unread = listOf(budget, invoice).map { it.copy(attributes = it.attributes.copy(unread = true)) }
+        compose.show { OtusTheme { InboxScreen(unread, context = inboxContext(), messageActions = actions) } }
+        select("Budget")
+        compose.mainClock.advanceTimeBy(BAR_SETTLES_MILLIS)
+        doubleTap(hasContentDescription("Mark read") and hasClickAction())
+        assertEquals(listOf(1), marked)
+    }
+
+    @Test
+    fun aSecondTapOnShowDoesNotStartANewMail() {
+        var composed = 0
+        val actions = ReadViewFixtures.actions(systemFolders)
+        compose.show {
+            OtusTheme {
+                InboxScreen(
+                    listOf(budget),
+                    context = inboxContext { onCompose = { composed++ } },
+                    messageActions = actions,
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Open filters").performClick()
+        compose.mainClock.advanceTimeBy(BAR_SETTLES_MILLIS)
+        doubleTap(hasContentDescription("Show ", substring = true) and hasClickAction())
+        assertEquals(0, composed)
+    }
+
+    /** Taps where [button] is, then again before what takes its place has settled. */
+    private fun doubleTap(button: SemanticsMatcher) {
+        val place =
+            compose
+                .onNode(button)
+                .fetchSemanticsNode()
+                .boundsInRoot.center
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput { click(place) }
+        compose.mainClock.advanceTimeBy(DOUBLE_TAP_MILLIS)
+        compose.onRoot().performTouchInput { click(place) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
     private fun select(subject: String) {
         compose.onNodeWithText(subject).performTouchInput {
             click(Offset(EntryTokens.avatarSideWidth.toPx() / 2, centerY))
@@ -168,6 +229,8 @@ class MessageSelectionTest {
 
     private companion object {
         const val SHELL = "Move, 1 message"
+        const val BAR_SETTLES_MILLIS = 1_000L
+        const val DOUBLE_TAP_MILLIS = 128L
         val budget =
             previewText.copy(id = "a", emailId = "a", subject = "Budget", body = "Approved", conversation = null)
         val invoice = budget.copy(id = "b", emailId = "b", subject = "Invoice")
