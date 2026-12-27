@@ -2,10 +2,11 @@ package com.otusfoss.mail.feature.compose.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.otusfoss.mail.core.messages.presentation.components.LocalMailClock
+import com.otusfoss.mail.core.messages.presentation.components.mailZone
 import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -43,8 +44,10 @@ private fun SendLaterPrompt(
     onChoose: (LocalDateTime?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val now = remember { Clock.System.now() }
-    val zone = TimeZone.currentSystemDefault()
+    // The app's clock, so that a sheet left open over midnight offers the new day's times.
+    val clock = LocalMailClock.current
+    val now = clock?.now ?: remember { Clock.System.now() }
+    val zone = mailZone()
     SendLaterSheet(
         now.toLocalDateTime(zone),
         (now + maxDelaySeconds.seconds).toLocalDateTime(zone),

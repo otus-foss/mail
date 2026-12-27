@@ -7,6 +7,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -41,6 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.time.Duration.Companion.minutes
 
 /** Write with a hardware keyboard or a screen reader, and left open while the day changes. */
 @RunWith(RobolectricTestRunner::class)
@@ -128,5 +130,22 @@ class ComposeAccessTest {
         compose.onNodeWithText("otus@rubylabs.design").performClick()
         compose.waitForIdle()
         assertEquals("otus@rubylabs.design", state.draft.from?.address)
+    }
+
+    @Test
+    fun tomorrowInASendLaterSheetLeftOpenOverMidnightIsTheNewDaysTomorrow() {
+        open()
+        compose.onNodeWithContentDescription("To").performTextInput("ada@example.com,")
+        compose.onNodeWithContentDescription("Subject").performTextInput("Lunch")
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Schedule send").performClick()
+        compose.onNodeWithText("Tomorrow morning").assertExists()
+        compose.runOnIdle {
+            now += 2.minutes
+            clock.read()
+        }
+        compose.onNode(hasText("Tomorrow morning")).performClick()
+        compose.waitForIdle()
+        assertEquals(LocalDateTime(2027, 1, 2, 8, 0), state.sendAt)
     }
 }

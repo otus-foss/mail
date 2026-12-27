@@ -643,6 +643,8 @@ it saves over that copy like any other draft.
 
 `DraftStartTest` and `RecipientTextTest` cover starting drafts and the recipient text format.
 `MailtoLinkTest` covers reading `mailto:` links, and `AlertActionsTest` the Android intent's extras.
+`ComposeAccessTest` covers picking a suggestion by keyboard, the spoken upload failure, replacing a
+From address that is gone, and a Send later sheet left open over midnight.
 `JmapDraftSenderTest` checks the send requests against a mock server: the stored copy, reported
 before its submission by id, filing in Sent, wildcard identities, the marks on the original, and
 cleanup after a refusal. `ComposeSendTest` covers when Send is enabled, waiting for a save in
