@@ -21,14 +21,14 @@ import kotlin.time.Instant
 
 /**
  * The relay route's queue of [jobs], one per message, and each login's `Email` [states] it follows.
- * One lock covers each read and rewrite of either store, on [io], and no write ever waits on the
+ * One lock covers each read and change of either store, on [io], and no write ever waits on the
  * network; this queue is the only writer of both. A write about a login happens only while
  * [savedLogins] still lists it, and a job is changed only while it is still queued, so a run that
  * raced the account's removal cannot bring its data back. [version] goes up whenever the jobs
  * change, so the reader's states follow them.
  */
 class PrefetchQueue(
-    private val jobs: DeviceStore<MessageKey, PrefetchJob>,
+    private val jobs: PrefetchJobs,
     private val states: DeviceStore<String, String>,
     private val savedLogins: suspend () -> Set<String>?,
     private val io: CoroutineContext,
@@ -39,7 +39,7 @@ class PrefetchQueue(
     /** Goes up after every change of the jobs. */
     val version: StateFlow<Long> = writes
 
-    suspend fun jobs(): Map<MessageKey, PrefetchJob> = withContext(io) { jobs.read() }
+    suspend fun jobs(): Map<MessageKey, PrefetchJob> = lock.withLock { withContext(io) { jobs.read() } }
 
     suspend fun states(): Map<String, String> = withContext(io) { states.read() }
 
@@ -47,21 +47,23 @@ class PrefetchQueue(
     suspend fun clear() =
         written {
             if (states.read().isNotEmpty()) states.write(emptyMap())
-            jobs.changed { emptyMap() }
+            jobs.clear()
         }
 
     /**
      * Saves [loginId]'s new [state] and queues [found], keeping jobs already queued for a message and
-     * at most the retained number of jobs.
+     * at most the retained number of jobs. The jobs go first: an app that closes in between finds the
+     * same mail again and keeps the jobs it has.
      */
     suspend fun discovered(
         loginId: String,
         state: String,
         found: List<PrefetchJob>,
     ) = written(loginId) {
+        val changed = jobs.changed { kept -> (found.associateBy { it.key } + kept).retained() }
         val saved = states.read()
         if (saved[loginId] != state) states.write(saved + (loginId to state))
-        jobs.changed { kept -> (found.associateBy { it.key } + kept).retained() }
+        changed
     }
 
     /** Replaces the job [key] with [change] of it, while the job is still queued. */
@@ -122,7 +124,7 @@ class PrefetchQueue(
      */
     private suspend fun written(
         loginId: String? = null,
-        write: () -> Boolean,
+        write: suspend () -> Boolean,
     ) = lock.withLock {
         val saved = loginId == null || savedLogins()?.contains(loginId) == true
         if (saved && withContext(io) { write() }) writes.update { it + 1 }
@@ -136,7 +138,7 @@ private fun loadedJob(
 ) = PrefetchJob(key.loginId, key.emailId, emptyList(), now.toEpochMilliseconds(), now.toEpochMilliseconds())
 
 /** Writes [change] of these jobs when it differs from them; whether it did. */
-private fun DeviceStore<MessageKey, PrefetchJob>.changed(
+private suspend fun PrefetchJobs.changed(
     change: (Map<MessageKey, PrefetchJob>) -> Map<MessageKey, PrefetchJob>,
 ): Boolean {
     val saved = read()

@@ -29,6 +29,7 @@ import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.relay.data.AndroidRelayTokenStore
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
+import com.otusfoss.mail.core.remoteimages.data.SqlPrefetchDatabase
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
@@ -64,6 +65,9 @@ open class OtusMailApplication :
         MailDeviceStores.named(
             { name, commit -> sealedPreferences(name, commit) },
             SealedMailCache(SqlMailCache(mailCacheDriver(this, CACHE_DATABASE)), storageCipher),
+            SqlPrefetchDatabase(getDatabasePath(IMAGE_JOBS_DATABASE).path, storageCipher) {
+                mailCacheDriver(this, IMAGE_JOBS_DATABASE)
+            },
             // Matches the `files-path` in `res/xml/shared_files.xml`, so Open can lend these files.
             FileDownloadFolder(File(filesDir, "attachments").absolutePath),
             FileDownloadFolder(File(filesDir, "date-model").absolutePath),
@@ -201,6 +205,7 @@ open class OtusMailApplication :
     private companion object {
         const val DEVICE_ID = "deviceClientId"
         const val CACHE_DATABASE = "otus_mail_sealed_cache.db"
+        const val IMAGE_JOBS_DATABASE = "otus_mail_image_jobs.db"
         const val UNSEALED_CACHE_DATABASE = "otus_mail_cache.db"
     }
 }

@@ -16,8 +16,9 @@ internal val MESSAGE_KEY_TEXT =
     )
 
 /**
- * The relay route's queue: one job per message. The image addresses name the recipient to their
- * senders, so the store is sealed like every device store, and it is written at once.
+ * The text form of the relay route's queue, one job per message, and the store that kept it whole
+ * before each job had a row of its own; `PrefetchJobs` moves its jobs. The image addresses name the
+ * recipient to their senders, so both are sealed.
  */
 object PrefetchQueueStore : StoreSpec<MessageKey, PrefetchJob>(
     "image_prefetch_queue",

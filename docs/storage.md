@@ -77,11 +77,12 @@ serves the cache, every store, and the image cache.
   the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where
   [reading ahead](dates.md#reading-ahead) stands, mail states, templates, push subscriptions, a
   sign-in that waits for the browser, and the image
-  relay's queue, states, and data count, whose image addresses name the recipient to senders, and
-  its unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
+  relay's states, data count, and unspent Privacy Pass tokens, which are written at once. A store is kept as one sealed value,
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like
   login passwords: in preferences of its own sealed by a Keystore key on Android, and as a Keychain
   item on iOS.
+- The image relay's queue, whose image addresses name the recipient to senders, is sealed row by row
+  like the cache; see [the relay's queue](#the-relays-queue).
 - Android's `KeystoreTextCipher` uses AES-256-GCM with a random storage key. The key is kept in
   the `otus_storage_key` preferences, wrapped by a key that never leaves the Android Keystore.
 - iOS's `KeychainTextCipher` uses AES-256-CBC with an HMAC-SHA-256 over the context, nonce, and
@@ -195,6 +196,29 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
   `NSFileProtectionCompleteUntilFirstUserAuthentication`, which its files take; a folder that
   cannot be marked, or a file where it belongs, keeps no image.
 - Tests, previews, and any platform without a folder use `InMemoryRemoteImageCache`.
+
+## The relay's queue
+
+`PrefetchJobs` in `core/remoteimages/data` keeps the relay route's queue, one job per message for
+7 days and at most 1,000. Each job is one sealed row, so a new mail writes its own row and not every
+kept job. The rows are in a database of their own, `otus_mail_image_jobs.db`, with the schema and the
+classes of the mail cache. So the queue outlives a mail cache that starts over, never waits for a sync
+that is saving, and is not counted in **Mail** on the Storage page. Android keeps the file in the
+app's databases folder and iOS in `Application Support/stores`; both stay out of backups.
+
+The first saved job creates the database, and going back to Directly deletes its files without opening
+it. A device that never used the relay has no such database, and no start opens one.
+
+- The jobs are read once per process and then held in memory. A change is one transaction, so an app
+  that closes in the middle of it leaves the rows as they were. A claim is saved before its images are
+  fetched.
+- A full or busy device keeps the change in memory. The next change saves what was missed too.
+- A release before the rows kept the whole queue in the `image_prefetch_queue` device store. The first
+  read with the relay on moves its jobs with their due times, then empties that store. If the app closes
+  in between, the move runs again and the rows win. With the route on Directly the store is only emptied.
+- Removing an account deletes its rows, before and after the login goes.
+- A row that no longer opens, as after the device's key was lost, reads as missing and goes 7 days
+  after its message was found.
 
 ## Following the server
 

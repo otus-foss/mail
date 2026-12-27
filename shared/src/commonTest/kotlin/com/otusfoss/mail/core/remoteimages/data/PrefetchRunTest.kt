@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.settings.domain.ImageRoute
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
@@ -157,6 +158,22 @@ class PrefetchRunTest {
             assertEquals(emptyMap(), harness.stateStore.read())
             assertNull(harness.facts.read().relaySince)
             assertNull(harness.woken.last())
+            assertFalse(harness.rows.exists)
+        }
+
+    @Test
+    fun theDirectRouteNeverOpensTheJobsDatabase() =
+        runTest {
+            val harness = PrefetchHarness(PrefetchServer(), this)
+            harness.behavior = harness.behavior.copy(imageRoute = ImageRoute.Direct)
+            harness.server.deliver(TestMail("m1"))
+
+            harness.prefetcher.run()
+            harness.prefetcher.discover()
+            harness.prefetcher.routeChanged()
+            harness.prefetcher.forget("ada")
+
+            assertEquals(0, harness.rows.opens)
         }
 
     @Test
