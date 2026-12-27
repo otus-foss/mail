@@ -270,8 +270,9 @@ See [website icons](avatars.md#website-icons) and Core's
 
 - **Contact card photos.** With Website icons on, a photo that a JMAP contact card links to by
   URL loads from that URL's host. It learns the device's IP address.
-- **Sender websites**, the default icon source. Mail asks the sender's registrable domain, never
-  the exact host: `https://{domain}/` for its page head, then `apple-touch-icon.png`,
+- **Sender websites**, the default icon source. A sender below a hosting suffix of the Public
+  Suffix List's private part, such as `name.github.io`, gets initials from every source. Otherwise
+  Mail asks the sender's registrable domain, never the exact host: `https://{domain}/` for its page head, then `apple-touch-icon.png`,
   `favicon.png`, and `favicon.ico`
   ([`WebsiteIcons.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/WebsiteIcons.kt),
   [`HttpWebsiteIconSource.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/HttpWebsiteIconSource.kt)).
