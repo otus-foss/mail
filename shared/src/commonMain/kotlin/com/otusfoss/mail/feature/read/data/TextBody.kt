@@ -59,7 +59,7 @@ internal fun EmailObject.toMessageContent(
         // A code is read from what the sender wrote, without the mail it quotes, as dates are.
         signInCode =
             findSignInCode(
-                CodeMail(subject.orEmpty(), writtenBody(forwarding = false).texts, fromList = listId != null),
+                CodeMail(subject.orEmpty(), writtenBody(forwarding = false).seen, fromList = listId != null),
             ),
         shipment =
             sender?.takeIf { it.isVerified }?.let { verified ->

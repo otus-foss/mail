@@ -1,20 +1,18 @@
 package com.otusfoss.mail.core.messages.data
 
 import com.otusfoss.mail.core.text.COMMENT_START
-import com.otusfoss.mail.core.text.HIDDEN
-import com.otusfoss.mail.core.text.VOID
 import com.otusfoss.mail.core.text.commentEnd
-import com.otusfoss.mail.core.text.endTagStart
 import com.otusfoss.mail.core.text.htmlAttributes
 import com.otusfoss.mail.core.text.opensTag
+import com.otusfoss.mail.core.text.seenByReader
 import com.otusfoss.mail.core.text.tagEnd
 
 /**
  * Readable plain text from an HTML body part, which the app shows and quotes as text and never
- * renders. Drops what a browser does not show: comments, declarations, the content of script,
- * style, template, and title elements, which leaves nothing of the head, and elements a tag hides.
- * Blocks and `<br>` break lines, other tags go, and character references are decoded. It reads the markup once, so
- * malformed or cut-off markup costs no more than its length; a tag left open at the end is dropped.
+ * renders. Drops what its reader does not see, as [seenByReader] finds it, and comments and
+ * declarations. Blocks and `<br>` break lines, other tags go, and character references are decoded.
+ * It reads the markup once, so malformed or cut-off markup costs no more than its length; a tag left
+ * open at the end is dropped.
  *
  * With [markCells], which the date finder asks for and no text that is shown does, a tab stands
  * where a table's cell ends, an empty one and each column a `colspan` covers included.
@@ -22,16 +20,16 @@ import com.otusfoss.mail.core.text.tagEnd
 internal fun String.htmlToText(
     onLink: ((address: String, label: String) -> Unit)? = null,
     markCells: Boolean = false,
-): String {
-    val text = PlainText(onLink, if (markCells) CellMarks() else null)
-    val elements = ElementEnds(this)
+): String = seenByReader().asPlainText(PlainText(onLink, if (markCells) CellMarks() else null))
+
+private fun String.asPlainText(text: PlainText): String {
     var index = 0
     while (index < length) {
         val char = this[index]
         index =
             when {
                 char == '<' && startsWith(COMMENT_START, index) -> commentEnd(index)
-                char == '<' && opensTag(index + 1) -> tag(index, text, elements)
+                char == '<' && opensTag(index + 1) -> tag(index, text)
                 char == '&' -> reference(index, text)
                 else -> text.appendAt(char, index)
             }
@@ -39,47 +37,19 @@ internal fun String.htmlToText(
     return text.toString()
 }
 
-/**
- * Lays out the tag at [start] and returns where text resumes, after the content of an element a
- * browser never shows, or one the tag hides.
- */
+/** Lays out the tag at [start] and returns where text resumes. */
 private fun String.tag(
     start: Int,
     text: PlainText,
-    elements: ElementEnds,
 ): Int {
     val closing = this[start + 1] == '/'
     val nameStart = if (closing) start + 2 else start + 1
     val nameEnd = (nameStart until length).firstOrNull { !this[it].isLetterOrDigit() } ?: length
-    val name = substring(nameStart, nameEnd).lowercase()
     val end = tagEnd(nameEnd)
     val attributes = substring(nameEnd, maxOf(nameEnd, end - 1)).trimEnd()
-    val hiddenEnd =
-        if (closing || name in VOID || attributes.endsWith('/')) null else elements.hiddenEnd(end, attributes)
-    if (hiddenEnd != null) return hiddenEnd
-    text.tag(name, closing, attributes)
-    return if (!closing && name in HIDDEN) hiddenContentEnd(end, name) else end
+    text.tag(substring(nameStart, nameEnd).lowercase(), closing, attributes)
+    return end
 }
-
-/**
- * Where the element whose content starts at [from] ends, when its [attributes] hide it. A hidden
- * element with no end tag to find keeps its content rather than taking the rest away.
- */
-private fun ElementEnds.hiddenEnd(
-    from: Int,
-    attributes: String,
-): Int? =
-    when {
-        hidesElement(attributes) -> after(from)
-        zeroesText(attributes) -> after(from)?.takeUnless { sizesTextBetween(from, it) }
-        else -> null
-    }
-
-/** The index after the end tag of the hidden element [name] whose content starts at [from], or the end. */
-internal fun String.hiddenContentEnd(
-    from: Int,
-    name: String,
-): Int = endTagStart(from, name).let { if (it < 0) length else tagEnd(it + "</$name".length) }
 
 /** Appends the character reference at [start], or `&` itself when there is none, and returns where text resumes. */
 private fun String.reference(

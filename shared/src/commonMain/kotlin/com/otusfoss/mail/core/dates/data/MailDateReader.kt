@@ -121,7 +121,7 @@ class MailDateReader(
     private fun signInCode(
         email: EmailObject,
         body: WrittenBody,
-    ) = findSignInCode(CodeMail(email.subject.orEmpty(), body.texts, email.fromList))
+    ) = findSignInCode(CodeMail(email.subject.orEmpty(), body.seen, email.fromList))
 
     /** What the finder read in [mail], which is no date, with what [judge] makes of the mail's days. */
     private fun FoundDates.judged(

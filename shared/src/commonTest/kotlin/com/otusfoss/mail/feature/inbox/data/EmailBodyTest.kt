@@ -38,6 +38,27 @@ class EmailBodyTest {
     }
 
     @Test
+    fun aCodeIsReadOnlyFromWhatThePageShows() {
+        val code = "Your verification code is 482913."
+
+        fun offered(html: String) = alternatives(plain = code, html = html).signInCode?.value
+        listOf(
+            "<style>.x{display:none}</style><div class=\"x\">$code</div>",
+            "<div style=\"height:0;overflow:hidden\">$code</div>",
+            "<div style=\"position:absolute;left:-9999px\">$code</div>",
+            "<div style=\"color:#FFFFFF\">$code</div>",
+            "<p>Our autumn offers</p>",
+        ).forEach { assertNull(offered("<p>Hello</p>$it"), it) }
+        // A real sign-in mail, with its preview line hidden and its code on a colored box.
+        val real =
+            """<html><head><style>.pre{display:none;max-height:0;overflow:hidden}.box{background:#123456}</style></head>
+            <body bgcolor="#f4f4f4"><div class="pre">Use this to sign in</div><table><tr><td class="box">
+            <p style="color:#ffffff">Your verification code is</p><p style="color:#ffffff;font-size:32px">482913</p>
+            </td></tr></table></body></html>"""
+        assertEquals("482913", offered(real))
+    }
+
+    @Test
     fun onlyHtmlPartsLoseTheirMarkup() {
         // A mixed message: an HTML part, then a plain footer whose text looks like markup.
         val body =

@@ -6,19 +6,18 @@ shows the code on a card above the text with **Copy**, and a new-mail alert show
 
 ## Finding a code
 
-`findSignInCode` in `core/codes/domain` reads a message's subject and each of its body texts on
-their own: the plain part, and the HTML part read as text when the plain part is not already it.
-An open mail gives it only what the sender wrote there, without the mail it quotes, as
-[dates](dates.md) are read.
+`findSignInCode` in `core/codes/domain` reads a message's subject and its body text. That is what
+the reader sees: the HTML part read as text, or the plain part of a mail without HTML. An open mail
+gives it only what the sender wrote there, without the mail it quotes, as [dates](dates.md) are read.
 A wrong code on the clipboard is worse than none, so it gives a code only when it finds exactly
 one, after removing copies of the same code.
 
 1. **Message checks.** Mail from a mailing list (`List-Id`) and replies and forwards, by their
    subject prefix, have no code. Mail that names no code anywhere has none.
 2. **Reading.** Links go, digits of any script read as 0 to 9, every space and dash becomes a
-   plain one, and invisible characters go. `htmlToText` already drops hidden elements, such as a
-   preview line in `display:none`, `max-height:0`, `opacity:0`, or a `font-size:0` that nothing
-   inside sets again.
+   plain one, and invisible characters go. `htmlToText` already drops what the reader does not see,
+   such as a preview line in `display:none` or white text on white, by Core's
+   [rule for hidden text](https://github.com/otus-foss/core/blob/main/docs/designsystem.md#what-a-reader-does-not-see).
 3. **Shapes.** 4 to 8 digits; two groups of three or of four digits ("482 913", "4829-1374");
    digits a space apart, as separate table cells come out ("4 8 2 9 1 3"); `G-` before digits,
    which Google writes; 5 to 10 letters and digits mixed ("K7M2QX", "tt226-5398x"); two groups

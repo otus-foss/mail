@@ -25,6 +25,9 @@ internal class WrittenBody(
     /** The texts with their lines as they are. */
     val texts: List<String> = listOfNotNull(plain, shown).filter { it.isNotBlank() }
 
+    /** What stands on screen, which is all a code is read from: the HTML where it has words. */
+    val seen: List<String> = listOf(shown?.takeIf { it.isNotBlank() } ?: plain).filter { it.isNotBlank() }
+
     /** The [texts] with broken sentences whole again. Only the plain text was wrapped to a width. */
     fun paragraphs(): List<String> =
         listOfNotNull(plain.unwrapped(), shown?.unwrapped(byWidth = false)).filter { it.isNotBlank() }
