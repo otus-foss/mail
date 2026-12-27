@@ -1,6 +1,9 @@
 package com.otusfoss.mail.core.messages.data
 
 import com.otusfoss.mail.core.storage.DeviceStore
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,11 +33,15 @@ internal class WaitingChanges(
     /** Each login's rounds without an answer, oldest first. */
     private var rounds = emptyMap<String, List<ChangeRound>>()
 
+    // Rounds a send left waiting, whose callers may still hear that a later send was refused.
+    private var unsent = emptyMap<String, List<ChangeRound>>()
+
     /** Adds [patches] to a round of [loginId] and returns that round once they are saved. */
     suspend fun add(
         loginId: String,
         patches: Map<String, JsonObject>,
     ): ChangeRound {
+        val caller = currentCoroutineContext().job
         val round =
             roundsLock.withLock {
                 val waiting = rounds[loginId].orEmpty()
@@ -44,6 +51,7 @@ internal class WaitingChanges(
                 if (joined !in waiting) rounds = rounds + (loginId to waiting + joined)
                 joined.patches += patches
                 joined.saved = false
+                joined.callers += patches.keys.associateWith { caller }
                 joined
             }
         storeLock.withLock { save(loginId) }
@@ -59,7 +67,11 @@ internal class WaitingChanges(
             TakenChanges(before.merged(round?.patches.orEmpty()), round)
         }
 
-    /** Keeps only [still] of what was [taken], and tells its round which emails the server [refused]. */
+    /**
+     * Keeps only [still] of what was [taken], and answers its round. The newest caller that still
+     * waits for its turn hears that the server [refused] its email, also when its own round went out
+     * earlier. The others changed the same email before, so they stay quiet and no toast shows twice.
+     */
     suspend fun settle(
         loginId: String,
         taken: TakenChanges,
@@ -69,7 +81,12 @@ internal class WaitingChanges(
         storeLock.withLock {
             val later =
                 roundsLock.withLock {
-                    taken.round?.refused = refused
+                    taken.round?.refused = emptySet()
+                    val sent = unsent[loginId].orEmpty() + listOfNotNull(taken.round)
+                    refused.forEach { id -> sent.lastOrNull { it.awaits(id) }?.refuse(id) }
+                    sent.forEach { it.callers.keys.retainAll(still.keys) }
+                    val waiting = sent.filter { it.callers.keys.any(it::awaits) }
+                    unsent = if (waiting.isEmpty()) unsent - loginId else unsent + (loginId to waiting)
                     val others = rounds[loginId].orEmpty().filter { it !== taken.round }
                     rounds = if (others.isEmpty()) rounds - loginId else rounds + (loginId to others)
                     others.map { it.patches.toMap() }
@@ -87,6 +104,7 @@ internal class WaitingChanges(
             roundsLock.withLock {
                 rounds[loginId].orEmpty().forEach { it.refused = it.patches.keys.toSet() }
                 rounds = rounds - loginId
+                unsent = unsent - loginId
             }
             left = left - loginId
             write(loginId, emptyMap())
@@ -142,8 +160,18 @@ internal class ChangeRound {
     /** Whether the store holds all of [patches]. */
     var saved = false
 
+    /** Who made the change of each email that has no answer yet. */
+    val callers = mutableMapOf<String, Job>()
+
     /** The emails whose change the server refused; null until a send took the round and finished. */
     var refused: Set<String>? = null
+
+    /** Whether the caller that changed email [id] still waits to hear about it. */
+    fun awaits(id: String): Boolean = callers[id]?.isActive == true
+
+    fun refuse(id: String) {
+        refused = refused.orEmpty() + id
+    }
 }
 
 /** All that a send takes to the server: the [round] it answers, if any, on top of what waited before. */

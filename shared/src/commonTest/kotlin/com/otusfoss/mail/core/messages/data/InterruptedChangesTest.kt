@@ -2,6 +2,9 @@ package com.otusfoss.mail.core.messages.data
 
 import com.otusfoss.mail.core.messages.data.QueueScene.Companion.ROUND_TRIP
 import com.otusfoss.mail.testing.ADA_LOGIN
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -88,6 +91,78 @@ class InterruptedChangesTest {
                 assertEquals(listOf(setOf("m2"), emptySet()), others.awaitAll())
             }
             assertEquals(setOf("z"), scene.folders("m1"), "Its own change was saved, so it goes too")
+            assertTrue(scene.saved.saved.isEmpty())
+        }
+
+    @Test
+    fun aRefusalAfterADroppedConnectionReachesTheCallerThatStillWaits() =
+        runTest {
+            val scene = QueueScene(this)
+            scene.server.refusedUpdates = setOf("m2")
+            with(scene) { assertEquals(listOf(emptySet()), behindTwoSyncs { listOf(archive("m2")) }) }
+        }
+
+    @Test
+    fun aRefusalOfTwoChangesOfOneMailReachesOnlyTheLater() =
+        runTest {
+            val scene = QueueScene(this)
+            scene.server.refusedUpdates = setOf("m2")
+            with(scene) {
+                assertEquals(listOf(setOf("m2"), emptySet()), behindTwoSyncs { listOf(archive("m2"), undo("m2")) })
+            }
+        }
+
+    /**
+     * The answers to [changes] once two syncs that got the login first sent them: the connection
+     * drops during the first sync's sends, and the second sync's send gets the server's answer.
+     */
+    private suspend fun QueueScene.behindTwoSyncs(changes: suspend CoroutineScope.() -> List<Deferred<Set<String>>>) =
+        coroutineScope {
+            answersLost = true
+            val busy = archive("m1")
+            delay(ROUND_TRIP / 4)
+            val syncs = List(2) { async { queue.syncing(ADA_LOGIN.id) {} } }
+            val waiting = changes()
+            syncs.first().await()
+            answersLost = false
+            (syncs + busy).awaitAll()
+            waiting.awaitAll().also { assertTrue(saved.saved.isEmpty()) }
+        }
+
+    @Test
+    fun anUndoAfterTheScreenClosedTakesTheChangeBack() =
+        runTest {
+            val scene = QueueScene(this)
+            with(scene) {
+                val busy = archive("m1")
+                val closed = archive("m2")
+                delay(ROUND_TRIP / 2)
+                val behind = archive("m3")
+                delay(ROUND_TRIP / 4)
+                closed.cancelAndJoin()
+                behind.cancelAndJoin()
+                awaitAll(busy, undo("m2"), undo("m3"))
+            }
+            assertEquals(listOf(setOf("z"), setOf("a"), setOf("a")), (1..3).map { scene.folders("m$it") })
+            assertTrue(scene.saved.saved.isEmpty())
+        }
+
+    @Test
+    fun changesOfAnotherAccountLeaveAClosedScreensChangeAndItsUndoAlone() =
+        runTest {
+            val scene = QueueScene(this)
+            val grace = ADA_LOGIN.copy(id = "grace")
+            scene.logins.save(grace, "secret")
+            with(scene) {
+                val closed = archive("m1")
+                delay(ROUND_TRIP / 2)
+                closed.cancelAndJoin()
+                val other = async { queue.update(grace.id, mapOf("m2" to QueueScene.ARCHIVE)) }
+                assertEquals(setOf("m2"), other.await())
+                assertEquals(setOf("a"), folders("m1"), "Only its own account's next send takes it")
+                undo("m1").await()
+            }
+            assertEquals(listOf(setOf("a"), setOf("z")), listOf("m1", "m2").map { scene.folders(it) })
             assertTrue(scene.saved.saved.isEmpty())
         }
 
