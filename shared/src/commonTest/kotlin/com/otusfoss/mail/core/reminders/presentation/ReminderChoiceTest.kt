@@ -168,6 +168,19 @@ class ReminderChoiceTest {
         }
 
     @Test
+    fun theSheetShowsTheTimeOfADraftThatGotANewIdSinceItsSave() =
+        runTest {
+            val choice = choice()
+            val uploaded = MessageKey(ADA_LOGIN.id, "s1")
+            choice.remindDraft({ use -> use(uploaded) }, monday)
+
+            choice.choose(stored = { MessageKey(ADA_LOGIN.id, "device") }, withSaved = { use -> use(uploaded) })
+            runCurrent()
+
+            assertEquals(monday, choice.request?.chosen?.invoke(all()))
+        }
+
+    @Test
     fun aDraftThatCannotBeSavedGetsNoReminder() =
         runTest {
             choice().remindDraft({}, monday)

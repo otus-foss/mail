@@ -56,5 +56,5 @@ class RemindersSource(
         copy(placedBy = RowPlacement(reminder.at.toLocalDateTime(zone()), upcoming = true))
 }
 
-/** What the Reminders page loads: no folder, since its mail is wherever the user left it. */
-val remindersScope: MailScope = MailScope.Folders(emptySet())
+/** What the Reminders page loads. A folder page without folders must not load it, so it is its own scope. */
+val remindersScope: MailScope = MailScope.Reminders

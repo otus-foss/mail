@@ -81,13 +81,14 @@ class ReminderServices internal constructor(
 }
 
 /**
- * The user's own addresses on every login, or null when those of [loginId] could not be read. Work
- * that runs with the app closed asks here, before any page has loaded the accounts.
+ * The user's own addresses on every login, or null when [loginId] is gone or any login's could not
+ * be read, since the user may have written from one of those. Work that runs with the app closed
+ * asks here, before any page has loaded the accounts.
  */
 internal suspend fun AccountRepository.addressesWith(loginId: String): OwnAddresses? =
     try {
         accounts()
-            .takeIf { all -> all.any { it.id == loginId && !it.addressesMissing } }
+            .takeIf { all -> all.any { it.id == loginId } && all.none { it.addressesMissing } }
             ?.let { all -> OwnAddresses(all.associate { it.id to it.ownAddresses }) }
     } catch (_: AccountStorageException) {
         null

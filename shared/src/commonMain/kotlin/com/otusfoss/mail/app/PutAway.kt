@@ -59,7 +59,10 @@ internal class PutAway(
     ) {
         val restore = ticket?.let(tickets::putAway)
         val kept = services.reminders.kept
-        services.work.launch { returned.forEach { kept.drop(it.mail) } }
+        services.work.launch {
+            returned.forEach { kept.drop(it.mail) }
+            services.clearAlerts(returned.map { it.alerted })
+        }
         services.moveToasts.moved(PUT_AWAY) {
             restore?.invoke()
             returned.forEach { kept.set(it) }

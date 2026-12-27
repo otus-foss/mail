@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.dates.presentation.dayBefore
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.mailbox.countingRole
+import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.sharesThread
 import com.otusfoss.mail.core.messages.domain.shownEmails
@@ -86,8 +88,18 @@ internal class ReminderStates(
 
     /** Mail nobody can come back to has no reminder: supplied, scheduled, or discarded messages. */
     private fun canRemind(message: MailMessage): Boolean {
-        val role = message.location.mailboxRole
+        val role = countingRole(message.location)
         return message.emailId.isNotEmpty() && role != MailboxRole.Scheduled && role?.isBin != true
+    }
+
+    /** A folder below Trash or Spam counts as that bin, so its mail never comes back. */
+    private fun countingRole(location: MailLocation): MailboxRole? {
+        val all =
+            folders.all
+                .account(location.accountId)
+                ?.folders
+                .orEmpty()
+        return all.firstOrNull { it.id == location.mailboxId }?.countingRole(all) ?: location.mailboxRole
     }
 
     /** The user saw why [message] came back, so its row says it no more. */

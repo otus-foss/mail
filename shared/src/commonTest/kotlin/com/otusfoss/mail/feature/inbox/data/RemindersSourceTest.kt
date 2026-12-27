@@ -48,6 +48,14 @@ class RemindersSourceTest {
         source.messages(remindersScope, MailQuery(filters)).messages
 
     @Test
+    fun aFolderPageWhoseFoldersAreNotKnownYetLoadsNoReminders() =
+        runTest {
+            reminders.set(reminder("m1", monday))
+
+            assertEquals(emptyList(), source.messages(MailScope.Folders(emptySet()), MailQuery()).messages)
+        }
+
+    @Test
     fun theMailThatComesBackFirstIsOnTopWithItsTime() =
         runTest {
             reminders.set(reminder("m1", monday + 1.days))

@@ -4,6 +4,8 @@ import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.reminders.domain.ReminderReturn
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.feature.notifications.data.Alerts
+import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.testing.reminder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -173,6 +175,21 @@ class TicketFilingTest {
 
             scene.shows("old", "m1", "paid", "m2")
             assertEquals("Reminder", scene.row("old").returnedLine)
+        }
+
+    @Test
+    fun aReminderThatArchiveEndsTakesItsAlertAlong() =
+        runTest {
+            val alerts = Alerts()
+            val scene = TicketScene(backgroundScope, alerts = alerts)
+            val back = ReminderReturn(Clock.System.now().toEpochMilliseconds(), inInbox = false, opened = false)
+            scene.services.reminders.kept
+                .set(reminder("old", Clock.System.now()).copy(back = back))
+            scene.open("old", "m1")
+
+            assertNotNull(scene.offer(MailAction.Archive, "old")).run()
+
+            scene.await { AlertedMail("ada", "old") in alerts.cleared }
         }
 
     @Test

@@ -7,8 +7,9 @@ device shows the mail as always.
 ## What the user sees
 
 - **Remind me** is a [message action](action-bar.md) like Read later: the open mail's menu, bars,
-  swipes, and the selection bar can offer it. No default bar holds it. It opens a sheet with the
-  ready-made times of [Send later](compose.md#schedule-send), or a date and time within a year.
+  swipes, and the selection bar can offer it. No default bar holds it, and mail in Trash or Spam,
+  or in a folder below either, does not offer it. It opens a sheet with the ready-made times of
+  [Send later](compose.md#schedule-send), or a date and time within a year.
   When the mail already waits, its time is checked and **Remove reminder** takes the reminder back.
   A sent mail that waits for a reply in a conversation that also waits shows and removes its own
   reply check first. Choosing a time ends the alerts still up for the mail it puts away.

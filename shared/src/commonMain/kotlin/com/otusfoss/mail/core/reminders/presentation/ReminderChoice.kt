@@ -77,8 +77,14 @@ internal class ReminderChoice(
         stored: () -> MessageKey?,
         withSaved: suspend (suspend (MessageKey) -> Unit) -> Unit,
     ) {
+        // The draft can have gone to the server since its last save, which gave it a new id.
+        var current by mutableStateOf<MessageKey?>(null)
+        work.launch { withSaved { current = it } }
         request =
-            Request({ all -> all.firstOrNull { it.waits && it.mail == stored() }?.at?.toLocalDateTime(zone()) }) { at ->
+            Request({ all ->
+                val mail = current ?: stored()
+                all.firstOrNull { it.waits && it.mail == mail }?.at?.toLocalDateTime(zone())
+            }) { at ->
                 work.launch { remindDraft(withSaved, at) }
             }
     }
