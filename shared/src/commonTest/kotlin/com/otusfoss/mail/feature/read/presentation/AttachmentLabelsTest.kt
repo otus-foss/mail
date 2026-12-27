@@ -81,6 +81,12 @@ class AttachmentLabelsTest {
     }
 
     @Test
+    fun anAppStaysAnAppWhateverTypeItDeclares() {
+        assertEquals(AttachmentKindName.App, MailAttachment("invoice.apk", "application/pdf", 1, "b").kind())
+        assertEquals(AttachmentKindName.App, MailAttachment("photo.exe", "image/jpeg", 1, "b").kind())
+    }
+
+    @Test
     fun archivesAreNotCode() {
         assertEquals(AttachmentKindName.Other, MailAttachment("backup.cpio", "application/x-cpio", 1, "b").kind())
         assertEquals(AttachmentKindName.Code, MailAttachment("main.c", "text/x-c", 1, "b").kind())

@@ -91,11 +91,17 @@ private class KindRule(
     ): Boolean = types.any(type::contains) || extension in extensions
 }
 
-// In order: the first match wins. The encrypted, signed and key kinds come before the formats
-// they wrap, design before images for SVG, apps before archives for an APK sent as a ZIP, and
-// office and map types before data, since their media types name XML.
+// In order: the first match wins. An app's extension comes before every type, so a program never
+// passes for a PDF or a picture. The encrypted, signed and key kinds come before the formats they
+// wrap, design before images for SVG, apps before archives for an APK sent as a ZIP, and office
+// and map types before data, since their media types name XML.
 private val KIND_RULES =
     listOf(
+        KindRule(
+            AttachmentKindName.App,
+            emptyList(),
+            setOf("apk", "exe", "msi", "appimage", "deb", "rpm", "ipa"),
+        ),
         KindRule(
             AttachmentKindName.Encrypted,
             listOf("pgp-encrypted", "pkcs7-mime"),
@@ -133,7 +139,7 @@ private val KIND_RULES =
         KindRule(
             AttachmentKindName.App,
             listOf("android.package", "msdownload", "x-msi", "debian-package", "x-rpm"),
-            setOf("apk", "exe", "msi", "appimage", "deb", "rpm", "ipa"),
+            emptySet(),
         ),
         KindRule(
             AttachmentKindName.Archive,
