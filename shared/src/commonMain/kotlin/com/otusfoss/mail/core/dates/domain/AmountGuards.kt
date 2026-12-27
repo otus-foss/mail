@@ -202,7 +202,9 @@ private const val BEFORE_AMOUNT = """[ \n]?:?[ \n]?($AMOUNT)"""
 private const val REST_LABELS =
     """amount remaining|remaining balance|remaining|left to pay|restbetrag|noch offen|noch zu zahlen|""" +
         """solde restant du|solde restant|restant du|reste a payer|restano da pagare|resta da pagare(?: il saldo)?|""" +
-        """importo residuo|saldo residuo"""
+        """importo residuo|saldo residuo|""" +
+        """you still owe(?: us)?|sie schulden(?: uns)? noch|du schuldest(?: uns)? noch|vous (?:nous )?devez encore|""" +
+        """deve ancora"""
 
 /** The labels for what is still owed, open or down to zero. */
 private const val OWED_LABELS =

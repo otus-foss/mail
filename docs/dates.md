@@ -321,7 +321,7 @@ A newer mail also takes back:
 
 - **The due date**, when it says that this bill is cancelled, credited, settled or paid, by the
   rules of [Paid](date-words.md#paid). A failed or part payment, a rest that is still open, a
-  deposit and thanks in advance take nothing. Neither do thanks for another month's bill, when both
+  deposit and a payment in advance take nothing. "Thank you in advance" only closes a mail. Neither do thanks for another month's bill, when both
   mails name the month.
 - **The renewal and the trial's end**, when it says that a plan or a trial was cancelled or has
   ended, or no longer renews. "You can cancel" and a changed or upgraded plan do not.

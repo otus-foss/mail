@@ -130,7 +130,43 @@ class MoneyArrivedTest {
         )
 
     @Test
-    fun aPaymentThatFallsShortLeavesTheBill() = billStays("We received your payment, but it is £20 short.")
+    fun aPaymentThatFallsShortLeavesTheBill() =
+        billStays(
+            "We received your payment, but it is £20 short.",
+            "I've seen your payment, but it is £20.00 short.",
+            "Your transfer landed. You still owe £40.",
+        )
+
+    @Test
+    fun aMessageAboutThePaymentIsNotThePayment() {
+        billStays(
+            "We have received your email about your payment and are looking into it.",
+            "Thank you, we have received your request to split the payment.",
+            "Danke für Ihre Frage zur Zahlung.",
+            "Wir haben Ihre Anfrage zur Zahlung erhalten.",
+            "Nous avons bien reçu votre question sur le paiement.",
+        )
+        billTakenBack("We received your message and your payment has arrived.")
+    }
+
+    @Test
+    fun aPaymentThatMustStillArriveLeavesTheBill() =
+        billStays(
+            "As agreed, payment must be received within 14 days.",
+            "Your payment must be received in full.",
+            "Your payment might have arrived.",
+            "Ihre Zahlung muss innert 10 Tagen bei uns eingegangen sein.",
+            "Votre paiement doit être reçu sous 10 jours.",
+        )
+
+    @Test
+    fun askingWhetherTheAccountIsClearLeavesTheBill() = billStays("Your account is clear?", "Il suo conto è in regola?")
+
+    @Test
+    fun thanksInAdvanceForSomethingElseKeepsTheReceipt() =
+        billTakenBack(
+            "We have received your payment of £340.00. Please send us your new address. Thank you in advance.",
+        )
 
     @Test
     fun aGermanSumThatHasNotComeLeavesTheBill() {

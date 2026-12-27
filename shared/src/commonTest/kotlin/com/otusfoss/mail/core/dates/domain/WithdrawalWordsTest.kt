@@ -143,6 +143,13 @@ class WithdrawalWordsTest {
     }
 
     @Test
+    fun aRepliesSubjectIsOldNews() {
+        assertEquals("", taken("Thank you, that works.", "Re: Booking cancelled"))
+        assertEquals("", taken("Sorry, that was a mistake. We still await your payment.", "Re: Payment received"))
+        assertEquals("Event", taken("Your booking has been cancelled.", "Re: Booking cancelled"))
+    }
+
+    @Test
     fun aSeatThatIsCancelledIsNotTheBooking() {
         assertEquals("", taken("One of your seats has been cancelled.", "Booking cancelled"))
         assertEquals("", taken("Your seat reservation has been cancelled.", "Your booking has been cancelled"))

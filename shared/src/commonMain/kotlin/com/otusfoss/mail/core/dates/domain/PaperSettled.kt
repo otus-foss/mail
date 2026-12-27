@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.foldedRegex
 
 /*
@@ -18,6 +19,13 @@ internal fun saysThePaperIsSettled(sentences: List<String>): Boolean {
         said.none(ASKED_AGAIN::containsMatchIn) &&
         said.any(::settlesThePaper)
 }
+
+/** Whether nothing in the settled [sentences] says more than that a paper came in. */
+internal fun saysOnlyThatAPaperCame(sentences: List<String>): Boolean =
+    sentences.none { saysItIsNotNeeded(it) || saysTheMessageIsVoid(it) }
+
+/** Whether [text] names a form or another document that is handed in. */
+internal fun namesAPaper(text: String): Boolean = A_PAPER.containsMatchIn(text.folded())
 
 private val NONE_MISSING =
     foldedRegex("""(?<![\p{L}])(?:es )?(?:fehlt|fehlen)(?: uns)? (?:keine?[rs]?|nichts)(?: mehr)?(?![\p{L}])""")

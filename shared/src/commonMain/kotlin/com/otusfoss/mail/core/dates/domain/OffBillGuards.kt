@@ -14,14 +14,15 @@ internal fun saysBillOff(
     title: String,
     money: Money,
     lines: List<DateLine>,
+    news: String = title,
 ): Boolean {
     fun cancelled() =
         money.sentences.any { takesTheBillBack(it.words) && isAboutThisBill(it.words, title, money) } ||
-            (title.statesAny(BILL_OFF_TITLE) && isAboutThisBill(title, title, money))
+            (news.statesAny(BILL_OFF_TITLE) && isAboutThisBill(news, title, money))
 
     // A credit note leaves no amount open and states no total to be paid.
     fun credit() =
-        (namesACreditNote(title, money) || lines.distinct().any { CREDIT_HEADING.matches(it.folded.trim()) }) &&
+        (namesACreditNote(news, money) || lines.distinct().any { CREDIT_HEADING.matches(it.folded.trim()) }) &&
             !money.owesAnAmount &&
             !(money.statesATotal() && ASKS_TO_PAY.containsMatchIn(money.page))
 
@@ -30,11 +31,11 @@ internal fun saysBillOff(
 
 /** A bill with a discount may name it in its subject, "Rechnung mit Gutschrift", and still ask to be paid. */
 private fun namesACreditNote(
-    title: String,
+    news: String,
     money: Money,
 ): Boolean =
-    CREDIT_NOTE.containsMatchIn(title) &&
-        !(money.asksToPay && BILL_SUBJECT.containsMatchIn(CREDIT_NOTE.replace(title, " ")))
+    CREDIT_NOTE.containsMatchIn(news) &&
+        !(money.asksToPay && BILL_SUBJECT.containsMatchIn(CREDIT_NOTE.replace(news, " ")))
 
 /** "No replacement is needed" says that there is none. */
 internal fun Money.replacesItsBill(): Boolean =

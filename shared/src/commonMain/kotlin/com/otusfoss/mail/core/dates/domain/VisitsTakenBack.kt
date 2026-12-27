@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.dates.domain
 
-import com.otusfoss.mail.core.messages.domain.notificationSubject
 import kotlinx.datetime.LocalDate
 
 // The visits that a later mail of a conversation takes back, gathered from every way of saying so.
@@ -37,7 +36,7 @@ internal fun visitsOff(
     val ofAVisit = booked || !endsAPlan
     val calling =
         once.filter { callsAVisitOff(it.words, booked) || (ofAVisit && saysItIsGivenUp(it.words)) } +
-            heading.filter { ofAVisit && isOffInTheSubject(it.words, title) }
+            heading.filter { ofAVisit && isOffInTheSubject(it.words) }
     val said = calledOffForTheReader(calling, all)
     val taken = Taken.of(said, arrived)
     val moved = movesIt(said, all)
@@ -53,13 +52,8 @@ internal fun visitsOff(
     return named + listOfNotNull(Withdrawal(DateKind.Event, moved = moved).takeIf { any })
 }
 
-/** A reply's subject is older than the reply, so it moves nothing: the new day may stand by then. */
-private fun isOffInTheSubject(
-    words: String,
-    title: String,
-): Boolean =
-    !isOffForAnother(words) &&
-        (saysInASubject(words) || (title.notificationSubject(allowForwards = false) != null && movesAVisit(words)))
+private fun isOffInTheSubject(words: String): Boolean =
+    !isOffForAnother(words) && (saysInASubject(words) || movesAVisit(words))
 
 private fun callsAVisitOff(
     sentence: String,

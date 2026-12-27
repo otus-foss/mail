@@ -6,15 +6,18 @@ import com.otusfoss.mail.core.text.foldedRegex
  * Whether the mail says its bill is paid. A mail that asks for money keeps its bill, unless a
  * sentence states that this bill is paid. News of a payment counts only in a mail that asks for
  * nothing, since there it can be of no other bill. The folded subject [title] follows the same rules
- * and gives way to a body that asks. [body] is the money of the lines below the subject.
+ * and gives way to a body that asks. [body] is the money of the lines below the subject, and [news]
+ * is what of the subject this mail states, which in a reply is nothing.
  */
 internal fun saysPaid(
     title: String,
     body: Money,
     dueAhead: Boolean,
+    news: String = title,
 ): Boolean {
-    val spoken = body.sentences.filter { speaksOfABill(it.words) }
-    val heading = title.takeIf(::speaksOfABill).orEmpty()
+    val spoken =
+        body.sentences.filter { speaksOfABill(it.words) && !MESSAGE_ABOUT_PAYING.containsMatchIn(it.words) }
+    val heading = news.takeIf(::speaksOfABill).orEmpty()
 
     return spoken.any { saysThisIsPaid(it, title, body) } ||
         (!body.asksForMoney && saysThisBillInTheBody(heading)) ||

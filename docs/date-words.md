@@ -590,7 +590,8 @@ with a day that is past, a balance of zero, or an amount paid that equals the to
 another time ("last month", a month, "Quittung Dezember") is about an earlier bill, and so is a zero
 or a payment that stands before the amount owed now, or a paid day before the bill's own day. A
 subject follows the same rules and gives way to a body that asks for money. "Not paid" is the
-opposite of paid.
+opposite of paid. In a later mail, the subject of a reply or a forward states nothing: "Re: Payment
+received" may answer anything. It still tells which bill the mail is about.
 
 A later mail of the conversation can say it in more ways (`MoneyArrived.kt`): the reader's money
 came in ("your transfer landed", "your £185.70 landed", "I've seen your transfer"), an insurer paid,
@@ -598,9 +599,10 @@ the account is clear or even, with or without its number, the reader is up to da
 regola", `UpToDate.kt`; with something other than payments only in a mail that names money), nothing
 is owed, a credit note covers the whole sum, or the bill was a mistake and can be ignored. A sum may
 stand behind an article ("die 640 Franken"), also without its currency when it cannot be an hour
-("die 184,30"). "Nothing to do" counts only in a mail that names money. A payment that is only
-supposed ("may have been paid already", "vielleicht wurde Ihre Rechnung bezahlt"), "not yet", money
-that goes to the reader, a part of the sum, a sum that is wrong ("but it is 20 short"), something on
+("die 184,30"). "Nothing to do" counts only in a mail that names money. A question ("your account is
+clear?"), a payment that is only supposed or still owed ("may have been paid already", "payment must
+be received"), a message about the payment ("we received your question about the payment"), "not
+yet", money that goes to the reader, a part of the sum, a sum that is wrong ("but it is 20 short"), something on
 top, one thing that is free ("nothing to pay for delivery, the rest is as invoiced"), and another
 month's bill do not count.
 
@@ -623,5 +625,6 @@ the paper or form **came in**, that it is **no longer needed**, or that the earl
 of handing it in is named ("an email will do"), when it is asked for again ("please sign it and
 send it back"), when what came is a question about it or the thanks are in advance, when what need
 not be sent is no paper ("a packed lunch"), when only some forms came in ("lots of forms"), or when
-the void message is about something
-else.
+the void message is about something else. A paper that came in pays nothing, so it takes back only a
+deadline whose quoted words name a paper: "we have received your registration form" leaves the
+course fee due.

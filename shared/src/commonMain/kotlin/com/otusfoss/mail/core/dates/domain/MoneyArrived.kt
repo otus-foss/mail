@@ -32,8 +32,8 @@ private fun saysAllIsSettled(
 ): Boolean =
     (
         sentence.affirms(PAID_BY_ANOTHER) ||
-            ACCOUNT_IS_CLEAR.containsMatchIn(sentence) ||
-            (namesMoney && NOTHING_TO_DO.containsMatchIn(sentence)) ||
+            sentence.statesAny(ACCOUNT_IS_CLEAR) ||
+            (namesMoney && !sentence.endsWith('?') && NOTHING_TO_DO.containsMatchIn(sentence)) ||
             saysTheReaderIsUpToDate(sentence, namesMoney)
     ) &&
         !ONLY_A_PART.containsMatchIn(sentence) &&
@@ -44,9 +44,10 @@ private fun saysTheReadersMoneyIsIn(
     title: String,
 ): Boolean =
     sentence.replace(ABLE_TO, " ").let { said ->
-        said.statesAny(MONEY_CAME) || said.statesAny(THANKS_FOR_MONEY) || said.statesAny(THAT_CAME)
+        said.statesArrived(MONEY_CAME) || said.statesAny(THANKS_FOR_MONEY) || said.statesAny(THAT_CAME)
     } &&
         !NOT_IN.containsMatchIn(sentence) &&
+        !MESSAGE_ABOUT_PAYING.containsMatchIn(sentence) &&
         !MONEY_TO_THE_READER.containsMatchIn(sentence) &&
         !OTHER_OR_BACK.containsMatchIn(sentence) &&
         !A_REST_IS_OPEN.containsMatchIn(sentence) &&
@@ -82,7 +83,7 @@ private fun saysNothingIsOwed(
         !A_REST_IS_OPEN.containsMatchIn(sentence) &&
         isOfThisMonth(sentence, title)
 
-private const val PAYMENT_NOUN =
+internal const val PAYMENT_NOUN =
     """(?:payment|transfer|money|funds|cheque|\p{L}{0,12}zahlung|überweisung|geld|betrag|paiement|virement|""" +
         """règlement|chèque|pagamento|bonifico|versamento)(?![\p{L}])""" +
         """(?! (?:details|information|method|request|reminder|plan|link|date|terms|slip))"""
@@ -163,25 +164,6 @@ private val NOTHING_TO_DO =
             """l'affaire est (?:donc )?(?:réglée|close) pour nous|per noi la (?:questione|pratica) è chiusa|""" +
             """rien (?:d'autre )?à faire|aucune démarche|tout est (?:réglé|en ordre)|""" +
             """non deve fare (?:nulla|niente|altro)|tutto (?:a posto|saldato|in regola|sistemato))(?![\p{L}])""",
-    )
-
-/** "I've seen your payment, but it is 20 short." */
-internal fun saysThePaymentIsWrong(sentence: String): Boolean = BUT_NOT_RIGHT.containsMatchIn(sentence)
-
-private val BUT_NOT_RIGHT =
-    foldedRegex(
-        """(?<![\p{L}])(?:but|aber|jedoch|allerdings|mais|ma|però)(?![\p{L}])[^.!?]{0,60}?(?<![\p{L}])""" +
-            """(?:short|wrong|too little|less|returned|bounced|falsch|zu wenig|fehl\p{L}{1,3}|zurück|""" +
-            """manqu\p{L}{1,4}|faux|erroné|revenu|refusé|sbagliat[oa]|manca(?:no)?|tornat[oa]|rifiutat[oa])""" +
-            """(?![\p{L}])""",
-    )
-
-/** "Not yet received", or an arrival still to come. */
-private val NOT_IN =
-    foldedRegex(
-        """(?<![\p{L}])(?:not|never|nicht|nie|kein\p{L}{0,2}|pas|aucune?|non|nessun\p{L}?|yet|by|until|before|bis|""" +
-            """avant|entro|will|wird|sera|sarà|dès|appena|details|daten|(?:noch|bisher|bislang) nichts|rien reçu)""" +
-            """(?![\p{L}])|n't(?![\p{L}])""",
     )
 
 /** Money that goes the other way: "you will receive the money", "Sie haben den Betrag erhalten". */
