@@ -1,7 +1,10 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
+import com.otusfoss.mail.core.messages.domain.MessageContent
+import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.remoteimages.domain.ImageState
+import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadRelay
 import com.otusfoss.mail.feature.read.presentation.components.RelayFixture.Companion.CACHED
 import com.otusfoss.mail.feature.read.presentation.components.RelayFixture.Companion.FAILED
@@ -63,6 +66,17 @@ class RelayPromptsTest {
             val shown = fixture.look(RemoteImages.Never).images(page, body, RelayImages(all, emptyMap()))
             assertFalse(shown.load)
         }
+
+    @Test
+    fun aPageWithNoRemoteImageFoundStillLoadsNothingItself() {
+        val unnoticed = PageBody.Loaded(MessageContent("", false, MessageHtml("<p>Plans</p>", remoteContent = false)))
+        assertFalse(
+            fixture
+                .look(RemoteImages.Always)
+                .images(page, unnoticed)
+                .load,
+        )
+    }
 
     @Test
     fun queuedImagesSayTheyAreDownloadingWithoutALoad() {
