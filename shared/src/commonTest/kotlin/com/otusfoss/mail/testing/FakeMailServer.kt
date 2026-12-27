@@ -2,6 +2,8 @@ package com.otusfoss.mail.testing
 
 import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.data.receivedAt
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -36,11 +38,15 @@ internal class FakeMailServer(
     private var state = 0
     private val log = mutableListOf<Change>()
 
+    // Requests can still arrive on another thread while a test reads these.
+    private val sent = MutableStateFlow(emptyList<String>())
+    private val called = MutableStateFlow(emptyList<Pair<String, JsonObject>>())
+
     /** Every request body so far. */
-    val bodies = mutableListOf<String>()
+    val bodies: List<String> get() = sent.value
 
     /** Every method call so far, as its name and arguments. */
-    val calls = mutableListOf<Pair<String, JsonObject>>()
+    val calls: List<Pair<String, JsonObject>> get() = called.value
 
     /** Methods that answer with an error, such as `Thread/get`, of [refusalType] when it is set. */
     var refused: Set<String> = emptySet()
@@ -71,8 +77,7 @@ internal class FakeMailServer(
     fun calls(name: String): List<JsonObject> = calls.filter { it.first == name }.map { it.second }
 
     /** The ids each `Email/get` with explicit ids asked for. */
-    fun fetchedIds(): List<List<String>> =
-        calls("Email/get").mapNotNull { it["ids"] as? JsonArray }.map { it.strings() }
+    fun fetchedIds(): List<List<String>> = calls("Email/get").mapNotNull { (it["ids"] as? JsonArray)?.strings() }
 
     /** The email stored as [id], with every property, or null when the account has none. */
     fun email(id: String): JsonObject? = emails[id]
@@ -99,14 +104,14 @@ internal class FakeMailServer(
 
     fun answer(body: String): String {
         if (down) throw IOException("The network is down")
-        bodies += body
+        sent.update { it + body }
         val results = mutableMapOf<String, JsonObject>()
         val responses =
             Json.parseToJsonElement(body).jsonObject.getValue("methodCalls").jsonArray.map { call ->
                 val (name, arguments, id) = call.jsonArray
                 val method = name.jsonPrimitive.content
                 val resolved = resolved(arguments.jsonObject, results)
-                if (resolved != null) calls += method to resolved
+                if (resolved != null) called.update { it + (method to resolved) }
                 val result = if (resolved == null || method in refused) null else respond(method, resolved)
                 if (result != null) results[id.jsonPrimitive.content] = result
                 val reply = result ?: refusal(method, resolved)
@@ -152,9 +157,7 @@ internal class FakeMailServer(
         val properties = (arguments["properties"] as? JsonArray)?.strings()?.toSet()
         return listResult(
             "e$state",
-            (arguments.ids() ?: emails.keys.toList())
-                .mapNotNull { emails[it] }
-                .map { email -> email.only(properties) },
+            (arguments.ids() ?: emails.keys.toList()).mapNotNull { emails[it]?.only(properties) },
         )
     }
 
