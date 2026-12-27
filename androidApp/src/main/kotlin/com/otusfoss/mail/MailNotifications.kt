@@ -85,12 +85,7 @@ class MailNotifications(
                 .build(),
         )
 
-    override fun showing(): Set<AlertedMail> =
-        manager.activeNotifications
-            .filter { it.id == MESSAGE_ID }
-            .mapNotNull { it.tag }
-            .map { AlertedMail(it.substringBeforeLast('/'), it.substringAfterLast('/')) }
-            .toSet()
+    override fun showing(): Set<AlertedMail> = manager.messageAlerts(MESSAGE_ID).toSet()
 
     override fun clear(mail: List<AlertedMail>) =
         synchronized(posting) {
@@ -134,11 +129,17 @@ class MailNotifications(
         val buttons = Buttons(chosenActions(), failed)
         val ends = codesEnd()
         synchronized(posting) {
+            val arriving = mail.map { AlertedMail(it.loginId, it.emailId) }
+            val dropped = manager.messageAlerts(MESSAGE_ID).overflow(arriving)
+            // Before posting, so what arrives finds room.
+            dropped.forEach { manager.cancel(it.tag, MESSAGE_ID) }
             mail.groupBy { it.loginId }.forEach { (loginId, messages) ->
                 messages.forEach { arrival ->
-                    val tag = AlertedMail(loginId, arrival.emailId).tag
+                    val alerted = AlertedMail(loginId, arrival.emailId)
+                    if (alerted in dropped) return@forEach
                     val shown = choices.forMail(loginId, arrival.recipients)
-                    manager.notify(tag, MESSAGE_ID, message(arrival, shown, buttons, arrival.codeTimeLeft(ends, now())))
+                    val left = arrival.codeTimeLeft(ends, now())
+                    manager.notify(alerted.tag, MESSAGE_ID, message(arrival, shown, buttons, left))
                 }
                 manager.notify(loginId, SUMMARY_ID, summary(messages.last()))
             }
@@ -156,6 +157,7 @@ class MailNotifications(
     }.setContentIntent(context.openMessage(mail.loginId, mail.emailId))
         .setWhen(mail.receivedAt.toEpochMilliseconds())
         .setShowWhen(true)
+        .addExtras(AlertedMail(mail.loginId, mail.emailId).extras())
         .staysFor(context, mail, codeLeft, mayReplace = mail.returned || buttons.failed != null)
         .build()
 
@@ -182,8 +184,6 @@ class MailNotifications(
         val posting = Any()
     }
 }
-
-private val AlertedMail.tag get() = "$loginId/$emailId"
 
 /** The buttons the user [chosen] picked for alerts, and, on an alert that came back, the one that [failed]. */
 private class Buttons(

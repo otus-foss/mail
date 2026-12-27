@@ -62,6 +62,35 @@ class MailNotificationsTest {
     }
 
     @Test
+    fun aFloodedAccountMakesRoomForTheOthers() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        // Robolectric holds an app to 25 notifications, as Android 11 does.
+        shadowOf(manager).setEnforceMaxNotificationLimit(true)
+        val alerts = MailNotifications(app) { PreviewChoices() }
+        alerts.show((1..50).map { mail("junk$it", login = "eve") })
+        alerts.show(listOf(mail("bank")))
+
+        val shown = alerts.showing()
+        assertTrue(AlertedMail("ada", "bank") in shown)
+        assertEquals(MOST_ALERTS, shown.size)
+        // The oldest of the flood went.
+        assertTrue(AlertedMail("eve", "junk50") in shown)
+        assertFalse(AlertedMail("eve", "junk1") in shown)
+    }
+
+    @Test
+    fun anIdWithASlashStillNamesItsAlert() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val alerts = MailNotifications(app) { PreviewChoices() }
+        alerts.show(listOf(mail("a/b")))
+        assertEquals(setOf(AlertedMail("ada", "a/b")), alerts.showing())
+
+        alerts.forget("ada")
+
+        assertEquals(emptyList<String>(), manager.activeNotifications.map { it.tag })
+    }
+
+    @Test
     fun aDraftThatCameBackHasNoButtons() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val alerts = MailNotifications(app, chosenActions = { listOf(MailAction.Read) }) { PreviewChoices() }
