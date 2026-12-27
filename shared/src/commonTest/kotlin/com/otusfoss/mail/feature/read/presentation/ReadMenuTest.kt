@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation
 
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -39,6 +40,13 @@ class ReadMenuTest {
             readMenu(ReadPage(message(), own, index = 4, count = 6)).first().last(),
         )
         assertFalse(ReadMenuEntry.DeleteThisMessage in readMenu(ReadPage(message(), own, index = 0, count = 6)).first())
+    }
+
+    @Test
+    fun aPageThatWaitsToBeSentOffersNoDeleteOfItsOwn() {
+        val scheduled = MailLocation("Scheduled", "Ada", "ada", mailboxRole = MailboxRole.Scheduled)
+        val menu = readMenu(ReadPage(message(me).copy(location = scheduled), own, index = 1, count = 2))
+        assertFalse(ReadMenuEntry.DeleteThisMessage in menu.first())
     }
 
     @Test
