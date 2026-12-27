@@ -16,7 +16,6 @@ import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -108,7 +107,7 @@ class MailPreviewTest {
         compose.runOnUiThread { select.action() }
         compose.onNode(hasText("Welcome") and isSelected()).assertIsDisplayed()
         val selecting = row.fetchSemanticsNode().config
-        assertFalse(SemanticsActions.CustomActions in selecting)
+        assertTrue(selecting[SemanticsActions.CustomActions].none { it.label == "Select" })
         row.performSemanticsAction(SemanticsActions.OnLongClick)
         preview.assertDoesNotExist()
         compose.onNode(hasText("Welcome") and isSelected()).assertDoesNotExist()
