@@ -34,8 +34,8 @@ Use `:shared:testAndroidHostTest --tests '<fully qualified class>'` for shared t
 | `checkTests` | Shared's host tests and the app's unit tests, screenshot tests included |
 | `checkAll` | all three |
 
-`architectureTest` runs Mail's own tool tests in `tools/tests`: the nightly version and release
-notes, and that only the signing step gets the nightly key.
+`architectureTest` runs Mail's own tool tests in `tools/tests`: the live-server harness and the
+sender categories.
 
 ## iOS
 
