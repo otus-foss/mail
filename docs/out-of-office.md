@@ -34,7 +34,8 @@ A failed save shows what the server has, keeps the typed message, and stays in a
 
 The replies load when the Inbox or a settings page that shows them opens, when accounts change, and
 after the server changes Mail follows (`ServerChangeEffects`). An account whose reply can't be read
-keeps what it showed, or stays hidden until it can.
+keeps what it showed, or stays hidden until it can. A page for a hidden reply shows the list of
+accounts, with Back.
 
 ## On the server
 
