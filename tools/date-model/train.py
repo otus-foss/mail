@@ -41,7 +41,11 @@ def arguments() -> argparse.Namespace:
     add("--out", required=True, help="checkpoint to write")
     add("--old-weight", type=float, default=0.5, help="weight of the mails from old*.jsonl")
     add("--hold", default="", help="regex of ids kept out of training and scored too")
-    return parser.parse_args()
+    args = parser.parse_args()
+    # A batch of only old mails would otherwise divide its loss by a weight of zero.
+    if args.old_weight <= 0:
+        parser.error("--old-weight must be above 0")
+    return args
 
 
 def say(rank: int, *values) -> None:
