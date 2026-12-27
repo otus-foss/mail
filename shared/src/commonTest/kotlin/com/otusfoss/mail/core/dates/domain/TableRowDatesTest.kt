@@ -134,4 +134,11 @@ class TableRowDatesTest {
                 "Event 2027-01-23 08:20",
             ),
         )
+
+    @Test
+    fun theEarliestBillMayStandFarDownTheTable() {
+        val rows = (21 downTo 13).joinToString("\n") { "INV-$it $it January 2027" }
+
+        check(tuesday("ninth row", "Invoice Due date\n$rows", "Due 2027-01-13", subject = "Outstanding invoices"))
+    }
 }

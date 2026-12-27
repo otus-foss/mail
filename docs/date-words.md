@@ -372,8 +372,8 @@ whether the sender can be trusted.
     "Departure" beside an "Arrival" leaves the day without a time. Beside "Current due date", "New
     due date" counts. Where the headings have no cells, the dates of a row go to the headings of
     dates in their order, and a row with one date under more headings counts only for a trip. Of the
-    bills or renewals in several rows, the earliest day that is not past counts, and rows of
-    different kinds give nothing. A due date from a table needs a bill, a fee, money, a loan or a
+    bills or renewals in several rows, the earliest day that is not past counts, however far down the
+    table it stands, and rows of different kinds give nothing. A due date from a table needs a bill, a fee, money, a loan or a
     request to the reader somewhere in the mail, so the "Due" column of a project plan says nothing.
     A cell that lists days ("June 2, 4 and 11") names no one of them. A bare "By" or "Entro il" says
     nothing, but beside a sum to pay, in the row under it or in a column next to it, it heads the
@@ -629,7 +629,8 @@ the account is clear or even, with or without its number, the reader is up to da
 regola", `UpToDate.kt`; with something other than payments only in a mail that names money), nothing
 is owed, a credit note covers the whole sum, or the bill was a mistake and can be ignored. A sum may
 stand behind an article ("die 640 Franken"), also without its currency when it cannot be an hour
-("die 184,30"). "Nothing to do" counts only in a mail that names money. A question ("your account is
+("die 184,30"). A sum that prices a document ("your £200 invoice") is no money that came in.
+"Nothing to do" counts only in a mail that names money. A question ("your account is
 clear?"), a payment that is only supposed or still owed ("may have been paid already", "payment must
 be received"), a message about the payment ("we received your question about the payment"), "not
 yet", money that goes to the reader, a part of the sum, a sum that is wrong ("but it is 20 short"), something on

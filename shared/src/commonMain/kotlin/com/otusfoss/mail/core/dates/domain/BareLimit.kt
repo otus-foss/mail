@@ -20,7 +20,7 @@ internal fun dueBesideSum(
         }
 
         line.dates.isEmpty() -> {
-            val rows = (index + 1..index + MOST_TABLE_ROWS).asSequence().mapNotNull(lines::getOrNull)
+            val rows = (index + 1..lines.lastIndex).asSequence().map(lines::get)
             line.columnUnder(rows, context).earliestAhead(context.arrived)
         }
 

@@ -184,6 +184,10 @@ class MoneyArrivedTest {
         billTakenBack("Your invoice has been paid.")
     }
 
+    @Test
+    fun aDocumentWithAPriceThatArrivedLeavesTheBill() =
+        billStays("We've received your £200 invoice.", "We received the £200 quote for the work.")
+
     private fun takesTheBillBack(text: String): Boolean =
         withdrawals("Hello", listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Due }
 
