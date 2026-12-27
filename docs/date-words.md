@@ -552,7 +552,8 @@ entfällt die Gebühr"), and a sentence that opens with "every", "any", "each", 
 "tout" before a visit or a booking ("Tout rendez-vous annulé ou non honoré est dû"), also behind a
 word that announces it ("Rappel :", "please note"). The second is news all the same when it
 names a day, says what has happened, apologizes, says how long it holds ("this week", "bis auf
-weiteres"), or names what the reader has with the sender.
+weiteres"), or names what the reader has with the sender. The fee for a plural with no "your" before
+it ("Missed or cancelled appointments are charged at £20") is such a rule too.
 
 A sentence that points at one session and names no day ("Dieser Kursabend fällt aus", "that
 evening", "cette séance", "questa serata") is about the one day of the sentence before, so the rest

@@ -16,6 +16,28 @@ class TakenBackInDoubtTest {
         )
 
     @Test
+    fun theNounForDoingSomethingEarlyMovesNothing() {
+        visitStays(
+            "Je vous remercie d'avance.",
+            "Nous vous demandons d'arriver dix minutes en avance.",
+            "Je vous remercie par avance.",
+        )
+        visitTakenBack("Nous avons avancé votre rendez-vous.", "Votre rendez-vous a été avancé.")
+    }
+
+    @Test
+    fun whatMayBeDoneToTheVisitIsNotDone() {
+        visitStays(
+            "Your booking is confirmed and can be cancelled online.",
+            "Your booking is confirmed and can also be cancelled or moved online.",
+            "Ihre Buchung ist bestätigt und kann online storniert werden.",
+            "Votre réservation est confirmée et peut être annulée en ligne.",
+            "La sua prenotazione è confermata e può essere annullata online.",
+        )
+        visitTakenBack("Your booking has been cancelled and can be rebooked online.")
+    }
+
+    @Test
     fun aRuleAnOfferADenialOrAQuestionLeavesIt() =
         visitStays(
             "Should we have to postpone, we ring you.",

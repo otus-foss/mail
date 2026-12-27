@@ -286,8 +286,8 @@ gone, and a sender has more ways to say so than any list holds. So in a later ma
 word for calling off or moving takes the visit back, when it is the sender's news (first person, or
 the thing done) and nothing clears it. A mail's own date does not ask here. It is cleared by:
 
-- a condition, a rule for anybody, an offer to the reader ("you can cancel online"), a possibility,
-  a denial and a question;
+- a condition, a rule for anybody, an offer to the reader ("you can cancel online", "it can be
+  cancelled online"), a possibility, a denial and a question;
 - **another thing** (`OtherThing.kt`): the word is done to something named with "the", "my", "our"
   and the like that is no visit ("I moved the sofa", "we are postponing the fence"). The reader's
   own ("your check"), a name and a pronoun are none. A bill, a payment or an order takes no visit

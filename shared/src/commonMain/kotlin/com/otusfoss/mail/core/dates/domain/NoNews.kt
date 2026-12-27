@@ -16,7 +16,7 @@ internal fun isNoNewsOfAVisit(sentence: String): Boolean =
  * and "every lesson has been cancelled" are news.
  */
 private fun isForAnyOfThem(sentence: String): Boolean =
-    ANY_ONE_OF_THEM.containsMatchIn(sentence) &&
+    (ANY_ONE_OF_THEM.containsMatchIn(sentence) || SUCH_ONES_ARE_CHARGED.containsMatchIn(sentence)) &&
         !TOLD_AS_NEWS.containsMatchIn(sentence) &&
         !A_DAY.containsMatchIn(sentence.withDaysSpoken())
 
@@ -52,6 +52,18 @@ private val ANY_ONE_OF_THEM =
             """(?:every|any|each|jede[rs]?|ogni|qualsiasi|qualunque|chaque|toute?) """ +
             """(?!(?:of|la|le|les|the|your|our|di|de|der|die|das|ihre|deine)(?![\p{L}])|l')""" +
             """(?:[\p{L}'-]{1,20} ){0,3}?$CALLED_OFF_THING""",
+    )
+
+/** "Missed or cancelled appointments are charged at £20": the fee for any of them, with no word for every one. */
+private val SUCH_ONES_ARE_CHARGED =
+    foldedRegex(
+        """^[^\p{L}]{0,4}(?:$RULE_FOLLOWS ?[:,]? )?(?:(?:les|gli|le) )?""" +
+            """(?:(?!(?:your|the|our|these|those|my|vos|votre|nos) )[\p{L}'-]{1,20} ){0,3}?""" +
+            """(?:appointments|bookings|reservations|tables|sessions|classes|lessons|visits|rendez-vous|""" +
+            """réservations|séances|appuntamenti|prenotazioni) (?:[\p{L}'-]{1,20} ){0,4}?""" +
+            """(?:(?:are|will be) (?:\p{L}{1,12} )?(?:charged|billed|chargeable)|incur|""" +
+            """(?:sont|seront) (?:\p{L}{1,12} )?(?:facturée?s?|dus?|dues?)|""" +
+            """(?:sono|saranno|vengono|verranno) (?:\p{L}{1,12} )?(?:addebitat[ie]|fatturat[ie]))(?![\p{L}])""",
     )
 
 private val TOLD_AS_NEWS =

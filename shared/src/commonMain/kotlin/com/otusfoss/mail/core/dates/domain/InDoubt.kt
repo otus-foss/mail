@@ -28,7 +28,8 @@ private val A_DAY = foldedRegex("""(?<![\p{L}])$NAMED_DAY(?![\p{L}])""")
 
 private fun callsItOff(sentence: String): Boolean {
     // "Nothing more for you to do" denies nothing of what was done.
-    val words = NOTHING_LEFT_TO_DO.replace(PLACE_MOVED.replace(FEE_OFF.replace(sentence, " "), " "), "")
+    val news = MAY_BE_DONE.replace(PLACE_MOVED.replace(FEE_OFF.replace(sentence, " "), " "), " ")
+    val words = NOTHING_LEFT_TO_DO.replace(news, "")
     return CALLING.containsMatchIn(words) &&
         (BY_THE_SENDER.containsMatchIn(words) || DONE.containsMatchIn(words)) &&
         !leavesTheVisit(words)
@@ -79,6 +80,9 @@ private fun isOfSomethingElse(sentence: String): Boolean =
 private const val MUST_FALL_OUT =
     """(?:muss|müssen|mussten?)(?! sie(?![\p{L}]))(?=(?:(?! nicht )$SAME_SENTENCE){0,60}? ausfallen(?![\p{L}]))"""
 
+/** "Merci d'avance", "dix minutes en avance": the noun, which moves nothing. */
+private const val NOT_THE_NOUN = """(?<!(?:d'|l'|en |par ))"""
+
 private const val CALL_WORDS =
     """(?:cancel(?:led|ed|ling|ing)?|released|postpon(?:e|ed|ing)|reschedul(?:e|ed|ing)|""" +
         """rearrang(?:e|ed|ing)|""" +
@@ -96,7 +100,7 @@ private const val CALL_WORDS =
         """put off|deferred|vertag(?:en|t)|auf(?:zu)?schieben|aufgeschoben|abgeblasen|""" +
         """repouss(?:é|ée|és|er|ons)|posticip(?:are|iamo|at[oaie])|slitta(?:re|no)?|""" +
         """annul(?:é|ée|és|ées|er|ons)|report(?:é|ée|és|er|ons)|déplac(?:é|ée|és|er|ons)|""" +
-        """décal(?:é|ée|és|er|ons)|supprim(?:é|ée|és|ées|er|ons)|suspendue?s?|suspended|avancée?|""" +
+        """décal(?:é|ée|és|er|ons)|supprim(?:é|ée|és|ées|er|ons)|suspendue?s?|suspended|${NOT_THE_NOUN}avancée?|""" +
         """ausgesetzt|sospes[oaie]|cancellat[oaie]|annullat[oaie]|annullare|annulliamo|annullo|disdett[oaie]|""" +
         """disdire|disdico|""" +
         """rimand(?:are|iamo|o|at[oaie])|rinvi(?:are|amo|o|at[oaie])|spost(?:are|iamo|o|at[oaie])|""" +
@@ -154,7 +158,7 @@ private const val PARTICIPLE =
     """(?:cancell?ed|released|postponed|rescheduled|moved|called off|""" +
         """abgesagt|storniert|annulliert|gestrichen|gelöscht|""" +
         """verschoben|verlegt|vertagt|aufgeschoben|abgeblasen|put off|deferred|repoussée?s?|annulée?s?|""" +
-        """reportée?s?|déplacée?s?|décalée?s?|supprimée?s?|avancée?s?|""" +
+        """reportée?s?|déplacée?s?|décalée?s?|supprimée?s?|${NOT_THE_NOUN}avancée?s?|""" +
         """suspendue?s?|suspended|ausgesetzt|sospes[oaie]|cancellat[oaie]|annullat[oaie]|disdett[oaie]|""" +
         """rimandat[oaie]|rinviat[oaie]|spostat[oaie]|anticipat[oaie])"""
 
@@ -168,6 +172,15 @@ private val DONE =
             """(?:ha|hanno) dovuto (?:annullare|rinviare)|""" +
             """fällt|fallen|findet|finden|$MUST_FALL_OUT|""" +
             """wird(?: \p{L}{1,14}){0,4}? nichts)(?![\p{L}])""",
+    )
+
+/** "Confirmed and can be cancelled online": what may be done to the visit, and is not. */
+private val MAY_BE_DONE =
+    foldedRegex(
+        """(?<![\p{L}])(?:can(?: (?!not )\p{L}{1,12}){0,2}? be $PARTICIPLE(?: (?:or|and) $PARTICIPLE)?|""" +
+            """(?:kann|können)(?:(?! nicht )(?: \p{L}{1,14})){0,4}? $PARTICIPLE werden|""" +
+            """(?:peut|peuvent)(?: (?!pas |plus )\p{L}{1,12}){0,2}? être $PARTICIPLE|""" +
+            """(?:può|possono)(?: \p{L}{1,12}){0,2}? (?:essere )?$PARTICIPLE)(?![\p{L}])""",
     )
 
 /** A bill, a payment or an order that is off takes no visit with it. */

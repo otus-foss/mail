@@ -16,6 +16,17 @@ class NoNewsTest {
         )
 
     @Test
+    fun theFeeForSuchOnesIsARuleWithNoWordForEveryOne() {
+        visitStays(
+            "Missed or cancelled appointments are charged at £20.",
+            "Cancelled tables are charged £10 per head.",
+            "Please note: cancelled bookings incur a fee of £10.",
+            "Les rendez-vous annulés ou manqués sont facturés 20 €.",
+        )
+        visitTakenBack("The cancelled appointments are charged at £20.")
+    }
+
+    @Test
     fun aGermanSentenceThatOpensWithItsVerbIsACondition() =
         visitStays(
             "Wird das Zimmer anderweitig vergeben, entfällt die Gebühr.",
