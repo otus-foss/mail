@@ -76,6 +76,16 @@ class TripLegDatesTest {
             mail("Voyages de printemps", "Départ\n3 avril 2027\n11h25\nDès 49 €. Réservez vite."),
         )
 
+    @Test
+    fun eachLegHasItsOwnDayAndTimeAndTheWayOutIsTheDate() =
+        check(
+            mail(
+                "Your flight",
+                "Outbound\nDate: 3 April 2027\nTime: 11:25\nReturn\nDate: 6 April 2027\nDeparture: 17:40",
+                out,
+            ),
+        )
+
     private fun flights(headings: String) =
         listOf(headings, "AX 418|3.4.2027|Aadorf 11:25|Buchs 13:10")
             .joinToString("", "<table>", "</table>") { row ->

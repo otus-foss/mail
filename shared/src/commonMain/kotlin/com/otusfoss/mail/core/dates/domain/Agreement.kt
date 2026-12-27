@@ -29,9 +29,8 @@ private fun List<Mention>.onlyEarliest(): List<Mention> {
     return filterNot { it.earliest && first[it.kind] !in it.days }
 }
 
-/** A trip that arrives the day it leaves starts when it leaves. */
-private fun List<Mention>.times(): List<EventTime> =
-    filter { it.leaves }.mapNotNull { it.time }.ifEmpty { mapNotNull { it.time } }
+/** A trip that arrives the day it leaves starts when it leaves, which the arrival never says for it. */
+private fun List<Mention>.times(): List<EventTime> = filter { it.leaves }.ifEmpty { this }.mapNotNull { it.time }
 
 /** The day the mail arrived is when a visit was booked, unless a time on it says when to come. */
 private fun date(

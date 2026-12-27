@@ -53,6 +53,9 @@ internal object BlockWords {
     val leaving = foldedRegex(LEAVING)
     val tripEnd = foldedRegex("""(?:$TRIP_ENDS):?""")
     val doors = foldedRegex("""^(?:$DOOR_TIMES)""")
+
+    /** An arrival's own time, which on a journey is not the start. A home visit's arrival window is. */
+    val arrivalHour = foldedRegex("""arrival(?: time)?|ankunftszeit""")
     val arrivalTime = foldedRegex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
 
     /** A leaving and an arriving label over their times, in one run of rows. */
