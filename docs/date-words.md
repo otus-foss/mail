@@ -571,6 +571,8 @@ What a bill says beside itself is not about it. A block headed by the last bill 
 The sentence after a question about having paid ("Already paid? Then there's nothing to pay")
 answers that question and states nothing.
 
+Sums in two currencies are never the same sum, so a payment in euros leaves a bill in pounds.
+
 A mail that asks for nothing is also paid by news of a payment: a receipt, "paid in full", "Paid on"
 with a day that is past, a balance of zero, or an amount paid that equals the total. News that names
 another time ("last month", a month, "Quittung Dezember") is about an earlier bill, and so is a zero

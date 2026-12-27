@@ -35,6 +35,9 @@ private fun readsSoon(vararg texts: String) =
 
 class HostileDatesTest {
     @Test
+    fun aRowOfThreeDigitNumbers() = readsSoon(repeated("123 ", ONE_LINE))
+
+    @Test
     fun digitsAndDots() =
         readsSoon(
             repeated("1."),

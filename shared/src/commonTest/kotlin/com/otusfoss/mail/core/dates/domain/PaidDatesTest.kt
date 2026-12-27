@@ -140,6 +140,36 @@ class PaidDatesTest {
                 "Invoice 1021 was paid in part. Remaining balance: CHF 40.00",
             ).map { tuesday(it, "$it\nDue date: January 29, 2027", DUE) }.toTypedArray(),
         )
+
+    @Test
+    fun aPaymentInAnotherCurrencyPaysNothing() =
+        check(
+            tuesday("pounds", "Total: £100.00\nAmount paid: €100.00\nDue date: January 29, 2027", DUE),
+            tuesday("francs", "Total: CHF 120.00\nMontant payé: 120,00 €\nDue date: January 29, 2027", DUE),
+            tuesday(
+                "went through",
+                "Amount due: £100.00\nDue date: January 29, 2027\nYour payment of €100.00 went through.",
+                DUE,
+            ),
+            tuesday("same", "Total: CHF 100.00\nBezahlt: 100,00 CHF\nDue date: January 29, 2027"),
+        )
+
+    @Test
+    fun aLineThatSaysNotPaidKeepsItsBill() =
+        check(
+            tuesday("noch nicht", "Total: CHF 100.00\nNoch nicht bezahlt: CHF 100.00\nDue date: January 29, 2027", DUE),
+            tuesday("nicht", "Total: CHF 100.00\nNicht bezahlt: CHF 100.00\nDue date: January 29, 2027", DUE),
+        )
+
+    @Test
+    fun anInstalmentDueOnADayIsAskedFor() =
+        check(
+            mail(
+                "Zahlung erhalten",
+                "Wir haben Ihre Zahlung erhalten. Die nächste Rate von CHF 142.00 ist am 26. Februar 2027 fällig.",
+                "Due 2027-02-26",
+            ),
+        )
 }
 
 private fun paid(
