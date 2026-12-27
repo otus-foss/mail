@@ -423,6 +423,7 @@ whether the sender can be trusted.
       booking. A mail that says it is confirmed keeps its day beside any offer;
     - an event that a shop or a host waits for anybody at (`PublicOccasion.kt`): an opening, a sale,
       a tasting for customers, an open day, a webinar, a stand at a fair, a gift for the first ones.
+      A subject that names one over "free entry" or "everyone is welcome" is enough.
       The reader's own booking ("your appointment", "you're registered") keeps its day, and so does
       a visit to a shop for a thing of the reader's ("for the fitting of your dress", not "to pick
       up your free gift"). A shop's word in passing ("after I close the shop") is no occasion;

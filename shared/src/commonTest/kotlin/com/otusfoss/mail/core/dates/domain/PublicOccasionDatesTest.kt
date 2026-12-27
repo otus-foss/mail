@@ -79,4 +79,21 @@ class PublicOccasionDatesTest {
                 ELEVEN,
             ),
         )
+
+    @Test
+    fun anOccasionOpenToAllIsNoneEvenWhereNobodyIsSaidToWait() =
+        check(
+            tuesday(
+                "webinar",
+                "When: 29 January 2027 at 10:00\nFree entry for everyone.",
+                subject = "Webinar invitation",
+            ),
+            tuesday("house", "When: 29 January 2027 at 10:00\nEveryone is welcome.", subject = "Open house invitation"),
+            tuesday(
+                "registered",
+                "When: 23 January 2027 at 11:00\nFree entry for everyone.\nYou're registered.",
+                ELEVEN,
+                subject = "Webinar invitation",
+            ),
+        )
 }
