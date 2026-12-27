@@ -124,7 +124,7 @@ internal class ReadLineActions(
     fun subscribed(
         message: MailMessage,
         how: Unsubscribe,
-    ): Boolean = !left.value.covers(SubscriptionKey.of(message, how), message.received.instant())
+    ): Boolean = !left.value.covers(SubscriptionKey.of(message, how), message.arrived ?: message.received.instant())
 
     /** Unsubscribes from [message]'s list, then offers to archive its older mail. */
     fun unsubscribe(
