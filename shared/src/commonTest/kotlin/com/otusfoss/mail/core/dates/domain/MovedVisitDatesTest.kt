@@ -97,4 +97,20 @@ class MovedVisitDatesTest {
                 "$MOVED 14:00",
             ),
         )
+
+    @Test
+    fun whereItIsNowOutweighsWhereItWas() =
+        check(
+            mail(
+                "Change to your appointment",
+                "Your appointment was scheduled for Thursday 21 January 2027 at 10:30. " +
+                    "It is now on Thursday 28 January 2027 at 9:00.",
+                "$MOVED 09:00",
+            ),
+            tuesday(
+                "was booked",
+                "Your table was booked for Thursday 21 January and is now booked for Thursday 28 January 2027.",
+                MOVED,
+            ),
+        )
 }

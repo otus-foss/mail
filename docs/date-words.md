@@ -293,7 +293,8 @@ whether the sender can be trusted.
     au", or "spostato al" with a day gives that day, also in a mail that says the visit is off, and
     the mail's other event days go. So does the present ("we are moving your appointment to", "wir
     verschieben das Gespräch auf", "spostiamo a"), "I'll come on Thursday instead", and a label such
-    as "Your new appointment is:" or "Neu haben wir für Sie eingetragen:". So does a day alone on
+    as "Your new appointment is:" or "Neu haben wir für Sie eingetragen:", and "It is now on" after
+    the day it was. So does a day alone on
     the line under "Dafür kommen wir …:" and its kin, when the text above it calls something off.
     "Wir müssen Ihren Termin auf … verschieben" counts too. A move needs no word for a visit when
     the sentence says that it is the reader's ("your check", "spostiamo Pepe") and keeps a time of
