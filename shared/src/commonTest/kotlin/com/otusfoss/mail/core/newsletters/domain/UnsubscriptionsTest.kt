@@ -32,6 +32,16 @@ class UnsubscriptionsTest {
     }
 
     @Test
+    fun aListLeftBeforeSitesCountedStaysLeft() {
+        unsubscriptions().left(SubscriptionKey.of("ada", "weekly.example.org", "news@shop.example.org"))
+        val left = unsubscriptions().left.value
+        val sited =
+            SubscriptionKey.of("ada", "weekly.example.org", "news@shop.example.org", site = "shop.example.org")
+        assertTrue(left.covers(sited, now - 1.days))
+        assertFalse(left.covers(sited.copy(accountId = "bob"), now - 1.days))
+    }
+
+    @Test
     fun aRequestThatNeverWentOutIsForgottenAtARestart() {
         val first = unsubscriptions()
         first.requesting(key)

@@ -31,7 +31,10 @@ data class LeftNewsletters(
     fun covers(
         key: SubscriptionKey,
         newest: Instant,
-    ): Boolean = key in requesting || confirmed[key]?.let { newest <= it + UNSUBSCRIBE_GRACE } == true
+    ): Boolean {
+        val left = confirmed[key] ?: confirmed[key.withoutSite]
+        return key in requesting || left?.let { newest <= it + UNSUBSCRIBE_GRACE } == true
+    }
 }
 
 /** When each unsubscribe request went out, which survives the app closing. */

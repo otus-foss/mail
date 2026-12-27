@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.read.data
 
+import com.otusfoss.core.avatar.AvatarDomainResolver
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
@@ -25,6 +27,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageBodies
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
+import com.otusfoss.mail.core.newsletters.data.sited
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +63,7 @@ class JmapMessageBodies(
     private val parsing: CoroutineContext = Dispatchers.Default,
     private val trackForwards: Boolean = false,
     private val saving: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val domains: AvatarDomainResolver = PublicSuffixDomainResolver(),
     /** Told of the bodies just saved in an account's cache, on [saving]. */
     private val bodiesSaved: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit =
         { _, _, _ -> },
@@ -73,7 +77,8 @@ class JmapMessageBodies(
                 jmapCallOr(null) {
                     cache.withAccount(loginId) { it.cached(loginId, message.emailId) ?: it.fetched(loginId, message) }
                 }
-            val body = email?.decoded(message)
+            // The key of a list the user left takes its way out's site, as the Subscriptions page does.
+            val body = email?.decoded(message)?.let { it.copy(unsubscribe = it.unsubscribe?.sited(domains)) }
             emit(body)
             if (email == null || body == null) return@flow
             val parts = email.inlineParts(body.html?.html)

@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.newsletters.data
 import com.otusfoss.core.avatar.AvatarDomainResolver
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SHARED_MAIL_PROVIDERS
+import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.messages.domain.mailtoRequest
 
@@ -33,6 +34,9 @@ internal class ListAddresses(
                     (confirmed !in SHARED_MAIL_PROVIDERS || it.equals(sender.address, ignoreCase = true))
             }
     }
+
+    /** [how] with the site it goes to ([Unsubscribe.site]). */
+    suspend fun sited(how: Unsubscribe): Unsubscribe = how.sited(domains)
 
     private val String.host: String get() = substringAfterLast('@', "")
 

@@ -18,6 +18,8 @@ data class NewsletterMail(
     val unsubscribe: Unsubscribe? = null,
     /** The addresses its delivery headers say it reached; empty without those headers. */
     val deliveredTo: List<String> = emptyList(),
+    /** The [Unsubscribe.site] of its header, also when Mail would not use the address. */
+    val site: String? = null,
 )
 
 /** One newsletter of one account. */

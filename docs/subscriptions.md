@@ -6,8 +6,10 @@ other destinations.
 
 ## What counts as a newsletter
 
-Mail with a `List-Unsubscribe` header or a `List-Id`. Rows are grouped per account by list id,
-and by sender address when the mail has no list id. The same newsletter in two accounts is two
+Mail with a `List-Unsubscribe` header or a `List-Id`. Rows are grouped per account by list id and
+the registrable domain of the `List-Unsubscribe` address, the web address first, and by sender
+address when the mail has no list id. Mail that only names another list's id therefore gets a row of
+its own, unless its way out goes to the same domain. The same newsletter in two accounts is two
 rows, since each account leaves it on its own.
 
 A row shows the sender's name, or the list's name when several people write to the list, with the
@@ -61,4 +63,5 @@ A row reads **Unsubscribed** once tapped. The device remembers the request after
 survives a restart, and More actions of the list's open mail offers no second one. Undo, a failed
 request, or closing the app before the toast closes leaves the list subscribed. Lists get 14 days to
 stop, which covers the ten business days US law gives them. Mail that arrives later than that shows
-the row as subscribed again. Removing the account forgets what it left.
+the row as subscribed again. Removing the account forgets what it left. A list left before rows
+counted the domain stays left.

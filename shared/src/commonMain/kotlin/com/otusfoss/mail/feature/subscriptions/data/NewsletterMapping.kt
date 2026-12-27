@@ -54,13 +54,15 @@ internal class NewsletterOwner(
     suspend fun mail(email: EmailObject): NewsletterMail? {
         val received = email.received?.takeIf { email.fromList } ?: return null
         val message = email.toMessage(place, zone, serverSite)
+        val how = email.unsubscribe()?.let { addresses.sited(it) }
         return NewsletterMail(
             message,
             received,
             listIdentifier(email.listId),
             listName(email.listId),
-            email.unsubscribe()?.usable(message.sender),
+            how?.usable(message.sender),
             email.deliveredAddresses,
+            how?.site,
         )
     }
 

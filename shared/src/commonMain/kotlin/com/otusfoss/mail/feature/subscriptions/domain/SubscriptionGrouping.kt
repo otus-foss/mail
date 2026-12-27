@@ -5,14 +5,15 @@ import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
 
 /**
- * The newsletters among these mails, the one that sent last first: one per account and `List-Id`,
- * or per sender address for mail without one. Mail that names neither is left out.
+ * The newsletters among these mails, the one that sent last first: one per account, `List-Id` and
+ * site of the way out, or per sender address for mail without an id. Mail that names neither is left
+ * out.
  */
 fun Iterable<NewsletterMail>.subscriptions(): List<Subscription> =
     filter { it.listId != null || it.address.isNotBlank() }
         .distinctBy { it.accountId to it.message.emailId }
         .sortedByDescending { it.received }
-        .groupBy { SubscriptionKey.of(it.accountId, it.listId, it.address) }
+        .groupBy { SubscriptionKey.of(it.accountId, it.listId, it.address, it.site) }
         .map { (key, mails) -> subscription(key, mails) }
 
 /**
@@ -72,7 +73,7 @@ private fun subscription(
     val name = newest.listName.takeIf { addresses.size > 1 } ?: newest.message.sender.name
     return Subscription(
         key = key,
-        name = name.ifBlank { key.newsletter.substringAfter(':') }.take(MAX_NAME),
+        name = name.ifBlank { key.label }.take(MAX_NAME),
         newest = newest,
         leavable = mails.wayOut(),
         addresses = addresses.take(MAX_ADDRESSES),

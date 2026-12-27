@@ -25,6 +25,7 @@ class SubscriptionGroupingTest {
         to: String = "$account@example.org",
         cc: String? = null,
         deliveredTo: String? = null,
+        site: String? = null,
     ) = NewsletterMail(
         MailMessage(
             "$account/$id",
@@ -41,6 +42,7 @@ class SubscriptionGroupingTest {
         listName,
         leave?.let { Unsubscribe(web = it) },
         listOfNotNull(deliveredTo),
+        site,
     )
 
     @Test
@@ -163,6 +165,20 @@ class SubscriptionGroupingTest {
         assertEquals("1", row.leavable?.message?.emailId)
         assertEquals("2", row.newest.message.emailId)
         assertNull(listOf(mail("1", day = 3, leave = null)).subscriptions().single().leavable)
+    }
+
+    @Test
+    fun aCopiedListIdWithItsOwnWayOutIsAnotherRow() {
+        val id = "weekly.example.org"
+        val rows =
+            listOf(
+                mail("1", day = 2, listId = id, site = "shop.example.org"),
+                mail("2", day = 9, listId = id, site = "shop.example.org"),
+                mail("3", day = 12, address = "a@other.example", listId = id, site = "other.example"),
+            ).subscriptions()
+        assertEquals(listOf("list:$id\nother.example", "list:$id\nshop.example.org"), rows.map { it.key.newsletter })
+        assertEquals(listOf("2", "1"), rows.last().mails.map { it.message.emailId })
+        assertEquals(id, rows.first().key.label)
     }
 
     @Test
