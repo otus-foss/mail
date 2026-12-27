@@ -47,6 +47,6 @@ internal class ContactStates(
     /** Loads the contacts and their waiting changes again, as after the accounts change. */
     fun reload() {
         cards.sync.reload()
-        cards.refresh()
+        cards.refresh(accountsChanged = true)
     }
 }
