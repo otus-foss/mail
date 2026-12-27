@@ -141,6 +141,20 @@ class BlockDatesTest {
         )
 
     @Test
+    fun aSupportCaseOrASignInNamedAtTheTopIsNoVisit() =
+        check(
+            mail(
+                "Update",
+                "Ticket #34710\nHello Ruby\nTech team\nSystem event\nDiagnostics\nDate: 12 March 2027\nTime: 10:30",
+            ),
+            mail(
+                "Update",
+                "New sign-in to your booking portal\nHello Ruby\nThis is an alert.\nWe noticed activity.\n" +
+                    "Details below\nDate: 12 March 2027\nTime: 09:30",
+            ),
+        )
+
+    @Test
     fun ofTwoTripEndsSideBySideTheFirstCellSpeaks() =
         check(
             DateCase(

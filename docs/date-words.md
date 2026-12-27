@@ -382,9 +382,10 @@ whether the sender can be trusted.
     departure", "Your new train" and their kin (a "New train" that is not yours is news) give the
     new day when a time stands with it, and "New departure time" the new time. A line ruled under
     headings ends no table, and a first row that a break inside a cell cut short is still read. The
-    subject, the first lines or the rows must name a visit, a trip or a show, and speak of no goods,
-    payment, sign-in, survey, maintenance or numbered support ticket, nor be a mail that asks its
-    reader to sign up. A gift voucher ("billet cadeau") is no ticket. An order or a total counts
+    subject, the first lines or the rows must name a visit, a trip or a show. The subject and the rows
+    speak of no goods, payment, sign-in, survey, maintenance or numbered support ticket, the first
+    lines of no "Ticket #34710" or new sign-in, and the mail asks its reader to sign up to nothing. A
+    gift voucher ("billet cadeau") is no ticket. An order or a total counts
     against it unless a ticket, a seat, a venue or the like stands there too, or the table says
     where the trip leaves from and where it goes. Headings over rows are judged with the whole
     table, not with the rows beside one, and a row that says it is off gives nothing.

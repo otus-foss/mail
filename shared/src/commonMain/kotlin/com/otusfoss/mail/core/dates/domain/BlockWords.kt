@@ -131,6 +131,10 @@ internal object BlockWords {
                 listOf("ticket ?#?[0-9]{2,}", "support", "incident", "helpdesk"),
         )
 
+    /** What a mail opens with about a support case or a sign-in. "Sign in to see your booking" is neither. */
+    val alertOpening =
+        wholeWords(listOf("ticket ?#[0-9]{2,}", "new (?:sign|log)-?in", "(?:sign|log)-?in (?:alert|attempt)"))
+
     val orderOrSum =
         wholeWords(
             // "Vous l'aviez commandé" is a verb and no order.

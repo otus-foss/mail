@@ -59,6 +59,7 @@ private fun tellsOfSomethingSettled(
     val other =
         context.words.advert ||
             OTHER_MAIL.containsMatchIn(context.subject) ||
+            BlockWords.alertOpening.containsMatchIn(context.words.opening) ||
             folded.any { NEVER_SETTLED.containsMatchIn(NOT_ON_THE_LIST.replace(it, " ")) }
     val admits = context.words.ticketed || context.words.seated
     val ordered = !admits && speaksOfParcels("${context.subject} ${folded.joinToString(" ")}")

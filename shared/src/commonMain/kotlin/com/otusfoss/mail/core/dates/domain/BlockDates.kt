@@ -134,7 +134,9 @@ private fun SourceContext.speaksOfAGathering(
 ): Boolean {
     val said = "$subject ${words.opening} $rows"
     return when {
-        words.advert || listOf(subject, rows).any(BlockWords.anotherMatter::containsMatchIn) -> {
+        words.advert ||
+            listOf(subject, rows).any(BlockWords.anotherMatter::containsMatchIn) ||
+            BlockWords.alertOpening.containsMatchIn(words.opening) -> {
             false
         }
 
