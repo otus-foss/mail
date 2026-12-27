@@ -195,7 +195,7 @@ internal fun ReadSheets(
                 today,
                 read.effects.toasts,
                 dismiss,
-                addsInLine = state.addsFromLine(read.services, sheet.dated, today),
+                addsInLine = sheet.fromCard && state.addsFromLine(read.services, sheet.dated, today),
             )
         }
 

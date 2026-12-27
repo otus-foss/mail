@@ -45,9 +45,10 @@ sealed interface ReadSheet {
         val sender: MailSender,
     ) : ReadSheet
 
-    /** Where the date on the line came from, and what can be done with it. */
+    /** Where the date on the line came from, and what can be done with it; [fromCard] when its card opened it. */
     data class Date(
         val dated: DatedMail,
+        val fromCard: Boolean = false,
     ) : ReadSheet
 
     /** Puts the date of [dated] in the calendar. */
