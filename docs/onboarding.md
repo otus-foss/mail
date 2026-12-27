@@ -22,6 +22,7 @@ counts as finished at the next launch, because an account exists.
 `MailBehavior.onboarded` is false until the run finishes. A store that never saved it reads false;
 a `MailBehavior()` that was never saved reads true, so tests and hosts without storage open on the
 Inbox. `rememberOnboarding` starts the run once the saved accounts have loaded and there are none.
+When they cannot be read, the run neither starts nor finishes.
 
 On Android, Mail and Calendar offer each other's accounts in their first runs, and copy the logins the user picks.
 `CalendarLoginProvider` hands Mail's to Calendar, and `MailPlatform.calendarLogins` reads Calendar's. Both work only
