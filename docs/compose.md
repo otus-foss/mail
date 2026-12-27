@@ -339,7 +339,9 @@ save keeps the previous copy and its id, so the next save replaces it, and shows
 panel until a later save succeeds. The notice opens and closes its own room, so the page slides. It
 says why, such as no Drafts folder or no permission. When the page has closed and the server refuses
 the save, the draft is kept on the device like one written offline, so it shows in Drafts, and a
-"Draft saved only on this device" toast offers to **Open** it. No list shows a draft of an account
+"Draft saved only on this device" toast offers to **Open** it. **Open** loads the draft as it is at
+that moment, as its row in Drafts does, and says "Couldn't open draft" once it is sent or discarded.
+The toast leaves as soon as Write opens any saved draft. No list shows a draft of an account
 without a Drafts folder, so a "Draft not saved. This account has no Drafts folder." toast stays until
 **Open** brings Write back with everything written, or it is swiped away. Each closed page says this
 once. When the server cannot be reached, the draft is kept on the device instead and the
