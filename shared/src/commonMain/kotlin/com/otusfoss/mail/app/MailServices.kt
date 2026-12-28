@@ -74,6 +74,7 @@ import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import com.otusfoss.mail.feature.read.data.AttachmentCache
 import com.otusfoss.mail.feature.read.data.AttachmentRetention
+import com.otusfoss.mail.feature.read.data.EmbeddedPictures
 import com.otusfoss.mail.feature.read.data.JmapAttachmentDownloads
 import com.otusfoss.mail.feature.read.data.JmapConversationMessages
 import com.otusfoss.mail.feature.read.data.JmapDeliveries
@@ -186,7 +187,8 @@ class MailServices(
     }
     internal val trackForwards: Boolean get() = host.trackForwards
     internal val bodies: MessageBodies by lazy {
-        JmapMessageBodies(connections, cache, trackForwards = trackForwards, bodiesSaved = dates::bodiesSaved)
+        val pictures = stores.cipher?.let { EmbeddedPictures(stores.downloads, retention, it) }
+        JmapMessageBodies(connections, cache, pictures, trackForwards = trackForwards, bodiesSaved = dates::bodiesSaved)
     }
     private val compose: JmapComposeMail by lazy {
         JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox, reminders.kept)
@@ -196,7 +198,6 @@ class MailServices(
     internal val scheduled: ScheduledSends get() = outgoing.scheduled
     internal val savedDrafts: SavedDrafts get() = compose.saved
     internal val uploads: AttachmentUploads get() = compose.uploads
-
     private val outgoing by lazy { OutgoingServices(compose, stores, host, reminders.kept, io) }
     internal val outbox: MailOutbox get() = outgoing.outbox
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
@@ -259,7 +260,6 @@ class MailServices(
 
     /** Each account's automatic reply, which still saves an edit after its page closed. */
     internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }
-
     internal val contributors by lazy { ContributorsState(host.contributors(), work) }
 
     /** Create one per process. */

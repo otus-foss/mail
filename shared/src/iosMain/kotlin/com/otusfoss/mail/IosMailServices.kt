@@ -68,6 +68,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
                 FileDownloadFolder("$supportDirectory/attachments"),
                 FileDownloadFolder("$supportDirectory/date-model"),
                 imageCache = remoteImages,
+                cipher = cipher,
             ),
         host =
             MailPlatform(
