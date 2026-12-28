@@ -124,10 +124,11 @@ jobs:
       - name: Record the APK size
         if: matrix.part == 'apk size'
         # The packaged files without the signature, which only a published nightly has, and without
-        # the changelog, which only the nightly workflow writes.
+        # the changelog, which only the nightly workflow writes. An APK without a changelog adds a
+        # line after the total.
         run: |
           set -- androidApp/build/outputs/apk/nightly/*.apk
-          unzip -Zt "$1" -x '*/changelog.txt' | awk 'END { print $6 }' > apk-size.txt
+          unzip -Zt "$1" -x '*/changelog.txt' | awk '/ bytes compressed/ { print $6 }' > apk-size.txt
       - if: matrix.part == 'apk size'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -161,7 +162,7 @@ jobs:
           tag=$(gh release list -R "$GITHUB_REPOSITORY" --json tagName \
             --jq '[.[].tagName | select(startswith("nightly-"))][0]')
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -p '*.apk' -O nightly.apk
-          nightly=$(unzip -Zt nightly.apk -x '*/changelog.txt' | awk 'END { print $6 }')
+          nightly=$(unzip -Zt nightly.apk -x '*/changelog.txt' | awk '/ bytes compressed/ { print $6 }')
           marker="<!-- otus-apk-size -->"
           {
             echo "$marker"
