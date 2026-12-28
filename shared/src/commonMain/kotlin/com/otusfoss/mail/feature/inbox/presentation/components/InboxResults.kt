@@ -60,6 +60,7 @@ internal fun InboxResults(
     listed.category?.let { category = it }
     TopForNewResults(listState, listOf(state.search, state.folderPill, category, filters, state.resultsShown))
     LoadMoreNearEnd(listState, status.canLoadMore, frame.onLoadMore)
+    LoadMoreOnReturn(listState, status, frame.onLoadMore)
     LoadMoreWhenEmpty(results.isEmpty(), emptyListScope(state, listed), status, frame.onLoadMore)
     val collapse = rememberPanelCollapse(listState)
     SideEffect { frame.collapse.source = collapse }

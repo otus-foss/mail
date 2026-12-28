@@ -88,10 +88,10 @@ class AttachmentTransfersTest {
             return downloaded.await()
         }
 
-        override suspend fun bytes(
+        override suspend fun fetchForThumbnail(
             message: MailMessage,
             file: MailAttachment,
-        ): ByteArray? = null
+        ): StoredFile? = null
 
         override suspend fun isKept(
             message: MailMessage,

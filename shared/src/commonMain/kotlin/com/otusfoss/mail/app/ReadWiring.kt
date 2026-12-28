@@ -190,10 +190,9 @@ internal fun ReadContext.view(actions: MessageActions): ReadView =
 internal fun ReadContext.previewBody(): PreviewBody =
     PreviewBody { message, onLoaded -> MessagePreviewBody(message, this, onLoaded) }
 
-/** The text and HTML of each mail, whose embedded pictures stay on the device while it can seal them. */
-internal fun MailServices.messageBodies(): MessageBodies {
-    val pictures = stores.cipher?.let { EmbeddedPictures(stores.downloads, retention, it) }
-    return JmapMessageBodies(
+/** The text and HTML of each mail, whose embedded [pictures] stay on the device while it can seal them. */
+internal fun MailServices.messageBodies(pictures: EmbeddedPictures?): MessageBodies =
+    JmapMessageBodies(
         connections,
         cache,
         domains,
@@ -201,4 +200,3 @@ internal fun MailServices.messageBodies(): MessageBodies {
         trackForwards = trackForwards,
         bodiesSaved = dates::bodiesSaved,
     )
-}

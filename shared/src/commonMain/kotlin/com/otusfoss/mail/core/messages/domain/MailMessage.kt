@@ -33,9 +33,9 @@ data class MailMessage(
     /** Only on mail the user sent: received mail carries no Bcc header. */
     val bcc: List<MailSender> = emptyList(),
     val replyTo: List<MailSender> = emptyList(),
-    /** RFC 5322 Message-ID and References values, which keep a reply in its thread. */
+    /** RFC 5322 Message-ID and References values, which keep a reply in its thread. Null references were not read. */
     val messageIds: List<String> = emptyList(),
-    val references: List<String> = emptyList(),
+    val references: List<String>? = emptyList(),
     /**
      * Whether [body] is only the start of the message, because the server sent no more of it. A cut
      * that more text follows is marked inside [body] instead.

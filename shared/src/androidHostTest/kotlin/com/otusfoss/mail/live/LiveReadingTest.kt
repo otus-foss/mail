@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.files.UploadException
 import com.otusfoss.mail.core.files.UploadFailure
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
+import com.otusfoss.mail.feature.read.data.storedKey
 import kotlinx.coroutines.flow.last
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
@@ -90,7 +91,9 @@ class LiveReadingTest {
                 )
             val attachment = content.attachments.single()
             assertEquals("Données 2026.bin", attachment.name)
-            assertContentEquals(bytes, assertNotNull(mail.services.attachments.bytes(row, attachment)))
+            assertNotNull(mail.services.attachments.fetch(row, attachment))
+            val stored = mail.services.stores.downloads
+            assertContentEquals(bytes, stored.read(attachment.storedKey(mail.loginId)))
         }
 
     @Test

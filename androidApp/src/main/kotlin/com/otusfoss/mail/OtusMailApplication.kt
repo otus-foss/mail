@@ -124,6 +124,7 @@ open class OtusMailApplication :
                     categoriesOn = { behavior.behavior.list.categories.enabled },
                     alerts = MailNotifications(this),
                     network = AndroidNetworkCost(this),
+                    networkReturns = networkReturns(),
                     readBehavior = { behavior.behavior.read },
                     relayTokens = AndroidRelayTokenStore(this),
                     wakeImages = { ImagePrefetchWorker.wake(this, it) },

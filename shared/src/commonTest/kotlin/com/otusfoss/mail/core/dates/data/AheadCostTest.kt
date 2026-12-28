@@ -70,8 +70,8 @@ class AheadCostTest {
     @Test
     fun fiveHundredNewMails() =
         runTest {
-            // Five pages of changes, the envelopes of 25 mails a request, and 100 requests of bodies.
-            assertEquals(125, costOfNew(500, most = 2_800_000))
+            // One page of changes, the envelopes of 25 mails a request, and 100 requests of bodies.
+            assertEquals(121, costOfNew(500, most = 2_800_000))
         }
 
     @Test

@@ -6,9 +6,12 @@ import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.core.storage.isSealedBytes
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.DownloadFolderException
+import com.otusfoss.mail.core.files.GrowingFile
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredEntry
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
+import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -84,6 +87,35 @@ class EmbeddedPicturesTest {
         }
 
     @Test
+    fun aDraftPictureIsDownloadedOncePerBlobAndLeavesWithItsAccount() =
+        runTest {
+            var downloads = 0
+
+            suspend fun draw(blobId: String) =
+                pictures()
+                    .draftPicture(AttachmentBlob("ada", blobId)) { Result.success(byteArrayOf((++downloads).toByte())) }
+                    .getOrThrow()
+
+            draw("b-first")
+            assertContentEquals(byteArrayOf(1), draw("b-first"))
+            assertContentEquals(byteArrayOf(2), draw("b-replaced"))
+
+            AttachmentRetention(folder).forget("ada")
+            assertContentEquals(byteArrayOf(3), draw("b-first"))
+        }
+
+    @Test
+    fun aDraftPictureThatFailedOrIsTooLargeToShowIsNotKept() =
+        runTest {
+            val blob = AttachmentBlob("ada", "b-draft")
+            val large = ByteArray(MAX_INLINE_BYTES.toInt() + 1)
+
+            assertTrue(pictures().draftPicture(blob) { Result.failure(IllegalStateException()) }.isFailure)
+            assertContentEquals(large, pictures().draftPicture(blob) { Result.success(large) }.getOrThrow())
+            assertTrue(folder.entries().isEmpty())
+        }
+
+    @Test
     fun aKeyThatLastsOnlyThisProcessReplacesNothing() =
         runTest {
             pictures().keep(key, bytes)
@@ -97,10 +129,10 @@ class EmbeddedPicturesTest {
         runTest {
             val full =
                 object : DownloadFolder by folder {
-                    override suspend fun write(
+                    override suspend fun resume(
                         key: StoredKey,
                         name: String,
-                        fill: suspend (append: suspend (ByteArray) -> Unit) -> Unit,
+                        fill: suspend (GrowingFile) -> Unit,
                     ): StoredEntry = throw DownloadFolderException("disk full")
 
                     override suspend fun entries(): List<StoredEntry> = throw DownloadFolderException("disk full")
@@ -116,12 +148,12 @@ class EmbeddedPicturesTest {
         runTest {
             val slow =
                 object : DownloadFolder by folder {
-                    override suspend fun write(
+                    override suspend fun resume(
                         key: StoredKey,
                         name: String,
-                        fill: suspend (append: suspend (ByteArray) -> Unit) -> Unit,
+                        fill: suspend (GrowingFile) -> Unit,
                     ): StoredEntry {
-                        folder.write(key, name, fill)
+                        folder.resume(key, name, fill)
                         awaitCancellation()
                     }
                 }

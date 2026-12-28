@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftAttachment
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.OriginalEmail
 import com.otusfoss.mail.core.messages.domain.OriginalMessage
 import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.messages.domain.matching
@@ -122,7 +123,8 @@ private fun OriginalMessage.reply(
         subject = subject.prefixed(REPLY_PREFIX, replyPattern),
         quote = replyBody(),
         inReplyTo = messageIds,
-        references = (references + messageIds).distinct(),
+        references = (references.orEmpty() + messageIds).distinct(),
+        unreadReferences = if (references == null) OriginalEmail(this.accountId, emailId) else null,
     )
 }
 

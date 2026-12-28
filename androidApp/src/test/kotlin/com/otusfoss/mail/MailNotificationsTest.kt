@@ -20,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** A message as the new-mail check reports it. */
@@ -172,6 +173,38 @@ class MailNotificationsTest {
         notifications.clear(listOf(AlertedMail("ada", "m1")))
         assertEquals(setOf("bob/m1", "bob"), manager.activeNotifications.map { it.tag }.toSet())
     }
+
+    @Test
+    fun aFullShadeMakesRoomByDroppingTheOldestMailAlerts() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = MailNotifications(app) { PreviewChoices() }
+        // The reminder and the code are the oldest, and stay.
+        val kept = listOf(arrived(0).copy(returned = true), arrived(1).copy(code = "123456"))
+        notifications.show(kept + (2..19).map(::arrived))
+        assertEquals(MOST_ALERTS, notifications.showing().size)
+        notifications.show(listOf(arrived(20, login = "bob"), arrived(21, login = "bob")))
+        val expected = listOf(0, 1) + (4..19)
+        assertEquals(
+            expected.map { "ada/m$it" }.toSet() + setOf("ada", "bob/m20", "bob/m21", "bob"),
+            manager.activeNotifications.map { it.tag }.toSet(),
+        )
+    }
+
+    @Test
+    fun moreMailThanFitsKeepsTheNewest() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        MailNotifications(app) { PreviewChoices() }.show((1..60).map(::arrived))
+        assertEquals(
+            (41..60).map { "ada/m$it" }.toSet() + "ada",
+            manager.activeNotifications.map { it.tag }.toSet(),
+        )
+    }
+
+    /** Mail that arrived [second]s after the first. */
+    private fun arrived(
+        second: Int,
+        login: String = "ada",
+    ) = mail("m$second", login).let { it.copy(receivedAt = it.receivedAt + second.seconds) }
 
     @Test
     fun nothingIsPostedWithoutPermission() {

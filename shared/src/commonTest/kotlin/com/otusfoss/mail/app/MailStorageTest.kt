@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
 import com.otusfoss.mail.core.remoteimages.data.InMemoryRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.domain.CachedImage
 import com.otusfoss.mail.core.remoteimages.domain.ImageType

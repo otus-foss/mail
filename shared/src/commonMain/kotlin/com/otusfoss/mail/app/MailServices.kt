@@ -72,6 +72,7 @@ import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import com.otusfoss.mail.feature.read.data.AttachmentCache
 import com.otusfoss.mail.feature.read.data.AttachmentRetention
+import com.otusfoss.mail.feature.read.data.EmbeddedPictures
 import com.otusfoss.mail.feature.read.data.JmapAttachmentDownloads
 import com.otusfoss.mail.feature.read.data.JmapConversationMessages
 import com.otusfoss.mail.feature.read.data.JmapDeliveries
@@ -103,7 +104,7 @@ class MailServices(
     internal val stores: MailDeviceStores = MailDeviceStores(),
     internal val pickers: MailPickers = MailPickers(),
     internal val host: MailPlatform = MailPlatform(),
-    /** Where saved logins and waiting changes are read and written, off the main thread. */
+    /** Where saved logins, waiting changes, and the lists' avatars are read and written, off the main thread. */
     internal val io: CoroutineContext = Dispatchers.IO,
     /** The main thread, where [work] runs and the dates in mail change. A test has none. */
     internal val main: CoroutineContext = Dispatchers.Main,
@@ -124,7 +125,6 @@ class MailServices(
 
     /** Whether Mail is on screen; the platform reports it. */
     val visibility = MailVisibility()
-
     internal val serverStates by lazy { ServerStateCheck(connections) }
 
     /** The device's copy of each login's mail; see docs/storage.md. */
@@ -146,7 +146,7 @@ class MailServices(
                 remoteImages.restore(it)
             }
         val followers =
-            listOf(changes, compose.drafts, folderChanges, reminders.kept, device, accountCache) +
+            listOf(changes.syncs, changes, compose.drafts, folderChanges, reminders.kept, device, accountCache) +
                 listOf(dates, retention, avatars, contactPhotos)
         AccountServices(client, connections, logins, followers, host.signIn, stores.removals)
     }
@@ -181,9 +181,12 @@ class MailServices(
         JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites)
     }
     internal val trackForwards: Boolean get() = host.trackForwards
-    internal val bodies: MessageBodies by lazy { messageBodies() }
+    internal val bodies: MessageBodies by lazy { messageBodies(pictures) }
+    private val pictures by lazy { stores.cipher?.let { EmbeddedPictures(stores.downloads, retention, it) } }
     private val compose: JmapComposeMail by lazy {
-        JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox, reminders.kept)
+        val waiting = stores.waiting.drafts
+        val kept = pictures?.let { it::draftPicture }
+        JmapComposeMail(connections, mailboxes, changes, cache, waiting, host.wakeOutbox, reminders.kept, kept)
     }
     internal val drafts: DeviceDrafts get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender
@@ -268,9 +271,8 @@ class MailServices(
         PushSubscriptions(connections, states, deviceClientId, push.types, formerId, beforeCreate = beforeCreate)
 
     /**
-     * Sends the messages the outbox kept that are due, the marks and moves that wait, the drafts
-     * written offline, and the folder changes that wait, as from a background job after the app
-     * closed. True when some still wait for the network, so the job should run again.
+     * Sends the due messages of the outbox, and the marks, moves, offline drafts, and folder changes that wait, as from
+     * a background job after the app closed. True when some still wait for the network, so the job should run again.
      */
     suspend fun resumeOutbox(): Boolean {
         outbox.resume()

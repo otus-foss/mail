@@ -124,7 +124,8 @@ class JmapDraftSender internal constructor(
     ): SentMessage {
         val folder = folderFor(route, time) ?: failSend(SendFailure.Mail(MailFailure.ServerProblem))
         val email =
-            draft
+            copies.references
+                .complete(draft)
                 .toEmail(folder, inlineImages(draft.htmlContent(), copies.images))
                 .let { if (time is SendTime.Scheduled) it.sendingAt(time.at) else it }
                 .replyingTo(route.replyTo)

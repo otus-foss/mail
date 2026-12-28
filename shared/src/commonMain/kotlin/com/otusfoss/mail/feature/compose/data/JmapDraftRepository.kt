@@ -105,7 +105,11 @@ internal class JmapDraftRepository(
             val drafts = copies.draftsFolder(account) ?: throw DraftException(DraftFailure.NoDraftsFolder)
             val messageId = newMessageId()
             val html = account.inlineImages(draft.htmlContent(), copies.images)
-            val email = draft.copy(messageId = messageId).toEmail(drafts, html)
+            val email =
+                copies.references
+                    .complete(draft)
+                    .copy(messageId = messageId)
+                    .toEmail(drafts, html)
             val result =
                 try {
                     copies.files.create(account, CREATION_ID, email, draft)

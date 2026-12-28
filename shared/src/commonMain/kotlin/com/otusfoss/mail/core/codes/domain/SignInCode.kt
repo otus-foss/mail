@@ -45,12 +45,12 @@ class CodeMail(
  * forward has no code of its own. A wrong code is worse than none, so any doubt gives null.
  */
 fun findSignInCode(mail: CodeMail): SignInCode? {
+    if (mail.fromList || mail.subject.notificationSubject(allowForwards = false) == null) return null
     val texts = listOf(mail.subject) + mail.texts
     val sources = texts.map(::codeLines)
     val labeled = sources.any { lines -> lines.any { it.words.any(Word::names) } }
-    val own = !mail.fromList && mail.subject.notificationSubject(allowForwards = false) != null
     return sources
-        .takeIf { own && labeled }
+        .takeIf { labeled }
         .orEmpty()
         .flatMap { lines -> lines.indices.flatMap { codesAt(lines, it) } }
         .distinctBy(::codeKey)

@@ -22,7 +22,11 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
 - **Reply** goes to the original's Reply-To addresses when present, otherwise its sender. A
   Reply-To that uses the sender's name with another address is named by that address. The subject gets "Re: " unless it already starts with
   "Re:" in any case. `inReplyTo` holds the original's Message-ID, and `references` holds its
-  References followed by its Message-ID, so the reply stays in the thread. The body starts
+  References followed by its Message-ID, so the reply stays in the thread. Most pages of a
+  [long conversation](jmap.md#a-conversation) do not know their References. `unreadReferences` then
+  names the original, and `OriginalReferences` adds them when the reply is saved or sent, from the
+  original's body on the device or else from the server. While neither answers, the reply waits on
+  the device or in the outbox, and nothing is stored with short References. The body starts
   empty. The quote, kept apart from it in `Draft.quote`, is "On <date>, <name> wrote:" and the
   original with each line quoted by "> ". The original is the text the reader sees: of a mail with
   HTML that HTML's [visible text](jmap.md), of another its plain text. A forward and **Whole thread**
@@ -561,6 +565,11 @@ automatic replies (RFC 3834), and delivery and read reports do not count. A look
 `Unknown`, never "no reply", and so is a possible reply while the user's own addresses cannot be read. A
 server that cannot search headers leaves the answer to the thread.
 
+A lookup of many mails shares one request, or a few on a server with low limits, and keeps only what
+that request tells for certain. Each other mail is then looked up alone: one the answer lacks, since it
+may only be missing from it, and one without a reply when the server refused the shared search or cut
+its matches short, since one mail's replies may hide another's.
+
 Once the mail came back, its page in the Read view shows "No reply yet" and how long ago it went out
 above its text. The card stays after the mail was opened and folds away when somebody replies.
 
@@ -723,7 +732,7 @@ To line, and the quote choice in the sheet; `JmapThreadHistoryTest` the thread r
 signature HTML and images, copying and failed saves, `PresetTimeTest` the Send later times,
 `ReplyWaitTest` and `DraftReminderTest` when a mail without a reply comes back, `OutboxRemindersTest`
 setting and dropping its reminder on each way a send can end, `ReminderToastsTest` the toasts,
-`JmapReplyLookupTest` finding a reply, `RemindIfNoReplyScreenTest` the menu row, sheet, and line above the bar,
+`JmapReplyLookupTest` finding a reply, `JmapReplyLookupAllTest` finding the replies to many mails at once, `RemindIfNoReplyScreenTest` the menu row, sheet, and line above the bar,
 `ComposePanelTest` the grown panel, its rows, and the line that opens it,
 `OutgoingMailTest` the Undo window on the server and on the device, sending early with a swipe, and turning it off, `OfflineUndoTest` Undo and the swipe without a network, `HeldOutboxTest` Undo and the swipe finished after a restart, `SendNowAgainTest` sending a held message early a second time, `UndoSendSettingTest` the delay setting, Retry, and undoing a scheduled message, the list, the editor with its size list,
 and the copy sheet. Their screenshots of each state are compared with

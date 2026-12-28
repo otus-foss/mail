@@ -10,6 +10,7 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
+import com.otusfoss.mail.feature.compose.domain.KeptPicture
 
 /**
  * Uploads attachments to the account's blob endpoint (RFC 8620, section 6.1). A file larger than
@@ -19,6 +20,7 @@ import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 class JmapAttachmentUploads internal constructor(
     private val connections: JmapConnections,
     private val files: DraftFiles,
+    private val kept: KeptPicture? = null,
 ) : AttachmentUploads {
     override suspend fun maxBytes(accountId: String): Int =
         try {
@@ -43,7 +45,10 @@ class JmapAttachmentUploads internal constructor(
         blob: AttachmentBlob,
         type: String,
         maxBytes: Int,
-    ): Result<ByteArray> = attempt(blob.accountId) { files.download(it, blob.blobId, type, maxBytes.toLong()) }
+    ): Result<ByteArray> {
+        val fetch = suspend { attempt(blob.accountId) { files.download(it, blob.blobId, type, maxBytes.toLong()) } }
+        return kept?.takeIf { type.startsWith("image/") }?.invoke(blob, fetch) ?: fetch()
+    }
 
     /** What [transfer] gives on the account of [accountId]; a failed result holds an [UploadException]. */
     private suspend fun <T> attempt(

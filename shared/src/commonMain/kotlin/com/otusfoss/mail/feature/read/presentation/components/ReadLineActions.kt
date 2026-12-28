@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentActions
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
-import com.otusfoss.core.designsystem.shared.people.elements.decodeImage
+import com.otusfoss.core.designsystem.shared.people.elements.decodeImageFile
 import com.otusfoss.mail.core.dates.presentation.addedFile
 import com.otusfoss.mail.core.dates.presentation.cardStored
 import com.otusfoss.mail.core.messages.domain.MailAttachment
@@ -83,8 +83,8 @@ internal class ReadLineActions(
     ): ImageBitmap? =
         file
             .takeIf { it.drawable() && it.size in 1..thumbnailLimit }
-            ?.let { transfers.bytes(message, it) }
-            ?.let { withContext(Dispatchers.Default) { decodeImage(it, THUMBNAIL_PIXELS) } }
+            ?.let { transfers.fetchForThumbnail(message, it) }
+            ?.let { withContext(Dispatchers.Default) { decodeImageFile(it.path, THUMBNAIL_PIXELS) } }
 
     private val thumbnailLimit: Long
         get() =

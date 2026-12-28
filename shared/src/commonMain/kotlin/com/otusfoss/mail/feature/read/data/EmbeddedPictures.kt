@@ -5,6 +5,8 @@ import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
+import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.remoteimages.data.guarded
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -54,6 +56,16 @@ class EmbeddedPictures(
                 throw cancelled
             }
         }
+    }
+
+    /** A saved draft's picture, from the device or else from [download]. A draft names its login only. */
+    suspend fun draftPicture(
+        blob: AttachmentBlob,
+        download: suspend () -> Result<ByteArray>,
+    ): Result<ByteArray> {
+        val key = pictureKey(blob.accountId, blob.accountId, blob.blobId)
+        read(key)?.let { return Result.success(it) }
+        return download().onSuccess { if (it.size <= MAX_INLINE_BYTES) keep(key, it).also { fitBudget() } }
     }
 
     /** Makes room after pictures were kept, among the pictures alone while the attachments fit. */

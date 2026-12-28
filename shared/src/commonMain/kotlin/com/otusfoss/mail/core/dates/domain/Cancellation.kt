@@ -81,7 +81,7 @@ private fun cancels(sentence: String): Boolean =
 
 /** "Cancelled because a passenger is ill" names the passenger as the reason, not as what is off. */
 private fun keepsAPart(sentence: String): Boolean =
-    cancels(sentence) && PART.containsMatchIn(REASON.replace(sentence, " "))
+    PART.containsMatchIn(REASON.replace(sentence, " ")) && cancels(sentence)
 
 /** Whether one of the [sentences] cancels a part of the booking, such as a seat, which leaves the others standing. */
 internal fun cancelsAPart(sentences: List<Said>): Boolean =

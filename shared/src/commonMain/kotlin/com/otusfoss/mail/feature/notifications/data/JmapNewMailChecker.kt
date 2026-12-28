@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.notifications.data
 
-import com.otusfoss.core.jmap.ChangesMethod
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
@@ -12,6 +11,7 @@ import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.messages.data.emailChangePages
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.notifications.domain.AlertRules
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
@@ -147,54 +147,24 @@ class JmapNewMailChecker(
         since: String,
         showing: List<String>,
     ): LoginCheck {
-        val changes =
-            try {
-                changePages(account, since)
-            } catch (error: JmapException.MethodError) {
-                // The server forgot the old state; start again from now rather than report old
-                // mail, and look at every alert, since any of them may have changed.
-                if (error.type != CANNOT_CALCULATE_CHANGES) throw error
-                null
-            } ?: return startFromNow(account, mailboxes.handledAlerts(account, showing, alertRules))
+        // Saving a state short of the newest would alert older mail now and the newest only later, so
+        // a login too far behind, or whose pages take too long, starts again from now, as one whose
+        // state the server forgot. Any of its alerts may have changed, so each is looked at.
+        val deadline = now() + PAGES_WAIT
+        val pages =
+            account.emailChangePages(since, MAX_CHANGES, inTime = { now() <= deadline })
+                ?: return startFromNow(account, mailboxes.handledAlerts(account, showing, alertRules))
+        val listed = pages.flatMap { it.created + it.updated + it.destroyed }.toSet()
         // Mail listed as created has an alert when a check posted it and could not save its state.
-        val changed = showing.filter { it in changes.touched || it in changes.created }
+        val changed = showing.filter { it in listed }
+        val newest = pages.flatMap { it.created }.takeLast(MAX_FETCHED)
         return LoginCheck(
             account.login.id,
-            changes.state,
-            mailboxes.unreadInInbox(account, changes.created.takeLast(MAX_FETCHED), alertRules, findDates(), now()),
+            pages.last().newState,
+            mailboxes.unreadInInbox(account, newest, alertRules, findDates(), now()),
             mailboxes.handledAlerts(account, changed, alertRules),
         )
     }
-
-    /**
-     * Every page of changes since [since], or null past [MAX_PAGES]: saving a state short of the
-     * newest would alert older mail now and the newest only later, so that far behind starts again,
-     * as does a login whose pages take longer than [PAGES_WAIT].
-     */
-    private suspend fun changePages(
-        account: MailAccount,
-        since: String,
-    ): Changes? {
-        var changes = Changes(since)
-        val deadline = now() + PAGES_WAIT
-        repeat(MAX_PAGES) {
-            val page = account.connection.call(ChangesMethod(EmailType, account.id, changes.state, MAX_CHANGES))
-            changes =
-                Changes(
-                    page.newState,
-                    changes.created + page.created,
-                    changes.touched + page.updated + page.destroyed,
-                )
-            if (!page.hasMoreChanges || now() > deadline) return changes.takeUnless { page.hasMoreChanges }
-        }
-        return null
-    }
-
-    private class Changes(
-        val state: String,
-        val created: List<String> = emptyList(),
-        val touched: Set<String> = emptySet(),
-    )
 
     private class LoginCheck(
         val loginId: String,
@@ -205,11 +175,8 @@ class JmapNewMailChecker(
     )
 
     private companion object {
-        const val CANNOT_CALCULATE_CHANGES = "cannotCalculateChanges"
-        const val MAX_CHANGES = 100
-
-        /** Pages carry only ids, so a check reads them all up to this many, to reach the newest mail. */
-        const val MAX_PAGES = 100
+        /** Changes are only ids, so a check reads them all up to this many, to reach the newest mail. */
+        const val MAX_CHANGES = 50_000
 
         /** After a long time offline, only the latest messages are worth a notification. */
         const val MAX_FETCHED = 50

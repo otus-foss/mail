@@ -12,9 +12,9 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 - Threads, as lists of email ids.
 - The emails of conversations of 16 and more that were opened, with what a page of the Read view
   shows. Opening one again reads only the emails the device lacks; see
-  [JMAP](jmap.md#a-conversation). Drafts are left out. These copies are not used offline, since only
+  [JMAP](jmap.md#a-conversation). Drafts are left out. Offline, they use the list's marks, since only
   the server knows their current keywords and mailboxes. A conversation of 400 emails takes about
-  0.7 MB. One whose emails have more than a million characters of `references` in all is not kept.
+  0.6 MB.
 - Bodies of opened messages: the values of their text and HTML body parts, never the content of an
   attached file, a text file's neither. The Inbox and each opened folder page also save the bodies
   of their first 20 rows ahead, so they open without a download and offline. A body with more than
@@ -47,8 +47,10 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 `SqlMailCache` keeps the cache in one SQLite database through SQLDelight. The schema is in
 `shared/src/commonMain/sqldelight/com/otusfoss/mail/core/cache/`. Every read and write runs on
 `Dispatchers.IO`, and each `write {}` is one transaction, so a failed write saves nothing.
-A read of up to 500 ids is one query without a transaction: on Android every transaction starts as a
-write, so a read in one would wait for a sync that is saving.
+A read runs without a transaction, 500 ids to a query: on Android every transaction starts as a write,
+so a read in one would wait for a sync that is saving. `SettledReads` still gives each read one moment
+of the database. It counts saves, and runs a read again when one landed in the middle. After three
+tries it takes a transaction.
 
 - Android opens `otus_mail_sealed_cache.db` in the app's private databases folder. The manifest
   sets `allowBackup="false"` and its backup and data extraction rules exclude every domain, so
@@ -82,6 +84,8 @@ serves the cache, every store, and the image cache.
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
   a row copied over another does not open. A list's rows are opened and decoded in chunks that run
   in parallel, off the UI thread (`mapInParallel`). A write is sealed before its transaction opens.
+  `held` asks which ids have a row that opens. It opens each row once per process and then trusts
+  its id, since the key stays the same, so asking about bodies does not read them each time.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
   [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
   the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where
@@ -154,9 +158,18 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
   platforms through kotlinx-io; each platform adds only file times, its folder setup, and which
   errors mean the disk failed. A file lives in `<group>/<id>/` under its own name, so the app that opens it sees that name. The group is the SHA-256 of the login id and
   the id the SHA-256 of the blob id and file name, so names from the sender never become paths.
-- While a file downloads, its bytes go to a `.partial` file that nothing else reads. A failure,
-  a cancel, or a server that sends too much deletes it and keeps any earlier copy. One file
+- While a file downloads, its bytes go to a `.partial` file that nothing else reads. A cancel, a full
+  disk, or a server that sends too much deletes it and keeps any earlier copy. One file
   downloads once at a time, so a thumbnail and an Open of one file share one download.
+- A thumbnail decodes from the file through Core's `decodeImageFile`, sampled down. On Android a
+  large photo is never in memory whole; iOS reads it into memory first. No picture shows when the
+  file is gone by then; the next visit tries again.
+- When the connection breaks, `.partial` becomes `.interrupted`, and the next try in the same process
+  asks only for the rest; see `downloadStream` in Core's `docs/jmap.md`. The user's tap starts that
+  try, or the thumbnail load when an image's page shows again. Nothing opens, counts, or lists an
+  `.interrupted` file. It continues only when the server says the rest belongs to a file of exactly
+  the size the message gives, so a part without a size never does. Removing the file or the account
+  deletes it.
 - The Read view shows a sticky toast with the share received, such as "Downloading report.pdf ·
   42%", once bytes arrive. Its Cancel stops the download. A file that arrives after the user left the
   message does not open over what they do now: a "Downloaded report.pdf" toast offers **Open**
@@ -182,7 +195,8 @@ mail opens again without a request, also offline. A blob never changes, so nothi
 - The group is the login's, like an attachment's, so removing the account deletes them and the
   Storage page counts them under **Attachments**. The id is `picture-` and the SHA-256 of the mail
   account id and the blob id. The cache saves that account id with the bodies, so an open without a
-  session finds the pictures.
+  session finds the pictures. A saved draft's own pictures are kept the same way, by the login id
+  in place of the account id, once Write has drawn them.
 - No other app opens them, so each is sealed with the device storage cipher and tied to its key. A
   cut, changed, or moved file does not open; it reads as missing and is downloaded again. While the
   cipher's key lasts only this process, none is saved.
@@ -437,12 +451,13 @@ What a trim leaves:
 - The bodies a list saves ahead for its first 20 rows, even when they are older. They come back
   when that list loads, and go again at the next trim.
 
-The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` files that an earlier process left, and downloaded
-attachments that are not kept offline and were last used more than 7 days ago. Opening or
-finding a file counts as a use. After each download, unkept files also go, least recently used
-first, while together they take more than 256 MB, and embedded pictures before any attachment; the
-file just downloaded always stays. Files the user keeps offline are never trimmed: they stay through
-restarts until the user removes them or removes the account.
+The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` and `.interrupted` files that
+an earlier process left, and downloaded attachments that are not kept offline and were last used
+more than 7 days ago. Opening or finding a file counts as a use. After each download, also one that
+broke off, unkept files and `.interrupted` ones go, least recently used first, while together they
+take more than 256 MB, and embedded pictures before any attachment; the file just downloaded always
+stays. Files the user keeps offline are never trimmed: they stay through restarts until the user
+removes them or removes the account.
 
 Removing an account calls `MailCache.forget`, which deletes every object and value of that login,
 `AttachmentRetention.forget`, which deletes every downloaded file of that login, kept or not, and

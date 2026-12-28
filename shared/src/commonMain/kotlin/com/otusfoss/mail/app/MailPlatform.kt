@@ -15,6 +15,7 @@ import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Instant
 
 /**
@@ -39,7 +40,9 @@ import kotlin.time.Instant
  * account is removed. [signIn] lets accounts sign in with a provider in the device's browser; null
  * offers a server and a password only. [calendarLogins] are Calendar's logins, which the first run
  * offers to copy; null where apps can't ask each other, such as on iOS. [contributors] makes the
- * source of the people on the Contributors page, once that page opens.
+ * source of the people on the Contributors page, once that page opens. [networkReturns] counts up each
+ * time the device gets a network, which ends a list's wait after a failed page; null where the
+ * platform does not tell.
  */
 class MailPlatform(
     internal val nightly: NightlyUpdates = NightlyUpdates(),
@@ -60,6 +63,7 @@ class MailPlatform(
     internal val clearWebCache: suspend () -> Unit = {},
     internal val signIn: BrowserSignIn? = null,
     internal val calendarLogins: LoginOffers? = null,
+    internal val networkReturns: StateFlow<Int>? = null,
     internal val contributors: () -> ContributorSource = { GitHubContributors() },
 ) {
     /** Answers Settings' Test connection; nothing of it is built before the first tap. */

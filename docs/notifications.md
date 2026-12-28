@@ -79,10 +79,11 @@ starts and keeps an existing schedule. WorkManager starts on demand from `OtusMa
 Each run calls `JmapNewMailChecker`:
 
 - The first run for a login only saves its current Email state, so old mail never notifies.
-- Later runs read `Email/changes` since the saved state (RFC 8620, section 5.2), every page of
-  100 changes, and fetch at most the 50 newest created messages. A login more than 100 pages
-  behind, or whose pages take more than a minute, starts again from now, like one whose state
-  the server forgot.
+- Later runs read `Email/changes` since the saved state (RFC 8620, section 5.2), in pages
+  of 5,000 changes, and fetch at most the 50 newest created messages. A server that refuses such a
+  page is asked for 100 at a time. A login more than 50,000 changes behind, or whose pages take more
+  than a minute, starts again from now, like one whose state the server forgot. A page counts as at
+  least 100 changes, so a server that sends fewer is asked at most 500 times.
 - Phone rules (Settings › Rules › On this phone) decide each unread message's alert first: the
   first matching Notify rule sets its level, Never drops it, and Quietly and With priority post
   on the `new_mail_quiet` and `new_mail_priority` channels. Mail in Sent, Drafts, Scheduled,
@@ -110,6 +111,9 @@ Mail. A message that a phone rule alerted from another folder keeps its alert wh
 the rule still speaks for it. The account's summary goes with its last alert. The summary says only
 "New mail", so it never needs correcting. Removing posts nothing, so nothing sounds, and Mail never
 posts an alert again because its message changed, such as one marked unread again.
+At most 20 mail alerts show, since Android drops without a word what an app posts past its own
+limit. To make room, the oldest alert of the account with the most goes, and one of a reminder or a
+code only when no other is left.
 
 The alert of a [reminder](reminders.md#notifications) stays when its mail is only read, since that mail
 was often read long ago. It goes once the user opens the mail here, the mail is deleted, or it leaves

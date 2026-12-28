@@ -25,6 +25,7 @@ internal class SenderServer {
         // A scope that never runs, so what a held send clears up later stays out of [calls].
         tidying: CoroutineScope = CoroutineScope(StandardTestDispatcher()),
         dispatcher: CoroutineDispatcher? = null,
+        originalReferences: () -> String = { error("No References were asked for") },
     ): JmapDraftSender {
         val connections =
             adaConnections(session, dispatcher = dispatcher) { body ->
@@ -60,6 +61,12 @@ internal class SenderServer {
                     "Email/get" in body && "\"old\"" in body -> {
                         responses(
                             """["Email/get", {"state": "e", "list": [{"id": "old", $RECEIVED, "keywords": {"${'$'}draft": true}}]}, "c0"]""",
+                        )
+                    }
+
+                    "\"references\"" in body && "Email/get" in body -> {
+                        responses(
+                            """["Email/get", {"state": "e", "list": [{"id": "m1", $RECEIVED, "messageId": ["m1@example.org"], "references": [${originalReferences()}]}]}, "c0"]""",
                         )
                     }
 

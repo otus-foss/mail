@@ -25,6 +25,9 @@ internal val BODY_PROPERTIES =
         "subject",
         // With the fields below, a saved body tells who sent it.
         "from",
+        // A reply to a page of a long conversation takes them from here.
+        "messageId",
+        "references",
         AUTHENTICATION_RESULTS_PROPERTY,
         RECEIVED_PROPERTY,
         "textBody",

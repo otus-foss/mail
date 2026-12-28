@@ -2,16 +2,9 @@ package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
-import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.messages.domain.MailAttachment
-import com.otusfoss.mail.core.messages.domain.MailLocation
-import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -27,7 +20,7 @@ import kotlin.test.assertTrue
 class AttachmentCacheTest {
     private var now = 1_000L
     private val folder = InMemoryDownloadFolder { now }
-    private val server = FakeServer()
+    private val server = FakeAttachmentServer()
 
     private fun retention(budgetBytes: Long = 1_000) = AttachmentRetention(folder, budgetBytes)
 
@@ -46,7 +39,7 @@ class AttachmentCacheTest {
             assertEquals(10, stored.size)
             assertEquals("report.pdf", stored.name)
             assertEquals(1, server.streams)
-            assertContentEquals(server.bytes(report), cache.bytes(ada, report))
+            assertContentEquals(server.bytes(report), folder.read(report.storedKey(ada.location.accountId)))
         }
 
     @Test
@@ -97,7 +90,7 @@ class AttachmentCacheTest {
         runTest {
             val cache = cache()
             server.gate = CompletableDeferred()
-            val thumbnail = async { cache.bytes(ada, photo) }
+            val thumbnail = async { cache.fetchForThumbnail(ada, photo) }
             val opened = async { cache.fetch(ada, photo) }
             runCurrent()
             server.gate?.complete(Unit)
@@ -167,52 +160,4 @@ class AttachmentCacheTest {
             assertTrue(folder.entries().isEmpty())
             assertEquals(2, server.streams)
         }
-
-    /** Sends each file's bytes in pieces of four; see each switch. */
-    private class FakeServer : AttachmentStream {
-        var streams = 0
-        var failing = false
-        var stall = false
-        var extra = 0
-        var gate: CompletableDeferred<Unit>? = null
-
-        fun bytes(file: MailAttachment) = ByteArray(file.size.toInt()) { it.toByte() }
-
-        override suspend fun stream(
-            message: MailMessage,
-            file: MailAttachment,
-            receive: suspend (ByteArray) -> Unit,
-        ): Boolean {
-            streams += 1
-            gate?.await()
-            if (failing) return false
-            val bytes = bytes(file).let { it.copyOf(it.size + extra) }
-            bytes.toList().chunked(PIECE).forEach { piece ->
-                receive(piece.toByteArray())
-                if (stall) awaitCancellation()
-            }
-            return true
-        }
-    }
-
-    private companion object {
-        const val PIECE = 4
-        val report = MailAttachment("report.pdf", "application/pdf", 10, "b-report")
-        val photo = MailAttachment("photo.jpg", "image/jpeg", 6, "b-photo")
-        val notes = MailAttachment("notes.txt", "text/plain", 7, "b-notes")
-        val slides = MailAttachment("slides.key", "application/octet-stream", 8, "b-slides")
-        val unsized = MailAttachment("photo.png", "image/png", 0, "b-unsized")
-        val ada = message("ada")
-        val bob = message("bob")
-
-        fun message(login: String) =
-            MailMessage(
-                "$login/m1",
-                MailSender("Grace", "grace@example.org"),
-                "Files",
-                "",
-                ReceivedAt("2026-11-04", "09:00"),
-                MailLocation("Inbox", login, mailboxRole = MailboxRole.Inbox),
-            )
-    }
 }

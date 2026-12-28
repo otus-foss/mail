@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.messages.domain.quotes
 
+import com.otusfoss.core.text.findAllWithOneMatcher
+
 /**
  * An HTML reply split for the Read view's quote fold: the [main] part the sender wrote, the
  * [quote] markup, and the [header] naming who wrote the quoted message, when found.
@@ -27,7 +29,7 @@ fun splitHtmlQuote(html: String): HtmlQuoteSplit? =
  * the fold's header names the quote instead.
  */
 private fun withoutTrailingSeparator(main: String): String {
-    val separator = SEPARATOR.findAll(main).lastOrNull() ?: return main
+    val separator = SEPARATOR.findAllWithOneMatcher(main).lastOrNull() ?: return main
     val after = main.substring(separator.range.last + 1)
     return if (markupText(after).isBlank()) main.removeRange(separator.range) else main
 }
@@ -100,7 +102,7 @@ private fun blockquoteSplit(
     // Only the last line can have nothing visible after it; the few before it cover markup that hides text.
     val attribution =
         ATTRIBUTION
-            .findAll(before, (start - ATTRIBUTION_REACH).coerceAtLeast(0))
+            .findAllWithOneMatcher(before, (start - ATTRIBUTION_REACH).coerceAtLeast(0))
             .toList()
             .takeLast(ATTRIBUTION_TRIES)
             .lastOrNull { markupText(before.substring(it.range.last + 1)).isBlank() }

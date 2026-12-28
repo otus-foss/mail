@@ -82,7 +82,8 @@ and `SieveScript/set` (RFC 9661, `JmapCapability.SIEVE`) after uploading it as a
 with `Email/set` patches. See [Folders and rules](folders.md).
 
 Messages also load `to`, `cc`, `messageId`, and `references`, so a reply can address everyone and
-stay in its thread.
+stay in its thread. Most pages of a [long conversation](#a-conversation) come
+without `references`.
 
 A row (`data/Conversations.kt`) is the thread's newest email in the shown mailbox, with a
 `MailConversation`. Its count, participants, and newest email leave out drafts and Trash or Junk
@@ -242,9 +243,12 @@ A thread the last sync saw with 16 emails or more keeps its emails on the device
 Opened again, the last call asks only for `keywords`, `mailboxIds`, `receivedAt`, and `size`, and the
 same request asks for the emails the cached thread names and the device lacks. An email that arrived
 since the last sync takes a second request. When a `receivedAt` or `size` differs, the server gave
-the id to another email, so the whole thread is read. A thread with more than `MAX_REFERENCES`
-characters of `references` is not kept and arrives whole each time. So does a shorter thread, because
+the id to another email, so the whole thread is read. A shorter thread always arrives whole, because
 one more round trip would take as long as its emails.
+
+Only the opened email, the newest one, and those that arrive later come with `references`. Each email
+names all emails before it, so for a whole thread they grow with the square of its length. A reply to
+another page reads those of its original when it is saved or sent; see [Write and drafts](compose.md).
 
 ## Invitations
 

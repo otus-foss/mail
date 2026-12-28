@@ -4,8 +4,10 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
+import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.MailAccount
@@ -52,6 +54,9 @@ class EmailChangeQueue(
     // A login's changes go out one batch after another, in the order they were made.
     private val locks = LoginLocks()
 
+    // Tracks syncs over an empty cache. Listed before this queue, it lets a removal end them instead of waiting.
+    internal val syncs = AccountMailCache(InMemoryMailCache())
+
     // Every login's changes share one store value, so its read and rewrite happen one at a time.
     private val storeLock = Mutex()
     private var memory = emptyMap<String, Map<String, JsonObject>>()
@@ -92,7 +97,7 @@ class EmailChangeQueue(
         locks.of(loginId).withLock {
             send(loginId)
             try {
-                sync()
+                syncs.inAccount(loginId) { sync() }
             } finally {
                 // Also when the list closed meanwhile, since the sync may have saved the server's copies.
                 withContext(NonCancellable) { cache.show(loginId, pending(loginId)) }

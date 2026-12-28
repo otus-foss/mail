@@ -45,11 +45,22 @@ const val DATE_FINDER_VERSION = 3
  */
 fun findWrittenDates(mail: DateMail): List<MailDate> {
     val heading = headingLines(mail.subject)
+    val nobodys = mail.fromList && !LIST_TOPIC.containsMatchIn(heading.title)
+    return if (nobodys) emptyList() else datesUnder(heading, mail)
+}
+
+/** The dates [mail] states, with its subject read as [heading]. */
+private fun datesUnder(
+    heading: List<DateLine>,
+    mail: DateMail,
+): List<MailDate> {
+    val title = heading.title
     // Bodies come first, so a date is quoted from a body when one states it.
     val sources = mail.bodies + listOf(heading)
-    val title = heading.title
     val lines = sources.flatten()
     val mentions = stated(sources, SourceContext(mail.arrived, title, renews = false, words = MailWords(lines)))
+    // What follows only takes dates away, and it costs more than finding them.
+    if (mentions.isEmpty()) return emptyList()
     val dueAhead = mentions.any { it.kind == DateKind.Due && it.days.any { day -> day > mail.arrived } }
     // A new day for a visit outweighs the words that called the old one off, unless it is cancelled in its turn.
     val newDays = mentions.filter { it.anew }.flatMapTo(mutableSetOf()) { it.days }

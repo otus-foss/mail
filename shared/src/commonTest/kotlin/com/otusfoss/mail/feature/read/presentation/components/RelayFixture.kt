@@ -83,10 +83,12 @@ internal class RelayFixture {
     /** Runs the work launched, such as a load through the relay. */
     suspend fun runWork() = work.forEach { it() }
 
-    private fun context(
-        setting: RemoteImages,
-        route: ImageRoute,
-        relay: ReadRelay,
+    /** The Read view's context with [setting] on [route], and the attachments of [files]. */
+    fun context(
+        setting: RemoteImages = RemoteImages.Never,
+        route: ImageRoute = ImageRoute.Direct,
+        relay: ReadRelay = ReadRelay(),
+        files: ReadFiles = ReadFiles(downloads = null, saved = null, printer = null),
     ) = ReadContext(
         ReadLoads(
             ConversationMessages { ConversationPages(listOf(it), complete = true) },
@@ -100,7 +102,7 @@ internal class RelayFixture {
             headers = null,
             edits = null,
             person = null,
-            files = ReadFiles(downloads = null, saved = null, printer = null),
+            files = files,
             categories = null,
             sender = ReadSender(blocks = null),
         ),

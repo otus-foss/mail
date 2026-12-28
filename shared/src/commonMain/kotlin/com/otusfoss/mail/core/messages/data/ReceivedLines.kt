@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.core.text.findAllWithOneMatcher
 import com.otusfoss.mail.core.mail.EmailObject
 
 /**
@@ -31,7 +32,7 @@ internal fun submittedBySignIn(
 private fun isBy(
     line: String,
     serverSite: String,
-): Boolean = BY_HOST.findAll(line).any { isOwnServer(it.groupValues[1], serverSite) }
+): Boolean = BY_HOST.findAllWithOneMatcher(line).any { isOwnServer(it.groupValues[1], serverSite) }
 
 private fun isByLocalhost(line: String): Boolean = isBy(line, "localhost")
 

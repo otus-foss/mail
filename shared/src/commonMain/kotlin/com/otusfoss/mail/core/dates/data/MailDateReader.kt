@@ -101,12 +101,11 @@ class MailDateReader(
                 .orEmpty()
                 .filter { !eventsSpokenFor || it.kind != DateKind.Event }
         // Asked here, where the subject of a reply still has its words and the day of arrival is known.
-        val asksNothing =
-            attempt { saysMinutes(mail) || saysPaidOn(mail) } == true
+        val asksNothing by lazy { attempt { saysMinutes(mail) || saysPaidOn(mail) } == true }
         val code = attempt { signInCode(email, body) }
         val read =
             found.copy(
-                dates = (found.dates + phrased.filterNot { asksNothing && it.kind == DateKind.Due }).soonestFirst(),
+                dates = (found.dates + phrased.filterNot { it.kind == DateKind.Due && asksNothing }).soonestFirst(),
                 codeLifetime = code?.lifetime,
                 withdrawals = attempt { withdrawals(mail) }.orEmpty(),
             )

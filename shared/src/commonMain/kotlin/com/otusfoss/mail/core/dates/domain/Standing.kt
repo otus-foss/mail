@@ -17,6 +17,7 @@ internal fun calledOffForTheReader(
     calling: List<Said>,
     mail: List<Said>,
 ): List<Said> {
+    if (calling.isEmpty()) return calling
     val left = calling.filterNot { isARule(it.words) }
     return when {
         saysTheReadersStands(mail) -> {

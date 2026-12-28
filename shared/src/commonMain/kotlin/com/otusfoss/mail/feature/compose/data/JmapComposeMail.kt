@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.messages.domain.DraftFollower
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
+import com.otusfoss.mail.feature.compose.domain.KeptPicture
 import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.SavedDrafts
 import kotlinx.coroutines.CoroutineScope
@@ -37,14 +38,15 @@ class JmapComposeMail(
     waiting: DeviceStore<String, WaitingDraft>? = null,
     wake: (Instant) -> Unit = {},
     follower: DraftFollower = DraftFollower { _, _ -> },
+    keptPicture: KeptPicture? = null,
     newMessageId: () -> String = ::draftMessageId,
     tidying: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
-    private val copies = DraftCopies(mailboxes, follower)
+    private val copies = DraftCopies(mailboxes, OriginalReferences(connections, cache), follower)
     val drafts: DeviceDrafts =
         DeviceDrafts(JmapDraftRepository(connections, copies, cache, newMessageId), waiting, wake, follower = follower)
     val sender: JmapDraftSender = JmapDraftSender(connections, copies, changes, tidying)
-    val uploads: AttachmentUploads = JmapAttachmentUploads(connections, copies.files)
+    val uploads: AttachmentUploads = JmapAttachmentUploads(connections, copies.files, keptPicture)
 
     /** What the outbox asks the server about the messages it sends. */
     val server: OutboxServer = OutboxServer(sender, JmapSendChecker(connections, changes), sender)
@@ -52,11 +54,12 @@ class JmapComposeMail(
 }
 
 /**
- * What saving and sending share: the folders, who follows a draft's id, lost copies, uploaded
- * signature images, and stored files.
+ * What saving and sending share: the folders, the references of the messages replies answer, who
+ * follows a draft's id, lost copies, uploaded signature images, and stored files.
  */
 internal class DraftCopies(
     val mailboxes: Mailboxes,
+    val references: OriginalReferences,
     val follower: DraftFollower = DraftFollower { _, _ -> },
 ) {
     val unanswered = UnansweredDrafts()

@@ -88,7 +88,7 @@ class MailNotifications(
                 .build(),
         )
 
-    override fun showing(): Set<AlertedMail> = manager.messageAlerts(MESSAGE_ID).toSet()
+    override fun showing(): Set<AlertedMail> = manager.messageAlerts(MESSAGE_ID).map { it.mail }.toSet()
 
     override fun clear(mail: List<AlertedMail>) =
         synchronized(posting) {
@@ -132,10 +132,9 @@ class MailNotifications(
         val buttons = Buttons(chosenActions(), failed)
         val ends = codesEnd()
         synchronized(posting) {
-            val arriving = mail.map { AlertedMail(it.loginId, it.emailId) }
-            val dropped = manager.messageAlerts(MESSAGE_ID).overflow(arriving)
+            val dropped = manager.messageAlerts(MESSAGE_ID).overflow(mail.map { it.alert })
             // Before posting, so what arrives finds room.
-            dropped.forEach { manager.cancel(it.tag, MESSAGE_ID) }
+            manager.cancelNow(dropped, MESSAGE_ID)
             mail.groupBy { it.loginId }.forEach { (loginId, messages) ->
                 messages.forEach { arrival ->
                     val alerted = AlertedMail(loginId, arrival.emailId)
@@ -160,7 +159,7 @@ class MailNotifications(
     }.setContentIntent(context.openMessage(mail.loginId, mail.emailId))
         .setWhen(mail.receivedAt.toEpochMilliseconds())
         .setShowWhen(true)
-        .addExtras(AlertedMail(mail.loginId, mail.emailId).extras())
+        .addExtras(mail.alert.extras())
         .staysFor(context, mail, codeLeft, mayReplace = mail.returned || buttons.failed != null)
         .build()
 

@@ -7,8 +7,7 @@ import kotlinx.datetime.LocalDate
 
 /**
  * The kinds a mail can have no date of, whatever its dates say: it says the bill is paid, the plan
- * is cancelled or the appointment is off. A mailing list has no events, and deadlines only under a
- * [title], the folded subject, that speaks of one.
+ * is cancelled or the appointment is off. A mailing list has no events. [title] is the folded subject.
  */
 internal fun ruledOut(
     title: String,
@@ -26,7 +25,6 @@ internal fun ruledOut(
         }
         if (sentences.any(::saysPlanEnds)) add(DateKind.Renewal)
         if (fromList || saysNotBooked(title, lines)) add(DateKind.Event)
-        if (fromList && !LIST_TOPIC.containsMatchIn(title)) addAll(DateKind.entries)
         // A visit is judged with its days, in [saysOff].
         addAll(leftOpen(sentences) - DateKind.Event)
     }

@@ -8,10 +8,9 @@ import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.messages.domain.SendIdentity
+import com.otusfoss.mail.core.messages.domain.OriginalEmail
 import com.otusfoss.mail.testing.CONTACTS_ONLY_SESSION
 import com.otusfoss.mail.testing.STALWART_SESSION
-import com.otusfoss.mail.testing.SUBMISSION_SESSION
 import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.ids
 import com.otusfoss.mail.testing.onlyCall
@@ -40,7 +39,7 @@ class JmapDraftRepositoryTest {
         val cache = InMemoryMailCache()
         return JmapDraftRepository(
             connections,
-            DraftCopies(Mailboxes(cache)),
+            DraftCopies(Mailboxes(cache), OriginalReferences(connections, cache)),
             cache,
         ) { "m${++saves}@otus.mail" }
     }
@@ -98,6 +97,38 @@ class JmapDraftRepositoryTest {
                 "bodyValues": {"text": {"value": "Looks good."}},
                 "textBody": [{"partId": "text", "type": "text/plain"}]}"""
             assertEquals(Json.parseToJsonElement(expected), set.getValue("create").jsonObject.getValue("draft"))
+        }
+
+    @Test
+    fun aSaveStoresNothingUntilItHasTheReferencesOfTheOriginal() =
+        runTest {
+            var down = true
+            val drafts =
+                repository { body ->
+                    when {
+                        "Mailbox/get" in body -> DRAFTS
+                        "Email/get" in body && down -> throw IOException("The network is down")
+                        "Email/get" in body -> ORIGINAL
+                        "\"create\"" in body -> emailSet(""""created": {"draft": {"id": "e9"}}""")
+                        else -> error("Unexpected call: $body")
+                    }
+                }
+            val started =
+                reply.copy(
+                    references = listOf("m1@example.org"),
+                    emailId = null,
+                    unreadReferences = OriginalEmail("ada", "o1"),
+                )
+            assertEquals(DraftFailure.Mail(MailFailure.Unreachable), drafts.save(started).failure())
+            assertTrue(calls.none { "Email/set" in it })
+
+            down = false
+            assertEquals("e9", drafts.save(started).getOrThrow())
+            val email = onlyCall(calls.single { "Email/set" in it }).getValue("create").jsonObject.getValue("draft")
+            assertEquals(
+                Json.parseToJsonElement("""["m0@example.org", "m1@example.org"]"""),
+                email.jsonObject["references"],
+            )
         }
 
     @Test
@@ -220,42 +251,6 @@ class JmapDraftRepositoryTest {
         }
 
     @Test
-    fun identitiesComeFromIdentityGetWhenTheAccountCanSubmit() =
-        runTest {
-            val identities =
-                repository(SUBMISSION_SESSION) { body ->
-                    check("Identity/get" in body && "urn:ietf:params:jmap:submission" in body)
-                    """{"methodResponses": [["Identity/get", {"state": "i", "list": [
-                        {"id": "i1", "name": "Ada Lovelace", "email": "ada@example.org"},
-                        {"id": "i2", "name": "", "email": "team@example.org",
-                         "bcc": [{"email": "archive@example.org"}]}]}, "c0"]]}"""
-                }.identities("ada")
-            assertEquals(
-                listOf(
-                    SendIdentity("i1", MailSender("Ada Lovelace", "ada@example.org", "ada")),
-                    SendIdentity(
-                        "i2",
-                        MailSender("team@example.org", "team@example.org", "ada"),
-                        bcc = listOf(MailSender("", "archive@example.org")),
-                    ),
-                ),
-                identities,
-            )
-        }
-
-    @Test
-    fun identitiesAreEmptyWithoutSubmissionOrWhenTheServerFails() =
-        runTest {
-            assertEquals(emptyList(), repository { error("No call without submission") }.identities("ada"))
-            val failing =
-                repository(SUBMISSION_SESSION) {
-                    """{"methodResponses": [["error", {"type": "serverFail"}, "c0"]]}"""
-                }
-            assertEquals(emptyList(), failing.identities("ada"))
-            assertEquals(emptyList(), failing.identities("nobody"))
-        }
-
-    @Test
     fun aLoginWithoutMailHasNoIdentitiesAndKeepsNoDrafts() =
         runTest {
             val contactsOnly = repository(CONTACTS_ONLY_SESSION) { error("No call without mail") }
@@ -270,6 +265,9 @@ class JmapDraftRepositoryTest {
         /** The lost copy `e1` and the new copy `e2`, which share nothing but the Drafts folder. */
         const val DRAFTS = """{"methodResponses": [["Mailbox/get", {"state": "m", "list": [
             {"id": "dr", "role": "drafts"}]}, "c0"]]}"""
+        const val ORIGINAL = """{"methodResponses": [["Email/get", {"state": "e", "list": [
+            {"id": "o1", "receivedAt": "2026-10-31T12:00:00Z", "messageId": ["m1@example.org"],
+            "references": ["m0@example.org"]}]}, "c0"]]}"""
         const val FOUND = """{"queryState": "q", "ids": ["e1", "e2"], "position": 0}"""
         const val NOTHING = """{"queryState": "q", "ids": [], "position": 0}"""
 

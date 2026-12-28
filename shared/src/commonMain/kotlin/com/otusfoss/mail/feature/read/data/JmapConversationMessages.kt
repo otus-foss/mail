@@ -30,8 +30,8 @@ import kotlinx.datetime.TimeZone
 /**
  * Reads every email of a message's thread with the row properties (RFC 8621, sections 3 and 4.2),
  * so each becomes a page of the Read view. [LongThreads] keeps the emails of long threads for the
- * next open, saved on [saving]. Offline, it falls back to the thread and emails the list saved in
- * [cache], which may lack some of them, or hold too little of one for a page. A page trusts DMARC
+ * next open, saved on [saving]. Offline, it falls back to the thread and emails saved in [cache],
+ * which may lack some of them, or hold too little of one for a page. A page trusts DMARC
  * results only from the server domain [sites] already knows for its login.
  */
 class JmapConversationMessages(
@@ -96,7 +96,7 @@ class JmapConversationMessages(
         }
     }
 
-    /** What the list saved of the row's thread; null when it saved no email of it. */
+    /** The emails of the row's thread the device can show; null when it has none. */
     private suspend fun cached(message: MailMessage): ThreadMails? {
         val loginId = message.location.accountId
         val threadId = message.conversation?.threadId
@@ -106,7 +106,8 @@ class JmapConversationMessages(
                 ?.emailIds
                 .orEmpty()
         val rows = cache.objects(loginId, CacheKind.Email, EmailObject.serializer(), ids)
-        return ThreadMails(rows.values.toList(), complete = false).takeIf { rows.isNotEmpty() }
+        val held = longThreads.offline(loginId, ids) + rows
+        return ThreadMails(ids.mapNotNull(held::get), complete = false).takeIf { held.isNotEmpty() }
     }
 
     /**
@@ -133,6 +134,7 @@ class JmapConversationMessages(
                     failedCheck = page.sender.failedCheck,
                 ).takeIf { page.sender.address.equals(row.sender.address, ignoreCase = true) }
                 ?: page.sender
-        return page.copy(sender = sender)
+        // Without them a reply reads them when it is stored.
+        return page.copy(sender = sender, references = page.references.takeUnless { lacksReferences })
     }
 }
