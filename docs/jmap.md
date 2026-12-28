@@ -163,11 +163,13 @@ A refresh (`messages`) takes these requests per login:
    `Thread/get` of their threads and an `Email/get` of those threads' emails by back-reference
    (RFC 8621, sections 3 and 4.4); `Thread/get` of cached rows' threads that are missing or changed,
    with their emails; and `Email/get` of missing thread emails. A cached email that changed is only
-   asked for `keywords` and `mailboxIds`, because nothing else of an Email can change (RFC 8621,
-   section 4), and its thread is not read again. When the server refuses the back-referenced emails,
-   such as with `requestTooLarge` because the threads hold more than `maxObjectsInGet`, the threads
-   are kept and their emails follow in one more request, split at `maxObjectsInGet`. A refused
-   `Thread/get` leaves each row standing for its own email.
+   asked for `keywords`, `mailboxIds` and `threadId`: RFC 8621, section 4, lets the first two
+   change, and some servers move an email to another thread. A changed row's thread is asked for its
+   email ids, because James leaves threads that grew out of `Thread/changes`, and only emails the
+   cache lacks are read. When the server refuses the back-referenced emails, such as with
+   `requestTooLarge` because the threads hold more than `maxObjectsInGet`, the threads are kept and
+   their emails follow in one more request, split at `maxObjectsInGet`. A refused `Thread/get`
+   leaves each row standing for its own email.
 
 Each cached email says which properties it was read with (`otus:readWith`, a hash of their names). A
 copy that an older release read with other properties is read in full once it changes.

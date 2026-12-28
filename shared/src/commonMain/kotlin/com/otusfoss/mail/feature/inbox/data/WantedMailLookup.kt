@@ -29,7 +29,8 @@ internal suspend fun MailCache.wantedMail(
     val rowThreads = (held - (changedRows.keys - keptRows.keys)).threadIds()
     val heldThreads = if (threads.reset) emptyMap() else cachedThreads(loginId, rowThreads - threads.changed)
     // A thread mostly holds its own row, which was just read.
-    val memberIds = heldThreads.memberIds() - held.keys
+    val threadEmails = heldThreads.memberIds()
+    val memberIds = threadEmails - held.keys
     val unheldMembers = memberIds - heldIds(loginId, CacheKind.Member, memberIds)
     val changedThreads = if (threads.reset) emptySet() else heldIds(loginId, CacheKind.Thread, threads.changed)
     return WantedMail(
@@ -37,7 +38,10 @@ internal suspend fun MailCache.wantedMail(
         threads = rowThreads - heldThreads.keys + changedThreads,
         members =
             unheldMembers - heldIds(loginId, CacheKind.Email, unheldMembers) + (changedMembers.keys - keptMembers.keys),
+        // Some servers leave a thread that grew out of `Thread/changes`, such as James.
+        keptThreads = keptRows.threadIds().intersect(heldThreads.keys),
         kept = KeptMail(keptRows, keptMembers),
+        held = threadEmails,
     )
 }
 

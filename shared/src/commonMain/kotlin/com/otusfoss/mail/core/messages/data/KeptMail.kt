@@ -25,18 +25,19 @@ internal class KeptMail(
         !checked || listOfNotNull(rows[marks.id], members[marks.id]).all { it.receivedAt == marks.receivedAt }
 }
 
-/** The properties of an Email that can change, and the date when it is asked for. */
+/** What can change of an Email, also its thread on some servers, and the date when it is asked for. */
 @Serializable
 internal class EmailMarks(
     val id: String,
     val keywords: Map<String, Boolean> = emptyMap(),
     val mailboxIds: Map<String, Boolean> = emptyMap(),
+    val threadId: String = "",
     val receivedAt: String? = null,
 )
 
 private val EmailMarksType = JmapType("Email", JmapCapability.MAIL, EmailMarks.serializer())
 
-private val MARK_PROPERTIES = listOf("id", "keywords", "mailboxIds")
+private val MARK_PROPERTIES = listOf("id", "keywords", "mailboxIds", "threadId")
 
 /**
  * Reads the marks of [ids] and gives their copies in [kept] with them. Emails the server no longer
@@ -60,4 +61,5 @@ internal fun markGroup(
         }
     }
 
-private fun EmailObject.marked(marks: EmailMarks) = copy(keywords = marks.keywords, mailboxIds = marks.mailboxIds)
+private fun EmailObject.marked(marks: EmailMarks) =
+    copy(keywords = marks.keywords, mailboxIds = marks.mailboxIds, threadId = marks.threadId)
