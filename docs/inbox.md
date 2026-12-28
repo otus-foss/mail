@@ -210,7 +210,11 @@ A new filter shows mail in three steps, each replacing the one before.
 
 A search, filter, or category that matches nothing loaded so far loads older pages by itself, since
 an empty list has nothing to scroll (`IdlePaging`). It stops after three pages in a row that add
-nothing, and says the list is empty only then.
+nothing, and says the list is empty only then. A list whose end is in view asks again after a page
+that failed. After three in a row that brought no rows, such as offline, it waits first: 1, 2, 4, up
+to 30 seconds (`NextPage`). It asks at once when Android reports a network, when the user scrolls
+away from the end and back, and on a refresh. iOS does not report its network, so it waits 1 second
+each time.
 
 ## Folder pages and message actions
 
