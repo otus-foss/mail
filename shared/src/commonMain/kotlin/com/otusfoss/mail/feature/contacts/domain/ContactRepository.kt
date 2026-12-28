@@ -17,21 +17,27 @@ interface ContactRepository {
     /** What the device kept from the last load, without asking any server; null when it kept nothing. */
     suspend fun cached(): ContactsSnapshot? = null
 
-    /** Adds [card] to [book] and returns where it was saved. */
+    /**
+     * Adds [cards] to [book] in one request, and returns the server's answer for each. A request
+     * may be too small for all of them; the answers are then for the first ones, at least one.
+     * When it throws, any of the cards may be stored.
+     */
     suspend fun create(
         book: BookKey,
-        card: Card,
-    ): CardKey
+        cards: List<Card>,
+    ): List<ContactAnswer>
 
     /**
-     * The card in [book] with [card]'s uid, other than those in [ignore], that a create of [card]
-     * whose answer was lost may have stored; null when there is none, so the create goes again.
+     * For each of [cards], the card in [book] with its uid, other than those in [ignore], that a
+     * create whose answer was lost may have stored; null when there is none, so the create goes
+     * again. It makes one request, which like [create]'s may cover only the first ones. The whole
+     * answer is null when the server cannot look for several cards at once; ask for one at a time.
      */
     suspend fun findCreated(
         book: BookKey,
-        card: Card,
+        cards: List<Card>,
         ignore: Set<CardKey>,
-    ): CardKey? = null
+    ): List<CardKey?>?
 
     /** Replaces the properties that differ between [before] and [after]; others stay as the server has them. */
     suspend fun update(
@@ -40,7 +46,11 @@ interface ContactRepository {
         after: Card,
     )
 
-    suspend fun delete(keys: List<CardKey>)
+    /**
+     * Deletes [keys], all of one account, in one request, and returns the server's answer for each.
+     * Like [create]'s, they may be for the first ones only.
+     */
+    suspend fun delete(keys: List<CardKey>): List<ContactAnswer>
 
     /** The image of [photo], a photo of the card [key] that the server keeps as a blob; null when it cannot be read. */
     suspend fun photo(
@@ -58,6 +68,15 @@ data class ContactsSnapshot(
     val cards: List<ContactCard>,
     val hasContacts: Boolean,
     val failedLogins: List<String> = emptyList(),
+)
+
+/**
+ * The server's answer for one change of a request: it took it, and gave a new card the key [created],
+ * or refused it because of [refusal].
+ */
+data class ContactAnswer(
+    val created: CardKey? = null,
+    val refusal: ContactWriteFailure? = null,
 )
 
 /** Why a change did not reach the server. */

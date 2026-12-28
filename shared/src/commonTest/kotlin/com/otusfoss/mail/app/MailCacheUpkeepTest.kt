@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
 import com.otusfoss.mail.core.settings.domain.KeepMail
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -35,7 +36,7 @@ class MailCacheUpkeepTest {
         }
 
     @Test
-    fun trimmingKeepsBodiesAndCategoriesOfTheLastNinetyDays() =
+    fun trimmingKeepsBodiesPagesAndCategoriesOfTheLastNinetyDays() =
         runTest {
             val now = Instant.parse("2026-10-18T12:00:00Z")
             val cache = InMemoryMailCache()
@@ -43,6 +44,8 @@ class MailCacheUpkeepTest {
                 put(CacheKind.Body, "old", "old", (now - 91.days).toEpochMilliseconds())
                 put(CacheKind.Body, "recent", "recent", (now - 89.days).toEpochMilliseconds())
                 put(CacheKind.Email, "old", "old", (now - 91.days).toEpochMilliseconds())
+                put(CacheKind.Page, "old", "old", (now - 91.days).toEpochMilliseconds())
+                put(CacheKind.Page, "recent", "recent", (now - 89.days).toEpochMilliseconds())
                 put(CacheKind.Category, "old", "old", (now - 91.days).toEpochMilliseconds())
                 put(CacheKind.Category, "recent", "recent", (now - 89.days).toEpochMilliseconds())
                 put(CacheKind.Dates, "old", "old", (now - 91.days).toEpochMilliseconds())
@@ -52,6 +55,7 @@ class MailCacheUpkeepTest {
             MailServices(stores = MailDeviceStores(cache = cache)).trimCache(now)
 
             assertEquals(setOf("recent"), cache.readAll("ada", CacheKind.Body).keys)
+            assertEquals(setOf("recent"), cache.readAll("ada", CacheKind.Page).keys)
             assertEquals(setOf("recent"), cache.readAll("ada", CacheKind.Category).keys)
             assertEquals(setOf("old"), cache.readAll("ada", CacheKind.Email).keys)
             assertEquals(setOf("ahead"), cache.readAll("ada", CacheKind.Dates).keys)

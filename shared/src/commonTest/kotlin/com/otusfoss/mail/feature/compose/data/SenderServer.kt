@@ -19,6 +19,7 @@ internal class SenderServer {
         submitted: String = """"created": {"send": {"id": "s1"}}""",
         tidied: String = """"updated": {"m1": null}, "destroyed": ["old"]""",
         originalKeywords: String = "{}",
+        originalReferences: () -> String = { error("No References were asked for") },
     ): JmapDraftSender {
         val connections =
             adaConnections(session) { body ->
@@ -54,6 +55,12 @@ internal class SenderServer {
                     "Email/get" in body && "\"old\"" in body -> {
                         responses(
                             """["Email/get", {"state": "e", "list": [{"id": "old", $RECEIVED, "keywords": {"${'$'}draft": true}}]}, "c0"]""",
+                        )
+                    }
+
+                    "\"references\"" in body && "Email/get" in body -> {
+                        responses(
+                            """["Email/get", {"state": "e", "list": [{"id": "m1", $RECEIVED, "messageId": ["m1@example.org"], "references": [${originalReferences()}]}]}, "c0"]""",
                         )
                     }
 

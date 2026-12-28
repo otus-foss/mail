@@ -16,16 +16,19 @@ internal class Candidate(
     val ownLine: Boolean get() = value.all { it in 'A'..'Z' }
 }
 
-/** One non-empty line of a message, with its [words] and the [candidates] that look like codes. */
+/**
+ * One non-empty line of a message, with its [words] and the [candidates] that look like codes. Both
+ * are read when first asked for, since most mail names no code and needs no candidates.
+ */
 internal class CodeLine(
     val text: String,
-    val words: List<Word>,
-    val candidates: List<Candidate>,
-)
+) {
+    val words: List<Word> by lazy(LazyThreadSafetyMode.NONE) { words(text) }
+    val candidates: List<Candidate> by lazy(LazyThreadSafetyMode.NONE) { candidates(text) }
+}
 
 /** The non-empty lines of [text], its first [MAX_CHARS] characters, as [plainLines] reads them. */
-internal fun codeLines(text: String): List<CodeLine> =
-    text.plainLines(MAX_CHARS).map { CodeLine(it, words(it), candidates(it)) }
+internal fun codeLines(text: String): List<CodeLine> = text.plainLines(MAX_CHARS).map(::CodeLine)
 
 /**
  * Whether [code] stands beside a word on its line that names it, a few words before or after it in

@@ -10,36 +10,30 @@ import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.shortcuts
 
 /**
- * The account's folders that [shown] keeps as places to put mail, in tree order, in the color
- * [colorOf] gives them. The user's own folders are nested as if system folders and Read later were
- * not there.
+ * The account's folders as places to put mail, in tree order, in the color [colorOf] gives them. The
+ * user's own folders are nested as if system folders and Read later were not there.
  */
-internal fun AccountFolders.moveTargets(
-    colorOf: (MailFolder) -> String?,
-    shown: (MailFolder) -> Boolean = { true },
-): List<MoveTarget> {
+internal fun AccountFolders.moveTargets(colorOf: (MailFolder) -> String?): List<MoveTarget> {
     val own = folderTree { !isOwnFolder(it) }.associateBy { it.folder.id }
     val paths =
         sharedFolders(listOf(this))
             .flatMap { it.flatten() }
             .flatMap { shared -> shared.folders.map { it.id to shared.path } }
             .toMap()
-    return folderTree()
-        .filter { shown(it.folder) }
-        .map { node ->
-            val ownNode = own[node.folder.id]
-            MoveTarget(
-                node.folder.id,
-                node.path,
-                node.folder.role?.takeIf { it in SHORTCUTS },
-                name = node.folder.name,
-                depth = ownNode?.depth ?: 0,
-                own = ownNode != null,
-                path = paths[node.folder.id],
-                color = colorOf(node.folder),
-                accountId = accountId,
-            )
-        }
+    return folderTree().map { node ->
+        val ownNode = own[node.folder.id]
+        MoveTarget(
+            node.folder.id,
+            node.path,
+            node.folder.role?.takeIf { it in SHORTCUTS },
+            name = node.folder.name,
+            depth = ownNode?.depth ?: 0,
+            own = ownNode != null,
+            path = paths[node.folder.id],
+            color = colorOf(node.folder),
+            accountId = accountId,
+        )
+    }
 }
 
 /** The folders of a rule's [account]: every one to name, and the ones the user can file into. */

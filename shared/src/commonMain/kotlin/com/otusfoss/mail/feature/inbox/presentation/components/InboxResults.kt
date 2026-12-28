@@ -49,11 +49,13 @@ internal fun InboxResults(
     val filters = listed.filters
     val results = listed.matching(state.matching)
     val inboxScroll = rememberLazyListState()
+    KeepRowsInView(frame.place, inboxScroll)
     val searchScroll = rememberLazyListState()
     // Under a search surface the inbox stays as it was; the search's own list starts with its results.
     val listState = if (state.resultsShown) searchScroll else inboxScroll
     TopForNewResults(listState, listOf(state.search, state.folderPill, filters, state.resultsShown))
     LoadMoreNearEnd(listState, status.canLoadMore, frame.onLoadMore)
+    LoadMoreOnReturn(listState, status, frame.onLoadMore)
     LoadMoreWhenEmpty(results.isEmpty(), emptyListScope(state, listed), status, frame.onLoadMore)
     val collapse = rememberPanelCollapse(listState)
     SideEffect { frame.collapse.source = collapse }

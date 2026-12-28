@@ -30,12 +30,13 @@ import kotlin.test.assertEquals
 class CancelledDraftFlushTest {
     private val server = DraftServer()
     private val cache = InMemoryMailCache()
+    private val connections = adaConnections(api = server::answer)
     private var messageIds = 0
     private val drafts =
         DeviceDrafts(
             JmapDraftRepository(
-                adaConnections(api = server::answer),
-                DraftCopies(Mailboxes(cache)),
+                connections,
+                DraftCopies(Mailboxes(cache), OriginalReferences(connections, cache)),
                 cache,
             ) { "m${++messageIds}@otus.mail" },
             DeviceStore(InMemoryStringMapStore(), WaitingDraftStore),
