@@ -6,6 +6,9 @@ import com.otusfoss.mail.core.files.UploadFailure
 import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.messages.domain.accountId
 
+/** Gives a draft's picture from where the device keeps it, or else from the download it is handed. */
+typealias KeptPicture = suspend (AttachmentBlob, suspend () -> Result<ByteArray>) -> Result<ByteArray>
+
 /** Uploads files to an account, for drafts to carry. */
 fun interface AttachmentUploads {
     /** The server upload limit, capped by the device's in-memory file limit. */

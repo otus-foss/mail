@@ -14,15 +14,14 @@ internal fun saysCalledOff(sentence: String): Boolean =
 
 /**
  * "There is no class" reads like a denial, and is none. The sender's own jazz night is not the
- * reader's visit.
+ * reader's visit. Hardly any sentence says that something [happened], so that is asked first.
  */
 private fun saysSo(words: String): Boolean =
     if (NO_CLASS.containsMatchIn(words)) {
         words.statesAny(NO_CLASS)
     } else {
-        !VERB_FIRST_CONDITION.containsMatchIn(words) &&
-            !DENIED.containsMatchIn(words) && !OWN_NEWS.containsMatchIn(words) && !isAboutAnother(words) &&
-            happened(words)
+        happened(words) && !VERB_FIRST_CONDITION.containsMatchIn(words) &&
+            !DENIED.containsMatchIn(words) && !OWN_NEWS.containsMatchIn(words) && !isAboutAnother(words)
     }
 
 /** Whether [text], folded, holds any of the words this is about, which most sentences and mails do not. */
@@ -35,7 +34,7 @@ private fun happened(sentence: String): Boolean =
         (SORRY.containsMatchIn(sentence) && sentence.statesAny(MUST)) ||
         // "Your e-mail address is not confirmed" is about no booking.
         (NEEDS_A_BOOKING.any { sentence.statesAny(it) } && namesABooking(sentence)) ||
-        (pointsAtOne(sentence) && saysDoesNotHappen(sentence) && statesItDoesNotHappen(sentence))
+        (saysDoesNotHappen(sentence) && statesItDoesNotHappen(sentence) && pointsAtOne(sentence))
 
 /** "It will not go ahead" needs something to be: a thing that is booked, the reader's, or a day. */
 private fun pointsAtOne(sentence: String): Boolean =

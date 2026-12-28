@@ -14,7 +14,7 @@ import com.otusfoss.mail.core.mail.toMailFailure
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.mailbox.inBin
+import com.otusfoss.mail.core.mailbox.outsideBins
 import com.otusfoss.mail.core.messages.data.ThreadView
 import com.otusfoss.mail.core.messages.data.WaitingMail
 import com.otusfoss.mail.core.messages.data.boxes
@@ -278,10 +278,7 @@ private suspend fun MailCache.newerRowsOf(
 }
 
 /** These folders outside Trash and Spam, in the order a row's folder is chosen. */
-private fun List<MailFolder>.shownFromFirst(): List<MailFolder> =
-    filterNot {
-        it.inBin(this)
-    }.sortedWith(SHOWN_FROM_FIRST)
+private fun List<MailFolder>.shownFromFirst(): List<MailFolder> = outsideBins().sortedWith(SHOWN_FROM_FIRST)
 
 /** A folder that stays quiet, such as Sent, comes last, so that mail also filed elsewhere shows from there. */
 private val SHOWN_FROM_FIRST =

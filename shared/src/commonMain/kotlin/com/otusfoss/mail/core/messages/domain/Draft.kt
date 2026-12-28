@@ -8,7 +8,9 @@ import kotlinx.serialization.Serializable
  * its formatting, empty while it has none. [quote] is the original a reply quotes or a forward
  * carries, which follows the body and the [signature]. [emailId] is the server's copy in the Drafts
  * folder once saved; JMAP Email content cannot change, so each save replaces that copy.
- * [inReplyTo] and [references] keep a reply in its thread. [attachments] go after the body as files.
+ * [inReplyTo] and [references] keep a reply in its thread. When the References of the message it
+ * answers were not read, [references] lacks them and [unreadReferences] names that message, so the
+ * save or send that stores the draft adds them. [attachments] go after the body as files.
  * [messageId] is the Message-ID a send gives it, so a send whose answer was lost can be found.
  */
 @Serializable
@@ -28,6 +30,14 @@ data class Draft(
     val emailId: String? = null,
     val attachments: List<DraftAttachment> = emptyList(),
     val messageId: String? = null,
+    val unreadReferences: OriginalEmail? = null,
+)
+
+/** The email [emailId] of the login [loginId], which a draft answers. */
+@Serializable
+data class OriginalEmail(
+    val loginId: String,
+    val emailId: String,
 )
 
 /** Why a draft could not be saved or discarded. */

@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.AnsweredMessage
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.OriginalEmail
 import com.otusfoss.mail.core.messages.domain.SendException
 import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SendTime
@@ -15,6 +16,7 @@ import com.otusfoss.mail.testing.callsIn
 import com.otusfoss.mail.testing.path
 import com.otusfoss.mail.testing.receivedAt
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -223,5 +225,32 @@ class JmapDraftSenderTest {
                     .getOrThrow()
                     .marked,
             )
+        }
+
+    @Test
+    fun aReplyFromTheOutboxGoesOnlyOnceItHasTheReferencesOfItsOriginal() =
+        runTest {
+            val waiting =
+                reply.copy(
+                    inReplyTo = listOf("m1@example.org"),
+                    references = listOf("m1@example.org"),
+                    unreadReferences = OriginalEmail("ada", "m1"),
+                )
+
+            val offline =
+                server
+                    .sender(originalReferences = { throw IOException("The network is down") })
+                    .send(waiting, answered = null, SendTime.Now)
+            assertEquals(SendFailure.Mail(MailFailure.Unreachable), offline.failure())
+            assertTrue(calls.none { "Email/set" in it }, "Nothing is stored or sent without them")
+
+            calls.clear()
+            server
+                .sender(originalReferences = { "\"m0@example.org\"" })
+                .send(waiting, answered = null, SendTime.Now)
+                .getOrThrow()
+            val email = callsIn(calls.first { "Email/set" in it })[0].arguments.path("create", "draft")
+            assertEquals(Json.parseToJsonElement("""["m0@example.org", "m1@example.org"]"""), email["references"])
+            assertEquals(Json.parseToJsonElement("""["m1@example.org"]"""), email["inReplyTo"])
         }
 }

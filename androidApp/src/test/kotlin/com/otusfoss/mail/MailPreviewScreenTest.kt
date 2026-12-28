@@ -17,7 +17,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -128,9 +127,6 @@ class MailPreviewScreenTest {
         }
         compose.waitForIdle()
     }
-
-    /** A point on the row's avatar. */
-    private fun TouchInjectionScope.avatar() = Offset(EntryTokens.avatarSideWidth.toPx() / 2, centerY)
 
     private companion object {
         const val INVOICE = "Invoice October"

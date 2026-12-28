@@ -15,6 +15,11 @@ readByIds:
 SELECT id, json FROM cached_object
 WHERE login_id = :loginId AND kind = :kind AND id IN :ids;
 
+-- The primary key's index holds all of this, so it reads no object.
+heldIds:
+SELECT id FROM cached_object
+WHERE login_id = :loginId AND kind = :kind AND id IN :ids;
+
 readKind:
 SELECT id, json FROM cached_object
 WHERE login_id = :loginId AND kind = :kind;

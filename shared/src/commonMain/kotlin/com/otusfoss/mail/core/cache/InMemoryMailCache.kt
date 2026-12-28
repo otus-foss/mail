@@ -28,6 +28,16 @@ class InMemoryMailCache : MailCache {
             ids.mapNotNull { id -> objects[id]?.let { id to it.json } }.toMap()
         }
 
+    override suspend fun held(
+        loginId: String,
+        kind: CacheKind,
+        ids: Collection<String>,
+    ): Set<String> =
+        lock.withLock {
+            val objects = logins[loginId]?.objects?.get(kind).orEmpty()
+            ids.filter { it in objects }.toSet()
+        }
+
     override suspend fun readAll(
         loginId: String,
         kind: CacheKind,

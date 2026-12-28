@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.folders.domain
 
 import com.otusfoss.mail.core.mailbox.AccountFolders
+import com.otusfoss.mail.core.mailbox.FolderAncestry
 import com.otusfoss.mail.core.mailbox.FolderLimits
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.ancestorCount
@@ -52,13 +53,14 @@ fun moveTargets(
     folder: MailFolder,
 ): List<MailFolder?> {
     val subtree = subtreeIds(account.folders, folder)
-    val height = subtreeHeight(account.folders, folder)
+    val ancestry = FolderAncestry(account.folders)
+    val height = subtreeHeight(account.folders, folder, ancestry)
     val levels = account.limits.levels
     val folders =
         account.folderTree().map { it.folder }.filter { target ->
             target.id !in subtree &&
                 target.rights.mayCreateChild &&
-                ancestorCount(account.folders, target) + 2 + height <= levels
+                ancestry.above(target).size + 2 + height <= levels
         }
     val topLevel: List<MailFolder?> = if (account.limits.mayCreateTopLevel) listOf(null) else emptyList()
     return topLevel + folders
@@ -68,9 +70,10 @@ fun moveTargets(
 private fun subtreeHeight(
     folders: List<MailFolder>,
     folder: MailFolder,
+    ancestry: FolderAncestry,
 ): Int {
-    val depth = ancestorCount(folders, folder)
+    val depth = ancestry.above(folder).size
     return subtreeIds(folders, folder).maxOf { id ->
-        folders.firstOrNull { it.id == id }?.let { ancestorCount(folders, it) - depth } ?: 0
+        folders.firstOrNull { it.id == id }?.let { ancestry.above(it).size - depth } ?: 0
     }
 }

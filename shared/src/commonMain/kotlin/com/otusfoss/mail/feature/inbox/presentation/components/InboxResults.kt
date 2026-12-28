@@ -55,6 +55,7 @@ internal fun InboxResults(
     val listState = if (state.resultsShown) searchScroll else inboxScroll
     TopForNewResults(listState, listOf(state.search, state.folderPill, filters, state.resultsShown))
     LoadMoreNearEnd(listState, status.canLoadMore, frame.onLoadMore)
+    LoadMoreOnReturn(listState, status, frame.onLoadMore)
     LoadMoreWhenEmpty(results.isEmpty(), emptyListScope(state, listed), status, frame.onLoadMore)
     val collapse = rememberPanelCollapse(listState)
     SideEffect { frame.collapse.source = collapse }

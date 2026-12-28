@@ -21,7 +21,8 @@ internal fun words(line: String): List<Word> {
     val texts = found.map { it.value.lowercase() }
     return found.mapIndexed { index, match ->
         val text = texts[index]
-        val near = Near(texts.getOrNull(index - 1), texts.drop(index + 1).take(WORDS_AFTER))
+        val near =
+            Near(texts.getOrNull(index - 1), texts.subList(index + 1, minOf(index + 1 + WORDS_AFTER, texts.size)))
         val names = namesCode(text, near)
         Word(
             text = text,

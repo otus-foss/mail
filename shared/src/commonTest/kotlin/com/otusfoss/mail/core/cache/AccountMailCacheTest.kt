@@ -56,6 +56,7 @@ class AccountMailCacheTest {
                         withContext(NonCancellable) {
                             release.await()
                             assertFailsWith<CancellationException> { scoped.ids("a", CacheKind.Body) }
+                            assertFailsWith<CancellationException> { scoped.held("a", CacheKind.Body, listOf("e")) }
                             rejected = true
                         }
                     }
