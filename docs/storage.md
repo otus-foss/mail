@@ -12,7 +12,7 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 - Threads, as lists of email ids.
 - The emails of conversations of 16 and more that were opened, with what a page of the Read view
   shows. Opening one again reads only the emails the device lacks; see
-  [JMAP](jmap.md#a-conversation). Drafts are left out. These copies are not used offline, since only
+  [JMAP](jmap.md#a-conversation). Drafts are left out. Offline, they use the list's marks, since only
   the server knows their current keywords and mailboxes. A conversation of 400 emails takes about
   0.7 MB. One whose emails have more than a million characters of `references` in all is not kept.
 - Bodies of opened messages: the values of their text and HTML body parts, never the content of an

@@ -19,7 +19,8 @@ enum class CacheKind {
 
     /**
      * Email objects of long conversations, as the Read view's pages read them. Their keywords and
-     * mailboxes are those of the last read, so a page takes them from the server.
+     * mailboxes are those of the last read, so a page takes them from the server, or offline from
+     * the [Member] copy.
      */
     Page,
 

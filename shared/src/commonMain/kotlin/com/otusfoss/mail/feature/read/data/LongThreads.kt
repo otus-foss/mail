@@ -29,6 +29,18 @@ internal class LongThreads(
     private val cache: MailCache,
     private val saving: CoroutineScope,
 ) {
+    /** The kept emails of [ids] with the marks the list last saved, for when the server cannot be reached. */
+    suspend fun offline(
+        loginId: String,
+        ids: List<String>,
+    ): Map<String, EmailObject> {
+        val kept = cache.readable(loginId, CacheKind.Page, EmailObject.serializer(), ids)
+        return cache
+            .readable(loginId, CacheKind.Member, EmailObject.serializer(), kept.keys)
+            .filter { (id, now) -> kept.getValue(id).receivedAt == now.receivedAt }
+            .mapValues { (id, now) -> kept.getValue(id).copy(keywords = now.keywords, mailboxIds = now.mailboxIds) }
+    }
+
     /** The emails of the thread [threadId] as the last sync saved them; none when it is not a long one. */
     suspend fun emailIds(
         loginId: String,
