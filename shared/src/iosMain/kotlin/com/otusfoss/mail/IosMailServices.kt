@@ -19,6 +19,7 @@ import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.storage.FileMapStore
+import com.otusfoss.mail.feature.contacts.data.contactPhotoFiles
 import com.otusfoss.mail.feature.folders.domain.ReadLaterStore
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import kotlinx.io.files.Path
@@ -57,6 +58,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
     return MailServices(
         logins,
         avatarStore = FileAvatarStore("$cacheDirectory/avatars-v1"),
+        contactPhotoFiles = contactPhotoFiles("$cacheDirectory/contact-photos-v1", cipher),
         stores =
             MailDeviceStores.named(
                 { name, _ ->
@@ -66,6 +68,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
                 FileDownloadFolder("$supportDirectory/attachments"),
                 FileDownloadFolder("$supportDirectory/date-model"),
                 imageCache = remoteImages,
+                cipher = cipher,
             ),
         host =
             MailPlatform(

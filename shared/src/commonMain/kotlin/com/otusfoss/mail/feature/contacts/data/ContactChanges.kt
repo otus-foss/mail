@@ -94,7 +94,7 @@ private suspend fun JmapConnection.readAll(
 }
 
 /** A `/changes` call and the gets of what it created and updated, by result reference. */
-private class ChangeCalls<T>(
+internal class ChangeCalls<T>(
     private val changes: JmapCall<ChangesResult>,
     private val created: JmapCall<GetResult<T>>,
     private val updated: JmapCall<GetResult<T>>,
@@ -107,7 +107,7 @@ private class ChangeCalls<T>(
 }
 
 /** One page of changes and the created and updated objects; [fetched] is null when the server refused a get. */
-private class Changed<T>(
+internal class Changed<T>(
     val changes: ChangesResult,
     val fetched: List<T>?,
 ) {
@@ -119,7 +119,7 @@ private class Changed<T>(
     ): Pair<String, List<T>> = changes.newState to list.patched(changes, fetched, id)
 }
 
-private fun <T> JmapRequestBuilder.changeCalls(
+internal fun <T> JmapRequestBuilder.changeCalls(
     type: JmapType<T>,
     accountId: String,
     state: String,

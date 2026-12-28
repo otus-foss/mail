@@ -6,15 +6,15 @@ import com.otusfoss.mail.core.mail.QueueTries
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
 
-/** What came of sending one change. */
-internal enum class SendOutcome { Sent, Refused, Unclear, Offline }
+/** What came of one request: [Sent] when the server took a change, [Answered] when it answered but took none. */
+internal enum class SendOutcome { Sent, Answered, Unclear, Offline }
 
 internal val ContactWriteFailure.outcome: SendOutcome
     get() =
         when (this) {
             ContactWriteFailure.Offline -> SendOutcome.Offline
             ContactWriteFailure.Failing -> SendOutcome.Unclear
-            else -> SendOutcome.Refused
+            else -> SendOutcome.Answered
         }
 
 /** How often each change failed without a clear answer since the app started. */

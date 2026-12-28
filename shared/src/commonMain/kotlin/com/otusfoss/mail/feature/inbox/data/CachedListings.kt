@@ -66,7 +66,8 @@ internal val MailFolder.listsConversations: Boolean
  * [now], or nothing when it cannot. None show when the query reads none of the login's mail. A row
  * whose email has left the mailbox since, such as after a move, is left out. A row that no longer
  * reads leaves the login out. The Drafts list also shows the [waiting] drafts, which the server
- * does not have yet, in place of the copies they replace.
+ * does not have yet, in place of the copies they replace. [shown] cuts a saved list, by key, to the
+ * rows that show.
  */
 internal suspend fun MailCache.cachedPages(
     login: JmapLogin,
@@ -75,13 +76,14 @@ internal suspend fun MailCache.cachedPages(
     query: MailQuery,
     view: CachedView,
     waiting: List<WaitingDraft> = emptyList(),
+    shown: (String, Listing) -> Listing = { _, listing -> listing },
 ): List<ListingPage<ListedRow>> {
     val (now, zone, serverSite) = view
     val conditions = emailConditions(query, login.id, now, zone) ?: return emptyList()
     val check = localCheck(query, login.id, now, zone)
     val groups = scope.listedTogether(mailboxes, login.id, query, conditions)
     val queries = groups.map { it.listing(conditions, query.filters.sort) }
-    val saved = listings(login.id, queries)
+    val saved = listings(login.id, queries).mapValues { (key, listing) -> shown(key, listing) }
     // Each read waits its turn with a running sync, so only mailboxes without a list of their own
     // read the unfiltered one.
     val unanswered =
