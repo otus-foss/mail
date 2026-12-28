@@ -111,13 +111,13 @@ one request more for each mail the outage left [in doubt](dates.md#reading-ahead
 | No new mail, after a list loaded | 0 | 0 |
 | No new mail, no list loaded since the last pass | 1 | about 330 |
 | 10 new mails | 4 | about 50 kB |
-| 500 new mails | 125 | about 2.5 MB |
+| 500 new mails | 121 | about 2.5 MB |
 | First pass over 500 mails | 122 | about 2.5 MB |
 
 A pass asks nothing about new mail when the `Email` state the last list load saved is the one it
 stands at. Mail that holds no date for certain, such as from an unverified sender, costs its
-envelope only. A login more than 500 mails behind reads up to 50 pages of `Email/changes` before it
-turns to `Email/query`.
+envelope only. A login more than 500 mails behind reads up to 5,000 changes, in one `Email/changes`
+where the server allows it, before it turns to `Email/query`.
 
 ### Other hosts the session names
 

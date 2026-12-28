@@ -30,9 +30,9 @@ class ForegroundAttachmentsTest {
 
     private fun attachments() =
         AttachmentCache(
-            { _, _, receive ->
+            { _, _, into ->
                 running += foreground.activity.value.running
-                receive(byteArrayOf(1))
+                into.append(byteArrayOf(1))
                 true
             },
             InMemoryDownloadFolder(),

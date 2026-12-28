@@ -5,8 +5,10 @@ import com.otusfoss.mail.core.datemodel.modelFile
 import com.otusfoss.mail.core.datemodel.tinyModel
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.DownloadFolderException
+import com.otusfoss.mail.core.files.GrowingFile
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
 import com.otusfoss.mail.core.remoteimages.data.TestNetwork
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
@@ -246,10 +248,10 @@ class DateModelKeeperTest {
         runTest {
             val full =
                 object : DownloadFolder by stored {
-                    override suspend fun write(
+                    override suspend fun resume(
                         key: StoredKey,
                         name: String,
-                        fill: suspend (append: suspend (ByteArray) -> Unit) -> Unit,
+                        fill: suspend (GrowingFile) -> Unit,
                     ) = throw DownloadFolderException("The disk is full")
                 }
             val keeper = started(full)

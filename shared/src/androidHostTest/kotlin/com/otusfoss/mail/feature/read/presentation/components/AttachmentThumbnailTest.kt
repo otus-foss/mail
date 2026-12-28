@@ -77,9 +77,9 @@ class AttachmentThumbnailTest {
     ): ReadLineActions {
         val cache =
             AttachmentCache(
-                { _, _, receive ->
+                { _, _, into ->
                     downloads++
-                    receive(content)
+                    into.append(content)
                     true
                 },
                 folder,
