@@ -54,7 +54,7 @@ val EMAIL_PROPERTIES =
         LIST_UNSUBSCRIBE_PROPERTY,
         AUTHENTICATION_RESULTS_PROPERTY,
         RECEIVED_PROPERTY,
-    ) + CATEGORY_HEADER_PROPERTIES
+    ) + CATEGORY_HEADER_PROPERTIES + DELIVERY_PROPERTIES + SIMPLELOGIN_PROPERTIES
 
 /**
  * The Email properties that tell where a mail is, who sent it, and when it came, which the
@@ -165,6 +165,10 @@ data class EmailObject(
     val giteaReason: String? = null,
     @SerialName(FORGEJO_PROPERTY)
     val forgejoReason: String? = null,
+    @SerialName(SIMPLELOGIN_TYPE_PROPERTY)
+    val simpleLoginType: String? = null,
+    @SerialName(SIMPLELOGIN_ENVELOPE_TO_PROPERTY)
+    val simpleLoginEnvelopeTo: String? = null,
     /** The Message-IDs of the messages this one answers. */
     val inReplyTo: List<String>? = null,
     /** The whole message's media type, raw, such as `multipart/report` for a delivery report. */
@@ -217,11 +221,6 @@ const val AUTHENTICATION_RESULTS_PROPERTY = "header:Authentication-Results:asRaw
 const val RECEIVED_PROPERTY = "header:Received:asRaw:all"
 const val LIST_UNSUBSCRIBE_PROPERTY = "header:List-Unsubscribe:asURLs"
 const val LIST_UNSUBSCRIBE_POST_PROPERTY = "header:List-Unsubscribe-Post:asText"
-
-/** The `Email/get` properties that read the delivery headers behind [EmailObject.deliveredAddresses]. */
-const val DELIVERED_TO_PROPERTY = "header:Delivered-To:asAddresses:all"
-const val ORIGINAL_TO_PROPERTY = "header:X-Original-To:asAddresses:all"
-val DELIVERY_PROPERTIES = listOf(DELIVERED_TO_PROPERTY, ORIGINAL_TO_PROPERTY)
 
 /** The `Email/get` properties that, beside `Auto-Submitted`, tell automatic mail by [EmailObject.isAutomatic]. */
 const val CONTENT_TYPE_PROPERTY = "header:Content-Type:asRaw"

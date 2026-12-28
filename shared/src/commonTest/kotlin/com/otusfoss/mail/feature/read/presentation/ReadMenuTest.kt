@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.presentation
 
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.Delivery
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -101,6 +102,13 @@ class ReadMenuTest {
     fun aNewsletterWithholdsReplies() {
         val menu = readMenu(ReadPage(message(), own, newsletter = true))
         assertEquals(setOf(MailAction.Reply, MailAction.ReplyAll), menu.withheld)
+    }
+
+    @Test
+    fun aNewsletterThroughASimpleLoginAliasKeepsItsReply() {
+        val alias = Delivery(alias = "shop@alias.example")
+        val menu = readMenu(ReadPage(message().copy(delivery = alias), own, newsletter = true))
+        assertEquals(setOf(MailAction.ReplyAll), menu.withheld)
     }
 
     @Test

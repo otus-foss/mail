@@ -79,6 +79,7 @@ data class OriginalMessage(
     val references: List<String>? = emptyList(),
     val bodyTruncated: Boolean = false,
     val replyTo: List<MailSender> = emptyList(),
+    val delivery: Delivery = Delivery(),
 )
 
 /** The parts of this message a reply or forward quotes and threads with. */
@@ -91,6 +92,7 @@ fun MailMessage.original(): OriginalMessage =
         to = to,
         cc = cc,
         replyTo = replyTo,
+        delivery = delivery,
         sentLabel = "${received.date} ${received.time}",
         body = body,
         messageIds = messageIds,

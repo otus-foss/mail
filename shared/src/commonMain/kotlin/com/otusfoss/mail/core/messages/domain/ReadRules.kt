@@ -51,6 +51,6 @@ fun MailMessage.otherReply(own: OwnAddresses): MailAction? =
 
 /** Everyone on this message except the user, each address once. */
 fun MailMessage.otherPeople(own: OwnAddresses): List<MailSender> =
-    (listOf(sender) + to + cc)
+    (listOf(sender) + (to + cc).filterNot { delivery.isOwn(it.address) })
         .filter { it.address.isNotBlank() && !isOwn(own, it) }
         .distinctBy { EmailAddressKey(it.address) }

@@ -38,8 +38,8 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   without a change saves nothing. An edit of a scheduled mail (see
   [Scheduled folder](#scheduled-folder)) never saves.
 - **Reply all** also adds the original's To recipients to To and its Cc recipients to Cc. It
-  leaves out the account's sign-in address and the sending addresses from `Identity/get`, and
-  lists each address once. A reply to mail the account sent goes to that mail's recipients. A
+  leaves out the account's sign-in address and the sending addresses from `Identity/get`, and the
+  addresses the mail [reached you by](#aliases-and-forwards), and lists each address once. A reply to mail the account sent goes to that mail's recipients. A
   draft opened before the sending addresses are known is addressed again once they are, unless the
   recipients changed.
 - **Forward** gets "Fwd: " unless the subject already starts with "Fwd:" or "Fw:". The quote
@@ -77,8 +77,23 @@ the latest saved copy is retained. Undo can reopen unsaved edits with an older s
 first save after reopening persists those edits; later saves skip content already saved by that
 compose session.
 
-Delivered-To is not read yet, so a reply to mail that reached the account through an alias that
-is not in To or Cc falls back to the account's first identity.
+### Aliases and forwards
+
+Mail can reach you by an address that is not one of your identities. Inbox rows ask for the headers
+that say so, and only the topmost of each counts, which your server wrote.
+
+- `Delivered-To` is your own mailbox. A reply or forward is sent from it when no identity is in To
+  or Cc, and Reply all leaves it out.
+- `X-Original-To` is the address the sender wrote before your server expanded it. It can pick the
+  From address, but it stays on Reply all, since it can be a list.
+- `X-SimpleLogin-Envelope-To` on a `X-SimpleLogin-Type: Forward` mail is the alias SimpleLogin
+  keeps in To. Reply all leaves it out, so the reply goes to the reverse alias alone, and it never
+  sends the reply, since SimpleLogin accepts one from your mailbox only. A sender can write these
+  headers, so they count only when your server passed DMARC for a From address on `simplelogin.co`
+  or on the alias's domain. A forward keeps its reply even when it has `List-Unsubscribe`, which
+  SimpleLogin can add to every mail.
+
+A self-hosted SimpleLogin that puts reverse aliases on another domain is not recognized.
 
 An identity can carry a Bcc (RFC 8621, section 6). A new message, reply, reply all, follow-up, or
 forward starts with it in the Bcc line, which is open so it shows before Send. Another From address
