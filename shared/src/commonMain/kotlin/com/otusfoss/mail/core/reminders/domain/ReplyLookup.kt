@@ -9,6 +9,12 @@ fun interface ReplyLookup {
         mail: MessageKey,
         reason: ReminderReason.NoReply,
     ): ReplyFinding
+
+    /** [find] for each mail of the login [loginId] in [waiting], which may ask about them together. */
+    suspend fun findAll(
+        loginId: String,
+        waiting: Map<MessageKey, ReminderReason.NoReply>,
+    ): Map<MessageKey, ReplyFinding> = waiting.mapValues { (mail, reason) -> find(mail, reason) }
 }
 
 /** What the server says of the replies to a sent mail. */
