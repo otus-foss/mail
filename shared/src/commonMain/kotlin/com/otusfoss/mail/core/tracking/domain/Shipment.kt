@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.tracking.domain
 
+import com.otusfoss.core.text.findAllWithOneMatcher
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -132,7 +133,7 @@ private fun String.trackingCandidates(preview: Boolean = false): Sequence<Parcel
         }
     val text = complete.replace(LINK, " ").replace('\u00a0', ' ').replace('\u202f', ' ')
     return CANDIDATE
-        .findAll(text)
+        .findAllWithOneMatcher(text)
         .filter { it.value.hasEnoughDigits() }
         .map { match ->
             if (limited && match.range.last == text.lastIndex) return@map null

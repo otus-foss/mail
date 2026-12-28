@@ -33,29 +33,30 @@ import kotlin.time.Instant
 
 /**
  * The alerted [ids] of [account]'s login whose mail would no longer alert: read, out of every
- * mailbox it alerts from, or gone. It asks nothing for no ids.
+ * mailbox it alerts from, or gone. It asks for at most `maxObjectsInGet` of them a request, and
+ * nothing for no ids.
  */
 internal suspend fun Mailboxes.handledAlerts(
     account: MailAccount,
     ids: List<String>,
     rules: AlertRules,
-): List<AlertedMail> {
-    if (ids.isEmpty()) return emptyList()
-    lateinit var emails: JmapCall<GetResult<EmailObject>>
-    val (folders, response) =
-        send(account) { emails = call(GetMethod(EmailType, account.id, JmapIds.Of(ids), ALERTED_PROPERTIES)) }
-    val inboxes = inboxIds(folders)
-    val alertable = alertableIds(folders)
-    val waiting =
-        response[emails]
-            .list
-            .filter { it.waitsIn(alertable) && rules.level(it.alertFacts(account.login.id, inboxes)) != null }
-            .map { it.id }
-            .toSet()
-    return ids
-        .filterNot { it in waiting }
-        .map { AlertedMail(account.login.id, it) }
-}
+): List<AlertedMail> =
+    ids.chunked(account.session.getBatch).flatMap { asked ->
+        lateinit var emails: JmapCall<GetResult<EmailObject>>
+        val (folders, response) =
+            send(account) { emails = call(GetMethod(EmailType, account.id, JmapIds.Of(asked), ALERTED_PROPERTIES)) }
+        val inboxes = inboxIds(folders)
+        val alertable = alertableIds(folders)
+        val waiting =
+            response[emails]
+                .list
+                .filter { it.waitsIn(alertable) && rules.level(it.alertFacts(account.login.id, inboxes)) != null }
+                .map { it.id }
+                .toSet()
+        asked
+            .filterNot { it in waiting }
+            .map { AlertedMail(account.login.id, it) }
+    }
 
 internal fun inboxIds(folders: List<MailFolder>): Set<String> =
     folders
