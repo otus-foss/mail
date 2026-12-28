@@ -348,6 +348,9 @@ of 13.2 MB.
 - **When:** once, when the switch is turned on, or Find dates in mail while the switch is on, and
   again when a new version of the app brings a new model. A download that failed is tried again at the
   next start and when the app comes on screen, only on an unmetered network with Data Saver off.
+- **Updates:** builds with a pinned release key check the latest signed catalog on GitHub
+  (`otus-foss/ml`) on an unmetered network with Data Saver off, once per process at startup
+  and at most once a day on subsequent foreground events. This build has no key and skips these requests.
 - **Sends:** the device's IP address and the HTTP client's default headers. No mail, account, or
   setting leaves the device; the model runs on it.
 - **Off:** **Find more dates**, which is off by default.

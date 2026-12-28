@@ -5,7 +5,7 @@ summer. It can also be started by hand. Changes to either Mail main or Core main
 APK, published as a prerelease of this repository. Each release is tagged `nightly-<number>` on the
 Mail commit it was built from, with a version code one higher than the previous release. That adds
 about one tag a day. A prerelease never becomes the repository's "Latest" release, so a stable
-release can take that place later. Core's version script skips [date models](../tools/date-model/README.md#publishing-a-model),
+release can take that place later. Core's version script skips [date models](date-model.md#making-a-model),
 tagged `date-model-<number>`, and stops at any other tag that isn't `nightly-<number>`, so teach it to
 skip stable tags before the first stable release. The first release starts at Mail's commit count. Draft releases reserve their version codes,
 so a retry uses a code above every existing release, including unfinished drafts.

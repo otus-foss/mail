@@ -70,10 +70,10 @@ not part of the app, since most people would download it for nothing.
   comes on screen, only on a network that is not metered. When the server had no file or a wrong one,
   or the disk is full, it is tried again at the next start instead, so that megabytes do not come in
   vain each time.
-- **Checked before use.** The app knows the SHA-256 of the file (`DATE_MODEL`). It keeps no other
-  file and checks it again each time it reads it, which is once per quiet moment at most. So the app
-  runs exactly the model it was tested with, whoever serves it. A file that changed is deleted, and
-  the row says that the download did not finish.
+- **Checked before use.** Mail checks the SHA-256 of the initial file against `DATE_MODEL`.
+  A build with a release key can also accept newer compatible weights from a signed catalog.
+  Mail checks the file digest every time it loads a model. A failed update leaves the last
+  working version available. This build has no release key and skips catalog requests.
 - **Off** deletes the file and hides what the model found. The records stay, so turning it on again
   shows the same dates at once, before the file is back.
 - **Find dates in mail off** makes the row wait and deletes the file too, so the file is on the device
@@ -91,7 +91,7 @@ engine to the answers of PyTorch with the same weights.
 
 ## Making a model
 
-[tools/date-model](../tools/date-model/README.md) trains, measures, and exports a model, and says
+[Otus ML](https://github.com/otus-foss/ml/tree/main/models/date-detection) trains, measures, and exports a model, and says
 how to publish one. The model learned from made-up mail in English, German, French and Italian, never
 from a real one. What `passages` gives is what the model learned to read, so a change there needs a
 new model.

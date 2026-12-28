@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.datemodel.data
 
+import com.otusfoss.core.models.downloadModelFile
 import com.otusfoss.mail.core.datemodel.domain.DATE_MODEL
 import com.otusfoss.mail.core.datemodel.domain.DateModel
 import com.otusfoss.mail.core.datemodel.domain.DateModelStore
@@ -10,82 +11,96 @@ import com.otusfoss.mail.core.files.StoredKey
 import com.otusfoss.mail.core.relay.data.crypto.sha256
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentLength
-import io.ktor.http.isSuccess
-import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The file of the date model [model] in [folder], a folder of its own that neither backups nor
- * device transfer copy. The file goes in, and is read, only when its SHA-256 is the one this build
- * names, so what the app runs is what was tested with it, wherever the file came from and whatever
- * became of it since.
- */
 class DateModelFile(
     private val folder: DownloadFolder,
     private val model: PublishedModel = DATE_MODEL,
+    signingKey: String = RELEASE_KEY,
     createHttp: () -> HttpClient = ::downloadClient,
 ) : DateModelStore {
-    override val version = model.version
+    private var active = model
+    override val version get() = active.version
     private val http by lazy(createHttp)
-    private val key = StoredKey(GROUP, model.sha256)
+    private val updates = signingKey.takeIf { it.isNotEmpty() }?.let { DateModelUpdates(it, folder) }
+    private val lock = Mutex()
 
-    override suspend fun isHere(): Boolean = folder.find(key) != null
+    override suspend fun isHere(): Boolean =
+        lock.withLock {
+            active = updates?.installed(model.version) ?: model
+            folder.find(active.key) != null
+        }
 
     override suspend fun download(onPercent: suspend (Int) -> Unit) {
-        val file = http.prepareGet(model.url).execute { it.wholeFile(onPercent) }
-        check(file.isTheModel()) { "The server has another file than the date model" }
-        delete()
-        folder.write(key, FILE_NAME) { append -> append(file) }
+        val file = fetch(model, onPercent)
+        lock.withLock {
+            folder.write(model.key, FILE_NAME) { append -> append(file) }
+            active = model
+            prune(setOf(model.key))
+        }
     }
 
-    override suspend fun read(): DateJudge? =
-        folder.read(key)?.let { file ->
-            require(file.isTheModel()) { "The date model's file is damaged" }
-            withContext(Dispatchers.Default) { DateModel.read(file, version) }
+    override suspend fun refresh() {
+        val update = updates?.next(http, version) ?: return
+        val next = update.model
+        val file = fetch(next) {}
+        withContext(Dispatchers.Default) { DateModel.read(file, next.version) }
+        lock.withLock {
+            if (next.version <= version) return
+            folder.write(next.key, FILE_NAME) { append -> append(file) }
+            updates.save(update)
+            active = next
+            prune(setOf(next.key, updates.key))
         }
+    }
 
-    override suspend fun delete() = folder.deleteGroup(GROUP)
+    private suspend fun prune(keep: Set<StoredKey>) {
+        folder
+            .entries()
+            .map { it.key }
+            .filter { it.group == MODEL_GROUP && it !in keep }
+            .forEach { folder.delete(it) }
+    }
 
-    private suspend fun ByteArray.isTheModel(): Boolean =
-        withContext(Dispatchers.Default) { sha256(this@isTheModel).toHexString() == model.sha256 }
-
-    private suspend fun HttpResponse.wholeFile(onPercent: suspend (Int) -> Unit): ByteArray {
-        if (status.isBusy()) throw IOException("The date model's server answered $status")
-        check(status.isSuccess()) { "The date model's download answered $status" }
-        val announced = contentLength() ?: model.bytes.toLong()
-        check(announced == model.bytes.toLong()) { "The date model's server has a file of $announced bytes" }
-        val channel = bodyAsChannel()
-        val file = ByteArray(model.bytes)
-        var size = 0
-        var told = 0
-        while (size < file.size) {
-            val read = channel.readAvailable(file, size, file.size - size)
-            if (read < 0) throw IOException("The date model's download ended after $size bytes")
-            size += read
-            val percent = (size.toLong() * PERCENT / file.size).toInt()
-            if (percent > told) onPercent(percent)
-            told = percent
-        }
+    private suspend fun fetch(
+        source: PublishedModel,
+        onPercent: suspend (Int) -> Unit,
+    ): ByteArray {
+        val file = http.downloadModelFile(source.url, MAX_MODEL_BYTES, source.bytes, onPercent)
+        check(file.matches(source)) { "The date model download failed verification" }
         return file
     }
 
-    private companion object {
-        const val GROUP = "models"
-        const val FILE_NAME = "date-model.bin"
-        const val PERCENT = 100
+    override suspend fun read(): DateJudge? =
+        lock.withLock {
+            folder.read(active.key)?.let { file ->
+                require(file.matches(active)) { "The date model's file is damaged" }
+                withContext(Dispatchers.Default) { DateModel.read(file, version) }
+            }
+        }
+
+    override suspend fun delete() {
+        lock.withLock {
+            folder.deleteGroup(MODEL_GROUP)
+            active = model
+        }
     }
+
+    private suspend fun ByteArray.matches(source: PublishedModel): Boolean =
+        withContext(Dispatchers.Default) { size == source.bytes && sha256(this@matches).toHexString() == source.sha256 }
 }
 
-/** Whether the server may well have the file, only not now. */
-private fun HttpStatusCode.isBusy(): Boolean = value >= SERVER_ERROR || this == HttpStatusCode.TooManyRequests
+internal const val MODEL_GROUP = "models"
+internal const val MAX_MODEL_BYTES = 32 * 1024 * 1024
+internal val PublishedModel.key get() = StoredKey(MODEL_GROUP, sha256)
+private const val FILE_NAME = "date-model.bin"
+
+// An empty pin disables catalog requests until a release key is provisioned.
+private const val RELEASE_KEY = ""
 
 /** A download that stalls fails, so the settings row does not stay at one number for good. */
 private fun downloadClient(): HttpClient =
@@ -96,6 +111,5 @@ private fun downloadClient(): HttpClient =
         }
     }
 
-private const val SERVER_ERROR = 500
 private val CONNECT_TIME = 15.seconds
 private val SILENT_TIME = 30.seconds

@@ -11,7 +11,7 @@ internal class PieceText(
 
 /**
  * Splits text into the [pieces] the model knows, whole words or parts of them. Of all ways to split
- * a word, the one whose pieces have the highest total of [scores] wins. `tools/date-model` splits
+ * a word, the one whose pieces have the highest total of [scores] wins. `../ml/models/date-detection` splits
  * the training texts the same way.
  */
 internal class WordPieces(

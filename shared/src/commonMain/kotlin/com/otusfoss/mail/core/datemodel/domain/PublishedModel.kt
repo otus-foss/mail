@@ -8,7 +8,7 @@ class PublishedModel(
     val sha256: String,
 )
 
-/** The model this build runs. `tools/date-model` makes it; its README says how to publish another. */
+/** The model this build runs. `../ml/models/date-detection` makes it; its README says how to publish another. */
 internal val DATE_MODEL =
     PublishedModel(
         version = 1,

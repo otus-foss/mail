@@ -14,6 +14,7 @@ kotlin {
             implementation(libs.compose.resources)
             implementation(libs.navigation.event.compose)
             implementation(libs.kotlinx.datetime)
+            implementation(libs.otus.models)
             api(libs.otus.jmap)
             api(libs.otus.avatar)
             api(libs.otus.avatar.ui)

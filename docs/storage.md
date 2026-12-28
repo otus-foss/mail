@@ -152,9 +152,10 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
 
 The files are not encrypted beyond the platform's own storage protection.
 
-The [date model](date-model.md#the-switch-and-the-file) is one file in a `DownloadFolder` of its
-own, `date-model` beside `attachments` on both platforms. It holds nothing of the user's mail and
-belongs to no account, so removing an account leaves it.
+The [date model](date-model.md#the-switch-and-the-file) has its own `DownloadFolder`,
+`date-model` beside `attachments` on both platforms. A signed update adds a receipt with
+the catalog, signature and installed version. Removing an account leaves the files in place.
+Turning off the feature deletes them.
 
 ## Remote images on the device
 

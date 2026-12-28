@@ -15,7 +15,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The steps of making a date model that need the app's own code; tools/date-model/README.md says when
+ * The steps of making a date model that need the app's own code; ../ml/models/date-detection/README.md says when
  * to run which. They are no tests of the app, and each is skipped unless `DATE_MAILS` names its files.
  */
 class DateModelStepsTest {

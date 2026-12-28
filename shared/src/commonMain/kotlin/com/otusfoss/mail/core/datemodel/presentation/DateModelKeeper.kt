@@ -17,7 +17,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 
 /** Where the optional date model stands on this device. */
 sealed interface DateModelStatus {
@@ -47,8 +49,11 @@ class DateModelKeeper(
     var status: DateModelStatus by mutableStateOf(DateModelStatus.Off)
         private set
 
-    /** The version of the model that is ready to judge; null while none is. */
-    val version: Int? get() = file.version.takeIf { status == DateModelStatus.Ready }
+    private var installed by mutableStateOf(file.version)
+    private var checked: TimeSource.Monotonic.ValueTimeMark? = null
+
+    /** The version ready to judge, or null while no model is ready. */
+    val version: Int? get() = installed.takeIf { status == DateModelStatus.Ready }
 
     private var wanted = false
     private var work: Job? = null
@@ -82,7 +87,10 @@ class DateModelKeeper(
 
     /** Goes on with a download that the network cut, once the user is back in the app. */
     fun retry() {
-        if (status == DateModelStatus.Unfinished && !refused) follow(wanted = true, asked = false)
+        if (wanted && status == DateModelStatus.Ready && work?.isActive != true) {
+            work = scope.launch { refresh() }
+        }
+        if (wanted && status == DateModelStatus.Unfinished && !refused) follow(wanted = true, asked = false)
     }
 
     /** The model, read from its file when it is first needed; null while it is not ready. */
@@ -97,13 +105,53 @@ class DateModelKeeper(
 
     private suspend fun bring(asked: Boolean) {
         val may = asked || BodyPrefetch.Unmetered.allows(network)
-        status = if (isHere(may)) DateModelStatus.Ready else DateModelStatus.Unfinished
+        if (isHere(may)) {
+            installed = file.version
+            status = DateModelStatus.Ready
+            refresh()
+        } else {
+            status = DateModelStatus.Unfinished
+        }
+    }
+
+    private suspend fun refresh() {
+        if (checked?.elapsedNow()?.let { it < CHECK_INTERVAL } == true) return
+        if (!BodyPrefetch.Unmetered.allows(network)) return
+        checked = TimeSource.Monotonic.markNow()
+        try {
+            file.refresh()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // A failed check leaves the last verified version available.
+        }
+        lock.withLock {
+            if (installed != file.version) {
+                judge = null
+                installed = file.version
+            }
+        }
     }
 
     /** Whether the file is on the device, once it was downloaded if it was missing and [may] be. */
     private suspend fun isHere(may: Boolean): Boolean =
         try {
-            file.isHere() || (may && download())
+            when {
+                file.isHere() -> {
+                    true
+                }
+
+                !may -> {
+                    false
+                }
+
+                else -> {
+                    refused = false
+                    status = DateModelStatus.Downloading(0)
+                    file.download { status = DateModelStatus.Downloading(it) }
+                    true
+                }
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: IllegalStateException) {
@@ -115,13 +163,6 @@ class DateModelKeeper(
         } catch (_: Exception) {
             false
         }
-
-    private suspend fun download(): Boolean {
-        refused = false
-        status = DateModelStatus.Downloading(0)
-        file.download { status = DateModelStatus.Downloading(it) }
-        return true
-    }
 
     private suspend fun remove() {
         status = DateModelStatus.Off
@@ -159,6 +200,7 @@ class DateModelKeeper(
     }
 
     private companion object {
+        val CHECK_INTERVAL = 1.days
         val KEPT_IN_MEMORY = 1.minutes
     }
 }

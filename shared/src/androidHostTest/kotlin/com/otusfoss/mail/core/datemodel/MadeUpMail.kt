@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * A mail from a file of made-up ones, with the dates it should give in [want], as
- * tools/date-model/README.md describes such a file.
+ * ../ml/models/date-detection/README.md describes such a file.
  */
 internal class MadeUpMail(
     val id: String,

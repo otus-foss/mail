@@ -7,7 +7,7 @@ import com.otusfoss.mail.core.dates.domain.Judgement
 /**
  * A small language model that says what the days in a mail are for. It is trained to do only that,
  * runs on the device, and answers for the marks in a text, never with text of its own.
- * `tools/date-model` trains it and writes its file.
+ * `../ml/models/date-detection` trains it and writes its file.
  */
 internal class DateModel private constructor(
     override val version: Int,

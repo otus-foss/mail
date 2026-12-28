@@ -5,7 +5,7 @@ import kotlin.io.encoding.Base64
 /**
  * A model file of about a kilobyte with made-up weights: two layers and thirteen pieces. What it
  * says of a text means nothing, but it is what PyTorch says with the same weights.
- * `tools/date-model/tiny.py` writes it.
+ * `../ml/models/date-detection/tiny.py` writes it.
  */
 internal val TINY_MODEL: ByteArray =
     Base64.decode(
