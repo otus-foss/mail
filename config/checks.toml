@@ -2,3 +2,4 @@
 namespace = "com.otusfoss.mail"
 kind = "app"
 layers = ["app", "core", "feature"]
+whole_text = ["core.messages.data", "core.messages.domain.quotes"]
