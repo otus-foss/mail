@@ -86,6 +86,12 @@ internal class BrokenCache(
         ids: Collection<String>,
     ): Map<String, String> = if (readsFail) broken() else stored.read(loginId, kind, ids)
 
+    override suspend fun held(
+        loginId: String,
+        kind: CacheKind,
+        ids: Collection<String>,
+    ): Set<String> = if (readsFail) broken() else stored.held(loginId, kind, ids)
+
     override suspend fun readAll(
         loginId: String,
         kind: CacheKind,

@@ -47,8 +47,10 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 `SqlMailCache` keeps the cache in one SQLite database through SQLDelight. The schema is in
 `shared/src/commonMain/sqldelight/com/otusfoss/mail/core/cache/`. Every read and write runs on
 `Dispatchers.IO`, and each `write {}` is one transaction, so a failed write saves nothing.
-A read of up to 500 ids is one query without a transaction: on Android every transaction starts as a
-write, so a read in one would wait for a sync that is saving.
+A read runs without a transaction, 500 ids to a query: on Android every transaction starts as a write,
+so a read in one would wait for a sync that is saving. `SettledReads` still gives each read one moment
+of the database. It counts saves, and runs a read again when one landed in the middle. After three
+tries it takes a transaction.
 
 - Android opens `otus_mail_sealed_cache.db` in the app's private databases folder. The manifest
   sets `allowBackup="false"` and its backup and data extraction rules exclude every domain, so
@@ -78,6 +80,8 @@ serves the cache, every store, and the image cache.
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
   a row copied over another does not open. A list's rows are opened and decoded in chunks that run
   in parallel, off the UI thread (`mapInParallel`). A write is sealed before its transaction opens.
+  `held` asks which ids have a row that opens. It opens each row once per process and then trusts
+  its id, since the key stays the same, so asking about bodies does not read them each time.
 - `SealedAvatarStore` seals each [contact photo](#contact-photos-on-the-device) the server keeps as
   a blob, tied to its login, account, and blob id.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
