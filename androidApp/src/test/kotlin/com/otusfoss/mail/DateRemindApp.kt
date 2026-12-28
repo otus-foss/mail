@@ -34,8 +34,8 @@ import kotlin.time.Clock
 /** The whole app over a fake server, as the tests of Remind me on a deadline drive it through [compose]. */
 internal class DateRemindApp(
     private val compose: AndroidComposeTestRule<*, MainActivity>,
-    /** The clock the app follows. */
-    private val clock: MailClock = MailClock(),
+    /** The clock the app follows. By default it stands still, so midnight cannot split a run. */
+    private val clock: MailClock = Clock.System.now().let { now -> MailClock({ now }) },
 ) {
     val reminders = DeviceStore(InMemoryStringMapStore(), ReminderStore)
     val server = FakeFolderServer()
