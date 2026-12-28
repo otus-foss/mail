@@ -3,7 +3,6 @@ package com.otusfoss.mail.core.codes.domain
 /** The tokens of [line] that look like codes, after those that are part of a longer number go. */
 internal fun candidates(line: String): List<Candidate> =
     runs(tokens(line), line)
-        .filterNot { group -> boxed(group.first().range.first, group.last().range.last, line) }
         .mapNotNull { group ->
             when {
                 group.size == 1 -> shape(group.single())
@@ -11,19 +10,21 @@ internal fun candidates(line: String): List<Candidate> =
                 group.size == 2 && evenGroups(group.map { it.value }) -> joined(group)
                 else -> null
             }
-        }
+        }.filterNot { boxed(it.range.first, it.range.last, line) }
 
 /** Runs of tokens, where plain digits a single space apart become one run: "482 913", "4 8 2 9 1 3". */
 private fun runs(
     tokens: List<MatchResult>,
     line: String,
 ): List<List<MatchResult>> =
-    tokens.fold(emptyList()) { runs, token ->
-        val last = runs.lastOrNull()?.last()
-        if (last != null && digitsApart(last, token, line)) {
-            runs.dropLast(1) + listOf(runs.last() + token)
-        } else {
-            runs + listOf(listOf(token))
+    buildList {
+        tokens.forEach { token ->
+            val run = lastOrNull()
+            if (run != null && digitsApart(run.last(), token, line)) {
+                this[lastIndex] = run + token
+            } else {
+                add(listOf(token))
+            }
         }
     }
 
