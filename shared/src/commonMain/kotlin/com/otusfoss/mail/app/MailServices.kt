@@ -48,6 +48,7 @@ import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
 import com.otusfoss.mail.feature.compose.domain.SavedDrafts
 import com.otusfoss.mail.feature.compose.domain.ThreadHistory
+import com.otusfoss.mail.feature.contacts.data.ContactPhotoStore
 import com.otusfoss.mail.feature.contacts.data.JmapContactRepository
 import com.otusfoss.mail.feature.contacts.data.JmapMailTraces
 import com.otusfoss.mail.feature.contacts.domain.ContactRepository
@@ -102,6 +103,7 @@ import kotlin.coroutines.CoroutineContext
 class MailServices(
     private val logins: LoginStore = InMemoryLoginStore(),
     avatarStore: AvatarStore = EmptyAvatarStore,
+    contactPhotoFiles: AvatarStore = EmptyAvatarStore,
     internal val stores: MailDeviceStores = MailDeviceStores(),
     internal val pickers: MailPickers = MailPickers(),
     internal val host: MailPlatform = MailPlatform(),
@@ -152,7 +154,7 @@ class MailServices(
             }
         val followers =
             listOf(changes, compose.drafts, folderChanges, reminders.kept, device, accountCache) +
-                listOf(dates, retention, avatars)
+                listOf(dates, retention, avatars, contactPhotos)
         AccountServices(client, connections, logins, followers, host.signIn)
     }
     internal val accounts: AccountRepository get() = accountServices.repository
@@ -197,13 +199,13 @@ class MailServices(
     internal val scheduled: ScheduledSends get() = outgoing.scheduled
     internal val savedDrafts: SavedDrafts get() = compose.saved
     internal val uploads: AttachmentUploads get() = compose.uploads
-
     private val outgoing by lazy { OutgoingServices(compose, stores, host, reminders.kept, io) }
     internal val outbox: MailOutbox get() = outgoing.outbox
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }
     internal val addressBook: AddressBook by lazy { JmapAddressBook(connections) }
-    internal val contacts: ContactRepository by lazy { JmapContactRepository(connections, cache) }
+    private val contactPhotos = ContactPhotoStore(contactPhotoFiles)
+    internal val contacts: ContactRepository by lazy { JmapContactRepository(connections, cache, contactPhotos) }
 
     /** Each login's recent mail, for the people the user deals with most. */
     internal val mailTraces: MailTraceSource by lazy { JmapMailTraces(connections, mailboxes) }
@@ -259,7 +261,6 @@ class MailServices(
 
     /** Each account's automatic reply, which still saves an edit after its page closed. */
     internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }
-
     internal val contributors by lazy { ContributorsState(host.contributors(), work) }
 
     /** Create one per process. */

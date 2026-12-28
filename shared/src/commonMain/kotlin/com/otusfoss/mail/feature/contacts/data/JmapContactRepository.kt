@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.contacts.data
 
+import com.otusfoss.core.avatar.EmptyAvatarStore
 import com.otusfoss.core.avatar.contactPhoto
 import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.core.jmap.JmapConnection
@@ -38,6 +39,7 @@ import kotlinx.serialization.json.JsonPrimitive
 internal class JmapContactRepository(
     private val connections: JmapConnections,
     private val cache: MailCache,
+    private val photos: ContactPhotoStore = ContactPhotoStore(EmptyAvatarStore),
 ) : ContactRepository {
     override suspend fun load(): ContactsSnapshot =
         coroutineScope {
@@ -123,12 +125,16 @@ internal class JmapContactRepository(
     override suspend fun photo(
         key: CardKey,
         photo: Media,
-    ): ByteArray? =
-        try {
-            write(key.loginId) { it.contactPhoto(key.accountId, photo) }
-        } catch (_: ContactWriteException) {
-            null
+    ): ByteArray? {
+        val blobId = photo.blobId ?: return null
+        return photos.photo(contactPhotoKey(key.loginId, key.accountId, blobId)) {
+            try {
+                write(key.loginId) { it.contactPhoto(key.accountId, photo) }
+            } catch (_: ContactWriteException) {
+                null
+            }
         }
+    }
 
     /** Brings [login]'s cached contacts up to date with the server, and shows them. */
     private suspend fun loadLogin(login: JmapLogin): LoginContacts =
@@ -148,6 +154,7 @@ internal class JmapContactRepository(
                         connection.syncAccount(session, account, before.firstOrNull { it.account.id == id })
                     }
             scoped.saveContacts(login.id, before, now)
+            photos.dropUnused(login.id, before, now)
             loginContacts(login, now)
         }
 

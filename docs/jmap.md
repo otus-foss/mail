@@ -21,8 +21,8 @@ folder, rule, send, and draft failures start from it. Batches use the session's 
 `setBatch`, and `callBatch`, and optional calls `jmapCallOr`.
 
 Account removal follows core's `LoginLifecycle`: the cache, the waiting changes, downloaded
-attachments, device settings and push (`DeviceAccountData`), and avatars each delete their part
-while the login's credentials still exist, and the cache opens again if removal stops.
+attachments, device settings and push (`DeviceAccountData`), avatars, and contact photos each delete
+their part while the login's credentials still exist, and the cache opens again if removal stops.
 
 The inbox's filters run on the server. `emailConditions` turns a page's `InboxFilters` into one
 list of `Email/query` conditions per login, joined with `AND` and with the page's mailboxes.
