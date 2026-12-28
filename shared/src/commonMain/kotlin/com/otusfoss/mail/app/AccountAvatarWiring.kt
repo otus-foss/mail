@@ -16,21 +16,25 @@ import com.otusfoss.core.avatar.ui.presentation.kind
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatarOr
 import com.otusfoss.core.designsystem.shared.people.components.ChipAvatar
 import com.otusfoss.core.jmap.JmapConnections
+import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.contacts.data.SyncedContactAvatars
 
-/** The avatars of senders and contacts, kept in [store], with a sender's site found by [domains]. */
-internal fun avatarService(
+/**
+ * The [avatars] of senders and contacts, kept in [store], with a sender's site found by [domains].
+ * [contacts] finds the photo of a sender on a contact card, and knows from the cards in [cache] who
+ * is on none.
+ */
+internal class AvatarServices(
     connections: JmapConnections,
+    cache: MailCache,
     domains: PublicSuffixDomainResolver,
     store: AvatarStore,
-): AvatarService {
-    val images = HttpAvatarImageLoader()
-    return AvatarService(
-        JmapContactAvatarSource(connections, images),
-        images,
-        domains = domains,
-        cacheConfig = AvatarCacheConfig(store = store),
-    )
+) {
+    private val images = HttpAvatarImageLoader()
+    val contacts = SyncedContactAvatars(connections, cache, JmapContactAvatarSource(connections, images))
+    val avatars =
+        AvatarService(contacts, images, domains = domains, cacheConfig = AvatarCacheConfig(store = store))
 }
 
 /** This account as the own-avatar editor knows it: its id, name, and own addresses. */

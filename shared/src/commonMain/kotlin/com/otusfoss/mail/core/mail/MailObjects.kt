@@ -189,6 +189,12 @@ data class EmailObject(
     /** Where failure notices go, raw; `<>` on a message that is itself such a notice. */
     @SerialName(RETURN_PATH_PROPERTY)
     val returnPath: String? = null,
+    /**
+     * Never sent by a server: on a cached copy, which properties it was read with, as the hash of
+     * their list. A copy an older release read with other properties is told apart by it.
+     */
+    @SerialName("otus:readWith")
+    val readWith: Int? = null,
 ) {
     /**
      * When this email arrived, the one reading of its [receivedAt] (section 4.1.2.1) every feature
