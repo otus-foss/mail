@@ -69,6 +69,8 @@ data class InboxContext(
     val views: ViewActions? = null,
     /** What the header's chevron does, for screen readers: it opens the sidebar, or goes back. */
     val navigationLabel: String = "Open navigation",
+    /** Where the screen tells which rows it needs when it comes back; see [ListPlace]. */
+    val place: ListPlace = ListPlace { emptyList() },
     /** Strips above the first row, such as one for each account that is out of office. */
     val strips: List<ListStrip> = emptyList(),
 ) {

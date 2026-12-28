@@ -5,6 +5,8 @@ import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.adaConnections
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,6 +14,9 @@ import kotlin.test.assertTrue
 
 class JmapKnownPeopleTest {
     private val requests = mutableListOf<String>()
+
+    /** Contacts and sent mail are asked for at the same time, on the server's threads. */
+    private val recording = Mutex()
 
     /** The mail account also holds address books. */
     private val contactsSession =
@@ -34,7 +39,7 @@ class JmapKnownPeopleTest {
     private fun people(session: String = contactsSession): JmapKnownPeople {
         val connections =
             adaConnections(session) { body ->
-                requests += body
+                recording.withLock { requests += body }
                 when {
                     "ContactCard/query" in body && contactsFail -> FAILED
                     "ContactCard/query" in body -> CARDS

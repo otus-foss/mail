@@ -72,6 +72,8 @@ internal class FeedSearch(
         query: MailQuery,
     ) {
         asked = search
+        // What the device matches must not depend on how far the list has scrolled.
+        source.showWhole(mailScope, query)
         limit = PAGE
         autoPages = 0
         loading = true

@@ -16,7 +16,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
- * Drops cached bodies and Inbox categories that their account no longer keeps at [now], records of
+ * Drops cached bodies, pages and Inbox categories that their account no longer keeps at [now], records of
  * what a mail's dates were [DATES_RETENTION] after their last date, and downloaded attachments not
  * kept offline and unused for [ATTACHMENT_RETENTION], so none grows without bound. Older mail is
  * sorted again when a list shows it. Relay images of accounts whose removal could not delete them
@@ -68,7 +68,7 @@ private suspend fun MailServices.recordedIds(loginId: String): Set<String>? =
     }
 
 /**
- * Drops the cached bodies and Inbox categories of mail that arrived longer before [now] than its
+ * Drops the cached bodies, pages and Inbox categories of mail that arrived longer before [now] than its
  * account keeps mail, as a start does and as choosing a shorter time does. The body of a mail with
  * a file kept offline stays, since the file opens only from it. A device that is busy or failing
  * drops nothing; the next trim tries again.
@@ -87,6 +87,7 @@ internal suspend fun MailServices.trimMail(now: Instant = Clock.System.now()) {
         // Unlike logins(), this fails when the saved logins cannot be read.
         val spared = withContext(Dispatchers.IO) { retention.mailWithKeptFiles(notificationLogins().map { it.id }) }
         cache.trim(CacheKind.Body, cutoffs, spared)
+        cache.trim(CacheKind.Page, cutoffs)
         cache.trim(CacheKind.Category, cutoffs)
     } catch (expected: CacheStorageException) {
         // What stays goes at the next trim.
