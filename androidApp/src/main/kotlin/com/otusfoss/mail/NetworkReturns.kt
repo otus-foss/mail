@@ -12,10 +12,15 @@ import kotlinx.coroutines.flow.update
 internal fun Context.networkReturns(): StateFlow<Int>? {
     val connectivity = getSystemService(ConnectivityManager::class.java) ?: return null
     val returns = MutableStateFlow(0)
-    connectivity.registerDefaultNetworkCallback(
+    val callback =
         object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) = returns.update { it + 1 }
-        },
-    )
-    return returns.asStateFlow()
+        }
+    return try {
+        connectivity.registerDefaultNetworkCallback(callback)
+        returns.asStateFlow()
+    } catch (expected: SecurityException) {
+        // Some Android 11 devices refuse although Mail has the permission.
+        null
+    }
 }
