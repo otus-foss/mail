@@ -182,7 +182,8 @@ mail opens again without a request, also offline. A blob never changes, so nothi
 - The group is the login's, like an attachment's, so removing the account deletes them and the
   Storage page counts them under **Attachments**. The id is `picture-` and the SHA-256 of the mail
   account id and the blob id. The cache saves that account id with the bodies, so an open without a
-  session finds the pictures.
+  session finds the pictures. A saved draft's own pictures are kept the same way, by the login id
+  in place of the account id, once Write has drawn them.
 - No other app opens them, so each is sealed with the device storage cipher and tied to its key. A
   cut, changed, or moved file does not open; it reads as missing and is downloaded again. While the
   cipher's key lasts only this process, none is saved.

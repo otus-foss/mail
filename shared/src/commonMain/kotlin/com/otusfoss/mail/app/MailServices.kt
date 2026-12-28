@@ -128,7 +128,6 @@ class MailServices(
 
     /** Whether Mail is on screen; the platform reports it. */
     val visibility = MailVisibility()
-
     internal val serverStates by lazy { ServerStateCheck(connections) }
 
     /** The device's copy of each login's mail; see docs/storage.md. */
@@ -188,11 +187,13 @@ class MailServices(
     }
     internal val trackForwards: Boolean get() = host.trackForwards
     internal val bodies: MessageBodies by lazy {
-        val pictures = stores.cipher?.let { EmbeddedPictures(stores.downloads, retention, it) }
         JmapMessageBodies(connections, cache, pictures, trackForwards = trackForwards, bodiesSaved = dates::bodiesSaved)
     }
+    private val pictures by lazy { stores.cipher?.let { EmbeddedPictures(stores.downloads, retention, it) } }
     private val compose: JmapComposeMail by lazy {
-        JmapComposeMail(connections, mailboxes, changes, cache, stores.waiting.drafts, host.wakeOutbox, reminders.kept)
+        val waiting = stores.waiting.drafts
+        val kept = pictures?.let { it::draftPicture }
+        JmapComposeMail(connections, mailboxes, changes, cache, waiting, host.wakeOutbox, reminders.kept, kept)
     }
     internal val drafts: DeviceDrafts get() = compose.drafts
     internal val sender: DraftSender get() = compose.sender
@@ -273,9 +274,8 @@ class MailServices(
         PushSubscriptions(connections, states, deviceClientId, push.types, beforeCreate = beforeCreate)
 
     /**
-     * Sends the messages the outbox kept that are due, the marks and moves that wait, the drafts
-     * written offline, and the folder changes that wait, as from a background job after the app
-     * closed. True when some still wait for the network, so the job should run again.
+     * Sends the due messages of the outbox, and the marks, moves, offline drafts, and folder changes that wait, as from
+     * a background job after the app closed. True when some still wait for the network, so the job should run again.
      */
     suspend fun resumeOutbox(): Boolean {
         outbox.resume()
