@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.datemodel.domain.PublishedModel
 import com.otusfoss.mail.core.dates.domain.DateJudge
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
 import com.otusfoss.mail.core.relay.data.crypto.sha256
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout

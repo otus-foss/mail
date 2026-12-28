@@ -141,9 +141,15 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
   platforms through kotlinx-io; each platform adds only file times, its folder setup, and which
   errors mean the disk failed. A file lives in `<group>/<id>/` under its own name, so the app that opens it sees that name. The group is the SHA-256 of the login id and
   the id the SHA-256 of the blob id and file name, so names from the sender never become paths.
-- While a file downloads, its bytes go to a `.partial` file that nothing else reads. A failure,
-  a cancel, or a server that sends too much deletes it and keeps any earlier copy. One file
+- While a file downloads, its bytes go to a `.partial` file that nothing else reads. A cancel, a full
+  disk, or a server that sends too much deletes it and keeps any earlier copy. One file
   downloads once at a time, so a thumbnail and an Open of one file share one download.
+- When the connection breaks, `.partial` becomes `.interrupted`, and the next try in the same process
+  asks only for the rest; see `downloadStream` in Core's `docs/jmap.md`. The user's tap starts that
+  try, or the thumbnail load when an image's page shows again. Nothing opens, counts, or lists an
+  `.interrupted` file. It continues only when the server says the rest belongs to a file of exactly
+  the size the message gives, so a part without a size never does. Removing the file or the account
+  deletes it.
 - The Read view shows a sticky toast with the share received, such as "Downloading report.pdf ·
   42%", once bytes arrive. Its Cancel stops the download. A file that arrives after the user left the
   message does not open over what they do now: a "Downloaded report.pdf" toast offers **Open**
@@ -404,12 +410,13 @@ What a trim leaves:
 - The bodies a list saves ahead for its first 20 rows, even when they are older. They come back
   when that list loads, and go again at the next trim.
 
-The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` files that an earlier process left, and downloaded
-attachments that are not kept offline and were last used more than 7 days ago. Opening or
-finding a file counts as a use. After each download, unkept files also go, least recently used
-first, while together they take more than 256 MB, and embedded pictures before any attachment; the
-file just downloaded always stays. Files the user keeps offline are never trimmed: they stay through
-restarts until the user removes them or removes the account.
+The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` and `.interrupted` files that
+an earlier process left, and downloaded attachments that are not kept offline and were last used
+more than 7 days ago. Opening or finding a file counts as a use. After each download, also one that
+broke off, unkept files and `.interrupted` ones go, least recently used first, while together they
+take more than 256 MB, and embedded pictures before any attachment; the file just downloaded always
+stays. Files the user keeps offline are never trimmed: they stay through restarts until the user
+removes them or removes the account.
 
 Removing an account calls `MailCache.forget`, which deletes every object and value of that login,
 `AttachmentRetention.forget`, which deletes every downloaded file of that login, kept or not, and
