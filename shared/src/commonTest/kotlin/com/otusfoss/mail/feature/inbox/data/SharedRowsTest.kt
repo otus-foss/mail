@@ -15,6 +15,8 @@ import com.otusfoss.mail.testing.at
 import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -39,6 +41,8 @@ class SharedRowsTest {
     private val InboxSnapshot.ids get() = messages.map { it.emailId }
 
     private suspend fun offline(scope: MailScope) = source.cached(scope, MailQuery())
+
+    private fun folder(id: String) = Json.parseToJsonElement("""{"id": "$id", "name": "New $id"}""")
 
     @Test
     fun aFolderNeverOpenedShowsItsRowsOfTheInbox() =
@@ -122,6 +126,25 @@ class SharedRowsTest {
             assertEquals(listOf("m1", "m2", "m3"), offline(withTrash).ids)
             assertEquals(listOf("t1", "m1", "m2"), source.messages(withTrash).ids)
             assertEquals(listOf("m2"), offline(receipts).ids)
+        }
+
+    @Test
+    fun aCreatedOrDeletedFolderKeepsTheInboxAsLongAsItWas() =
+        runTest {
+            (5..9).forEach { server.add(emailAt("m$it", 11 - it)) }
+            server.followsQueries = true
+            server.refused = setOf("Mailbox/changes")
+            val all = (1..9).map { "m$it" }
+            source.messages(inbox)
+            assertEquals(all.take(6), source.more(inbox, MailQuery()).ids)
+            server.mailboxes = JsonArray(server.mailboxes + folder("n"))
+            assertEquals(all.take(6), source.messages(inbox).ids)
+            assertEquals(all, source.more(inbox, MailQuery()).ids)
+            server.mailboxes = JsonArray(server.mailboxes.dropLast(1))
+            assertEquals(all, source.messages(inbox).ids)
+            server.mailboxes = JsonArray(server.mailboxes + folder("o"))
+            source.messages(receipts)
+            assertEquals(all, source.more(inbox, MailQuery()).ids, "Scrolled before the Inbox loaded again")
         }
 
     @Test

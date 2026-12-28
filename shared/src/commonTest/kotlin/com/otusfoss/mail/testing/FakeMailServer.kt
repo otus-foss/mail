@@ -26,7 +26,7 @@ internal class FakeMailServer(
     mailboxes: String,
     emails: String = "",
 ) {
-    private val mailboxes = Json.parseToJsonElement("[$mailboxes]").jsonArray
+    var mailboxes = Json.parseToJsonElement("[$mailboxes]").jsonArray
     private var emails =
         Json
             .parseToJsonElement("[$emails]")

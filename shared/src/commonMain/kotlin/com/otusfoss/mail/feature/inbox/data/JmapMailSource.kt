@@ -57,7 +57,7 @@ class JmapMailSource(
     ownFolders: () -> Boolean = { false },
 ) : MailSource {
     private val clock: Clock = Clock.System
-    private val lengths = ListLengths(limit)
+    private val lengths = ListLengths(limit, ownFolders)
     private val sync = JmapMailSync(connections, cache, waiting, mailboxes, lengths, zone, clock)
     private val counts = JmapMailCounts(connections, mailboxes, zone, clock)
     private val finder = JmapMailSearch(connections, cache, waiting, mailboxes, zone, sites, clock)

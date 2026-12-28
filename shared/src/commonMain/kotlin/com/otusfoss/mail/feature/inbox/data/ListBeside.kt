@@ -66,7 +66,7 @@ private fun Listing.downTo(own: Listing?): Listing {
 }
 
 /** The mailboxes of the unfiltered list whose [key] starts with [order]; none for any other list. */
-private fun unfilteredMailboxes(
+internal fun unfilteredMailboxes(
     key: String,
     order: String,
 ): Set<String> {
