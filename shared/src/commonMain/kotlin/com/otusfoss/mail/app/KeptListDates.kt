@@ -38,7 +38,7 @@ internal class KeptListDates(
 
     override suspend fun load() = loadKept()
 
-    /** The record and body go too, or the next run would read the mail again. */
+    /** The record, body and page go too, or the next run would read the mail again. */
     override suspend fun gone(mails: Set<MessageKey>) {
         if (mails.isEmpty()) return
         withContext(main) { kept.drop(mails) }
@@ -57,6 +57,7 @@ private suspend fun MailCache.forget(
     write(loginId) {
         remove(CacheKind.Dates, ids)
         remove(CacheKind.Body, ids)
+        remove(CacheKind.Page, ids)
     }
 } catch (expected: CacheStorageException) {
     // The next load finds them gone again.

@@ -5,6 +5,7 @@ import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
+import com.otusfoss.mail.feature.contacts.domain.ContactAnswer
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
@@ -146,9 +147,10 @@ class ContactSyncTest {
             updates += after
         }
 
-        override suspend fun delete(keys: List<CardKey>) {
+        override suspend fun delete(keys: List<CardKey>): List<ContactAnswer> {
             release.await()
             deletes += keys
+            return keys.map { ContactAnswer() }
         }
     }
 }
