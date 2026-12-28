@@ -28,7 +28,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   registrable domain, the finder's version, the blob id of a calendar file with what the server
   read in it, and the version of the [date model](date-model.md) that judged it; see
   [dates](dates.md#what-is-kept).
-- The newsletter mail the last [Subscriptions](subscriptions.md) load found, replaced by each one.
+- The newsletter mail the last [Subscriptions](subscriptions.md) load found, and in one value the
+  `Email` state and the ids and dates of the other mail it read, so the next load reads only new mail.
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
