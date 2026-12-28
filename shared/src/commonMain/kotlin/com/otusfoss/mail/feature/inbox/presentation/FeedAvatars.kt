@@ -16,14 +16,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The avatars of the people a feed's rows show and of its accounts. Local images come back before a load shows, and
- * network photos follow without blocking mail or showing errors.
+ * network photos follow without blocking mail or showing errors. The local images are looked up one by one on [files],
+ * where the service reads them. From the UI thread each lookup would wait for that thread, which is busy while a list
+ * opens, before the next one starts.
  */
 internal class FeedAvatars(
     private val service: AvatarService?,
+    private val files: CoroutineContext = EmptyCoroutineContext,
 ) {
     // The options the shown avatars were found with.
     private var shownOptions: AvatarOptions? = null
@@ -47,18 +53,20 @@ internal class FeedAvatars(
         val previous = kept.map { it.pictured }.associate { it.key() to it.avatar }
         val accounts = kept.associate { it.location.accountId to it.location.accountAvatar }
         val restored = mutableMapOf<SenderKey, ResolvedAvatar?>()
-        return incoming.map { message ->
-            val person = message.pictured
-            val key = person.key()
-            if (key !in restored) {
-                restored[key] =
-                    person
-                        .avatarRequest()
-                        ?.let { keepIdenticalImage(avatars.cached(it, options), previous[key]) }
+        return withContext(files) {
+            incoming.map { message ->
+                val person = message.pictured
+                val key = person.key()
+                if (key !in restored) {
+                    restored[key] =
+                        person
+                            .avatarRequest()
+                            ?.let { keepIdenticalImage(avatars.cached(it, options), previous[key]) }
+                }
+                val avatar = restored[key]?.copy(fallback = generatedAvatar(person.name, person.address))
+                val location = message.location.copy(accountAvatar = accounts[message.location.accountId])
+                message.withPictured(person.copy(avatar = avatar)).copy(location = location)
             }
-            val avatar = restored[key]?.copy(fallback = generatedAvatar(person.name, person.address))
-            val location = message.location.copy(accountAvatar = accounts[message.location.accountId])
-            message.withPictured(person.copy(avatar = avatar)).copy(location = location)
         }
     }
 
