@@ -27,12 +27,11 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
- * Loaded messages of the unified inbox or one folder, or of the mailboxes a search or a folder
- * pill shows in their place. A refresh or a next page replaces any load still in flight. Each load
- * looks up avatars with the [avatarOptions] of that moment, so a changed setting applies on the
- * next one. A page opened again starts with the list [RecentLists] kept of it. A page with an
- * [ownSearch], such as a saved view's text, loads its list too, while the server searches all of its mail.
- * [avatarFiles] is where saved avatars are read.
+ * Loaded messages of the unified inbox or one folder, or of the mailboxes a search or a folder pill shows in their
+ * place. A refresh or a next page replaces any load still in flight. Each load looks up avatars with the
+ * [avatarOptions] of that moment, so a changed setting applies on the next one. A page opened again starts with the
+ * list [RecentLists] kept of it. A page with an [ownSearch], such as a saved view's text, loads its list too, while the
+ * server searches all of its mail. [avatarFiles] is where saved avatars are read.
  */
 class InboxFeedState(
     private val source: MailSource,
