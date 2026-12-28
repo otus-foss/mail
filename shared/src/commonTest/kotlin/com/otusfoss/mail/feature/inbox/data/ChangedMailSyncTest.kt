@@ -37,9 +37,6 @@ class ChangedMailSyncTest {
 
     /** Runs before the server answers an `Email/get` of marks, and may fail it. */
     private var beforeMarks: () -> Unit = {}
-
-    /** Whether `Thread/changes` names no thread, as James answers. */
-    private var silentThreads = false
     private val connections = connections(STALWART_SESSION)
     private val queue = EmailChangeQueue(connections, cache, store = null)
     private val source = mailSource(connections, cache, queue = queue)
@@ -47,7 +44,7 @@ class ChangedMailSyncTest {
     private fun connections(session: String) =
         adaConnections(session, adaLogins()) { body ->
             if (MARKS in body) beforeMarks()
-            server.answer(body).let { if (silentThreads) it.replace(THREAD_UPDATES, "$1[]") else it }
+            server.answer(body)
         }
 
     private suspend fun load(scope: MailScope = MailScope.Inbox): InboxSnapshot = source.messages(scope, MailQuery())
@@ -77,13 +74,12 @@ class ChangedMailSyncTest {
     private fun List<MailMessage>.flagged() = filter { it.attributes.flagged }.map { it.emailId }
 
     @Test
-    fun markedMailIsAskedForItsMarksAloneAndItsConversationForItsIds() =
+    fun markedMailIsAskedForItsMarksAloneAndItsConversationForNothing() =
         runTest {
             val subject = load().messages.single { it.emailId == "m1" }.subject
             flag("m1")
             flag("m2")
-            val asked = listOf("thread" to setOf("t-m1", "t-m2"), "marks" to setOf("m1", "m2"))
-            assertEquals(asked, reads { load() })
+            assertEquals(listOf("marks" to setOf("m1", "m2")), reads { load() })
             assertEquals(listOf("m1", "m2"), cached().flagged())
             assertEquals(subject, cached().first().subject)
             assertEquals(
@@ -108,28 +104,6 @@ class ChangedMailSyncTest {
                     MessageFlag.Flagged,
                 ),
             )
-        }
-
-    @Test
-    fun aMarkedMailBringsAReplyThatThreadChangesLeftOut() =
-        runTest {
-            load()
-            silentThreads = true
-            server.add(emailAt("sent", 12, "r").replace("t-sent", "t-m1"))
-            flag("m1")
-            assertTrue("member" to setOf("sent") in reads { load() })
-            assertEquals(3, cached().first().conversation!!.messageCount)
-        }
-
-    @Test
-    fun aMailTheServerMovedToAnotherThreadShowsThatConversation() =
-        runTest {
-            load()
-            server.update("m1") { JsonObject(it + ("threadId" to JsonPrimitive("t-m2"))) }
-            server.add(emailAt("late", 6, "r").replace("t-late", "t-m2"))
-            load()
-            assertEquals(listOf("m1", "reply"), cached().map { it.emailId })
-            assertEquals(3, cached().first().conversation!!.messageCount)
         }
 
     @Test
@@ -168,8 +142,7 @@ class ChangedMailSyncTest {
             assertEquals("Hi", cached().last().subject)
 
             flag("m2")
-            val marks = listOf("thread" to setOf("t-m2"), "marks" to setOf("m2"))
-            assertEquals(marks, reads { load() }, "The second change needs its marks alone")
+            assertEquals(listOf("marks" to setOf("m2")), reads { load() }, "The second change needs its marks alone")
         }
 
     @Test
@@ -219,7 +192,7 @@ class ChangedMailSyncTest {
             source.messages(MailScope.Inbox, MailQuery())
             listOf("m1", "m2", "reply").forEach(::flag)
             val reads = reads { source.messages(MailScope.Inbox, MailQuery()) }
-            assertEquals(listOf("thread", "marks", "marks"), reads.map { it.first })
+            assertEquals(listOf("marks", "marks"), reads.map { it.first })
             assertEquals(listOf("m1", "m2"), cached().flagged())
 
             server.forgotStates = true
@@ -275,7 +248,6 @@ class ChangedMailSyncTest {
     private companion object {
         const val CORE = "urn:ietf:params:jmap:core"
         const val MARKS = """"properties":["id","keywords","mailboxIds""""
-        val THREAD_UPDATES = Regex("""(\["Thread/changes",\{[^}]*"updated":)\[[^]]*]""")
         val RECEIPTS = MailScope.Folder(ADA_LOGIN.id, "r")
         val M1 = emailAt("m1", 10)
         val M2 = emailAt("m2", 9)

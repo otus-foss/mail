@@ -10,6 +10,11 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 - Mailboxes, with their counts.
 - Emails with the properties a list row shows, and the smaller member emails a conversation counts.
 - Threads, as lists of email ids.
+- The emails of conversations of 16 and more that were opened, with what a page of the Read view
+  shows. Opening one again reads only the emails the device lacks; see
+  [JMAP](jmap.md#a-conversation). Drafts are left out. These copies are not used offline, since only
+  the server knows their current keywords and mailboxes. A conversation of 400 emails takes about
+  0.7 MB. One whose emails have more than a million characters of `references` in all is not kept.
 - Bodies of opened messages: the values of their text and HTML body parts, never the content of an
   attached file, a text file's neither. The Inbox and each opened folder page also save the bodies
   of their first 20 rows ahead, so they open without a download and offline. A body with more than
@@ -242,7 +247,7 @@ and the system may empty them when space runs low; the photos are then downloade
 Each refresh brings the cache up to date with as little as the server allows:
 
 - `Email/changes` and `Thread/changes` name the emails and threads that changed. A cached email is
-  only asked for its keywords, mailboxes and thread, a cached thread is read again.
+  only asked for its keywords and mailboxes, a cached thread is read again.
 - `Mailbox/changes` patches the cached mailboxes from the saved `Mailbox` state, and a `Mailbox/get`
   of only the created and updated ones fills them in. Without a saved state, or when the server
   cannot follow the changes, one `Mailbox/get` reads them all.
@@ -374,16 +379,18 @@ device keeps message bodies after the server received them: 30 days, 90 days (th
 or everything. The choice is saved with the other Mail behavior settings under `keep_mail`, one line
 per login, and only when it differs from the default. Removing the account drops it.
 
-At each start the app removes the cached bodies and Inbox categories of mail older than its account
+At each start the app removes the cached bodies, conversation emails, and Inbox categories of mail older than its account
 keeps (`trimCache` in `app/MailCacheUpkeep.kt`). Choosing a shorter time does the same when the
 choice sheet closes. A longer time keeps from then on and downloads nothing. Opening a trimmed
-message fetches its body again, and a list that shows it sorts it again.
+message fetches its body again, a long conversation reads its trimmed emails again, and a list that
+shows a mail sorts it again.
 
 Records of a mail's dates have times of their own, whatever an account keeps: one that only tells
 of a code goes 90 days after its mail arrived, and the others five years later. The user's changes to
 dates go 90 days after the last day they named, five years later for a removal, once the record of
 their mail is gone too; see [dates](dates.md#how-long). A list that finds the server no longer has a
-dated mail removes its record and body.
+dated mail removes its record, body, and conversation email. A conversation that finds an email gone
+removes it too.
 
 What a trim leaves:
 
