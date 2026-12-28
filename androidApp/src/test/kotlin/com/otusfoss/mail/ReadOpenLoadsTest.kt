@@ -53,7 +53,10 @@ class ReadOpenLoadsTest {
     private val fixtures = ReadViewFixtures
 
     @Before
-    fun reset() = CountingWebView.loads.clear()
+    fun reset() {
+        CountingWebView.loads.clear()
+        CountingWebView.paints.clear()
+    }
 
     /** Opens [row] with [pages] and each body from [content], all arriving late, as from a server. */
     private fun open(
@@ -154,6 +157,17 @@ class ReadOpenLoadsTest {
         assertEquals("Loads of the digest's page", 1, loadsOf("Your weekly digest"))
     }
 
+    @Test
+    fun thePreviewStaysUntilTheWebViewHasDrawnThePage() {
+        open(fixtures.digest.copy(preview = PREVIEW), content = fixtures::content)
+        compose.onNodeWithText(PREVIEW).assertIsDisplayed()
+
+        compose.runOnUiThread { CountingWebView.paints.forEach(Runnable::run) }
+        compose.settlePages()
+
+        compose.onNodeWithText(PREVIEW).assertDoesNotExist()
+    }
+
     /** The message is in Sent, whose pages report the recipients that [deliveries] says were not reached. */
     private fun ReadContextBuilder.sentWith(deliveries: Deliveries) {
         val sentFolder = MessageFolder("se", listOf("Sent"), role = MailboxRole.Sent)
@@ -175,6 +189,7 @@ class ReadOpenLoadsTest {
         const val BODY_MILLIS = 40L
         const val PAGES_MILLIS = 150L
         const val KNOWN_MILLIS = 250L
+        const val PREVIEW = "Five stories from the week."
         const val REPLY =
             "<div>Thursday at 10 works for me.</div><div class=\"gmail_quote\">" +
                 "<div>On 10 Oct 2026, Margaret Knuth &lt;margaret@legal.example&gt; wrote:</div>" +
@@ -182,7 +197,7 @@ class ReadOpenLoadsTest {
     }
 }
 
-/** A web view that keeps every document it was told to load, in order. */
+/** A web view that keeps every document it was told to load, in order, and each wait for a paint. */
 @Implements(WebView::class)
 class CountingWebView : ShadowWebView() {
     @Implementation
@@ -197,7 +212,16 @@ class CountingWebView : ShadowWebView() {
         super.loadDataWithBaseURL(baseUrl, data, mimeType, encoding, historyUrl)
     }
 
+    @Implementation
+    fun postVisualStateCallback(
+        requestId: Long,
+        callback: WebView.VisualStateCallback,
+    ) {
+        paints += Runnable { callback.onComplete(requestId) }
+    }
+
     companion object {
         val loads = mutableListOf<String>()
+        val paints = mutableListOf<Runnable>()
     }
 }
