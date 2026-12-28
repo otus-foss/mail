@@ -40,7 +40,7 @@ class AttachmentResumeTest {
 
             assertEquals(listOf(0L, 4L), server.starts)
             assertEquals(listOf(8L, 10L), progress)
-            assertContentEquals(server.bytes(report), cache.bytes(ada, report))
+            assertContentEquals(server.bytes(report), folder.read(folder.entries().single().key))
             assertTrue(folder.parts().isEmpty())
         }
 
@@ -64,7 +64,7 @@ class AttachmentResumeTest {
             server.ignoresRanges = true
 
             assertNotNull(cache.fetch(ada, report))
-            assertContentEquals(server.bytes(report), cache.bytes(ada, report))
+            assertContentEquals(server.bytes(report), folder.read(folder.entries().single().key))
         }
 
     @Test
