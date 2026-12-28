@@ -60,7 +60,7 @@ internal val ActionBarPlace.description: String
         when (this) {
             ActionBarPlace.Inbox -> "Inbox and folders"
             ActionBarPlace.Message -> "Reading one message"
-            ActionBarPlace.Selection -> "After a long press"
+            ActionBarPlace.Selection -> "While selecting"
             ActionBarPlace.Compose -> "New mail and replies"
             ActionBarPlace.Everywhere -> "Lists, messages, and writing"
         }
