@@ -84,6 +84,8 @@ advertised `downloadUrl` template and trusted origins. Embedded Base64 data URIs
 
 The Contacts page draws inline photos only, so `ContactBlobPhotos` reads the blob of each card
 photo the server keeps as a blob, up to 500, once per process, and shows it as a `data:` photo.
+`ContactPhotoStore` keeps the bytes on the device, so a later start reads them there and downloads
+only new photos; see [storage](storage.md#contact-photos-on-the-device).
 Stalwart gives back a photo saved as a `data:` URI this way, so without it a new photo turned back
 into initials on the next load. A blob that could not be read is tried again on the next load.
 External contact URLs load only while Website icons is on. PNG, JPEG, and WebP contact images are
@@ -100,6 +102,26 @@ card counts as an avatar card, so a shared book or another login cannot replace 
 the user picked. A Website style counts only on an own card of the same login, because it fetches
 the website icon with Website icons off. A color with letters or an icon counts on any card, as in
 core's server lookup, and draws nothing from the network.
+
+### Senders who are no contacts
+
+Core keeps a contact lookup that found nothing for five minutes, so every later opening looks these
+senders up again. `SyncedContactAvatars` answers for them without searching the server for each one.
+`CardAddresses` takes the addresses on the cards the last contact sync kept, then sends one request
+for all senders of a list. It asks for `ContactCard/changes` since that sync, the ids and addresses
+of the changed cards, and the number of cards (`calculateTotal`, RFC 8620, section 5.5).
+
+- When the number matches, no card is missing. A sender on no card has no contact photo, and an
+  address on a card is searched for on the server as before.
+- When it does not match, or the server refuses the changes or the count, every sender is searched
+  for, and the check runs again after five minutes at the earliest.
+- Before the first contact sync, and while the server gives no answer within five seconds, every
+  sender is searched for, and the check runs again after ten seconds. Nothing is answered from the
+  kept cards alone.
+- A check counts for ten seconds, by the wall clock, because Android's monotonic clock stops while
+  the device sleeps. `ContactAvatarUpdates` ends that time early when a contact changed on this device.
+- The check covers only the account Core searches, so contacts shared from other accounts change
+  nothing. A login without contacts sends no check.
 
 `InboxFeedState` restores local avatars before publishing refreshed messages, then resolves new
 senders progressively. Reloading with the same Website icons setting does not clear avatars or

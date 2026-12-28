@@ -7,10 +7,10 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.isDraft
+import com.otusfoss.mail.core.mailbox.FolderAncestry
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.mailbox.ancestors
 import com.otusfoss.mail.core.messages.data.sendPlaced
 import com.otusfoss.mail.core.messages.data.toSender
 import com.otusfoss.mail.core.messages.data.verifiedDomain
@@ -42,9 +42,8 @@ private class Places(
 ) {
     val bins =
         folders
-            .filter { folder ->
-                (listOf(folder) + ancestors(folders, folder)).any { it.isBin }
-            }.map { it.id }
+            .filter(FolderAncestry(folders)::inBin)
+            .map { it.id }
             .toSet()
     val own = folders.filter { it.role in OWN_ROLES || it.otherRole == OUTBOX_ROLE }.map { it.id }.toSet()
 }
