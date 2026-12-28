@@ -44,6 +44,7 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.messages.presentation.MessageActions
+import com.otusfoss.mail.core.messages.presentation.components.LocalToday
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.ConversationPages
@@ -240,6 +241,7 @@ internal fun DatedTheme(
     OtusTheme(palette) {
         CompositionLocalProvider(
             LocalDateFormatter provides DateFormatter(DateFormatPreference.DayMonthYearDots),
+            LocalToday provides DateScene.today,
             content = content,
         )
     }

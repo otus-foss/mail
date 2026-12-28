@@ -5,7 +5,6 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.mail.EmailBodyPart
-import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.testing.DOWNLOAD_SESSION
@@ -109,12 +108,9 @@ class CidImagesBudgetTest {
             }
         val login = JmapLogin("ada", "https://mail.example.org/session", "ada@example.org", "Ada")
         val store = InMemoryLoginStore().apply { save(login, "secret") }
-        return JmapConnections(JmapClient(engine), store)
-            .mailAccount(login)
-            .withInlineImages(
-                MessageContent("Keep the text", false, MessageHtml(html, false)),
-                parts,
-            )
+        val connections = JmapConnections(JmapClient(engine), store)
+        return MessageContent("Keep the text", false, MessageHtml(html, false))
+            .withInlineImages(parts, MessagePictures(connections, login.id, savedAccountId = null, kept = null))
     }
 
     private fun part(
