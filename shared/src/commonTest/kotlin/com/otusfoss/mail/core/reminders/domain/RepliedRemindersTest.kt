@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.reminders.domain
 
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.testing.FakeReminders
 import com.otusfoss.mail.testing.noReplyReminder
 import com.otusfoss.mail.testing.reminder
@@ -76,5 +77,36 @@ class RepliedRemindersTest {
                 }
             RepliedReminders(reminders, asking, { noon }).check { }
             assertEquals(listOf(new), reminders.set)
+        }
+
+    @Test
+    fun eachLoginIsAskedOnceAndOneThatFailsKeepsItsReminders() =
+        runTest {
+            val asked = mutableListOf<Pair<String, List<String>>>()
+            val asking =
+                object : ReplyLookup by lookup {
+                    override suspend fun findAll(
+                        loginId: String,
+                        waiting: Map<MessageKey, ReminderReason.NoReply>,
+                    ): Map<MessageKey, ReplyFinding> {
+                        asked += loginId to waiting.keys.map { it.emailId }
+                        return waiting.mapValues {
+                            if (loginId ==
+                                "ada"
+                            ) {
+                                ReplyFinding.Replied
+                            } else {
+                                ReplyFinding.Unknown
+                            }
+                        }
+                    }
+                }
+            reminders.set(noReplyReminder("e1", noon + 1.days))
+            reminders.set(noReplyReminder("e1", noon + 1.days, loginId = "work"))
+            reminders.set(noReplyReminder("e2", noon + 1.days))
+            RepliedReminders(reminders, asking, { noon }).check { ended += it.emailId }
+            assertEquals(listOf("ada" to listOf("e1", "e2"), "work" to listOf("e1")), asked)
+            assertEquals(listOf("e1", "e2"), ended)
+            assertEquals(listOf("work"), reminders.set.map { it.loginId })
         }
 }

@@ -115,4 +115,4 @@ internal fun PeopleSearch.watched(foreground: Foreground): PeopleSearch =
 
 /** These downloads, counted as something the user waits for. */
 internal fun AttachmentStream.watched(foreground: Foreground): AttachmentStream =
-    AttachmentStream { message, file, receive -> foreground.during { stream(message, file, receive) } }
+    AttachmentStream { message, file, into -> foreground.during { stream(message, file, into) } }

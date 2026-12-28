@@ -5,6 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -24,6 +26,7 @@ import com.otusfoss.mail.feature.compose.presentation.screens.SignatureEditorScr
 import com.otusfoss.mail.feature.compose.presentation.screens.SignaturesScreen
 import com.otusfoss.mail.feature.compose.presentation.screens.TemplateEditorScreen
 import com.otusfoss.mail.feature.compose.presentation.screens.TemplatesScreen
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -79,6 +82,9 @@ internal fun ComposePage(
                 }
             }
         }
+    // Android may end Mail soon after the user leaves it, before the delayed save runs. Pause comes about a
+    // second before Stop, and the process's scope lets the save finish if the page closes meanwhile.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { states.work.launch { compose.withSaved() } }
     val behavior = states.behavior.behavior
     ComposeScreen(compose, behavior.actions, behavior.write.recentFrom, exits, states.templates) {
         states.list.reminders.choice

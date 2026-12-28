@@ -8,7 +8,9 @@ with nothing shown yet shows the device's copy at once, keeps its loading state,
 the server's answer. A copy read after the server answered is dropped. Each mailbox loads 50
 conversations first, and scrolling within 10 rows of the end loads the next 50 of each mailbox that
 has more, with the pull-to-refresh spinner under the last row while it loads. A refresh keeps every
-page already loaded. An opened message's body comes from the device when it has one, so it opens
+page loaded since the app started. A new start shows the first page again, and scrolling brings back
+the older rows the device has, also offline. A list the system closed while it was scrolled down
+opens at the same row. An opened message's body comes from the device when it has one, so it opens
 again at once and offline. Reading the body and splitting off its quote run off the main thread,
 in time that grows only with the body's length, so markup made to stall a parser cannot freeze
 the app.
@@ -208,7 +210,11 @@ A new filter shows mail in three steps, each replacing the one before.
 
 A search, filter, or category that matches nothing loaded so far loads older pages by itself, since
 an empty list has nothing to scroll (`IdlePaging`). It stops after three pages in a row that add
-nothing, and says the list is empty only then.
+nothing, and says the list is empty only then. A list whose end is in view asks again after a page
+that failed. After three in a row that brought no rows, such as offline, it waits first: 1, 2, 4, up
+to 30 seconds (`NextPage`). It asks at once when Android reports a network, when the user scrolls
+away from the end and back, and on a refresh. iOS does not report its network, so it waits 1 second
+each time.
 
 ## Folder pages and message actions
 

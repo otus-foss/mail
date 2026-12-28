@@ -51,11 +51,11 @@ internal class AttachmentTransfers(
         files.forEach { kept[key(message, it)] = offline.isKept(message, it) }
     }
 
-    /** [file]'s bytes for a thumbnail; null when it cannot be had. */
-    suspend fun bytes(
+    /** [file] on the device for a thumbnail; null when it cannot be had. */
+    suspend fun fetchForThumbnail(
         message: MailMessage,
         file: MailAttachment,
-    ): ByteArray? = offline?.bytes(message, file)
+    ): StoredFile? = offline?.fetchForThumbnail(message, file)
 
     fun open(
         message: MailMessage,

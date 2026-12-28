@@ -21,7 +21,11 @@ internal suspend fun JmapConnection.refreshPages(
 ): List<Listing> {
     val answers = sendAll(pages.refreshCalls(accountId, minimum))
     val open = pages.requests.filterIndexed { index, _ -> answers[index] == null }
-    val loaded = open.map { it.query.key }.zip(queryPages(accountId, open)).toMap()
+    val loaded =
+        open
+            .zip(queryPages(accountId, open)) { page, listing ->
+                page.query.key to listing.over(pages.saved[page.query.key], page.limit)
+            }.toMap()
     return pages.requests.zip(answers) { page, answer -> answer ?: loaded.getValue(page.query.key) }
 }
 
@@ -38,7 +42,7 @@ internal fun ListPages.refreshCalls(
     requests.map { page ->
         val listing = saved[page.query.key]?.takeIf { it.queryState != null && it.ids.isNotEmpty() }
         if (listing == null) {
-            queryGroup(accountId, page) { unlessRefused(it) }
+            queryGroup(accountId, page) { unlessRefused(it)?.over(saved[page.query.key], page.limit) }
         } else {
             CallGroup(size = 1) {
                 val changes = call(page.changesMethod(accountId, listing))

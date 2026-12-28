@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.data
 
+import com.otusfoss.core.text.findAllWithOneMatcher
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.domain.MailAttachment
@@ -48,7 +49,7 @@ internal fun EmailObject.inlineParts(html: String?): List<EmailBodyPart> {
 /** The lowercase Content-Ids [html] refers to as `cid:` URIs (RFC 2392). */
 internal fun cidReferences(html: String?): Set<String> =
     html
-        ?.let { CID_URI.findAll(it).map { match -> match.groupValues[1].lowercase() }.toSet() }
+        ?.let { CID_URI.findAllWithOneMatcher(it).map { match -> match.groupValues[1].lowercase() }.toSet() }
         .orEmpty()
 
 private fun EmailBodyPart.toAttachment(blobId: String) =

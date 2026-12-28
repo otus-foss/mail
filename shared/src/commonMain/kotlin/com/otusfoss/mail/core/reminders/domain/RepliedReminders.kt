@@ -14,32 +14,38 @@ class RepliedReminders(
     private val now: () -> Instant = { Clock.System.now() },
 ) {
     /**
-     * Run it when new mail arrived; [ended] hears of each reminder that goes. A lookup that fails
-     * leaves the reminder for the next one.
+     * Run it when new mail arrived; [ended] hears of each reminder that goes. It asks for each login
+     * at once. A lookup that fails leaves the reminder for the next one.
      */
     suspend fun check(ended: suspend (Reminder) -> Unit) {
         reminders
             .load()
             .values
-            .forEach { reminder ->
-                val reason = reminder.reason as? ReminderReason.NoReply ?: return@forEach
-                if (reason.sentAt <= now() && isOver(reminder, reason)) {
-                    forget(reminder)
-                    ended(reminder)
-                }
+            .mapNotNull { reminder -> reminder.sentReason()?.let { reminder to it } }
+            .groupBy { (reminder, _) -> reminder.loginId }
+            .forEach { (loginId, waiting) ->
+                val reasons = waiting.associate { (reminder, reason) -> reminder.mail to reason }
+                val findings = replies.findAll(loginId, reasons)
+                waiting
+                    .map { (reminder, _) -> reminder }
+                    .filter { findings[it.mail] in ENDS }
+                    .forEach { reminder ->
+                        forget(reminder)
+                        ended(reminder)
+                    }
             }
     }
 
-    private suspend fun isOver(
-        reminder: Reminder,
-        reason: ReminderReason.NoReply,
-    ): Boolean =
-        when (replies.find(reminder.mail, reason)) {
-            ReplyFinding.Replied, ReplyFinding.Gone -> true
-            ReplyFinding.NoReply, ReplyFinding.Unknown -> false
-        }
+    /** Why this reminder waits for a reply; null when it does not, or its mail has yet to go out. */
+    private fun Reminder.sentReason(): ReminderReason.NoReply? =
+        (reason as? ReminderReason.NoReply)?.takeIf { it.sentAt <= now() }
 
     /** The mail may have come back or been opened while the server was asked, but not have a new reminder. */
     private suspend fun forget(reminder: Reminder) =
         reminders.change(reminder.mail) { kept -> kept.takeIf { it.reason != reminder.reason } }
+
+    private companion object {
+        /** What the server says once the mail waits for no reply any more. */
+        val ENDS = setOf(ReplyFinding.Replied, ReplyFinding.Gone)
+    }
 }

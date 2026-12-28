@@ -1,11 +1,17 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
+import com.otusfoss.mail.feature.inbox.presentation.NextPage
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 
 /**
  * Loads older mail with [onLoadMore] while the list is [empty], which has no end to scroll to: every
@@ -24,6 +30,27 @@ internal fun LoadMoreWhenEmpty(
     LaunchedEffect(paging, empty, status) {
         if (!status.loadingMore) paging.settle(if (empty) 0 else 1)
         if (empty && status.canLoadMore) paging.load(0) { load() }
+    }
+}
+
+/**
+ * Loads the next page at once when the user scrolls away from the end of [listState] and back while
+ * it waits after a failure; see [NextPage].
+ */
+@Composable
+internal fun LoadMoreOnReturn(
+    listState: LazyListState,
+    status: InboxStatus,
+    onLoadMore: () -> Unit,
+) {
+    val waiting by rememberUpdatedState(status.loadingMore)
+    val load by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.canScrollForward }
+            .distinctUntilChanged()
+            .drop(1)
+            .filter { below -> !below && waiting }
+            .collect { load() }
     }
 }
 

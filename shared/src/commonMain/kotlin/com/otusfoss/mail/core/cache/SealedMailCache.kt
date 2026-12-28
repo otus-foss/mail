@@ -4,6 +4,8 @@ import com.otusfoss.core.storage.KeyLife
 import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.mail.core.mail.mapInParallel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -21,11 +23,28 @@ class SealedMailCache(
     private val cipher: TextCipher,
     private val opening: CoroutineContext = Dispatchers.Default,
 ) : MailCache {
+    /** The rows [held] opened, by their context. The key stays the same, so they open for this process. */
+    private val opens = MutableStateFlow(emptySet<String>())
+
     override suspend fun read(
         loginId: String,
         kind: CacheKind,
         ids: Collection<String>,
     ): Map<String, String> = opened(loginId, kind, cache.read(loginId, kind, ids))
+
+    /** A row counts only once it has opened, so one whose key was lost is still fetched again. */
+    override suspend fun held(
+        loginId: String,
+        kind: CacheKind,
+        ids: Collection<String>,
+    ): Set<String> {
+        val (known, unknown) =
+            cache.held(loginId, kind, ids).partition { objectContext(loginId, kind, it) in opens.value }
+        if (unknown.isEmpty()) return known.toSet()
+        val opened = read(loginId, kind, unknown).keys
+        opens.update { rows -> rows + opened.map { objectContext(loginId, kind, it) } }
+        return known.toSet() + opened
+    }
 
     override suspend fun readAll(
         loginId: String,
@@ -72,7 +91,10 @@ class SealedMailCache(
 
     override suspend fun sizes(): Map<String, Long> = cache.sizes()
 
-    override suspend fun forget(loginId: String) = cache.forget(loginId)
+    override suspend fun forget(loginId: String) {
+        cache.forget(loginId)
+        opens.update { rows -> rows.filterNot { it.startsWith(objectsOf(loginId)) }.toSet() }
+    }
 
     private suspend fun opened(
         loginId: String,
@@ -128,7 +150,10 @@ private fun objectContext(
     loginId: String,
     kind: CacheKind,
     id: String,
-) = "object/${loginId.length}:$loginId/${kind.name}/$id"
+) = "${objectsOf(loginId)}${kind.name}/$id"
+
+/** What the context of every object of [loginId] starts with. */
+private fun objectsOf(loginId: String) = "object/${loginId.length}:$loginId/"
 
 private fun valueContext(
     loginId: String,
