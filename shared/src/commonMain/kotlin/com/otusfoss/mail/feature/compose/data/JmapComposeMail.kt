@@ -38,7 +38,7 @@ class JmapComposeMail(
     keptPicture: KeptPicture? = null,
     newMessageId: () -> String = ::draftMessageId,
 ) {
-    private val copies = DraftCopies(mailboxes, follower)
+    private val copies = DraftCopies(mailboxes, OriginalReferences(connections, cache), follower)
     val drafts: DeviceDrafts =
         DeviceDrafts(JmapDraftRepository(connections, copies, cache, newMessageId), waiting, wake, follower = follower)
     val sender: JmapDraftSender = JmapDraftSender(connections, copies, changes)
@@ -50,11 +50,12 @@ class JmapComposeMail(
 }
 
 /**
- * What saving and sending share: the folders, who follows a draft's id, lost copies, uploaded
- * signature images, and stored files.
+ * What saving and sending share: the folders, the references of the messages replies answer, who
+ * follows a draft's id, lost copies, uploaded signature images, and stored files.
  */
 internal class DraftCopies(
     val mailboxes: Mailboxes,
+    val references: OriginalReferences,
     val follower: DraftFollower = DraftFollower { _, _ -> },
 ) {
     val unanswered = UnansweredDrafts()

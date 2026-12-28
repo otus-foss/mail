@@ -14,7 +14,7 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   shows. Opening one again reads only the emails the device lacks; see
   [JMAP](jmap.md#a-conversation). Drafts are left out. Offline, they use the list's marks, since only
   the server knows their current keywords and mailboxes. A conversation of 400 emails takes about
-  0.7 MB. One whose emails have more than a million characters of `references` in all is not kept.
+  0.6 MB.
 - Bodies of opened messages: the values of their text and HTML body parts, never the content of an
   attached file, a text file's neither. The Inbox and each opened folder page also save the bodies
   of their first 20 rows ahead, so they open without a download and offline. A body with more than

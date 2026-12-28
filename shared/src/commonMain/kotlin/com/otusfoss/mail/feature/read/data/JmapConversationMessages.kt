@@ -131,6 +131,7 @@ class JmapConversationMessages(
                 .copy(brandDomain = page.sender.brandDomain)
                 .takeIf { page.sender.address.equals(row.sender.address, ignoreCase = true) }
                 ?: page.sender
-        return page.copy(sender = sender)
+        // Without them a reply reads them when it is stored.
+        return page.copy(sender = sender, references = page.references.takeUnless { lacksReferences })
     }
 }

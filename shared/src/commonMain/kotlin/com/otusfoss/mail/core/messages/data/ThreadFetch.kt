@@ -24,7 +24,13 @@ import com.otusfoss.mail.core.mail.unlessRefused
 internal suspend fun MailAccount.threadEmails(
     emailId: String,
     properties: List<String>,
-): List<EmailObject> = threadWith(emailId, properties, others = emptyList(), otherProperties = emptyList()).emails
+): List<EmailObject> = threadWith(emailId, properties, others = emptyList()).emails
+
+/** The emails [ids], to read with [properties]. */
+internal class EmailsToRead(
+    val ids: Collection<String>,
+    val properties: List<String>,
+)
 
 /** [threadEmails] for the threads of [emailIds], at most `maxObjectsInGet` of them. */
 internal suspend fun MailAccount.threadEmails(
@@ -54,23 +60,23 @@ internal class ThreadWith(
 )
 
 /**
- * [threadEmails], and in the same request, as far as the server's limits allow, the emails [others]
- * with [otherProperties]. Those the server does not have or refuses to send are left out.
+ * [threadEmails], and in the same request, as far as the server's limits allow, the emails of
+ * [others]. Those the server does not have or refuses to send are left out.
  */
 internal suspend fun MailAccount.threadWith(
     emailId: String,
     properties: List<String>,
-    others: List<String>,
-    otherProperties: List<String>,
+    others: List<EmailsToRead>,
 ): ThreadWith {
     val alongside =
-        others.chunked(session.getBatch).map { ids ->
-            val group = emailGroup(ids, otherProperties)
-            CallGroup(group.size) {
-                val read = group.add(this)
-                return@CallGroup { response: JmapResponse -> ThreadPart(unlessRefused { read(response) }) }
+        others
+            .flatMap { read -> read.ids.chunked(session.getBatch).map { emailGroup(it, read.properties) } }
+            .map { group ->
+                CallGroup(group.size) {
+                    val read = group.add(this)
+                    return@CallGroup { response: JmapResponse -> ThreadPart(unlessRefused { read(response) }) }
+                }
             }
-        }
     val parts = connection.sendAll(listOf(threadPart(listOf(emailId), properties)) + alongside)
     val thread = parts.first()
     return ThreadWith(
