@@ -29,11 +29,15 @@ internal fun LinkedText(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
+    corrections: List<TextCorrection> = emptyList(),
 ) {
     val uriHandler = LocalUriHandler.current
     val color = OtusColors.accentLight
+    val muted = OtusColors.text2
     Text(
-        remember(text, color, uriHandler) { linked(text, color) { openLink(uriHandler::openUri, it) } },
+        remember(text, color, uriHandler, corrections, muted) {
+            linked(text, color, corrections, muted) { openLink(uriHandler::openUri, it) }
+        },
         modifier.keepHeldLinksClosed(),
         style = style,
     )
@@ -42,12 +46,22 @@ internal fun LinkedText(
 private fun linked(
     text: String,
     color: Color,
+    corrections: List<TextCorrection>,
+    muted: Color,
     open: (String) -> Unit,
 ): AnnotatedString {
     val styles = TextLinkStyles(SpanStyle(color, textDecoration = TextDecoration.Underline))
     return buildAnnotatedString {
         append(text)
-        textLinks(text).forEach { (range, url) ->
+        val links = textLinks(text)
+        corrections.forEach { correction ->
+            val range = correction.range
+            if (links.none { it.range.first <= range.last && range.first <= it.range.last }) {
+                val faded = TextLinkStyles(SpanStyle(muted, textDecoration = TextDecoration.LineThrough))
+                addLink(LinkAnnotation.Clickable("change", faded) { correction.onClick() }, range.first, range.last + 1)
+            }
+        }
+        links.forEach { (range, url) ->
             addLink(LinkAnnotation.Url(url, styles) { open(url) }, range.first, range.last + 1)
         }
     }

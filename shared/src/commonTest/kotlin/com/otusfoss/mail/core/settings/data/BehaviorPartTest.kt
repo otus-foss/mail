@@ -106,6 +106,13 @@ class BehaviorPartTest {
     }
 
     @Test
+    fun theReadingSectionKeepsTheChoiceToShowChanges() {
+        val file = MailBehavior(read = ReadBehavior(showChanges = true)).exported()
+        assertFalse(MailBehavior().read.showChanges)
+        assertTrue(MailBehavior().importing(file).read.showChanges)
+    }
+
+    @Test
     fun theFileNamesNoSenderHostOrLogin() {
         val text = changedBehavior.exported().encoded()
         listOf("grace@example.org", "me@example.org", "relay.example.org", "bulwark.example.net", old.ada)

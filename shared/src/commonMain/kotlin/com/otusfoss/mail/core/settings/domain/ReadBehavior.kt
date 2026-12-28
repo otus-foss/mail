@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
 /**
  * How the Read view shows a message. [showQuotes] shows a reply's quoted text even when earlier
  * messages of its conversation are a swipe away; off, the Read view leaves that text out.
+ * [showChanges] lets the reader link a replaced value to the email that changed it.
  * [remoteImages] decides when
  * a message loads images from other servers, and [allowedSenders] are the lowercase addresses whose
  * images always load. [prefetch] decides when the Inbox downloads its first messages ahead, so
@@ -22,6 +23,7 @@ data class ReadBehavior(
     val imageRoute: ImageRoute = ImageRoute.Direct,
     val findDates: Boolean = true,
     val dateModel: Boolean = false,
+    val showChanges: Boolean = false,
 ) {
     /** Whether the date model is in use, which finds more only where dates are looked for at all. */
     val usesDateModel: Boolean get() = findDates && dateModel

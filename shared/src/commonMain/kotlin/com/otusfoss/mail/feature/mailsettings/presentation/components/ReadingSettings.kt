@@ -45,6 +45,13 @@ internal fun readingRows(
             Res.drawable.symbol_forum,
             info = InfoText("Show quoted text", "Swipe through the conversation to read earlier messages."),
         ),
+        ToggleRowSpec(
+            "Show outdated details",
+            read.showChanges,
+            { on -> state.updateRead { it.copy(showChanges = on) } },
+            Res.drawable.symbol_event,
+            description = "Tap a crossed-out time or location to see the update",
+        ),
         ChoiceRowSpec(
             PREFETCH_TITLE,
             read.prefetch.title,

@@ -56,6 +56,7 @@ internal fun ReadPages(
             state.scroll(page),
             quotes,
             insets(page),
+            changes = lines.changedDetails(page, body),
         )
     }
 }

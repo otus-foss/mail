@@ -89,6 +89,7 @@ class ReadDisplay(
             .date
     },
     val codeEnds: CodeEnds = CodeEnds(),
+    val showChanges: () -> Boolean = { false },
 )
 
 /**

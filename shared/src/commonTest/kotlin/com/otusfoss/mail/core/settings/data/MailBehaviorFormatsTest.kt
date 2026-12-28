@@ -96,6 +96,7 @@ class MailBehaviorFormatsTest {
             read(
                 "mark_read_on_open" to false,
                 "show_quotes" to true,
+                "show_changes" to true,
                 "remote_images_setting" to "always",
                 "allowed_senders" to "grace@example.org\n\nnews@sentry.example",
             ).read
@@ -103,6 +104,7 @@ class MailBehaviorFormatsTest {
             ReadBehavior(
                 markReadOnOpen = false,
                 showQuotes = true,
+                showChanges = true,
                 remoteImages = RemoteImages.Always,
                 allowedSenders = listOf("grace@example.org", "news@sentry.example"),
             ),

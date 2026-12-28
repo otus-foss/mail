@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
@@ -42,6 +42,7 @@ import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.quotes.QuoteLevelText
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.text.presentation.components.LinkedText
+import com.otusfoss.mail.core.text.presentation.components.TextCorrection
 import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageScroll
@@ -67,6 +68,7 @@ internal fun ReadPageBody(
     scroll: PageScroll = remember { PageScroll() },
     quotes: PageQuotes = PageQuotes(),
     insets: PaddingValues = PaddingValues(),
+    changes: ChangedDetails? = null,
 ) {
     val top = insets.calculateTopPadding() + ReadTokens.textTop
     val room =
@@ -74,7 +76,7 @@ internal fun ReadPageBody(
             PaddingValues(start = textSide, top = top, end = textSide, bottom = insets.calculateBottomPadding()),
             maxTop = top + headerGrowth * LocalDensity.current.fontScale.coerceAtLeast(1f),
         )
-    Box(modifier) { MessageText(message, body, images, links, quotes, room, scroll) }
+    Box(modifier) { MessageText(message, body, images, links, quotes, room, scroll, changes = changes) }
 }
 
 /**
@@ -101,6 +103,7 @@ internal fun MessageText(
     room: PageRoom,
     scroll: PageScroll = remember { PageScroll() },
     preview: Boolean = false,
+    changes: ChangedDetails? = null,
 ) {
     val content = (body as? PageBody.Loaded)?.content
     val html = content?.html
@@ -116,7 +119,7 @@ internal fun MessageText(
                 content?.truncated == true -> "Only the start of this message was loaded."
                 else -> null
             }
-        PlainBody(text, note, quotes, room.insets, scroll.list, preview)
+        PlainBody(text, note, quotes, room.insets, scroll.list, preview, changes)
     }
 }
 
@@ -172,12 +175,17 @@ private fun PlainBody(
     room: PaddingValues,
     list: LazyListState,
     preview: Boolean,
+    changes: ChangedDetails?,
 ) {
     val quick = remember(text) { text.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::plainPage) }
     val slow by produceState<Pair<String, PlainPage>?>(null, text) {
         if (quick == null) value = text to withContext(Dispatchers.Default) { plainPage(text) }
     }
     val page = quick ?: slow?.takeIf { it.first == text }?.second ?: return
+    val starts =
+        remember(page, changes) {
+            changes?.let { page.chunks.runningFold(0) { start, chunk -> start + chunk.length + 1 } }
+        }
     var expanded by remember(text) { mutableStateOf(false) }
     val levels =
         page.quoteLevels
@@ -200,7 +208,14 @@ private fun PlainBody(
             ) {
                 // An item, not padding, so the header knows how far the text scrolled under it.
                 item { Spacer(Modifier.height(room.calculateTopPadding())) }
-                items(page.chunks) { PlainText(it) }
+                itemsIndexed(page.chunks) { index, chunk ->
+                    val start = starts?.get(index) ?: 0
+                    val corrections =
+                        remember(changes, start, chunk) {
+                            changes?.inChunk(start, chunk).orEmpty()
+                        }
+                    PlainText(chunk, corrections)
+                }
                 if (levels.isNotEmpty()) {
                     item {
                         QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1))
@@ -220,12 +235,15 @@ private fun bodySize(preview: Boolean): Modifier = if (preview) Modifier.fillMax
  * Arabic or Hebrew reads right to left; the full width lets it start at the right edge.
  */
 @Composable
-private fun PlainText(text: String) =
-    LinkedText(
-        text,
-        Modifier.fillMaxWidth(),
-        LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
-    )
+private fun PlainText(
+    text: String,
+    corrections: List<TextCorrection>,
+) = LinkedText(
+    text,
+    Modifier.fillMaxWidth(),
+    LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
+    corrections,
+)
 
 /** This level as the fold shows it: the person's pill, when the quote names them, runs [showPerson]. */
 private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?): QuotedLevel =

@@ -133,6 +133,7 @@ internal class ReadWiring(
             display =
                 ReadDisplay(
                     showQuotes = { behavior.behavior.read.showQuotes },
+                    showChanges = { behavior.behavior.read.showChanges },
                     today = ::today,
                     codeEnds = codeEnds,
                 ),

@@ -104,6 +104,7 @@ private fun KeyValueStore.readBehavior(): ReadBehavior {
     return ReadBehavior(
         markReadOnOpen = flag(MARK_READ_ON_OPEN, defaults.markReadOnOpen),
         showQuotes = flag(SHOW_QUOTES, defaults.showQuotes),
+        showChanges = flag(SHOW_CHANGES, defaults.showChanges),
         remoteImages =
             decodeRemoteImages(string(REMOTE_IMAGES), string(ALWAYS_REMOTE_IMAGES), string(EARLIER_REMOTE_IMAGES))
                 ?: defaults.remoteImages,
@@ -118,6 +119,7 @@ private fun KeyValueStore.readBehavior(): ReadBehavior {
 private fun KeyValueEditor.put(read: ReadBehavior) {
     put(MARK_READ_ON_OPEN, read.markReadOnOpen)
     put(SHOW_QUOTES, read.showQuotes)
+    put(SHOW_CHANGES, read.showChanges)
     put(REMOTE_IMAGES, read.remoteImages.storageValue)
     put(ALLOWED_SENDERS, TextCodec.Lines.encode(read.allowedSenders))
     put(PREFETCH, read.prefetch.storageValue)
@@ -199,6 +201,7 @@ internal const val QUICK_VIEW = "quick_view_modules"
 internal const val PILLS = "inbox_pills"
 
 internal const val SHOW_QUOTES = "show_quotes"
+internal const val SHOW_CHANGES = "show_changes"
 internal const val UPDATE_TOASTS = "update_toasts"
 internal const val LETTERS_AT_END = "contact_letters_at_end"
 private const val ONBOARDED = "onboarded"

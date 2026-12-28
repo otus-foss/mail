@@ -35,6 +35,7 @@ internal class ReadPageLook(
 
     /** Whether the pages' remote images may load. */
     val rule = ImageRule(read.privacy, state, row, known, folders)
+    val showChanges: Boolean get() = read.display.showChanges()
 
     /** Checks where the pages' links go. */
     val links: LinkCheck get() = read.loads.links

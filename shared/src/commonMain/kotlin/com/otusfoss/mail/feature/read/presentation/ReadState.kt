@@ -75,7 +75,8 @@ class ReadState(
         private set
 
     /** Whether the server gave the pages, so that an email of the row they lack is gone. */
-    private var complete by mutableStateOf(false)
+    internal var complete by mutableStateOf(false)
+        private set
 
     /** The emails of pages an edit reached, so that one it took away does not come back from the row. */
     private val edited = mutableSetOf<String>()
