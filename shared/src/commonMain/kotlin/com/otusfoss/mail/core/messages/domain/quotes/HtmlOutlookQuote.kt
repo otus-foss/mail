@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.messages.domain.quotes
 
+import com.otusfoss.core.text.findAllWithOneMatcher
+
 /**
  * Outlook: a `divRplyFwdMsg` div, or a div with a top border, holds the From and Sent lines; the
  * quoted message is everything after it, along with an `<hr>` right above it. The end tags of the
@@ -37,8 +39,8 @@ internal fun divLines(
  */
 private fun withoutWrapperEnds(quote: String): String {
     val rest = quote.substring(0, generateSequence(quote.length) { trailingEndTag(quote, it, DOCUMENT) }.last())
-    val opened = DIV_START.findAll(rest).count()
-    var closed = DIV_END.findAll(rest).count()
+    val opened = DIV_START.findAllWithOneMatcher(rest).count()
+    var closed = DIV_END.findAllWithOneMatcher(rest).count()
     var end = rest.length
     while (closed > opened) {
         end = trailingEndTag(rest, end, DIV) ?: break
