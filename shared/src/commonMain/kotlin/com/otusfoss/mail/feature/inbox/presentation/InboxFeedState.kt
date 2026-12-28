@@ -100,7 +100,7 @@ class InboxFeedState(
     private var request = 0
     private var autoPages = 0
     private val avatars = FeedAvatars(avatars)
-
+    val place = ListPlace { messages }
     private val search = FeedSearch(source, scope, SearchPool(), ownSearch)
 
     /** Whether the feed loads the list of what it shows: always, but for a search the user typed. */
@@ -181,7 +181,7 @@ class InboxFeedState(
         if (search != null) this.search.find(search, mailScope, query)
         start(onEnd = { listLoading = false }) { load ->
             if (lists) {
-                if (cachedFirst) launch { showCached(load) }
+                if (cachedFirst) place.showFirst(this) { showCached(load) }
                 source.messages(load.scope, load.query)
             } else {
                 showCached(load)
@@ -237,7 +237,7 @@ class InboxFeedState(
 
     private suspend fun showCached(load: FeedLoad) {
         try {
-            publish(load, source.cached(load.scope, load.query), fromServer = false)
+            publish(load, place.cached(source, load.scope, load.query), fromServer = false)
         } catch (expected: InboxStorageException) {
             // The server load reports it.
         }
@@ -265,6 +265,7 @@ class InboxFeedState(
         avatars.shown(load.options)
         if (fromServer) {
             load.served = true
+            place.restored = null
             notices.show(snapshot)
         }
     }
@@ -293,8 +294,6 @@ class InboxFeedState(
             isCurrent: () -> Boolean,
         ) = avatars.resolve(found, avatarOptions(), isCurrent) { edit -> rows.messages = messages.map(edit) }
 
-        override fun storageFailed(storage: InboxStorage) {
-            notices.show(storage.notice)
-        }
+        override fun storageFailed(storage: InboxStorage) = notices.show(storage.notice)
     }
 }

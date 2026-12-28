@@ -48,6 +48,7 @@ internal fun bookingDates(
             .flatMap { it.reservations() }
             .take(MAX_RESERVATIONS)
             .toList()
+    if (reservations.isEmpty()) return BookingDates(FoundDates(), reserved = false)
     val window = arrived..arrived.plus(YEARS_AHEAD, DateTimeUnit.YEAR)
     val read = reservations.associateWith { it.date(clock) }
     val standing =

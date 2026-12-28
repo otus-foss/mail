@@ -98,7 +98,8 @@ sent mail then has a reminder like any other, with its own reason. It differs in
   and `returnedLine` what its row says. A new kind of reminder adds a reason there. `Asked` brings mail
   back in any case, and `NoReply` asks `ReplyLookup` first.
 - `RepliedReminders` asks `ReplyLookup` again when new mail arrives, only for reminders with the
-  `NoReply` reason. An answer nobody can give, as offline, changes nothing.
+  `NoReply` reason. It asks once per login, and `JmapReplyLookup` puts those mails in one request. An
+  answer nobody can give, as offline, changes nothing.
 - `DueReminders.check` brings back what is due. It looks the mail up on the server, or else on the
   device. Mail neither knows yet, as offline, stays waiting and is looked up again 15 minutes later.
   It posts the notification before it saves the return, so a process that ends in between repeats a

@@ -292,7 +292,7 @@ over it.
 ### Saving
 
 `ComposeState` saves the draft two seconds after the last change, and again when the page
-closes. A draft nobody changed is never saved. Each save replaces the previous copy in Drafts and
+closes or Mail pauses, as when the user leaves it. A draft nobody changed is never saved. Each save replaces the previous copy in Drafts and
 remembers the new Email id. Saves run one at a time, so each save knows the copy it replaces. A change,
 closing the page, or a discard during a save lets that save finish and keep its new id, so the
 next save replaces that copy and a discard deletes it. A failed save keeps the previous copy and
@@ -491,6 +491,11 @@ automatic replies (RFC 3834), and delivery and read reports do not count. A look
 `Unknown`, never "no reply", and so is a possible reply while the user's own addresses cannot be read. A
 server that cannot search headers leaves the answer to the thread.
 
+A lookup of many mails shares one request, or a few on a server with low limits, and keeps only what
+that request tells for certain. Each other mail is then looked up alone: one the answer lacks, since it
+may only be missing from it, and one without a reply when the server refused the shared search or cut
+its matches short, since one mail's replies may hide another's.
+
 Once the mail came back, its page in the Read view shows "No reply yet" and how long ago it went out
 above its text. The card stays after the mail was opened and folds away when somebody replies.
 
@@ -649,7 +654,7 @@ To line, and the quote choice in the sheet; `JmapThreadHistoryTest` the thread r
 signature HTML and images, copying and failed saves, `PresetTimeTest` the Send later times,
 `ReplyWaitTest` and `DraftReminderTest` when a mail without a reply comes back, `OutboxRemindersTest`
 setting and dropping its reminder on each way a send can end, `ReminderToastsTest` the toasts,
-`JmapReplyLookupTest` finding a reply, `RemindIfNoReplyScreenTest` the menu row, sheet, and line above the bar,
+`JmapReplyLookupTest` finding a reply, `JmapReplyLookupAllTest` finding the replies to many mails at once, `RemindIfNoReplyScreenTest` the menu row, sheet, and line above the bar,
 `ComposePanelTest` the grown panel, its rows, and the line that opens it,
 `OutgoingMailTest` the Undo window on the server and on the device, sending early with a swipe, and turning it off, `OfflineUndoTest` Undo and the swipe without a network, `HeldOutboxTest` Undo and the swipe finished after a restart, `SendNowAgainTest` sending a held message early a second time, `UndoSendSettingTest` the delay setting, Retry, and undoing a scheduled message, the list, the editor with its size list,
 and the copy sheet. Their screenshots of each state are written to `androidApp/build/reports/compose/`.

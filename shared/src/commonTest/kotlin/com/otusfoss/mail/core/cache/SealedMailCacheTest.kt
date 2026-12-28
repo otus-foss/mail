@@ -70,6 +70,48 @@ class SealedMailCacheTest : MailCacheContractTest() {
         }
 
     @Test
+    fun aRowThatDoesNotOpenIsNotHeldUntilItIsSavedAgain() =
+        runTest {
+            val cache = SealedMailCache(kept, cipher)
+            kept.write("ada") { put(CacheKind.Body, "e1", "sealed by a lost key") }
+
+            repeat(2) { assertEquals(emptySet(), cache.held("ada", CacheKind.Body, listOf("e1"))) }
+
+            cache.write("ada") { put(CacheKind.Body, "e1", "fetched again") }
+            assertEquals(setOf("e1"), cache.held("ada", CacheKind.Body, listOf("e1")))
+        }
+
+    @Test
+    fun aHeldRowIsOpenedOnceHoweverOftenItIsAskedAbout() =
+        runTest {
+            val opened = mutableListOf<String>()
+            val counting =
+                object : TextCipher by cipher {
+                    override fun open(
+                        sealed: String,
+                        context: String,
+                    ): String? = cipher.open(sealed, context).also { opened += checkNotNull(it) }
+                }
+            val cache = SealedMailCache(kept, counting, StandardTestDispatcher(testScheduler))
+            val ids = (1..20).map { "e$it" }
+            cache.write("ada") { ids.forEach { put(CacheKind.Body, it, "body $it") } }
+
+            repeat(3) { assertEquals(ids.toSet(), cache.held("ada", CacheKind.Body, ids)) }
+            assertEquals(20, opened.size)
+
+            cache.write("ada") {
+                put(CacheKind.Body, "new", "body new")
+                remove(CacheKind.Body, listOf("e1"))
+            }
+            assertEquals(ids.drop(1).toSet() + "new", cache.held("ada", CacheKind.Body, ids + "new"))
+            assertEquals("body new", opened.last())
+            assertEquals(21, opened.size)
+
+            cache.forget("ada")
+            assertEquals(emptySet(), cache.held("ada", CacheKind.Body, ids))
+        }
+
+    @Test
     fun rowsAndValuesOpenOnTheGivenContextNotTheCallers() =
         runTest {
             val opening = MarkingDispatcher(StandardTestDispatcher(testScheduler))

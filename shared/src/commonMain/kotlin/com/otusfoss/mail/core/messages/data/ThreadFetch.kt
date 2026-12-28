@@ -32,6 +32,27 @@ internal class EmailsToRead(
     val properties: List<String>,
 )
 
+/** [threadEmails] for the threads of [emailIds], at most `maxObjectsInGet` of them. */
+internal suspend fun MailAccount.threadEmails(
+    emailIds: List<String>,
+    properties: List<String>,
+): List<EmailObject> {
+    val threads = connection.sendAll(listOf(threadPart(emailIds, properties))).single()
+    return threads.emails ?: emails(threads.unread, properties)
+}
+
+/** The one request of [threadEmails], to send among others; null when the server refuses its emails. */
+internal fun MailAccount.threadGroup(
+    emailIds: List<String>,
+    properties: List<String>,
+): CallGroup<List<EmailObject>?> {
+    val group = threadPart(emailIds, properties)
+    return CallGroup(group.size) {
+        val read = group.add(this)
+        return@CallGroup { response: JmapResponse -> read(response).emails }
+    }
+}
+
 /** The [emails] of a thread, and [others] asked for by their ids in the same request. */
 internal class ThreadWith(
     val emails: List<EmailObject>,
@@ -56,7 +77,7 @@ internal suspend fun MailAccount.threadWith(
                     return@CallGroup { response: JmapResponse -> ThreadPart(unlessRefused { read(response) }) }
                 }
             }
-    val parts = connection.sendAll(listOf(threadGroup(emailId, properties)) + alongside)
+    val parts = connection.sendAll(listOf(threadPart(listOf(emailId), properties)) + alongside)
     val thread = parts.first()
     return ThreadWith(
         emails = thread.emails ?: emails(thread.unread, properties),
@@ -76,16 +97,16 @@ private class ThreadPart(
     val unread: List<String> = emptyList(),
 )
 
-private fun MailAccount.threadGroup(
-    emailId: String,
+private fun MailAccount.threadPart(
+    emailIds: List<String>,
     properties: List<String>,
 ): CallGroup<ThreadPart> =
     CallGroup(size = THREAD_CALLS) {
-        val thread = threadOf(id, emailId)
-        val emails = call(GetMethod(EmailType, id, JmapIds.Result(thread.resultOf("/list/*/emailIds")), properties))
+        val threads = threadsOf(id, emailIds)
+        val emails = call(GetMethod(EmailType, id, JmapIds.Result(threads.resultOf("/list/*/emailIds")), properties))
         return@CallGroup { response: JmapResponse ->
             val read = unlessRefused { response[emails].list }
-            ThreadPart(read, unread = if (read == null) response[thread].list.flatMap { it.emailIds } else emptyList())
+            ThreadPart(read, unread = if (read == null) response[threads].list.flatMap { it.emailIds } else emptyList())
         }
     }
 
@@ -95,7 +116,7 @@ private fun MailAccount.threadGroup(
  */
 internal suspend fun MailAccount.threadEmailIds(emailId: String): List<String> =
     connection
-        .request { threadOf(id, emailId) }
+        .request { threadsOf(id, listOf(emailId)) }
         .list
         .flatMap { it.emailIds }
 
@@ -109,16 +130,16 @@ private fun MailAccount.emailGroup(
         return@CallGroup { response: JmapResponse -> response[emails].list }
     }
 
-/** `Email/get` of [emailId]'s `threadId`, and `Thread/get` of that thread by back-reference. */
-private fun JmapRequestBuilder.threadOf(
+/** `Email/get` of the `threadId` of [emailIds], and `Thread/get` of those threads by back-reference. */
+private fun JmapRequestBuilder.threadsOf(
     accountId: String,
-    emailId: String,
+    emailIds: List<String>,
 ): JmapCall<GetResult<ThreadObject>> {
-    val original = call(GetMethod(EmailThreadType, accountId, JmapIds.Of(listOf(emailId)), THREAD_ID_PROPERTIES))
+    val original = call(GetMethod(EmailThreadType, accountId, JmapIds.Of(emailIds), THREAD_ID_PROPERTIES))
     return call(GetMethod(ThreadType, accountId, JmapIds.Result(original.resultOf("/list/*/threadId"))))
 }
 
-/** The calls of [threadGroup]: `threadId`, the thread, and its emails. */
+/** The calls of [threadPart]: `threadId`, the thread, and its emails. */
 private const val THREAD_CALLS = 3
 
 private val THREAD_ID_PROPERTIES = listOf("id", "threadId")
