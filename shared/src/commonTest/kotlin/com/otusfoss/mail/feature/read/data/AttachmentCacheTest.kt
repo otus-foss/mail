@@ -38,7 +38,7 @@ class AttachmentCacheTest {
             assertEquals(10, stored.size)
             assertEquals("report.pdf", stored.name)
             assertEquals(1, server.streams)
-            assertContentEquals(server.bytes(report), cache.bytes(ada, report))
+            assertContentEquals(server.bytes(report), folder.read(report.storedKey(ada.location.accountId)))
         }
 
     @Test
@@ -87,7 +87,7 @@ class AttachmentCacheTest {
         runTest {
             val cache = cache()
             server.gate = CompletableDeferred()
-            val thumbnail = async { cache.bytes(ada, photo) }
+            val thumbnail = async { cache.fetchForThumbnail(ada, photo) }
             val opened = async { cache.fetch(ada, photo) }
             runCurrent()
             server.gate?.complete(Unit)

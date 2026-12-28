@@ -35,13 +35,10 @@ class AttachmentCache(
         progress: (Long) -> Unit,
     ): StoredFile? = entry(message, file, progress)?.let { file.stored(it) }
 
-    override suspend fun bytes(
+    override suspend fun fetchForThumbnail(
         message: MailMessage,
         file: MailAttachment,
-    ): ByteArray? {
-        val entry = entry(message, file) {} ?: return null
-        return onDevice { folder.read(entry.key) }
-    }
+    ): StoredFile? = fetch(message, file)
 
     override suspend fun isKept(
         message: MailMessage,

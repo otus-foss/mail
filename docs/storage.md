@@ -148,6 +148,9 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
 - While a file downloads, its bytes go to a `.partial` file that nothing else reads. A cancel, a full
   disk, or a server that sends too much deletes it and keeps any earlier copy. One file
   downloads once at a time, so a thumbnail and an Open of one file share one download.
+- A thumbnail decodes from the file through Core's `decodeImageFile`, sampled down. On Android a
+  large photo is never in memory whole; iOS reads it into memory first. No picture shows when the
+  file is gone by then; the next visit tries again.
 - When the connection breaks, `.partial` becomes `.interrupted`, and the next try in the same process
   asks only for the rest; see `downloadStream` in Core's `docs/jmap.md`. The user's tap starts that
   try, or the thumbnail load when an image's page shows again. Nothing opens, counts, or lists an
