@@ -75,9 +75,11 @@ starts and keeps an existing schedule. WorkManager starts on demand from `OtusMa
 Each run calls `JmapNewMailChecker`:
 
 - The first run for a login only saves its current Email state, so old mail never notifies.
-- Later runs read `Email/changes` since the saved state (RFC 8620, section 5.2), every page of
-  100 changes, and fetch at most the 50 newest created messages. A login more than 100 pages
-  behind starts again from now, like one whose state the server forgot.
+- Later runs read `Email/changes` since the saved state (RFC 8620, section 5.2), in pages
+  of 5,000 changes, and fetch at most the 50 newest created messages. A server that refuses such a
+  page is asked for 100 at a time. A login more than 10,000 changes behind starts again from now,
+  like one whose state the server forgot. A page counts as at least 100 changes, so a server that
+  sends fewer is asked at most 100 times.
 - Phone rules (Settings › Rules › On this phone) decide each unread message's alert first: the
   first matching Notify rule sets its level, Never drops it, and Quietly and With priority post
   on the `new_mail_quiet` and `new_mail_priority` channels. Mail in Sent, Drafts, Scheduled,
