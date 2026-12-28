@@ -216,7 +216,8 @@ internal class FakeMailServer(
                         put("index", JsonPrimitive(it.index))
                     }
                 }
-            put("added", JsonArray(added))
+            // Stalwart sends the oldest changes up to the limit, and does not say that it left some out.
+            put("added", JsonArray(added.takeLast(arguments.getValue("maxChanges").jsonPrimitive.int)))
         }
     }
 
