@@ -81,6 +81,8 @@ tasks.withType<Test>().configureEach {
             .map(String::toInt)
             .orElse(2)
             .get()
+    // Gradle's 512 MB default runs out when the coverage job runs the whole suite in these JVMs.
+    maxHeapSize = "1g"
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",
