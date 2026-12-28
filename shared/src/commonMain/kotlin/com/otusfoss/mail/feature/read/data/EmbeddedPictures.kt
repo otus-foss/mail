@@ -5,6 +5,7 @@ import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
 import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import com.otusfoss.mail.core.remoteimages.data.guarded
 import kotlinx.coroutines.CancellationException

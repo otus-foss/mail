@@ -6,9 +6,11 @@ import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.core.storage.isSealedBytes
 import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.DownloadFolderException
+import com.otusfoss.mail.core.files.GrowingFile
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredEntry
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
 import com.otusfoss.mail.core.messages.domain.AttachmentBlob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -127,10 +129,10 @@ class EmbeddedPicturesTest {
         runTest {
             val full =
                 object : DownloadFolder by folder {
-                    override suspend fun write(
+                    override suspend fun resume(
                         key: StoredKey,
                         name: String,
-                        fill: suspend (append: suspend (ByteArray) -> Unit) -> Unit,
+                        fill: suspend (GrowingFile) -> Unit,
                     ): StoredEntry = throw DownloadFolderException("disk full")
 
                     override suspend fun entries(): List<StoredEntry> = throw DownloadFolderException("disk full")
@@ -146,12 +148,12 @@ class EmbeddedPicturesTest {
         runTest {
             val slow =
                 object : DownloadFolder by folder {
-                    override suspend fun write(
+                    override suspend fun resume(
                         key: StoredKey,
                         name: String,
-                        fill: suspend (append: suspend (ByteArray) -> Unit) -> Unit,
+                        fill: suspend (GrowingFile) -> Unit,
                     ): StoredEntry {
-                        folder.write(key, name, fill)
+                        folder.resume(key, name, fill)
                         awaitCancellation()
                     }
                 }
