@@ -10,7 +10,6 @@ import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.jmap.JmapClient
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.closeIdleConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
@@ -127,12 +126,8 @@ class MailServices(
     /** Pushed or polled changes, which reload the open inbox and folders while Mail is in [visibility]. */
     val serverChanges = ServerChanges()
 
-    /** Closes connections that may be dead; the platform reports other networks and background work. */
-    val connectionUpkeep = ConnectionUpkeep { client.closeIdleConnections() }
-
     /** Whether Mail is on screen; the platform reports it. */
-    val visibility = MailVisibility(connectionUpkeep)
-
+    val visibility = MailVisibility()
     internal val serverStates by lazy { ServerStateCheck(connections) }
 
     /** The device's copy of each login's mail; see docs/storage.md. */
@@ -141,7 +136,7 @@ class MailServices(
 
     /** Each login's folders, the one keeper of them in the cache, which every feature reads. */
     internal val mailboxes by lazy { Mailboxes(cache) }
-    private val client by lazy(createClient)
+    internal val client by lazy(createClient)
     internal val connections by lazy { JmapConnections(client, logins, io) }
     internal val serverSites by lazy { ServerSites(domains) }
     internal val avatarServices by lazy { AvatarServices(connections, cache, domains, avatarStore) }

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.jmap.closeIdleConnections
 import com.otusfoss.core.jmap.login.LoginOffers
 import com.otusfoss.core.settings.data.GitHubContributors
 import com.otusfoss.core.settings.domain.ContributorSource
@@ -16,6 +17,7 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlin.time.Instant
 
 /**
@@ -40,8 +42,8 @@ import kotlin.time.Instant
  * offers a server and a password only. [calendarLogins] are Calendar's logins, which the first run
  * offers to copy; null where apps can't ask each other, such as on iOS. [contributors] makes the
  * source of the people on the Contributors page, once that page opens. [networkReturns] counts up each
- * time the device gets a network, which ends a list's wait after a failed page; null where the
- * platform does not tell.
+ * time the device gets a network, which ends a list's wait after a failed page and, through
+ * [followNetworks], replaces the server connections; null where the platform does not tell.
  */
 class MailPlatform(
     internal val nightly: NightlyUpdates = NightlyUpdates(),
@@ -66,4 +68,10 @@ class MailPlatform(
 ) {
     /** Answers Settings' Test connection; nothing of it is built before the first tap. */
     internal val relayHealth: RelayHealth by lazy { relayHealth ?: RelayHttpHealth(platformRelayHttp()) }
+}
+
+/** For the process's lifetime: after another network, kept connections may be dead. */
+suspend fun MailServices.followNetworks() {
+    // The first value is the count so far, not another network.
+    host.networkReturns?.drop(1)?.collect { client.closeIdleConnections() }
 }

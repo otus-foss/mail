@@ -10,11 +10,10 @@ guide covers what Mail builds on top of it.
 
 The HTTP client keeps its connections open between requests. One can die without a sign of it, as
 when the phone changes network or a router forgets it while the phone sleeps, and a request on it then
-waits 30 seconds and fails. `ConnectionUpkeep` has the client replace idle connections before the next
-request in three cases, all on Android: the default network is another one (`AndroidNetworkChanges`),
-Mail comes back on screen after more than a minute, or background work starts after more than a minute
-without any (`MailWorkerFactory`, which every worker passes through). Requests that run keep theirs.
-A request already waiting on a lost network still waits out its limit.
+waits 30 seconds and fails. Core's client opens a new one after more than a minute without a request
+(see its JMAP guide), and Mail has it do so each time the device gets a network
+(`followNetworks`). Both are Android only. A request already waiting on a lost network still
+waits out its limit.
 
 ## Mail on top of it
 
