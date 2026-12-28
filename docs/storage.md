@@ -33,7 +33,8 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
   registrable domain, the finder's version, the blob id of a calendar file with what the server
   read in it, and the version of the [date model](date-model.md) that judged it; see
   [dates](dates.md#what-is-kept).
-- The newsletter mail the last [Subscriptions](subscriptions.md) load found, replaced by each one.
+- The newsletter mail the last [Subscriptions](subscriptions.md) load found, and in one value the
+  `Email` state and the ids and dates of the other mail it read, so the next load reads only new mail.
 - Each login's identities with their signatures, so Write offers the From addresses and signs a
   message offline, and Settings › Signatures lists them. A load that the server answers replaces
   them; one it does not answer returns the kept ones.
@@ -100,8 +101,8 @@ serves the cache, every store, and the image cache.
   they never replace what waited. A template or a changed date is not kept that way: saving it fails,
   as it does when the device is full.
 
-What is not encrypted: downloaded attachments and contact avatars, which are files (see below), the
-plain settings such as the theme, the Mail behavior, and the notification preview choices, the
+What is not encrypted: downloaded attachments and contact avatars, which are files (see below;
+pictures embedded in mail are sealed), the plain settings such as the theme, the Mail behavior, and the notification preview choices, the
 row ids and times named above, list names, which hold their filters, and the WebView's own HTTP
 cache of remote images the user chose to load.
 
@@ -156,6 +157,27 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
 - Tests, previews, and any platform without a folder use `InMemoryDownloadFolder`.
 
 The files are not encrypted beyond the platform's own storage protection.
+
+### Embedded pictures
+
+The pictures a mail shows by `cid:` are kept in the same folder after their first download, so the
+mail opens again without a request, also offline. A blob never changes, so nothing refreshes them.
+`EmbeddedPictures` in `feature/read/data` keeps them:
+
+- The group is the login's, like an attachment's, so removing the account deletes them and the
+  Storage page counts them under **Attachments**. The id is `picture-` and the SHA-256 of the mail
+  account id and the blob id. The cache saves that account id with the bodies, so an open without a
+  session finds the pictures.
+- No other app opens them, so each is sealed with the device storage cipher and tied to its key. A
+  cut, changed, or moved file does not open; it reads as missing and is downloaded again. While the
+  cipher's key lasts only this process, none is saved.
+- They share the attachments' budget and 7 days without use, but go before any attachment, so they
+  never push one out. A picture that does not fit is downloaded at each open.
+- A full disk keeps no picture and the mail still shows it. A save cut short by an account removal
+  deletes its file.
+- Up to four download at once, or fewer when the server's `maxConcurrentRequests` is lower. Which
+  ones show does not depend on which arrives first: they count against the document's limits in the
+  order of the mail's parts.
 
 The [date model](date-model.md#the-switch-and-the-file) is one file in a `DownloadFolder` of its
 own, `date-model` beside `attachments` on both platforms. It holds nothing of the user's mail and
@@ -298,14 +320,23 @@ first looks in the book for a card with its uid (`ContactCard/query`, RFC 9610, 
 leaving out cards that other waiting changes are about. When it finds one, it updates that card
 with any change made since instead of creating a second card.
 
+New cards for one book that follow each other in the queue share a `ContactCard/set`, and so do
+deletes in one account. A request holds at most 250 changes, the server's `maxObjectsInSet`, and
+200 kB or the server's `maxSizeRequest`, so a slow connection can finish it within the 30 seconds a
+request has. The queue is saved before each batch, and each card gets its own answer. When an
+answer is lost, one query looks for all of the batch's cards by uid, and the missing ones go
+again, one at a time. A server that cannot answer that query in full is asked for one card at a time. A
+batch that fails or is refused as a whole says nothing about its cards, so they go one at a time
+for the rest of that flush, and the failure counts as a try for none of them.
+
 Only a missing connection or sign-in, a server that asks to be tried later (HTTP 408, 429,
 502 to 504, or a `maxConcurrentRequests` limit), or a page that is not JMAP makes the contact
 queue wait. A method error, a `SetError` such as a
 `ContactCard/set` `notCreated`, or another 4xx request problem refuses that change alone: it is
 set aside as not saved and the queue goes on. An answer that says neither, such as HTTP 500,
 passes that card over for the rest of the flush, together with the
-changes that need it, and sets it aside after three tries. Two such failures in a row end the
-flush, since then the server looks at fault. Tries and refusals live in memory, so a restart sends
+changes that need it, and sets it aside after three tries. Two such failures in a row, of a card
+or a batch, end the flush, since then the server looks at fault. Tries and refusals live in memory, so a restart sends
 set-aside changes again.
 
 An import keeps each card's file `UID` unless the target account already holds it in any book,
@@ -349,9 +380,9 @@ What a trim leaves:
 The same start-up trim, `AttachmentRetention.trim`, deletes `.partial` files that an earlier process left, and downloaded
 attachments that are not kept offline and were last used more than 7 days ago. Opening or
 finding a file counts as a use. After each download, unkept files also go, least recently used
-first, while together they take more than 256 MB; the file just downloaded always stays. Files the
-user keeps offline are never trimmed: they stay through restarts until the user removes them or
-removes the account.
+first, while together they take more than 256 MB, and embedded pictures before any attachment; the
+file just downloaded always stays. Files the user keeps offline are never trimmed: they stay through
+restarts until the user removes them or removes the account.
 
 Removing an account calls `MailCache.forget`, which deletes every object and value of that login,
 and `AttachmentRetention.forget`, which deletes every downloaded file of that login, kept or not,
@@ -372,8 +403,8 @@ saved logins cannot be read, keeps the sizes shown before.
 
 - **Mail** is the bytes of the account's cached objects and values as they are stored, which is
   sealed, plus its relay images.
-- **Attachments** is the size of its downloaded files, kept or not. How long mail stays does not
-  change them; they follow the rules above.
+- **Attachments** is the size of its downloaded files, kept or not, and of its embedded pictures. How
+  long mail stays does not change them; they follow the rules above.
 
 The database file itself does not shrink when rows go: SQLite keeps the free pages and fills them
 again. So the page adds up the stored rows instead, which falls as soon as they are removed. The
