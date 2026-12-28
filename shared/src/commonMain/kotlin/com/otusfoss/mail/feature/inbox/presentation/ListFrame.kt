@@ -22,6 +22,8 @@ internal data class ListFrame(
     /** Whether filters narrow the list, so its rows keep the address badges the whole list had. */
     val narrowed: Boolean = false,
     val strips: List<ListStrip> = emptyList(),
+    /** Where the list tells which rows it shows; see [ListPlace]. */
+    val place: ListPlace = ListPlace { emptyList() },
 )
 
 /** This page's list frame; a search hides the strips and the nudge, which are about the page's own mail. */
@@ -39,4 +41,5 @@ internal fun InboxContext.listFrame(
         collapse,
         onLoadMore,
         strips = strips.takeIf { !searching }.orEmpty(),
+        place = place,
     )
