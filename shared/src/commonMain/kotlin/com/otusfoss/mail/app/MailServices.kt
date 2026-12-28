@@ -128,7 +128,6 @@ class MailServices(
 
     /** Whether Mail is on screen; the platform reports it. */
     val visibility = MailVisibility()
-
     internal val serverStates by lazy { ServerStateCheck(connections) }
 
     /** The device's copy of each login's mail; see docs/storage.md. */
@@ -275,9 +274,8 @@ class MailServices(
         PushSubscriptions(connections, states, deviceClientId, push.types, beforeCreate = beforeCreate)
 
     /**
-     * Sends the messages the outbox kept that are due, the marks and moves that wait, the drafts
-     * written offline, and the folder changes that wait, as from a background job after the app
-     * closed. True when some still wait for the network, so the job should run again.
+     * Sends the due messages of the outbox, and the marks, moves, offline drafts, and folder changes that wait, as from
+     * a background job after the app closed. True when some still wait for the network, so the job should run again.
      */
     suspend fun resumeOutbox(): Boolean {
         outbox.resume()
