@@ -168,8 +168,7 @@ class MailServices(
     /** The mail that comes back at a time; see docs/reminders.md. */
     val reminders: ReminderServices by lazy {
         val mails = { JmapRemindedMails(connections, cache, mailboxes, compose.drafts.list) }
-        val replies = JmapReplyLookup(connections) { accounts.addressesWith(it) }
-        ReminderServices(mails, replies, cache, stores, host, io)
+        ReminderServices(mails, JmapReplyLookup(connections) { accounts.addressesWith(it) }, cache, stores, host, io)
     }
 
     /** The dates found in mail; see docs/dates.md. */
