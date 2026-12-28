@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -134,7 +135,19 @@ class MailNotifications(
         val buttons = Buttons(chosenActions(), failed)
         val ends = codesEnd()
         synchronized(posting) {
-            mail.groupBy { it.loginId }.forEach { (loginId, messages) ->
+            // Android takes 50, counting a re-posted summary twice for a moment. Oldest mail goes, no reminder or code.
+            val standing = manager.activeNotifications.sortedBy { it.notification.`when` }
+            val coming = mail.flatMap { listOf(AlertedMail(it.loginId, it.emailId).tag, it.loginId) }.toSet()
+            val excess = (standing.size + coming.size - LIMIT).coerceAtLeast(0)
+            val old =
+                standing
+                    .filter { it.id == MESSAGE_ID && it.tag !in coming && !it.notification.extras.getBoolean(KEPT) }
+                    .take(excess)
+            old.forEach { manager.cancel(it.tag, MESSAGE_ID) }
+            // It counts a cancelled alert until it has removed it, a moment after the call.
+            var checks = if (old.isEmpty()) 0 else CHECKS
+            while (checks-- > 0 && manager.activeNotifications.size > standing.size - old.size) Thread.sleep(2)
+            mail.drop(excess - old.size).groupBy { it.loginId }.forEach { (loginId, messages) ->
                 messages.forEach { arrival ->
                     val tag = AlertedMail(loginId, arrival.emailId).tag
                     val shown = choices.forMail(loginId, arrival.recipients)
@@ -156,6 +169,7 @@ class MailNotifications(
     }.setContentIntent(context.openMessage(mail.loginId, mail.emailId))
         .setWhen(mail.receivedAt.toEpochMilliseconds())
         .setShowWhen(true)
+        .addExtras(Bundle().apply { putBoolean(KEPT, mail.returned || mail.code != null) })
         .staysFor(context, mail, codeLeft, mayReplace = mail.returned || buttons.failed != null)
         .build()
 
@@ -174,6 +188,9 @@ class MailNotifications(
         const val BACKGROUND_ID = 3
         const val MESSAGE_ID = 1
         const val SUMMARY_ID = 2
+        const val LIMIT = 50
+        const val CHECKS = 500
+        const val KEPT = "kept"
 
         /**
          * Held while alerts post and while they clear, which happen on different threads, so an

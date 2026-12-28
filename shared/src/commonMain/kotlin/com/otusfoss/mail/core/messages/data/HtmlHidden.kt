@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.core.text.findAllWithOneMatcher
 import com.otusfoss.mail.core.text.COMMENT_START
 import com.otusfoss.mail.core.text.HIDDEN
 import com.otusfoss.mail.core.text.commentEnd
@@ -54,7 +55,7 @@ internal class ElementEnds(
     private val html: String,
 ) {
     private var ends: Map<Int, Int>? = null
-    private val sizes by lazy { SIZED.findAll(html).map { it.range.first }.toList() }
+    private val sizes by lazy { SIZED.findAllWithOneMatcher(html).map { it.range.first }.toList() }
 
     /**
      * The index after the end tag that closes the element whose content starts at [contentStart], or

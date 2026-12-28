@@ -79,7 +79,7 @@ private fun cancels(sentence: String): Boolean =
         saysDoesNotHappen(sentence) ||
         saysCannotKeep(sentence)
 
-private fun keepsAPart(sentence: String): Boolean = cancels(sentence) && PART.containsMatchIn(sentence)
+private fun keepsAPart(sentence: String): Boolean = PART.containsMatchIn(sentence) && cancels(sentence)
 
 /** Whether one of the [sentences] cancels a part of the booking, such as a seat, which leaves the others standing. */
 internal fun cancelsAPart(sentences: List<Said>): Boolean =

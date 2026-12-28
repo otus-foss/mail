@@ -14,7 +14,7 @@ import com.otusfoss.mail.core.text.foldedRegex
 internal fun saysThePaperIsSettled(sentences: List<String>): Boolean {
     // "Es fehlt keines mehr" says that all are there.
     val said = sentences.map { NONE_MISSING.replace(it, "") }
-    return said.none(STILL_WANTED::containsMatchIn) && said.any(::settlesThePaper)
+    return said.any(::settlesThePaper) && said.none(STILL_WANTED::containsMatchIn)
 }
 
 private val NONE_MISSING =
@@ -25,8 +25,8 @@ internal fun mayTakeBackAPaper(text: String): Boolean = PAPER_STEMS.any { it in 
 
 private fun settlesThePaper(sentence: String): Boolean =
     !sentence.endsWith('?') &&
-        !sentence.isSupposed() &&
-        (saysThePaperCame(sentence) || saysItIsNotNeeded(sentence) || saysTheMessageIsVoid(sentence))
+        (saysThePaperCame(sentence) || saysItIsNotNeeded(sentence) || saysTheMessageIsVoid(sentence)) &&
+        !sentence.isSupposed()
 
 /** "We've received your form". A form for money is a bill, and one still on its way has not come. */
 private fun saysThePaperCame(sentence: String): Boolean =

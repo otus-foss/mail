@@ -20,11 +20,14 @@ interface OfflineAttachments {
         progress: (Long) -> Unit = {},
     ): StoredFile?
 
-    /** [file]'s bytes, fetched as [fetch] does, for a thumbnail of a small image; null when it cannot be had. */
-    suspend fun bytes(
+    /**
+     * [file] on the device as [fetch] gives it, for a thumbnail. It is a call of its own because the
+     * app counts each [fetch] as something the user waits for.
+     */
+    suspend fun fetchForThumbnail(
         message: MailMessage,
         file: MailAttachment,
-    ): ByteArray?
+    ): StoredFile?
 
     /** Whether the user keeps [file] offline. */
     suspend fun isKept(

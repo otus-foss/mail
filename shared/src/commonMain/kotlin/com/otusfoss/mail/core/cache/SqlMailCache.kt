@@ -15,6 +15,7 @@ class SqlMailCache(
     private val database = MailDatabase(driver)
     private val objects = database.cachedObjectQueries
     private val values = database.cachedValueQueries
+    private val settled = SettledReads(database)
 
     override suspend fun read(
         loginId: String,
@@ -22,32 +23,41 @@ class SqlMailCache(
         ids: Collection<String>,
     ): Map<String, String> =
         io {
-            val chunks = ids.distinct().chunked(MAX_IDS_PER_QUERY)
-            // Android opens every transaction as a write, which waits for a sync that is saving. One
-            // query already reads one state of the database, so only several need a transaction.
-            if (chunks.size > 1) {
-                database.transactionWithResult { chunks.flatMap { rows(loginId, kind, it) } }.toMap()
-            } else {
-                chunks.flatMap { rows(loginId, kind, it) }.toMap()
+            settled.read {
+                ids
+                    .distinct()
+                    .chunked(MAX_IDS_PER_QUERY)
+                    .flatMap { objects.readByIds(loginId, kind.name, it) { id, json -> id to json }.executeAsList() }
+                    .toMap()
             }
         }
 
-    private fun rows(
+    override suspend fun held(
         loginId: String,
         kind: CacheKind,
-        ids: List<String>,
-    ): List<Pair<String, String>> =
-        objects.readByIds(loginId, kind.name, ids) { id, json -> id to json }.executeAsList()
+        ids: Collection<String>,
+    ): Set<String> =
+        io {
+            settled.read {
+                ids
+                    .distinct()
+                    .chunked(MAX_IDS_PER_QUERY)
+                    .flatMap { objects.heldIds(loginId, kind.name, it).executeAsList() }
+                    .toSet()
+            }
+        }
 
     override suspend fun readAll(
         loginId: String,
         kind: CacheKind,
     ): Map<String, String> =
         io {
-            objects
-                .readKind(loginId, kind.name) { id, json -> id to json }
-                .executeAsList()
-                .toMap()
+            settled.read {
+                objects
+                    .readKind(loginId, kind.name) { id, json -> id to json }
+                    .executeAsList()
+                    .toMap()
+            }
         }
 
     override suspend fun ids(
@@ -70,7 +80,7 @@ class SqlMailCache(
         loginId: String,
         changes: CacheWrite.() -> Unit,
     ) {
-        io { database.transaction { SqlWrite(loginId).changes() } }
+        io { settled.save { SqlWrite(loginId).changes() } }
     }
 
     override suspend fun trim(
@@ -79,7 +89,7 @@ class SqlMailCache(
         spared: Map<String, SparedObject>,
     ) {
         io {
-            database.transaction {
+            settled.save {
                 val alone = cutoffs.byLogin.keys + spared.keys
                 objects.trimOthers(kind.name, cutoffs.default, alone)
                 alone.forEach { loginId ->
@@ -121,7 +131,7 @@ class SqlMailCache(
 
     override suspend fun forget(loginId: String) {
         io {
-            database.transaction {
+            settled.save {
                 objects.forgetLogin(loginId)
                 values.forgetLogin(loginId)
             }

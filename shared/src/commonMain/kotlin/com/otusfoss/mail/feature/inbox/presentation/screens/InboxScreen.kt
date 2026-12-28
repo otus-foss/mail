@@ -29,6 +29,7 @@ import com.otusfoss.mail.feature.inbox.presentation.components.InboxLayers
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxPanel
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxPanelActions
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxResults
+import com.otusfoss.mail.feature.inbox.presentation.components.KeepRowsInUse
 import com.otusfoss.mail.feature.inbox.presentation.components.LoadedMail
 import com.otusfoss.mail.feature.inbox.presentation.components.OpenedMessage
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelLook
@@ -62,6 +63,7 @@ fun InboxScreen(
     val state = rememberInboxState(context.defaultSearch)
     val inbox = rememberShipmentInbox(messages, context.rowLook, context.groupsParcels(state))
     val rows = rememberInboxRows(inbox.messages, messageActions, context.onOpenDraft, context.opening)
+    KeepRowsInUse(context.place, rows)
     val filters = context.filters ?: remember { InboxFilterState() }
     val sorted = rememberCategoryView(context, state, inbox.messages, status, filters)
     // A search offers the folder picker, so the active filters read the shown page's options.

@@ -21,8 +21,8 @@ folder, rule, send, and draft failures start from it. Batches use the session's 
 `setBatch`, and `callBatch`, and optional calls `jmapCallOr`.
 
 Account removal follows core's `LoginLifecycle`: the cache, the waiting changes, downloaded
-attachments, device settings and push (`DeviceAccountData`), and avatars each delete their part
-while the login's credentials still exist, and the cache opens again if removal stops.
+attachments, device settings and push (`DeviceAccountData`), avatars, and contact photos each delete
+their part while the login's credentials still exist, and the cache opens again if removal stops.
 
 The inbox's filters run on the server. `emailConditions` turns a page's `InboxFilters` into one
 list of `Email/query` conditions per login, joined with `AND` and with the page's mailboxes.
@@ -77,7 +77,8 @@ and `SieveScript/set` (RFC 9661, `JmapCapability.SIEVE`) after uploading it as a
 with `Email/set` patches. See [Folders and rules](folders.md).
 
 Messages also load `to`, `cc`, `messageId`, and `references`, so a reply can address everyone and
-stay in its thread.
+stay in its thread. Most pages of a [long conversation](#a-conversation) come
+without `references`.
 
 A row (`data/Conversations.kt`) is the thread's newest email in the shown mailbox, with a
 `MailConversation`. Its count, participants, and newest email leave out drafts and Trash or Junk
@@ -154,19 +155,30 @@ A refresh (`messages`) takes these requests per login:
    current states, and `Email/changes` and `Thread/changes` since the saved states (RFC 8620,
    section 5.2). Further pages of changes take one request each, up to four. When there is no saved
    state, the server refuses a `/changes` call (such as with `cannotCalculateChanges`), or the
-   changes run past four pages, the login's cached emails or threads are dropped and the state from
-   the empty `/get` is saved.
+   changes run past four pages, the login's cached emails or threads are dropped, except those the
+   page's lists need, and the state from the empty `/get` is saved.
 2. One `Email/query` per listing of the page, with `collapseThreads` and `calculateTotal`, for as
-   many rows as the listing had loaded and at least 50. The listing has more when `position` plus
+   many rows as the listing shows since the app started and at least 50. The listing has more when `position` plus
    the returned ids is below `total`, or, without a total, when the page came back full.
-3. Only when something is missing or changed: `Email/get` of the rows the cache lacks plus every
-   cached email that changed, each with `Thread/get` of their threads and an `Email/get` of those
-   threads' emails by back-reference (RFC 8621, sections 3 and 4.4); `Thread/get` of cached rows'
-   threads that are missing or changed, with their emails; and `Email/get` of changed or missing
-   thread emails. When the server refuses the back-referenced emails, such as with
+3. Only when something is missing or changed: `Email/get` of the rows the cache lacks, each with
+   `Thread/get` of their threads and an `Email/get` of those threads' emails by back-reference
+   (RFC 8621, sections 3 and 4.4); `Thread/get` of cached rows' threads that are missing or changed,
+   with their emails; and `Email/get` of missing thread emails. A cached email that changed is only
+   asked for `keywords`, `mailboxIds` and `threadId`: RFC 8621, section 4, lets the first two
+   change, and some servers move an email to another thread. A changed row's thread is asked for its
+   email ids, because James leaves threads that grew out of `Thread/changes`, and only emails the
+   cache lacks are read. When the server refuses the back-referenced emails, such as with
    `requestTooLarge` because the threads hold more than `maxObjectsInGet`, the threads are kept and
    their emails follow in one more request, split at `maxObjectsInGet`. A refused `Thread/get`
    leaves each row standing for its own email.
+
+Each cached email says which properties it was read with (`otus:readWith`, a hash of their names). A
+copy that an older release read with other properties is read in full once it changes.
+
+When the `Email` changes cannot be followed (step 1), the listed rows and their thread emails stay
+usable: step 3 asks for their marks and `receivedAt`, reads the threads' email ids, and then reads
+only the emails the cache lacks, which takes one more request when there are any. A `receivedAt` that
+differs means the server gave the id to another email, so every row is read in full.
 
 The queries of step 2 share the request of step 1 while they fit in it, asked for the mailboxes the
 device knows. When the server's mailboxes turn out to differ, or it refuses such a query, the lists
@@ -178,7 +190,8 @@ session's `maxCallsInRequest` (16 when the server does not say), and `/get` ids 
 states, is saved in one cache write. Destroyed and changed objects leave the cache in that write,
 and the changed ones that were read again replace them.
 
-`more` asks each listing that has more for the 50 rows after its last row whose cached email is
+`more` first shows the older rows the device has of a listing that still follows the server's changes,
+without a request. It asks each other listing that has more for the 50 rows after its last row whose cached email is
 still in the mailbox, with `anchor` and `anchorOffset: 1` (RFC 8620, section 5.5), so rows moved
 or deleted since the listing loaded skip nothing. It adds the ids it does not have yet, reads the
 objects the cache lacks, and saves them in one write. When none of the listing's last 50 rows is
@@ -197,6 +210,22 @@ moves go through `JmapEmailWriter`, the one writer of emails, which applies each
 the cached emails at once and keeps it in the change queue until the server answers, so lists match
 before the next refresh reads the change back. Deleting for good asks the server first and then
 takes the destroyed emails out of the cache.
+
+### A conversation
+
+`JmapConversationMessages` reads the pages of an open conversation in one request: `Email/get` for
+its `threadId`, `Thread/get`, and `Email/get` of the thread's emails by back-reference.
+
+A thread the last sync saw with 16 emails or more keeps its emails on the device (`LongThreads`).
+Opened again, the last call asks only for `keywords`, `mailboxIds`, `receivedAt`, and `size`, and the
+same request asks for the emails the cached thread names and the device lacks. An email that arrived
+since the last sync takes a second request. When a `receivedAt` or `size` differs, the server gave
+the id to another email, so the whole thread is read. A shorter thread always arrives whole, because
+one more round trip would take as long as its emails.
+
+Only the opened email, the newest one, and those that arrive later come with `references`. Each email
+names all emails before it, so for a whole thread they grow with the square of its length. A reply to
+another page reads those of its original when it is saved or sent; see [Write and drafts](compose.md).
 
 ## Invitations
 

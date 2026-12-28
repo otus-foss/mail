@@ -144,8 +144,10 @@ internal class ListStates(
                 behavior::avatarOptions,
                 mailScope,
                 dates,
+                services.host.networkReturns,
                 recent,
                 ownSearch,
+                services.io,
             )
         val stop = edits.observe(feed.edits)
         scope.coroutineContext.job.invokeOnCompletion { stop() }

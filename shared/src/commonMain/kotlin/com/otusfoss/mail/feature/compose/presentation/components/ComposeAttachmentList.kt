@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentChip
 import com.otusfoss.core.designsystem.mail.attachments.components.UploadState
@@ -16,7 +17,7 @@ import com.otusfoss.core.designsystem.mail.compose.components.EditableImage
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add_photo_alternate
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
-import com.otusfoss.core.designsystem.shared.people.elements.rememberImage
+import com.otusfoss.core.designsystem.shared.people.elements.decodeImage
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.editing.ComposeTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
@@ -25,6 +26,8 @@ import com.otusfoss.mail.core.messages.domain.DraftAttachment
 import com.otusfoss.mail.core.text.sizeText
 import com.otusfoss.mail.feature.compose.presentation.ComposeAttachments
 import com.otusfoss.mail.feature.compose.presentation.source
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * A chip for each of [files] the message carries as a file: its name and size, "Uploading…" until
@@ -96,11 +99,16 @@ internal fun ComposeAttachments.image(
     files: List<DraftAttachment>,
     source: String,
 ): EditableImage? {
-    val bytes by produceState<ByteArray?>(null, source) { value = bytes(source) }
-    val bitmap = rememberImage(bytes)
+    // Only the bitmap stays: a few photos' file bytes kept beside it can fill the heap.
+    val bitmap by produceState<ImageBitmap?>(null, source) {
+        value = bytes(source)?.let { read -> withContext(Dispatchers.Default) { decodeImage(read, SHOWN_PIXELS) } }
+    }
     val painter = remember(bitmap) { bitmap?.let(::BitmapPainter) }
     val file = files.firstOrNull { it.source == source }
     if (painter == null || file == null) return null
     val failure = failures[file.id]
     return EditableImage(painter, file.shownName, file.status(failure, this), failed = failure != null)
 }
+
+/** The size Core's `rememberImage` decodes a preview at. */
+private const val SHOWN_PIXELS = 2048
