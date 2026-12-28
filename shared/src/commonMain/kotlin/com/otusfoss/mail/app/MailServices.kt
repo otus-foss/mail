@@ -138,7 +138,8 @@ class MailServices(
     private val client by lazy(createClient)
     internal val connections by lazy { JmapConnections(client, logins, io) }
     internal val serverSites by lazy { ServerSites(domains) }
-    internal val avatars by lazy { avatarService(connections, domains, avatarStore) }
+    internal val avatarServices by lazy { AvatarServices(connections, cache, domains, avatarStore) }
+    internal val avatars get() = avatarServices.avatars
 
     /** The avatar of each of the user's own addresses, read with [options] like any sender's. */
     internal fun ownAvatars(options: () -> AvatarOptions): JmapOwnAvatars =
