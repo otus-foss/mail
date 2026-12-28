@@ -188,6 +188,9 @@ class ListLengthTest {
             val source = restarted()
             source.showWhole(MailScope.Inbox, MailQuery())
             assertEquals(all, source.kept())
+            source.showWhole(MailScope.Inbox, MailQuery(), on = false)
+            assertEquals(listOf("m1", "m2"), source.kept())
+            source.showWhole(MailScope.Inbox, MailQuery())
             assertEquals(all, source.shown())
             assertEquals(listOf("m1", "m2"), restarted().kept())
         }
