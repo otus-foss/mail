@@ -10,12 +10,13 @@ import com.otusfoss.mail.core.text.foldedRegex
 /** Whether this folded sentence says so. The visit does not take place, so booking data is wrong too. */
 internal fun saysCannotKeep(sentence: String): Boolean {
     val said = sentence.withDaysSpoken()
-    return (namesABooking(said) || namesOurs(said)) &&
+    // Few sentences hold these words, so they are looked for before the many names of a booking.
+    return (
+        CANNOT.findAll(said).filterNot { said.isForReaders(it) } +
+            CANNOT_GERMAN.findAll(said).filter { THIRD_PERSON.matchesAt(it.value, 0) || said.hasGermanSender(it) }
+    ).any { said.statesUpToItsClause(it.factRange()) } &&
         !ONLY_PARTLY.containsMatchIn(said) &&
-        (
-            CANNOT.findAll(said).filterNot { said.isForReaders(it) } +
-                CANNOT_GERMAN.findAll(said).filter { THIRD_PERSON.matchesAt(it.value, 0) || said.hasGermanSender(it) }
-        ).any { said.statesUpToItsClause(it.factRange()) }
+        (namesABooking(said) || namesOurs(said))
 }
 
 /** What follows the clause is a reason, and "uns fehlt noch ein Teil" is no part paid. */
