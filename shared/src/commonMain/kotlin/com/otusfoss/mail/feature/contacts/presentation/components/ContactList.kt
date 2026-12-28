@@ -167,7 +167,7 @@ private fun ContactListContent.letterPositions(sections: Map<String, List<Contac
 
 /**
  * The group or person at [index] in its run of [keys]: a tap opens it, or toggles it while a
- * selection is on; a hold toggles it. It joins selected neighbors.
+ * selection is on; a hold toggles it, and so does a tap on its avatar. It joins selected neighbors.
  */
 @Composable
 private fun ListRow(
@@ -181,11 +181,12 @@ private fun ListRow(
 ) {
     val key = keys[index]
     val selection = rowSelection(keys, index, actions.selected)
+    val toggle = { actions.onToggle(key) }
     ContactEntry(
         title,
         subtitle,
         avatar,
-        EntryTaps({ if (selection != null) actions.onToggle(key) else actions.onOpen(key) }, { actions.onToggle(key) }),
+        EntryTaps({ if (selection != null) toggle() else actions.onOpen(key) }, toggle, onSelect = toggle),
         selection = selection,
         end = end,
     )

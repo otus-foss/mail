@@ -30,9 +30,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The Read view with demo mail: pages, words, the ⋯ menu, images, and quotes. */
 @RunWith(RobolectricTestRunner::class)
+@Config(shadows = [PaintedWebView::class])
 class ReadViewTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val fixtures = ReadViewFixtures
