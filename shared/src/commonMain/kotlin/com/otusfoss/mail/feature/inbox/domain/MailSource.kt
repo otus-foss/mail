@@ -36,7 +36,8 @@ interface MailSource {
 
     /**
      * [scope]'s messages as the device kept them from earlier loads, without asking the server, so
-     * a page shows at once. Empty when nothing was kept.
+     * a page shows at once. A list starts with its first page after a restart, and [more] brings
+     * the older ones. Empty when nothing was kept.
      */
     suspend fun cached(
         scope: MailScope,
@@ -57,6 +58,15 @@ interface MailSource {
         scope: MailScope,
         query: MailQuery,
     ): InboxSnapshot = messages(scope, query)
+
+    /**
+     * From now on [cached] and [messages] give every row the device has of this list, not only
+     * those shown since the app started, such as for a search or to return to a place far down.
+     */
+    fun showWhole(
+        scope: MailScope,
+        query: MailQuery,
+    ) = Unit
 
     /**
      * The newest [limit] messages of each account in [scope] that the server finds for [query] and

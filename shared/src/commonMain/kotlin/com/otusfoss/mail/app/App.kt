@@ -42,6 +42,7 @@ import com.otusfoss.mail.core.reminders.presentation.components.ReminderSheet
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.folders.presentation.components.SenderRuleSheets
 import com.otusfoss.mail.feature.inbox.presentation.components.LaunchCover
+import com.otusfoss.mail.feature.inbox.presentation.components.RestoredPlace
 import com.otusfoss.mail.feature.updates.domain.InstalledBuild
 import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
 import com.otusfoss.mail.feature.updates.presentation.NightlyUpdateState
@@ -133,9 +134,13 @@ private fun rememberMailStates(
     var chosenScope by rememberSaveable(stateSaver = MailScopeChoiceSaver) {
         mutableStateOf<MailScopeChoice>(MailScopeChoice.All)
     }
-    return remember(services, behaviorState) {
-        MailStates(services, settings, scope, behaviorState, { chosenScope }, { chosenScope = it }, dates)
-    }
+    val states =
+        remember(services, behaviorState) {
+            MailStates(services, settings, scope, behaviorState, { chosenScope }, { chosenScope = it }, dates)
+        }
+    // Before the Inbox loads, which happens before its page is on screen.
+    RestoredPlace(states.list.feed.place)
+    return states
 }
 
 /** The theme, font, motion speed, date format, time, and bottom clearance every page reads. */
