@@ -14,7 +14,7 @@ import com.otusfoss.mail.core.mail.toMailFailure
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.mailbox.inBin
+import com.otusfoss.mail.core.mailbox.outsideBins
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.ThreadView
 import com.otusfoss.mail.core.messages.data.WaitingMail
@@ -50,6 +50,7 @@ internal class JmapMailRows(
     private val mailboxes: Mailboxes,
     private val zone: () -> TimeZone,
     private val sites: ServerSites,
+    private val lengths: ListLengths,
 ) {
     /** The rows of [mails] that belong to [logins]; see [MailSource.rowsOf]. */
     suspend fun of(
@@ -76,15 +77,17 @@ internal class JmapMailRows(
     /**
      * The cached rows of [scope]'s lists in each of [logins], merged so no list shows rows past
      * where another list with more stops. A thread can be in several chosen mailboxes; it is listed
-     * once, with all of their emails.
+     * once, with all of their emails. Lists show as far as this process has scrolled them, or
+     * [whole], every row the device has.
      */
     suspend fun listed(
         logins: List<JmapLogin>,
         scope: MailScope,
         query: MailQuery,
         now: Instant,
-        unavailable: List<UnavailableAccount>,
-        siteOf: suspend (JmapLogin) -> String,
+        unavailable: List<UnavailableAccount> = emptyList(),
+        whole: Boolean = false,
+        siteOf: suspend (JmapLogin) -> String = { sites.known(it.id) },
     ): InboxSnapshot {
         val local = zone()
         val pages =
@@ -95,13 +98,34 @@ internal class JmapMailRows(
                             val folders = mailboxes.cached(login.id)
                             val view = CachedView(now, local, siteOf(login))
                             val drafts = waiting.draftsOf(login.id)
-                            cache.withAccount(login.id) { it.cachedPages(login, folders, scope, query, view, drafts) }
+                            val shown = { key: String, listing: Listing ->
+                                if (whole) listing else lengths.shown(login.id, key, listing)
+                            }
+                            cache.withAccount(login.id) {
+                                it.cachedPages(login, folders, scope, query, view, drafts, shown)
+                            }
                         }
                     }.awaitAll()
                     .flatten()
             }
         return pages.toSnapshot(query, unavailable, logins.count { query.reads(it.id) })
     }
+
+    /**
+     * The mail on the device for a choice the server cannot tell. With none of it there, the device
+     * may just not have loaded it, so the count stays unknown rather than 0.
+     */
+    suspend fun count(
+        logins: List<JmapLogin>,
+        scope: MailScope,
+        query: MailQuery,
+        now: Instant,
+    ): Long? =
+        listed(logins, scope, query, now, whole = true)
+            .messages
+            .size
+            .takeIf { it > 0 }
+            ?.toLong()
 
     private suspend fun rowsOf(
         login: JmapLogin,
@@ -162,7 +186,7 @@ internal class JmapMailRows(
     private suspend fun lists(
         login: JmapLogin,
         kept: MailCache,
-    ) = MailAccountLists(connections.mailAccount(login), mailboxes, kept, page = 1) {
+    ) = MailAccountLists(connections.mailAccount(login), mailboxes, kept, ListLengths(page = 1)) {
         Clock.System.now().toEpochMilliseconds()
     }
 }
@@ -257,10 +281,7 @@ private suspend fun MailCache.newerRowsOf(
 }
 
 /** These folders outside Trash and Spam, in the order a row's folder is chosen. */
-private fun List<MailFolder>.shownFromFirst(): List<MailFolder> =
-    filterNot {
-        it.inBin(this)
-    }.sortedWith(SHOWN_FROM_FIRST)
+private fun List<MailFolder>.shownFromFirst(): List<MailFolder> = outsideBins().sortedWith(SHOWN_FROM_FIRST)
 
 /** A folder that stays quiet, such as Sent, comes last, so that mail also filed elsewhere shows from there. */
 private val SHOWN_FROM_FIRST =

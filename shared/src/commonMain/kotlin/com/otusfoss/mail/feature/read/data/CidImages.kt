@@ -2,75 +2,138 @@ package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.mail.core.mail.EmailBodyPart
-import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.messages.domain.MessageContent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.supervisorScope
 import kotlin.io.encoding.Base64
 
 /**
  * Resolves a bounded set of CID images without allowing repeated references to expand the
  * document beyond its memory budget. Missing or oversized images keep their original addresses.
  */
-internal suspend fun MailAccount.withInlineImages(
-    content: MessageContent,
+internal suspend fun MessageContent.withInlineImages(
     parts: List<EmailBodyPart>,
+    loader: PictureLoader,
 ): MessageContent {
-    val html = content.html?.takeIf { it.html.length <= MAX_HTML_CHARS } ?: return content
-    val images = inlineImages(html.html, parts)
+    val html = html?.takeIf { it.html.length <= MAX_HTML_CHARS } ?: return this
+    val images = supervisorScope { InlineImages(html.html, parts, loader, this).resolve() }
     return if (images.isEmpty()) {
-        content
+        this
     } else {
         val inlined = CID_URI.replace(html.html) { match -> images[match.groupValues[1].lowercase()] ?: match.value }
-        content.copy(html = html.copy(html = inlined))
+        copy(html = html.copy(html = inlined))
     }
 }
 
-private suspend fun MailAccount.inlineImages(
+/**
+ * The images of one document. They are charged to the budget one by one in the order of [parts], at
+ * their real size, so which ones show does not depend on which arrives first. Loads run on [scope],
+ * whose failures must not stop each other.
+ */
+private class InlineImages(
     html: String,
     parts: List<EmailBodyPart>,
-): Map<String, String> {
-    val references = CID_URI.findAll(html).groupingBy { it.groupValues[1].lowercase() }.eachCount()
-    var remainingBytes = MAX_TOTAL_INLINE_BYTES
-    var remainingChars = MAX_HTML_CHARS.toLong() - html.length
-    return buildMap {
-        parts.asSequence().distinctBy { it.cid?.lowercase() }.take(MAX_INLINE_PARTS).forEach { part ->
-            val cid = part.cid?.lowercase() ?: return@forEach
-            val count = references[cid] ?: return@forEach
-            val limit = minOf(MAX_INLINE_BYTES, remainingBytes)
-            if (limit <= 0 || part.size !in 0..limit) return@forEach
-            val type = part.type?.lowercase()?.takeIf(IMAGE_MEDIA_TYPE::matches) ?: IMAGE_TYPE
-            val prefix = "data:$type;base64,"
-            val estimated = prefix.length + base64Length(part.size)
-            if (estimated * count > remainingChars) return@forEach
+    private val loader: PictureLoader,
+    private val scope: CoroutineScope,
+) {
+    private val references = CID_URI.findAll(html).groupingBy { it.groupValues[1].lowercase() }.eachCount()
+    private val images =
+        parts
+            .asSequence()
+            .distinctBy { it.cid?.lowercase() }
+            .take(MAX_INLINE_PARTS)
+            .mapNotNull { part ->
+                val cid = part.cid?.lowercase() ?: return@mapNotNull null
+                references[cid]?.let { count -> InlineImage(part, cid, count) }
+            }.toList()
+    private val loads = mutableMapOf<InlineImage, Deferred<ByteArray?>>()
+    private var remainingBytes = MAX_TOTAL_INLINE_BYTES
+    private var remainingChars = MAX_HTML_CHARS.toLong() - html.length
 
-            // Downloads run one at a time to bound peak memory, so a finished download is charged
-            // at its real size. A blob refused as too large was read up to the limit, so it costs that.
-            val bytes =
-                try {
-                    inlineBytes(part, type, limit)
-                } catch (expected: JmapException.ResponseTooLarge) {
-                    remainingBytes -= limit
-                    null
-                } catch (expected: JmapException) {
-                    null
-                } ?: return@forEach
-            remainingBytes -= bytes.size
-            val encodedLength = prefix.length + base64Length(bytes.size.toLong())
-            val added = encodedLength * count
-            if (added > remainingChars) return@forEach
-            remainingChars -= added
-            put(cid, prefix + Base64.encode(bytes))
+    suspend fun resolve(): Map<String, String> =
+        buildMap {
+            images.forEachIndexed { index, image ->
+                val limit = minOf(MAX_INLINE_BYTES, remainingBytes)
+                if (limit <= 0 || image.size !in 0..limit) return@forEachIndexed
+                if (image.charsFor(image.size) > remainingChars) return@forEachIndexed
+
+                loadAhead(index)
+                val bytes = loaded(image, limit) ?: return@forEachIndexed
+                remainingBytes -= bytes.size
+                val added = image.charsFor(bytes.size.toLong())
+                if (added > remainingChars) return@forEachIndexed
+                remainingChars -= added
+                put(image.cid, image.prefix + Base64.encode(bytes))
+            }
+            // Only images whose real sizes left no room for them are still on their way.
+            scope.coroutineContext.cancelChildren()
         }
+
+    /**
+     * Starts the image at [index] and the ones after it, up to [PICTURES_AT_ONCE] together. An image
+     * starts early only while the ones before it have known sizes and leave it the full limit, so
+     * near the end of the budget they come one at a time and what is in memory at once stays bounded.
+     */
+    private fun loadAhead(index: Int) {
+        var bytesLeft = remainingBytes
+        var charsLeft = remainingChars
+        for ((ahead, image) in images.drop(index).take(PICTURES_AT_ONCE).withIndex()) {
+            val chars = image.charsFor(image.size)
+            val hasRoom = image.size in 1..MAX_INLINE_BYTES && bytesLeft >= MAX_INLINE_BYTES && chars <= charsLeft
+            if (ahead > 0 && !hasRoom) return
+            val limit = minOf(MAX_INLINE_BYTES, bytesLeft)
+            loads.getOrPut(image) { scope.async { loader.load(image.part, image.type, limit) } }
+            if (image.size == 0L) return
+            bytesLeft -= image.size
+            charsLeft -= chars
+        }
+    }
+
+    /**
+     * The bytes of [image] once they are here; null when it cannot show. One that is larger than
+     * [limit] was read up to it, so it costs that much of the budget.
+     */
+    private suspend fun loaded(
+        image: InlineImage,
+        limit: Long,
+    ): ByteArray? {
+        val bytes =
+            try {
+                loads.remove(image)?.await()
+            } catch (expected: JmapException.ResponseTooLarge) {
+                remainingBytes -= limit
+                null
+            } catch (expected: JmapException) {
+                null
+            }
+        if (bytes == null || bytes.size <= limit) return bytes
+        remainingBytes -= limit
+        return null
     }
 }
 
-private suspend fun MailAccount.inlineBytes(
-    part: EmailBodyPart,
-    type: String,
-    maxBytes: Long,
-): ByteArray? =
-    part.blobId?.let { blobId -> connection.download(id, blobId, type, maxBytes, part.name ?: "image").bytes }
+/** An image [part] that the document shows [count] times under [cid]. */
+private class InlineImage(
+    val part: EmailBodyPart,
+    val cid: String,
+    private val count: Int,
+) {
+    val size: Long = part.size
+    val type: String = part.type?.lowercase()?.takeIf(IMAGE_MEDIA_TYPE::matches) ?: IMAGE_TYPE
+    val prefix = "data:$type;base64,"
 
-private const val MAX_INLINE_BYTES = 5L * 1024 * 1024
+    /** What the image adds to the document when it takes [bytes]. */
+    fun charsFor(bytes: Long): Long = (prefix.length + base64Length(bytes)) * count
+}
+
+/** How many embedded pictures load at once, which leaves OkHttp's fifth connection to a server free. */
+internal const val PICTURES_AT_ONCE = 4
+
+/** The largest embedded picture a mail shows. */
+internal const val MAX_INLINE_BYTES = 5L * 1024 * 1024
 private const val MAX_TOTAL_INLINE_BYTES = 8L * 1024 * 1024
 private const val MAX_HTML_CHARS = 12 * 1024 * 1024
 private const val MAX_INLINE_PARTS = 32
