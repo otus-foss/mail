@@ -7,12 +7,16 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.signature
 import com.otusfoss.mail.testing.FakeDrafts
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ComposeAutosaveIdentityTest {
@@ -68,5 +72,31 @@ class ComposeAutosaveIdentityTest {
             state.close()
             runCurrent()
             assertEquals(2, saved.saved.size)
+        }
+
+    @Test
+    fun aSaveAskedForDuringAnotherReplacesItsCopyWithTheNewestText() =
+        runTest {
+            val answer = CompletableDeferred<Unit>()
+            val drafts = FakeDrafts(answer = answer)
+            val state =
+                ComposeState(
+                    ComposeServices(drafts, { _, _ -> emptyList() }),
+                    backgroundScope,
+                    ComposeRequest.New(),
+                    ComposeOrigin("a", listOf(ComposeAccount("a", "A")), emptyList()),
+                )
+            state.edit { it.copy(body = "Hello") }
+            advanceTimeBy(3.seconds)
+            state.edit { it.copy(body = "Hello!") }
+            // As when Mail leaves the screen while the delayed save still waits for the server.
+            backgroundScope.launch { state.withSaved() }
+            runCurrent()
+            assertEquals(1, drafts.saved.size)
+
+            answer.complete(Unit)
+            advanceTimeBy(3.seconds)
+            assertEquals(listOf(null, "d1"), drafts.saved.map { it.emailId })
+            assertEquals("Hello!", drafts.saved.last().body)
         }
 }
