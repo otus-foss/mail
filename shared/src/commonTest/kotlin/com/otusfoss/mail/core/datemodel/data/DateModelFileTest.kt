@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.datemodel.modelFile
 import com.otusfoss.mail.core.datemodel.tinyModel
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.files.StoredKey
+import com.otusfoss.mail.core.files.write
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
