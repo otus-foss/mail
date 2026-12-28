@@ -5,7 +5,6 @@ import com.otusfoss.core.jmap.JmapType
 import com.otusfoss.core.json.types.toUtcDateOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Instant
 
@@ -92,25 +91,6 @@ data class MailboxRights(
     val mayDelete: Boolean = true,
 )
 
-/** The mail account capability's limits (RFC 8621, section 1.3.1). */
-@Serializable
-data class MailCapability(
-    val mayCreateTopLevelMailbox: Boolean = true,
-    val maxMailboxDepth: Long? = null,
-    val maxSizeMailboxName: Long? = null,
-    val maxMailboxesPerEmail: Long? = null,
-)
-
-/**
- * The submission account capability (RFC 8621, section 1.3.2): how many seconds ahead a send may
- * be held, and the SMTP extensions the server offers, by name.
- */
-@Serializable
-data class SubmissionCapability(
-    val maxDelayedSend: Long = 0,
-    val submissionExtensions: Map<String, JsonElement> = emptyMap(),
-)
-
 @Serializable
 data class EmailObject(
     val id: String,
@@ -193,6 +173,12 @@ data class EmailObject(
     /** Where failure notices go, raw; `<>` on a message that is itself such a notice. */
     @SerialName(RETURN_PATH_PROPERTY)
     val returnPath: String? = null,
+    /**
+     * Never sent by a server: on a cached copy, which properties it was read with, as the hash of
+     * their list. A copy an older release read with other properties is told apart by it.
+     */
+    @SerialName("otus:readWith")
+    val readWith: Int? = null,
 ) {
     /**
      * When this email arrived, the one reading of its [receivedAt] (section 4.1.2.1) every feature

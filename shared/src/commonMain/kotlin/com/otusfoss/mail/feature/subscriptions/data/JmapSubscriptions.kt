@@ -16,7 +16,6 @@ import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.mailAccount
-import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.mail.withMailAccount
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -107,28 +106,33 @@ internal class JmapSubscriptions(
     ): List<NewsletterMail> {
         val owner = owner(account.login, drafts.identities(account.login.id))
         return cache.withAccount(account.login.id) { kept ->
-            val emails = mutableListOf<EmailObject>()
-            val found = mutableListOf<NewsletterMail>()
             val bins = mailboxes.of(account).bins
-            NewsletterScan(account, bins, clock.now() - LOOKBACK).read { page, more ->
-                emails += page.filter { it.fromList }
+            val scan = NewsletterScan(account, bins, clock.now() - LOOKBACK)
+            val last = kept.lastScan(account)
+            val now = last?.let { scan.readNew(it) } ?: scan.readAll(owner, onLoad)
+            try {
+                kept.keepScan(account, now, replaced = last)
+            } catch (expected: CacheStorageException) {
+                // A full device keeps no copy for next time; what the server said still shows.
+            }
+            now.newsletters.values.mapNotNull { owner.mail(it) }
+        }
+    }
+
+    private suspend fun NewsletterScan.readAll(
+        owner: NewsletterOwner,
+        onLoad: suspend (AccountLoad) -> Unit,
+    ): LastScan {
+        val emails = mutableListOf<EmailObject>()
+        val found = mutableListOf<NewsletterMail>()
+        val state =
+            read { page, more ->
+                emails += page
                 found += page.mapNotNull { owner.mail(it) }
                 val readTo = page.lastOrNull()?.received
                 if (more && readTo != null) onLoad(AccountLoad(found.toList(), readTo))
             }
-            try {
-                kept.write(account.login.id) {
-                    clear(CacheKind.Newsletter)
-                    emails.forEach {
-                        val at = it.received?.toEpochMilliseconds()
-                        putObject(CacheKind.Newsletter, it.id, EmailObject.serializer(), it, at)
-                    }
-                }
-            } catch (expected: CacheStorageException) {
-                // A full device keeps no copy for next time; what the server said still shows.
-            }
-            found
-        }
+        return LastScan(state, emails)
     }
 
     /** [login]'s newsletter mail on the device: the last scan's, and the list rows synced since. */
@@ -137,7 +141,7 @@ internal class JmapSubscriptions(
             val owner = owner(login, drafts.keptIdentities(login.id))
             cache.withAccount(login.id) { kept ->
                 val bins = mailboxes.cached(login.id).bins
-                val scanned = kept.allObjects(login.id, CacheKind.Newsletter, EmailObject.serializer())
+                val scanned = kept.newsletters(login.id)
                 val listed = kept.allObjects(login.id, CacheKind.Email, EmailObject.serializer())
                 val since = clock.now() - LOOKBACK
                 // A list row knows the folders the email is in now; the scan knows all of its headers.

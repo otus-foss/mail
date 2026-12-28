@@ -101,6 +101,12 @@ internal val JsonObject.boxes: Set<String> get() = (get("mailboxIds") as? JsonOb
 /** A list's filter and sort, which name the results a query state stands for. */
 internal val JsonObject.listKey: String get() = "${get("filter")}|${get("sort")}"
 
+/** The number in the state [name] asks the changes since, without the [prefix] of its kind. */
+internal fun JsonObject.since(
+    name: String,
+    prefix: String,
+): String = getValue(name).jsonPrimitive.content.removePrefix(prefix)
+
 /** A `/get` response with [state] and [list]. */
 internal fun listResult(
     state: String,
@@ -109,3 +115,15 @@ internal fun listResult(
     put("state", JsonPrimitive(state))
     put("list", JsonArray(list))
 }
+
+/** The emails in [mailbox], newest first. */
+internal fun Collection<JsonObject>.newestFirst(mailbox: String): List<JsonObject> =
+    filter { mailbox in it.boxes }.sortedBy { it.receivedAt }.reversed()
+
+/** What changed in the fake server's mail when it got to [state]. */
+internal class MailChange(
+    val state: Int,
+    val emails: Set<String>,
+    val destroyed: Set<String>,
+    val threads: Set<String>,
+)

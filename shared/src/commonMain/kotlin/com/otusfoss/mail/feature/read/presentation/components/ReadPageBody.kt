@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Column
@@ -135,15 +136,22 @@ internal fun MessageText(
     val content = (body as? PageBody.Loaded)?.content
     val html = content?.html
     SideEffect { scroll.showsHtml = html != null }
+    var painted by remember(message.id) { mutableStateOf(false) }
     if (html != null) {
         // Designed HTML runs edge to edge; HtmlView keeps only HTML without a layout off the sides.
-        HtmlBody(html, images, rememberPageLinks(message.sender, links), quotes.hide, room, scroll.html, preview)
-    } else {
-        val text = content?.text?.ifBlank { null } ?: message.preview.ifBlank { message.body }
+        HtmlBody(html, images, rememberPageLinks(message.sender, links), quotes.hide, room, scroll.html, preview) {
+            painted = true
+        }
+    }
+    // The preview covers the web view until it has painted, so the text never leaves the screen.
+    if (html == null || (!painted && !preview)) {
+        if (html != null) Spacer(Modifier.fillMaxSize().background(OtusColors.bgRegular))
+        val plain = content?.takeIf { html == null }
+        val text = plain?.text?.ifBlank { null } ?: message.preview.ifBlank { message.body }
         val note =
             when {
                 body is PageBody.Failed -> "Couldn't load the full message."
-                content?.truncated == true -> CUT_NOTE
+                plain?.truncated == true -> CUT_NOTE
                 else -> null
             }
         PlainBody(text, note, quotes, room.insets, scroll.list, preview)
@@ -164,6 +172,7 @@ private fun HtmlBody(
     room: PageRoom,
     scroll: HtmlScroll,
     preview: Boolean,
+    onShown: () -> Unit = {},
 ) {
     val quick = remember(html.html) { html.html.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::htmlFold) }
     val slow by produceState<Pair<String, HtmlFold>?>(null, html.html) {
@@ -186,6 +195,7 @@ private fun HtmlBody(
         scroll = scroll,
         preview = preview,
         refusesRemote = ::leadsIntoLocalNetwork,
+        onShown = onShown,
     )
     links.Sheet()
 }

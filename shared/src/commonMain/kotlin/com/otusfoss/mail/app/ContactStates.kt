@@ -26,6 +26,7 @@ internal class ContactStates(
             services.work,
             { behavior.behavior.avatars.allAccountPhotos },
             onPhotos,
+            onLookup = services.avatarServices.contacts::contactsChanged,
         )
 
     val cards: ContactsState =

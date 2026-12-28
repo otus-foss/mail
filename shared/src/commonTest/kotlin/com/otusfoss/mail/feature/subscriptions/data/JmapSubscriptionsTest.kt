@@ -49,12 +49,12 @@ class JmapSubscriptionsTest {
     private fun addShopAndClub() {
         server.emails +=
             listOf(
-                mail("plain", "2026-12-21", from = "bo@example.org", leave = null),
-                mail("s1", "2026-12-02"),
-                mail("s2", "2026-12-20"),
-                mail("c1", "2026-12-10", from = "weekly@club.example.org", name = ""),
-                mail("binned", "2026-12-19", from = "spam@example.org", box = "t"),
-                mail("ancient", "2024-01-01", from = "old@example.org"),
+                newsletterMail("plain", "2026-12-21", from = "bo@example.org", leave = null),
+                newsletterMail("s1", "2026-12-02"),
+                newsletterMail("s2", "2026-12-20"),
+                newsletterMail("c1", "2026-12-10", from = "weekly@club.example.org", name = ""),
+                newsletterMail("binned", "2026-12-19", from = "spam@example.org", box = "t"),
+                newsletterMail("ancient", "2024-01-01", from = "old@example.org"),
             )
     }
 
@@ -95,7 +95,11 @@ class JmapSubscriptionsTest {
         runTest {
             server.emails +=
                 (0 until 250).map {
-                    mail("m$it", "2026-11-${(1 + it % 28).toString().padStart(2, '0')}", from = "n$it@example.org")
+                    newsletterMail(
+                        "m$it",
+                        "2026-11-${(1 + it % 28).toString().padStart(2, '0')}",
+                        from = "n$it@example.org",
+                    )
                 }
             val loads = source().load().toList()
             assertTrue(loads.size > 1)
@@ -108,7 +112,7 @@ class JmapSubscriptionsTest {
     @Test
     fun eachAccountKeepsItsOwnRowForTheSameNewsletter() =
         runTest {
-            server.emails += mail("s1", "2026-12-02")
+            server.emails += newsletterMail("s1", "2026-12-02")
             // The test server knows one password, so the second account signs in with Ada's.
             val other = ADA_LOGIN.copy(id = "other", name = "Other")
             val found =
@@ -123,8 +127,8 @@ class JmapSubscriptionsTest {
     @Test
     fun rereadingAMailGetsTheOneClickHeaderAListRowDoesNotHold() =
         runTest {
-            server.emails += mail("s1", "2026-12-02", post = true)
-            cache.write("ada") { put(CacheKind.Email, "s1", mail("s1", "2026-12-02", post = false)) }
+            server.emails += newsletterMail("s1", "2026-12-02", post = true)
+            cache.write("ada") { put(CacheKind.Email, "s1", newsletterMail("s1", "2026-12-02", post = false)) }
             val source = source()
             val row = source.cached().single().leavable!!
             assertEquals(false, row.unsubscribe?.oneClick)
@@ -150,18 +154,18 @@ class JmapSubscriptionsTest {
     @Test
     fun aMailThatWentToTrashSinceTheRowWasReadGivesNoWayOut() =
         runTest {
-            server.emails += mail("s1", "2026-12-02")
+            server.emails += newsletterMail("s1", "2026-12-02")
             val source = source()
             val load = source.load().toList().last()
             val row = load.found.single().leavable!!
-            server.emails[0] = mail("s1", "2026-12-02", box = "t")
+            server.emails[0] = newsletterMail("s1", "2026-12-02", box = "t")
             assertEquals(null, source.reread(row))
         }
 
     @Test
     fun offlineAMailInTrashAndAnotherFolderStillCounts() =
         runTest {
-            server.emails += mail("s1", "2026-12-02", box = """t": true, "a""")
+            server.emails += newsletterMail("s1", "2026-12-02", box = """t": true, "a""")
             source().load().toList()
             server.down = true
             assertEquals(listOf("Shop"), source().cached().map { it.name })
@@ -171,7 +175,13 @@ class JmapSubscriptionsTest {
     fun anAddressOnAnIdentitysDomainOffersNoUnsubscribe() =
         runTest {
             server.emails +=
-                mail("s1", "2026-12-20", from = "a@sure.example", leave = "mailto:x@sure.example", verified = true)
+                newsletterMail(
+                    "s1",
+                    "2026-12-20",
+                    from = "a@sure.example",
+                    leave = "mailto:x@sure.example",
+                    verified = true,
+                )
             val alias = MailSender("Ada", "ada@sure.example", "ada")
             val load = source(drafts = FakeDrafts(identities = listOf(alias))).load().toList().last()
             assertEquals(null, load.found.single().leavable)
@@ -182,9 +192,15 @@ class JmapSubscriptionsTest {
         runTest {
             server.emails +=
                 listOf(
-                    mail("s1", "2026-12-20", from = "a@sure.example", leave = "mailto:x@sure.example", verified = true),
-                    mail("s2", "2026-12-19", from = "b@forged.example", leave = "mailto:x@forged.example"),
-                    mail(
+                    newsletterMail(
+                        "s1",
+                        "2026-12-20",
+                        from = "a@sure.example",
+                        leave = "mailto:x@sure.example",
+                        verified = true,
+                    ),
+                    newsletterMail("s2", "2026-12-19", from = "b@forged.example", leave = "mailto:x@forged.example"),
+                    newsletterMail(
                         "s3",
                         "2026-12-18",
                         from = "c@mine.example.org",
@@ -200,23 +216,4 @@ class JmapSubscriptionsTest {
                     .found
             assertEquals(listOf(true, false, false), found.map { it.leavable != null })
         }
-
-    private fun mail(
-        id: String,
-        day: String,
-        from: String = "news@shop.example.org",
-        name: String = "Shop",
-        leave: String? = "https://shop.example.org/u",
-        post: Boolean = false,
-        box: String = "a",
-        verified: Boolean = false,
-    ): String {
-        val unsubscribe = leave?.let { """, "header:List-Unsubscribe:asURLs": ["$it"]""" }.orEmpty()
-        val oneClick =
-            if (post) """, "header:List-Unsubscribe-Post:asText": "List-Unsubscribe=One-Click"""" else ""
-        val pass = "mail.example.org; dmarc=pass header.from=${from.substringAfter('@')}"
-        val results = if (verified) """, "header:Authentication-Results:asRaw:all": ["$pass"]""" else ""
-        return """{"id": "$id", "receivedAt": "${day}T08:00:00Z", "mailboxIds": {"$box": true},
-            "from": [{"name": "$name", "email": "$from"}]$unsubscribe$oneClick$results}"""
-    }
 }

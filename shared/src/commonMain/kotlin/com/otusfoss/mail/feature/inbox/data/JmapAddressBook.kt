@@ -10,8 +10,8 @@ import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
 import com.otusfoss.mail.core.mail.withMailAccount
+import com.otusfoss.mail.core.mailbox.FolderAncestry
 import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.mailbox.inBin
 import com.otusfoss.mail.core.messages.data.KeptLoads
 import com.otusfoss.mail.core.messages.data.cleanSender
 import com.otusfoss.mail.core.messages.data.contactCards
@@ -67,7 +67,7 @@ class JmapAddressBook(
     private suspend fun correspondents(account: MailAccount): List<MailSender> {
         val folders = mailboxes.of(account)
         // Anyone can send mail into Spam, so neither its people nor the Trash's are suggested.
-        val bins = folders.filter { it.inBin(folders) }.map { JsonPrimitive(it.id) }
+        val bins = folders.filter(FolderAncestry(folders)::inBin).map { JsonPrimitive(it.id) }
         val kept =
             bins.takeIf { it.isNotEmpty() }?.let { filterCondition("inMailboxOtherThan", JsonArray(it)) }
         val emails =

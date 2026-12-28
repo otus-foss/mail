@@ -30,7 +30,7 @@ import kotlin.coroutines.CoroutineContext
  * address whose photo changed or went is looked up again. Then [refresh] redraws the mail, unless
  * its avatars already showed all this, as at most launches. [store] keeps which addresses have a
  * photo and where a linked one is, so ones changed or removed while Mail was closed go too. Photos
- * are read on [decoding].
+ * are read on [decoding]. [onLookup] runs before addresses are looked up on the server again.
  */
 internal class ContactAvatarUpdates(
     private val avatars: AvatarService,
@@ -39,6 +39,7 @@ internal class ContactAvatarUpdates(
     private val allAccounts: () -> Boolean,
     private val refresh: () -> Unit,
     private val decoding: CoroutineContext = Dispatchers.Default,
+    private val onLookup: () -> Unit = {},
 ) {
     private val lock = Mutex()
     private var contacts: ContactsSnapshot? = null
@@ -61,6 +62,7 @@ internal class ContactAvatarUpdates(
                     val everywhere = allAccounts()
                     val wanted = withContext(decoding) { contactPhotos(shown, everywhere) }
                     val changes = given?.let { changed(it, wanted) } ?: changedSince(kept(), wanted)
+                    if (changes.any { wanted[it]?.isOnCard != true }) onLookup()
                     val found =
                         withContext(decoding) {
                             changes.map { avatars.saved(AvatarRequest(it.loginId, it.email), wanted[it]?.toAvatar()) }
@@ -123,6 +125,9 @@ internal data class ShownAvatar(
     val style: AvatarStyle? = null,
     val link: String? = null,
 ) {
+    /** Whether the card itself holds what to show, so nothing is looked up for it. */
+    val isOnCard: Boolean get() = style != null || photo != null
+
     fun toAvatar(): ContactAvatar? =
         style?.let(ContactAvatar::Styled)
             ?: photo?.inlineBytes()?.let { ContactAvatar.Photo(AvatarImage(it), photo.mediaType ?: DEFAULT_PHOTO_TYPE) }

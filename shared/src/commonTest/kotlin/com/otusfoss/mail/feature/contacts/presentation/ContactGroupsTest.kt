@@ -7,6 +7,7 @@ import com.otusfoss.core.jscontact.EmailAddress
 import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
+import com.otusfoss.mail.feature.contacts.domain.ContactAnswer
 import com.otusfoss.mail.feature.contacts.domain.ContactBook
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
@@ -155,8 +156,9 @@ class ContactGroupsTest {
             memberUpdates += after.members.orEmpty().keys
         }
 
-        override suspend fun delete(keys: List<CardKey>) {
+        override suspend fun delete(keys: List<CardKey>): List<ContactAnswer> {
             deletes += keys
+            return super.delete(keys)
         }
     }
 }

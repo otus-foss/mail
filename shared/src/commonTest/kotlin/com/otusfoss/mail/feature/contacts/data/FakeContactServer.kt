@@ -7,6 +7,14 @@ import com.otusfoss.mail.testing.CONTACTS_ONLY_SESSION
 import com.otusfoss.mail.testing.ids
 import com.otusfoss.mail.testing.resolved
 import com.otusfoss.mail.testing.stalwartLike
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpStatusCode
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.close
+import io.ktor.utils.io.writeFully
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -21,7 +29,8 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * A contacts account `c1` in memory with one book, `b1`, that answers `AddressBook/get` and
  * `/changes`, and `ContactCard/query`, `/get`, and `/changes`, with result references. Its card
- * changes name each changed card as updated, or destroyed once it is gone.
+ * changes name each changed card as updated, or destroyed once it is gone. It serves [photos] by
+ * blob id and counts the [downloads].
  */
 internal class FakeContactServer {
     private var cards = emptyMap<String, JsonObject>()
@@ -37,11 +46,19 @@ internal class FakeContactServer {
     /** Whether requests fail as if the network were down. */
     var down = false
 
+    /** Whether the connection drops halfway through each photo. */
+    var dropsDownloads = false
+    val photos = mutableMapOf<String, ByteArray>()
+
+    /** The blob id of every photo asked for so far. */
+    val downloads = mutableListOf<String>()
+
     fun put(
         id: String,
         name: String,
+        photoBlob: String? = null,
     ) {
-        cards = cards + (id to card(id, name))
+        cards = cards + (id to card(id, name, photoBlob))
         log += ++state to id
     }
 
@@ -59,8 +76,29 @@ internal class FakeContactServer {
         log += ++state to id
     }
 
-    fun connections(store: LoginStore) =
-        JmapConnections(JmapClient(stalwartLike(CONTACTS_ONLY_SESSION, api = ::answer)), store)
+    fun client(): JmapClient {
+        val api = stalwartLike(SESSION, api = ::answer).config.requestHandlers.single()
+        return JmapClient(
+            MockEngine { request ->
+                val path = request.url.encodedPath
+                if (path.startsWith("/download/")) photo(path.split('/')[3]) else api(request)
+            },
+        )
+    }
+
+    fun connections(store: LoginStore) = JmapConnections(client(), store)
+
+    private suspend fun MockRequestHandleScope.photo(blobId: String): HttpResponseData {
+        if (down) throw IOException("The network is down")
+        downloads += blobId
+        val bytes = photos[blobId] ?: return respond("", HttpStatusCode.NotFound)
+        if (!dropsDownloads) return respond(bytes)
+        val body = ByteChannel()
+        body.writeFully(bytes.copyOf(bytes.size / 2))
+        body.flush()
+        body.close(IOException("The connection dropped"))
+        return respond(body)
+    }
 
     private fun answer(body: String): String {
         if (down) throw IOException("The network is down")
@@ -151,13 +189,23 @@ internal class FakeContactServer {
                     "myRights": {"mayRead": true, "mayWrite": true, "mayShare": false, "mayDelete": false}}""",
                 ).jsonObject
 
+        val SESSION =
+            CONTACTS_ONLY_SESSION.replace(
+                "\"state\": \"s1\"}",
+                "\"state\": \"s1\", \"downloadUrl\": \"/download/{accountId}/{blobId}/{name}?type={type}\"}",
+            )
+
         fun card(
             id: String,
             name: String,
+            photoBlob: String?,
         ) = Json
             .parseToJsonElement(
                 """{"@type": "Card", "version": "1.0", "id": "$id", "addressBookIds": {"b1": true},
-                "name": {"full": "$name"}}""",
+                "name": {"full": "$name"}${photoBlob?.let(::media).orEmpty()}}""",
             ).jsonObject
+
+        fun media(blobId: String) =
+            """, "media": {"p": {"@type": "Media", "kind": "photo", "blobId": "$blobId", "mediaType": "image/png"}}"""
     }
 }

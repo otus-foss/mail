@@ -2,6 +2,7 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.StringMapStore
+import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.datemodel.data.DateModelFile
@@ -49,12 +50,12 @@ import kotlin.time.Instant
 
 /**
  * App-private settings and mail kept on this device only; null where a platform keeps none. The
- * [cache], the [downloads] folder of attachments, and the relay route's [images] stay in memory
+ * [cache], the [downloads] folder of attachments and embedded pictures, and the relay route's [images] stay in memory
  * where a platform has no database, folder, or stores. [relayTokens] holds each image relay's
  * unspent Privacy Pass tokens. No account owns [views], the saved views, or [templates]. [reminders]
  * bring mail back at a time; see docs/reminders.md. [dates] holds what the user made of a mail's
  * dates, and [dateModel] is the optional model that finds more of them, which no account owns
- * either; see docs/dates.md.
+ * either; see docs/dates.md. [cipher] seals the embedded pictures; without one, none is kept.
  */
 class MailDeviceStores(
     val folders: FolderStores = FolderStores(),
@@ -74,6 +75,7 @@ class MailDeviceStores(
     val dateModel: DateModelFile = DateModelFile(InMemoryDownloadFolder()),
     /** The account removals under way, which the next start finishes. */
     val removals: StringMapStore = InMemoryStringMapStore(),
+    val cipher: TextCipher? = null,
 ) {
     /** The mailing lists the user left, which the Read view and the Subscriptions page share. */
     internal val unsubscriptions by lazy { Unsubscriptions(unsubscribed) }
@@ -115,6 +117,7 @@ class MailDeviceStores(
             models: DownloadFolder,
             notificationPreviews: NotificationPreviewStore? = null,
             imageCache: RemoteImageCache? = null,
+            cipher: TextCipher? = null,
         ): MailDeviceStores {
             fun <K, V> opened(spec: StoreSpec<K, V>) = DeviceStore(open(spec.name, spec.commit), spec)
             return MailDeviceStores(
@@ -149,6 +152,7 @@ class MailDeviceStores(
                 opened(TemplateStore),
                 DateModelFile(models),
                 open("removals", true),
+                cipher,
             )
         }
     }

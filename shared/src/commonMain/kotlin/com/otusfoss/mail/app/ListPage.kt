@@ -69,6 +69,7 @@ internal fun ListPage(
                 previewBody = read.previewBody(),
                 nudge = rememberNudge(states, labeled),
                 onLoadMore = feed::loadMore,
+                place = feed.place,
                 folderPage = rememberFolderPage(states, navigation),
                 scope = states.scopeSwitch(states.mailScope, states.chooseScope),
                 quick = rememberQuickView(states, page, navigation),

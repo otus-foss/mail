@@ -103,7 +103,8 @@ internal class JmapMailSearch(
         asked: ServerSearch,
         conversations: Boolean,
     ): Listing {
-        val lists = MailAccountLists(account, mailboxes, kept, asked.limit) { clock.now().toEpochMilliseconds() }
+        val lists =
+            MailAccountLists(account, mailboxes, kept, ListLengths(asked.limit)) { clock.now().toEpochMilliseconds() }
         val listing = lists.find(filter, asked.query.filters.sort, conversations)
         val rowIds = listing.ids.toSet()
         if (lists.lacks(rowIds)) waiting.changes.syncing(account.login.id) { lists.keep(rowIds) }

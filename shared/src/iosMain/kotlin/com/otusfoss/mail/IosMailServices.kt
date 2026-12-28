@@ -18,6 +18,7 @@ import com.otusfoss.mail.core.relay.data.IosRelayTokenStore
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.contacts.data.contactPhotoFiles
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -53,6 +54,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
     return MailServices(
         logins,
         avatarStore = FileAvatarStore("$cacheDirectory/avatars-v1", cipher),
+        contactPhotoFiles = contactPhotoFiles("$cacheDirectory/contact-photos-v1", cipher),
         stores =
             MailDeviceStores.named(
                 // Sealed from the start, so there is nothing to take in and the key can wait for a read.
@@ -61,6 +63,7 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
                 FileDownloadFolder("$supportDirectory/attachments"),
                 FileDownloadFolder("$supportDirectory/date-model"),
                 imageCache = remoteImages,
+                cipher = cipher,
             ),
         host =
             MailPlatform(

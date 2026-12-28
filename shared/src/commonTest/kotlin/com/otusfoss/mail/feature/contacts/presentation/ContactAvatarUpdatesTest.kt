@@ -96,10 +96,18 @@ class ContactAvatarUpdatesTest {
             val service = AvatarService()
             val store = DeviceStore(InMemoryStringMapStore(), ContactStore)
             var redraws = 0
+            var lookups = 0
 
             fun launchWith(vararg cards: ContactCard) {
-                ContactAvatarUpdates(service, store, backgroundScope, { false }, { redraws++ }, EmptyCoroutineContext)
-                    .shown(snapshot(listOf(personal), *cards))
+                ContactAvatarUpdates(
+                    service,
+                    store,
+                    backgroundScope,
+                    { false },
+                    { redraws++ },
+                    EmptyCoroutineContext,
+                    onLookup = { lookups++ },
+                ).shown(snapshot(listOf(personal), *cards))
                 runCurrent()
             }
 
@@ -110,9 +118,11 @@ class ContactAvatarUpdatesTest {
             assertEquals(1, redraws)
             launchWith(withPhoto)
             assertEquals(1, redraws, "The avatars already show it")
+            assertEquals(0, lookups, "The cards hold the photo")
             assertContentEquals(byteArrayOf(1), image())
             launchWith(withLink)
             assertEquals(2, redraws)
+            assertEquals(1, lookups, "Another card may have a photo")
             assertNull(image())
             launchWith(withLink)
             assertEquals(2, redraws, "A card without a photo asks for nothing at each launch")
@@ -124,6 +134,7 @@ class ContactAvatarUpdatesTest {
             assertEquals(3, redraws)
             launchWith(linked("b2"))
             assertEquals(4, redraws, "A photo changed while Mail was closed is looked up again")
+            assertEquals(3, lookups)
         }
 
     @Test

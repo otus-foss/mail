@@ -17,6 +17,7 @@ import com.otusfoss.mail.feature.folders.presentation.LabeledCopies
 import com.otusfoss.mail.feature.inbox.domain.ListKind
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.feature.inbox.presentation.ListBase
+import com.otusfoss.mail.feature.inbox.presentation.components.RestoredPlace
 import com.otusfoss.mail.feature.inbox.presentation.folderPillOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -79,6 +80,7 @@ internal fun FeedPage(
         }
     DisposableEffect(feedScope) { onDispose { feedScope.cancel() } }
     val feed = remember(feedScope) { states.list.feedOf(mailScope, feedScope, base.ownSearch) }
+    RestoredPlace(feed.place)
     // The list of an earlier visit may show already, but the device's copy can be newer.
     LaunchedEffect(feed) { feed.refresh(cachedFirst = true) }
     ListPage(page, feed, base, states, navigation)

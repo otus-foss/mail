@@ -330,34 +330,35 @@ over it.
 
 ### Saving
 
-`ComposeState` saves the draft two seconds after the last change, and again when the page closes. A
-draft nobody changed is never saved. A whole address still being typed counts as a change, so it
-is saved without a comma too. Opening a saved draft from a list while a file of it still
-uploads carries on in the page that attached it, so the upload reaches that copy. Each save replaces
-the previous copy in Drafts and remembers the new Email id. Saves run one at a time, so each save
-knows the copy it replaces. A change, closing the page, or a discard during a save lets that save
-finish and keep its new id, so the next save replaces that copy and a discard deletes it. A failed
-save keeps the previous copy and its id, so the next save replaces it, and shows a notice under the
-panel until a later save succeeds. The notice opens and closes its own room, so the page slides. It
-says why, such as no Drafts folder or no permission. When the page has closed and the server refuses
-the save, the draft is kept on the device like one written offline, so it shows in Drafts, and a
-"Draft saved only on this device" toast offers to **Open** it. **Open** loads the draft as it is at
-that moment, as its row in Drafts does, and says "Couldn't open draft" once it is sent or discarded.
-The toast leaves as soon as Write opens any saved draft. No list shows a draft of an account
-without a Drafts folder, so a "Draft not saved. This account has no Drafts folder." toast stays until
-**Open** brings Write back with everything written, or it is swiped away. Each closed page says this
-once. When the server cannot be reached, the draft is kept on the device instead and the
-save counts as made; the notice says "You're offline. The draft is kept on this device and saves to
-Drafts when you're back online." When the device cannot store that draft, the save fails and the
-notice says the server cannot be reached; a closing page still hands it over to wait while Mail runs.
-See [changes waiting for the server](storage.md#changes-waiting-for-the-server). Each copy gets its own Message-ID. A save that
+`ComposeState` saves the draft two seconds after the last change, and again when the page closes or
+Mail pauses, as when the user leaves it. A draft nobody changed is never saved. A whole address
+still being typed counts as a change, so it is saved without a comma too. Opening a saved draft from
+a list while a file of it still uploads carries on in the page that attached it, so the upload
+reaches that copy. Each save replaces the previous copy in Drafts and remembers the new Email id.
+Saves run one at a time, so each save knows the copy it replaces. A change, closing the page, or a
+discard during a save lets that save finish and keep its new id, so the next save replaces that copy
+and a discard deletes it. A failed save keeps the previous copy and its id, so the next save
+replaces it, and shows a notice under the panel until a later save succeeds. The notice opens and
+closes its own room, so the page slides. It says why, such as no Drafts folder or no permission.
+When the page has closed and the server refuses the save, the draft is kept on the device like one
+written offline, so it shows in Drafts, and a "Draft saved only on this device" toast offers to
+**Open** it. **Open** loads the draft as it is at that moment, as its row in Drafts does, and says
+"Couldn't open draft" once it is sent or discarded. The toast leaves as soon as Write opens any
+saved draft. No list shows a draft of an account without a Drafts folder, so a "Draft not saved.
+This account has no Drafts folder." toast stays until **Open** brings Write back with everything
+written, or it is swiped away. Each closed page says this once. When the server cannot be reached,
+the draft is kept on the device instead and the save counts as made; the notice says "You're
+offline. The draft is kept on this device and saves to Drafts when you're back online." When the
+device cannot store that draft, the save fails and the notice says the server cannot be reached; a
+closing page still hands it over to wait while Mail runs. See [changes waiting for the
+server](storage.md#changes-waiting-for-the-server). Each copy gets its own Message-ID. A save that
 gets no answer may still have stored its copy, so while the app runs it remembers that Message-ID,
 and the next save in that account looks for it in Drafts with the `header` filter and destroys what
-it finds, other than the copy it just stored. A server such as Stalwart finds nothing by a header, so
-when the search is empty Mail compares the Message-ID of the newest drafts instead. A save replaces
-its earlier copy only while that copy is a draft, or has only canceled submissions, so a draft that
-another client sent stays. The delete names the state Mail read the copy in (`ifInState`), so a send
-that happens meanwhile keeps it too.
+it finds, other than the copy it just stored. A server such as Stalwart finds nothing by a header,
+so when the search is empty Mail compares the Message-ID of the newest drafts instead. A save
+replaces its earlier copy only while that copy is a draft, or has only canceled submissions, so a
+draft that another client sent stays. The delete names the state Mail read the copy in
+(`ifInState`), so a send that happens meanwhile keeps it too.
 
 A server may name a file by the message that holds it, as Stalwart does, so the ids Write opened a
 draft with stop working once a save destroys that copy. After each save `DraftFiles` reads the ids

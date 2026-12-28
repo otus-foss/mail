@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MessageBodies
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MessageActions
@@ -18,6 +19,8 @@ import com.otusfoss.mail.feature.folders.presentation.components.FolderDialogs
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
+import com.otusfoss.mail.feature.read.data.EmbeddedPictures
+import com.otusfoss.mail.feature.read.data.JmapMessageBodies
 import com.otusfoss.mail.feature.read.presentation.ReadCategories
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
@@ -186,3 +189,16 @@ internal fun ReadContext.view(actions: MessageActions): ReadView =
 /** The body in the preview of a list's held row. */
 internal fun ReadContext.previewBody(): PreviewBody =
     PreviewBody { message, onLoaded -> MessagePreviewBody(message, this, onLoaded) }
+
+/** The text and HTML of each mail, whose embedded pictures stay on the device while it can seal them. */
+internal fun MailServices.messageBodies(): MessageBodies {
+    val pictures = stores.cipher?.let { EmbeddedPictures(stores.downloads, retention, it) }
+    return JmapMessageBodies(
+        connections,
+        cache,
+        domains,
+        pictures,
+        trackForwards = trackForwards,
+        bodiesSaved = dates::bodiesSaved,
+    )
+}

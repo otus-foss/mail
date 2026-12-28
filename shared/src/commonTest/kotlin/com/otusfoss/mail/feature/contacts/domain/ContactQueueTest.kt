@@ -31,14 +31,22 @@ class ContactQueueTest {
         val create = ContactEdit.Create("n", book, Card(name = Name(full = "Ada")))
         val made = CardKey("ada", "a", "made")
         val loaded = ContactCard(made, create.card, listOf(book))
-        assertEquals(listOf(made), afterSent(listOf(loaded), create, made).map { it.key })
+        assertEquals(listOf(made), afterSent(listOf(loaded), listOf(create), mapOf(create.key to made)).map { it.key })
     }
 
     @Test
     fun deletingAnUnsentMergedCardKeepsTheCardsItWasToReplace() {
         val merge = ContactEdit.Create("m", book, Card(name = Name(full = "Ada")))
         val waiting = ContactEdit.Delete("d", CardKey("ada", "a", "c1"), waitsFor = merge.id)
-        assertEquals(emptyList(), enqueue(listOf(merge, waiting), ContactEdit.Delete("x", merge.key)))
+        assertEquals(emptyList(), enqueueAll(listOf(merge, waiting), listOf(ContactEdit.Delete("x", merge.key))))
+    }
+
+    @Test
+    fun deletingAMergedCardOnItsWayDeletesOnlyThatCard() {
+        val merge = ContactEdit.Create("m", book, Card(name = Name(full = "Ada")))
+        val waiting = ContactEdit.Delete("d", CardKey("ada", "a", "c1"), waitsFor = merge.id)
+        val delete = ContactEdit.Delete("x", merge.key)
+        assertEquals(listOf(merge, delete), enqueueAll(listOf(merge, waiting), listOf(delete), sending = setOf("m")))
     }
 
     @Test

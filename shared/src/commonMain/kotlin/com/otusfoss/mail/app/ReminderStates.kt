@@ -4,8 +4,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.mail.core.dates.presentation.dayBefore
+import com.otusfoss.mail.core.mailbox.FolderAncestry
 import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.mailbox.countingRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.sharesThread
@@ -99,7 +99,8 @@ internal class ReminderStates(
                 .account(location.accountId)
                 ?.folders
                 .orEmpty()
-        return all.firstOrNull { it.id == location.mailboxId }?.countingRole(all) ?: location.mailboxRole
+        val folder = all.firstOrNull { it.id == location.mailboxId }
+        return folder?.let(FolderAncestry(all)::countingRole) ?: location.mailboxRole
     }
 
     /** The user saw why [message] came back, so its row says it no more. */

@@ -7,7 +7,6 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
-import com.otusfoss.mail.core.mail.ThreadObject
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -15,7 +14,6 @@ import com.otusfoss.mail.core.messages.data.FetchedMail
 import com.otusfoss.mail.core.messages.data.WantedMail
 import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.data.fetchMail
-import com.otusfoss.mail.core.messages.data.memberIds
 import com.otusfoss.mail.core.messages.data.saveMail
 import com.otusfoss.mail.core.messages.domain.FilterSort
 import kotlinx.serialization.json.JsonPrimitive
@@ -23,27 +21,28 @@ import kotlinx.serialization.json.JsonPrimitive
 /** The lists a load keeps for a login, given its mailboxes. */
 internal typealias ListingsOf = (List<MailFolder>) -> List<ListingQuery>
 
-/** One login's mail [account], its kept [mailboxes], and how many rows a page of its lists holds. */
+/** One login's mail [account], its kept [mailboxes], and how many rows of its lists show. */
 internal class MailAccountLists(
     private val account: MailAccount,
     private val mailboxes: Mailboxes,
     private val cache: MailCache,
-    private val page: Int,
+    private val lengths: ListLengths,
     private val now: () -> Long,
 ) {
     private val connection = account.connection
     private val accountId = account.id
     private val loginId = account.login.id
+    private val page = lengths.page
 
     /**
      * Brings the login's cache up to date: the changes since the saved states, then each list of
-     * [listingsOf], by its changes where the server can say them, or again, as long as it has
-     * loaded so far and at least a page, then only the rows and threads the cache lacks or that
+     * [listingsOf], by its changes where the server can say them, or again, as long as this
+     * process shows it and at least a page, then only the rows and threads the cache lacks or that
      * changed. The lists of the mailboxes the cache knows are asked for with the changes, where
      * one request holds both.
      */
     suspend fun refresh(listingsOf: ListingsOf) {
-        val expected = cache.listPages(loginId, listingsOf(mailboxes.cached(loginId)), page)
+        val expected = cache.listPages(loginId, listingsOf(mailboxes.cached(loginId)), lengths)
         val early = expected.takeIf { it.requests.size <= connection.session().callBatch - SYNC_CALLS }
         val changes = account.mailChanges(mailboxes, cache, early?.refreshCalls(accountId, page).orEmpty())
         val answered =
@@ -53,7 +52,7 @@ internal class MailAccountLists(
                 .map { it.query.key }
                 .zip(changes.listings)
                 .toMap()
-        val wanted = cache.listPages(loginId, listingsOf(changes.mailboxes), page)
+        val wanted = cache.listPages(loginId, listingsOf(changes.mailboxes), lengths)
         // A list that came back without an answer cannot follow its changes, so it loads again.
         val open = ListPages(wanted.requests.filter { answered[it.query.key] == null }, wanted.saved - answered.keys)
         val loaded =
@@ -61,24 +60,42 @@ internal class MailAccountLists(
                 .map { it.query.key }
                 .zip(connection.refreshPages(accountId, open, page))
                 .toMap()
-        val listings = wanted.requests.map { it.query.key }.associateWith { answered[it] ?: loaded.getValue(it) }
-        store(listings, listings.values.flatMap { it.ids }.toSet(), changes)
+        val latest = wanted.requests.map { it.query.key }.associateWith { answered[it] ?: loaded.getValue(it) }
+        val listings = connection.settled(accountId, latest, wanted)
+        val shown =
+            listings.mapValues { (key, listing) -> lengths.refreshed(loginId, key, wanted.saved[key], listing) }
+        // New mail further down is fetched too, so scrolling offline later passes over none.
+        val rows =
+            listings.flatMap { (key, listing) ->
+                val known = wanted.saved[key]?.ids.orEmpty()
+                listing.ids.take(shown.getValue(key)) + (listing.ids - known.toSet())
+            }
+        store(listings, rows.toSet(), changes)
+        shown.forEach { (key, rows) -> lengths.show(loginId, key, rows) }
     }
 
     /**
      * Adds the next page to each list of [listingsOf] that has more, after its last row still in
      * its mailbox (see [nextPages]). A list the cache does not hold, such as one dropped to make
      * room for newer ones, loads its first page. Only a login without cached mailboxes refreshes.
+     * Lists that [older] rows from the device already made longer only load what mail those lack.
      */
-    suspend fun more(listingsOf: ListingsOf) {
+    suspend fun more(
+        older: Map<String, OlderRows>,
+        listingsOf: ListingsOf,
+    ) {
         val queries = listingsOf(mailboxes.cached(loginId))
         if (queries.isEmpty()) return refresh(listingsOf)
         val saved = cache.listings(loginId, queries)
-        val growing = queries.filter { saved[it.key]?.hasMore != false }
-        val listings = growing.map { it.key }.zip(nextPages(growing, saved)).toMap()
-        val added = listings.flatMap { (key, listing) -> listing.ids - saved[key]?.ids.orEmpty().toSet() }
+        val shown = saved.mapValues { (key, listing) -> lengths.shown(loginId, key, listing) }
+        val growing = queries.filter { it.key !in older && shown[it.key]?.hasMore != false }
+        val listings = growing.map { it.key }.zip(nextPages(growing, saved, shown)).toMap()
+        val rows = listings.mapValues { (_, listing) -> listing.ids.take(listing.listed ?: listing.ids.size) }
+        val added = rows.flatMap { (key, ids) -> ids - shown[key]?.ids.orEmpty().toSet() }
         // The lists without a next page are on screen too, so none of them makes room for the others.
-        store(saved + listings, added.toSet(), changes = null)
+        store(saved + listings, (added + older.values.flatMap { it.ids }).toSet(), changes = null)
+        rows.forEach { (key, ids) -> lengths.show(loginId, key, ids.size) }
+        older.forEach { (key, rows) -> lengths.show(loginId, key, rows.shown + rows.ids.size) }
     }
 
     /**
@@ -110,7 +127,7 @@ internal class MailAccountLists(
 
     /** Whether the cache lacks any of the mail [rowIds] need, which [keep] then loads. */
     suspend fun lacks(rowIds: Set<String>): Boolean =
-        !wantedMail(rowIds, ObjectChanges.NONE, ObjectChanges.NONE).isEmpty
+        !cache.wantedMail(loginId, rowIds, ObjectChanges.NONE, ObjectChanges.NONE).isEmpty
 
     /** Loads and saves what [rowIds] need that the cache lacks. */
     suspend fun keep(rowIds: Set<String>) {
@@ -128,7 +145,7 @@ internal class MailAccountLists(
         val changes = if (upToDate) null else account.mailChanges(mailboxes, cache, lists = emptyList())
         val (wanted, fetched) = store(emptyMap(), ids, changes)
         // Told by the server's answers: reading the cache back can fail and find nothing.
-        val unanswered = wanted.rows - fetched.rows.map { it.id }.toSet()
+        val unanswered = wanted.rows + wanted.kept.rows.keys - fetched.rows.map { it.id }.toSet()
         return ids.intersect(unanswered + changes?.emails?.destroyed.orEmpty())
     }
 
@@ -136,25 +153,35 @@ internal class MailAccountLists(
      * Each of [queries] with its next page. A page starts after the list's last row the cache
      * still holds in the list's mailbox, so moving loaded rows away skips none. When no row is
      * left, or the server no longer finds it in the list, the list loads again from the start with
-     * a page more; a list [saved] lacks loads its first page.
+     * a page more; a list [saved] lacks loads its first page. Only the [shown] rows of a list count
+     * as loaded, and the page covers the older ones the device can show with it.
      */
     private suspend fun nextPages(
         queries: List<ListingQuery>,
         saved: Map<String, Listing>,
+        shown: Map<String, Listing>,
     ): List<Listing> {
-        val anchors = cache.lastKept(loginId, page, queries, saved)
+        val anchors = cache.lastKept(loginId, page, queries, shown)
         val anchored = queries.filter { it.key in anchors }
-        val requests = anchored.map { PageRequest(it, limit = page, anchor = anchors.getValue(it.key)) }
+        val requests =
+            anchored.map { query ->
+                val older =
+                    cache.olderRows(loginId, saved.getValue(query.key), shown.getValue(query.key).ids.size, page)
+                PageRequest(query, limit = maxOf(page, older.ids.size), anchor = anchors.getValue(query.key))
+            }
         val appended =
             anchored
                 .zip(connection.queryPagesOrNull(accountId, requests)) { query, next ->
-                    next?.let { query.key to saved.getValue(query.key).appended(it) }
+                    next?.let { query.key to shown.getValue(query.key).appended(it) }
                 }.filterNotNull()
                 .toMap()
         val restarted = queries.filter { it.key !in appended }
-        val reloads = restarted.map { PageRequest(it, limit = page + (saved[it.key]?.ids?.size ?: 0)) }
+        val reloads = restarted.map { PageRequest(it, limit = page + (shown[it.key]?.ids?.size ?: 0)) }
         val reloaded = restarted.map { it.key }.zip(connection.queryPages(accountId, reloads)).toMap()
-        return queries.map { appended[it.key] ?: reloaded.getValue(it.key) }
+        return queries.map { query ->
+            val listing = appended[query.key] ?: reloaded.getValue(query.key)
+            listing.over(saved[query.key], shown[query.key]?.ids.orEmpty().size)
+        }
     }
 
     /** Fetches what [rowIds] need and saves it with [listings] and [changes] in one write. */
@@ -163,7 +190,9 @@ internal class MailAccountLists(
         rowIds: Set<String>,
         changes: MailChanges?,
     ): Pair<WantedMail, FetchedMail> {
-        val wanted = wantedMail(rowIds, changes?.emails ?: ObjectChanges.NONE, changes?.threads ?: ObjectChanges.NONE)
+        val emails = changes?.emails ?: ObjectChanges.NONE
+        val threads = changes?.threads ?: ObjectChanges.NONE
+        val wanted = cache.wantedMail(loginId, rowIds, emails, threads)
         val fetched = connection.fetchMail(accountId, wanted)
         val use = cache.listingUse(loginId)
         cache.write(loginId) {
@@ -176,45 +205,6 @@ internal class MailAccountLists(
         }
         return wanted to fetched
     }
-
-    /**
-     * What [rowIds] need that the cache lacks or that [emails] and [threads] say changed. Every
-     * cached email or thread that changed is read again too, so other lists stay current.
-     */
-    private suspend fun wantedMail(
-        rowIds: Set<String>,
-        emails: ObjectChanges,
-        threads: ObjectChanges,
-    ): WantedMail {
-        // Without the old emails, the rows' thread calls bring every thread and member again.
-        if (emails.reset) return WantedMail(rowIds)
-        val held = cache.objects(loginId, CacheKind.Email, EmailObject.serializer(), rowIds - emails.changed)
-        val rowThreads =
-            held.values
-                .map { it.threadId }
-                .filter { it.isNotEmpty() }
-                .toSet()
-        val heldThreads =
-            if (threads.reset) {
-                emptyMap()
-            } else {
-                cache.objects(loginId, CacheKind.Thread, ThreadObject.serializer(), rowThreads - threads.changed)
-            }
-        // A thread mostly holds its own row, which was just read.
-        val memberIds = heldThreads.values.flatMap { it.emailIds }.toSet() - emails.changed - held.keys
-        val unheldMembers = memberIds - held(CacheKind.Member, memberIds)
-        val changedThreads = if (threads.reset) emptySet() else held(CacheKind.Thread, threads.changed)
-        return WantedMail(
-            rows = rowIds - held.keys + held(CacheKind.Email, emails.changed),
-            threads = rowThreads - heldThreads.keys + changedThreads,
-            members = unheldMembers - held(CacheKind.Email, unheldMembers) + held(CacheKind.Member, emails.changed),
-        )
-    }
-
-    private suspend fun held(
-        kind: CacheKind,
-        ids: Set<String>,
-    ): Set<String> = if (ids.isEmpty()) emptySet() else cache.read(loginId, kind, ids).keys
 }
 
 /** The most calls that bring the mailboxes, emails, and threads up to date in one request. */

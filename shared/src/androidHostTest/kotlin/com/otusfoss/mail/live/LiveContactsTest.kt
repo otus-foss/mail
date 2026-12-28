@@ -28,7 +28,7 @@ class LiveContactsTest {
             val address = "${unique("hedy")}@example.org"
             val draft = ContactDraft(given = "Hedy", surname = "Lamarr", emails = listOf(DraftValue(value = address)))
             val card = draft.applyTo()
-            val key = contacts.create(book.key, card)
+            val key = assertNotNull(contacts.create(book.key, listOf(card)).single().created)
             val created = assertNotNull(contacts.load().cards.firstOrNull { it.key == key })
             assertEquals(
                 listOf(address),

@@ -14,9 +14,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * When downloaded attachments in [folder] leave the device. Files the user keeps stay until they
- * remove them or the account. The others are cache: the least recently used go once together they
- * pass [budgetBytes], and [trim] drops the ones unused for a while. See docs/storage.md.
+ * When downloaded attachments and embedded pictures in [folder] leave the device. Files the user
+ * keeps stay until they remove them or the account. The others are cache: the least recently used go
+ * once together they pass [budgetBytes], and [trim] drops the ones unused for a while. See
+ * docs/storage.md.
  */
 class AttachmentRetention(
     private val folder: DownloadFolder,
@@ -51,16 +52,21 @@ class AttachmentRetention(
         }
 
     /**
-     * Deletes unkept files, least recently used first, until the rest fit in the budget. The
-     * [newest] file, or else the most recently used, always stays, even when it alone is larger.
-     * Throws [DownloadFolderException] when the device fails.
+     * Deletes unkept files until the rest fit in the budget: embedded pictures first, so none pushes
+     * out an attachment, and of each the least recently used first. The [newest] file, or else the
+     * one that would go last, always stays, even when it alone is larger. Throws
+     * [DownloadFolderException] when the device fails.
      */
     suspend fun fitBudget(newest: StoredKey?) {
         val unkept =
             folder
                 .entries()
                 .filterNot { it.kept }
-                .sortedWith(compareByDescending<StoredEntry> { it.key == newest }.thenByDescending { it.usedAtMillis })
+                .sortedWith(
+                    compareByDescending<StoredEntry> { it.key == newest }
+                        .thenBy { it.key.isPicture }
+                        .thenByDescending { it.usedAtMillis },
+                )
         val totals = unkept.runningFold(0L) { total, entry -> total + entry.bytes }.drop(1)
         unkept
             .zip(totals)

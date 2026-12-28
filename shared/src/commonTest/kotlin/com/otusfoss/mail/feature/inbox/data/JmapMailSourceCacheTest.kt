@@ -122,11 +122,11 @@ class JmapMailSourceCacheTest {
             val messages = source.messages(MailScope.Inbox, query).messages
             assertEquals(listOf("m3", "m1"), messages.map { it.emailId })
             assertFalse(messages.last().attributes.unread)
-            assertEquals(setOf("m1", "m3"), rowFetches(calls), "Only new and changed rows are read")
+            assertEquals(setOf("m3"), rowFetches(calls), "Only new rows are read in full")
         }
 
     @Test
-    fun forgottenStatesLoadEverythingAgain() =
+    fun forgottenStatesBringEveryRowUpToDate() =
         runTest {
             loaded()
             val calls = server.calls.size
@@ -134,7 +134,7 @@ class JmapMailSourceCacheTest {
             server.update("m2") { JsonObject(it + ("keywords" to JsonObject(mapOf(SEEN to JsonPrimitive(true))))) }
             val messages = source.messages(MailScope.Inbox, query).messages
             assertEquals(listOf(true, false), messages.map { it.attributes.unread })
-            assertEquals(setOf("m1", "m2"), rowFetches(calls))
+            assertEquals(emptySet(), rowFetches(calls), "The rows on the device only need their marks")
         }
 
     @Test
