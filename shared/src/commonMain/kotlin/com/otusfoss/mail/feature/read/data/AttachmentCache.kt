@@ -138,7 +138,7 @@ internal fun MailAttachment.storedKey(loginId: String) = StoredKey(storedName(lo
 private fun MailAttachment.stored(entry: StoredEntry) = StoredFile(entry.path, name, type, entry.bytes, entry.kept)
 
 /** [block]'s result; null when the device failed to store or read. */
-private inline fun <T> onDevice(block: () -> T): T? =
+internal inline fun <T> onDevice(block: () -> T): T? =
     try {
         block()
     } catch (expected: DownloadFolderException) {

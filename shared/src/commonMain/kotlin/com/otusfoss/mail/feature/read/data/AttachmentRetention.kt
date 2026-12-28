@@ -11,10 +11,10 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.storage.decodedOrNull
 
 /**
- * When downloaded attachments in [folder] leave the device. Files the user keeps stay until they
- * remove them or the account. The others are cache: the least recently used go once together they
- * pass [budgetBytes], and [trim] drops the ones unused for a while. The start of a file whose
- * download broke off counts as such a file. See docs/storage.md.
+ * When downloaded attachments and embedded pictures in [folder] leave the device. Files the user
+ * keeps stay until they remove them or the account. The others are cache: the least recently used go
+ * once together they pass [budgetBytes], and [trim] drops the ones unused for a while. The start of
+ * a file whose download broke off counts as such a file. See docs/storage.md.
  */
 class AttachmentRetention(
     private val folder: DownloadFolder,
@@ -39,9 +39,10 @@ class AttachmentRetention(
         }
 
     /**
-     * Deletes unkept files and parts, least recently used first, until the rest fit in the budget.
-     * The [newest] one, or else the most recently used, always stays, even when it alone is larger.
-     * Throws [DownloadFolderException] when the device fails.
+     * Deletes unkept files and parts until the rest fit in the budget: embedded pictures first, so
+     * none pushes out an attachment, and of each the least recently used first. The [newest] one, or
+     * else the one that would go last, always stays, even when it alone is larger. Throws
+     * [DownloadFolderException] when the device fails.
      */
     suspend fun fitBudget(newest: StoredKey?) {
         val files =
@@ -52,7 +53,11 @@ class AttachmentRetention(
         val parts = folder.parts().map { Unkept(it.key, it.bytes, it.usedAtMillis, folder::deletePart) }
         val unkept =
             (files + parts)
-                .sortedWith(compareByDescending<Unkept> { it.key == newest }.thenByDescending { it.usedAtMillis })
+                .sortedWith(
+                    compareByDescending<Unkept> { it.key == newest }
+                        .thenBy { it.key.isPicture }
+                        .thenByDescending { it.usedAtMillis },
+                )
         val totals = unkept.runningFold(0L) { total, stored -> total + stored.bytes }.drop(1)
         unkept
             .zip(totals)
