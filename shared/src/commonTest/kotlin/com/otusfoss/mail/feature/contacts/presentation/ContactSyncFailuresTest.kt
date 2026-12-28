@@ -4,6 +4,7 @@ import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
+import com.otusfoss.mail.feature.contacts.domain.ContactAnswer
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
@@ -71,7 +72,7 @@ class ContactSyncFailuresTest {
             val sync = sync(repository)
             sync.add(listOf(create("1", "Ada"), create("2", "Grace"), create("3", "Alan"))) {}
             runCurrent()
-            assertEquals(MAX_UNCLEAR, repository.tries)
+            assertEquals(1 + MAX_UNCLEAR, repository.tries, "Once together, and then the first ones alone")
         }
 
     @Test
@@ -111,8 +112,9 @@ class ContactSyncFailuresTest {
             return CardKey(book.loginId, book.accountId, "server-$name")
         }
 
-        override suspend fun delete(keys: List<CardKey>) {
+        override suspend fun delete(keys: List<CardKey>): List<ContactAnswer> {
             deleted += keys
+            return keys.map { ContactAnswer() }
         }
     }
 }

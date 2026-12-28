@@ -1,8 +1,8 @@
 package com.otusfoss.mail.core.messages.domain
 
+import com.otusfoss.mail.core.mailbox.FolderAncestry
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.mailbox.countingRole
 
 /** A file attached to a message, as the Read view lists it. [size] is in bytes. */
 data class MailAttachment(
@@ -50,10 +50,12 @@ data class MessageFolder(
 }
 
 /** These folders by id, each under its own name alone, for judging mail by where it is. */
-fun List<MailFolder>.messageFoldersById(): Map<String, MessageFolder> =
-    associate {
-        it.id to MessageFolder(it.id, listOf(it.mailboxName), it.role, countsAs = it.countingRole(this))
+fun List<MailFolder>.messageFoldersById(): Map<String, MessageFolder> {
+    val ancestry = FolderAncestry(this)
+    return associate {
+        it.id to MessageFolder(it.id, listOf(it.mailboxName), it.role, countsAs = ancestry.countingRole(it))
     }
+}
 
 /** When remote images in a message load. See Settings › Privacy & security. */
 enum class RemoteImages { Always, Known, Never }
