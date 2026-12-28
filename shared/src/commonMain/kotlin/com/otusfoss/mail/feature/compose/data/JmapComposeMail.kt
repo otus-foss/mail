@@ -14,6 +14,9 @@ import com.otusfoss.mail.feature.compose.domain.AttachmentUploads
 import com.otusfoss.mail.feature.compose.domain.KeptPicture
 import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.SavedDrafts
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlin.time.Instant
 
 /**
@@ -37,11 +40,12 @@ class JmapComposeMail(
     follower: DraftFollower = DraftFollower { _, _ -> },
     keptPicture: KeptPicture? = null,
     newMessageId: () -> String = ::draftMessageId,
+    tidying: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     private val copies = DraftCopies(mailboxes, OriginalReferences(connections, cache), follower)
     val drafts: DeviceDrafts =
         DeviceDrafts(JmapDraftRepository(connections, copies, cache, newMessageId), waiting, wake, follower = follower)
-    val sender: JmapDraftSender = JmapDraftSender(connections, copies, changes)
+    val sender: JmapDraftSender = JmapDraftSender(connections, copies, changes, tidying)
     val uploads: AttachmentUploads = JmapAttachmentUploads(connections, copies.files, keptPicture)
 
     /** What the outbox asks the server about the messages it sends. */

@@ -41,7 +41,8 @@ fun MailDates.cardStored(
 ) {
     val record = eventRecorder(mail)
     val read = shown.records[mail]
-    get(mail).forEach { date ->
+    // Also while the switch is off, so that what the card added is known to be the app's later.
+    shown.counted[mail].orEmpty().forEach { date ->
         val uid = date.uid ?: return@forEach
         record(date, read.cardEvent(date, uid, zone).takeIf { stored })
     }
@@ -85,16 +86,18 @@ internal fun MailDates.calendarDate(dated: DatedMail): CalendarDate {
     val namings = namings(dated, sender)
     val shared = date.booking != null && namings.any { it.size > 1 }
     // A reminder has no file, and its event may be the one of the confirmation's file.
-    val filed = date.copy(uid = date.uid ?: fileUid(dated, namings, shared))
+    val filed = date.copy(uid = date.uid ?: fileUid(dated, namings, shared) ?: saved?.date?.uid)
+    val wrote = written(mail.loginId, sender, filed.uid)
     return CalendarDate(
         mail,
         filed,
         sender,
-        uid = saved?.uid,
+        uid = saved?.uid ?: bookedUid(dated, sender),
         sharesBooking = shared,
         session = date.namedTime.takeIf { namings.any { it.hasTwoOn(date.namedDay) } },
         zone = saved?.zone,
-        written = added(mail.loginId, filed.uid),
+        written = wrote.isNotEmpty(),
+        writtenAs = wrote.eventIds(),
     )
 }
 
@@ -109,18 +112,9 @@ private fun MailDates.fileUid(
 ): String? {
     if (dated.date.booking == null) return null
     val uids = namings.flatten().filter { !shared || it.isNamedWith(dated.date) }.mapNotNull { it.uid }
-    return uids.firstOrNull { added(dated.mail.loginId, it) } ?: uids.firstOrNull()
+    val sender = shown.records[dated.mail]?.sender
+    return uids.firstOrNull { added(dated.mail.loginId, sender, it) } ?: uids.firstOrNull()
 }
-
-/** Whether this device added the event of a file's [uid], from any mail of the login. */
-private fun MailDates.added(
-    loginId: String,
-    uid: String?,
-): Boolean =
-    uid != null &&
-        decisions.any { (mail, decision) ->
-            mail.loginId == loginId && decision.events.any { it.written && it.uid == uid }
-        }
 
 /**
  * What each mail that can name the event of [dated] gives under its name. For a booking that is every
@@ -150,6 +144,23 @@ private fun MailDates.namings(
 private fun List<MailDate>.hasTwoOn(day: LocalDate): Boolean =
     filter { it.namedDay == day }.distinctBy { it.namedTime }.size > 1
 
+/**
+ * [entry] as it is kept for [date] of [mail]. Finding an event again says nothing of who added it, so
+ * that comes from what was recorded before, as does the uid of a file that only another mail has.
+ */
+private fun MailDates.found(
+    mail: MessageKey,
+    date: MailDate,
+    entry: SavedDate,
+): SavedDate {
+    val wrote = written(mail.loginId, shown.records[mail]?.sender, entry.uid)
+    return entry.copy(
+        date = entry.date.copy(uid = calendarDate(DatedMail(mail, date)).date.uid),
+        written = entry.written || wrote.isNotEmpty(),
+        eventId = entry.eventId ?: wrote.takeUnless { entry.written }?.firstNotNullOfOrNull { it.eventId },
+    )
+}
+
 private fun MailDates.recordEvent(
     mail: MessageKey,
     date: MailDate,
@@ -160,8 +171,7 @@ private fun MailDates.recordEvent(
     val others = saved.filterNot { it.date.isSameDateAs(date) }
     // Where it was, so that looking up a mail's dates in turn does not count as a change of them.
     val at = saved.takeWhile { !it.date.isSameDateAs(date) }.size
-    // Finding an event again says nothing of who added it.
-    val kept = entry?.let { new -> new.copy(written = new.written || saved.any { it.written && it.uid == new.uid }) }
+    val kept = entry?.let { found(mail, date, it) }
     val events = others.take(at) + listOfNotNull(kept) + others.drop(at)
     if (events == saved) return
     val until = lastDay(mail, listOf(date), before) ?: return

@@ -56,6 +56,14 @@ class HugeQuoteMarkupTest {
         }
 
     @Test
+    fun aFromLineOfUnfinishedAddressesIsReadInOnePass() =
+        quickly {
+            val from = "From: " + "[mailto:".repeat(REPEATS / 8)
+            val text = "Hi\n-----Original Message-----\n$from\nSent: Monday\n\nHello"
+            assertEquals("Hello", splitPlainQuote(text)?.quoted)
+        }
+
+    @Test
     fun quotedLinesBeforeAReplyAreReadInOnePass() =
         quickly {
             assertNull(splitPlainQuote("> a\n".repeat(REPEATS / 4) + "Reply"))

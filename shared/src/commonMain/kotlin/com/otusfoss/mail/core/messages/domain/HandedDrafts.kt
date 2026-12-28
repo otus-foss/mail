@@ -14,6 +14,9 @@ interface HandedDrafts {
     /** Undo took [draft] back from the outbox, so it waits on the device again. */
     suspend fun takenBack(draft: Draft)
 
+    /** Keeps [draft], which a page is about to open, and returns its id on the device; null when it can't. */
+    suspend fun keep(draft: Draft): String?
+
     /** No drafts wait on the device. */
     object None : HandedDrafts {
         override suspend fun forSending(draft: Draft): Draft = draft
@@ -21,5 +24,7 @@ interface HandedDrafts {
         override suspend fun handedOver(draft: Draft) = Unit
 
         override suspend fun takenBack(draft: Draft) = Unit
+
+        override suspend fun keep(draft: Draft): String? = null
     }
 }

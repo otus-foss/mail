@@ -94,6 +94,8 @@ def pick(base: str, texts: list[str], size: int) -> tuple[Pieces, list[int]]:
             uses[piece] += 1.0
     known = {tokenizer.id_to_piece(number) for number in range(tokenizer.get_piece_size())}
     chosen = [char for char in ALWAYS_KEPT if char in known]
+    if size < len(chosen):
+        raise SystemExit(f"--vocab must be at least {len(chosen)}, the characters always kept")
     common = [p for p, _ in uses.most_common() if p in known and p not in ALWAYS_KEPT]
     chosen += common[: size - len(chosen)]
     chosen.sort(key=tokenizer.piece_to_id)

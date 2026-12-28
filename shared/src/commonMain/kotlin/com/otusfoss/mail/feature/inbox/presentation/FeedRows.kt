@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.threadKey
 import com.otusfoss.mail.core.reminders.domain.unreminded
 import com.otusfoss.mail.feature.inbox.domain.FoundMail
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 
 /**
  * The rows a feed shows, with the changes made to them on the device, and the lists it showed
@@ -32,32 +33,51 @@ internal class FeedRows(
     val listed: List<MailMessage>
         get() = listedThreads?.let { threads -> messages.filter { it.threadKey in threads } } ?: messages
 
+    /** Whether the shown rows are still those of the query before, which need not match what loads. */
+    private var carried = false
+
     /** Says that the shown rows are not of the list that loads next, as under a new scope or filter. */
     fun startList(poolIsOld: Boolean) {
         listedThreads = null
+        carried = false
         this.poolIsOld = poolIsOld
     }
 
-    /** Shows the [list] that [load] gave, and the conversations the server [found] besides it. */
+    /** Shows [known], rows that match what loads next; without any, the rows of before stay until it answers. */
+    fun carry(known: List<MailMessage>?) {
+        carried = known == null
+        messages = known ?: messages
+    }
+
+    /**
+     * Shows the [list] that [load] gave, and the conversations the server [found] besides it. A
+     * [partial] one keeps the rows of what loads that are shown past its end; see [withShownBeyond].
+     */
     fun showList(
         list: List<MailMessage>,
         load: FeedLoad,
         found: FoundMail?,
+        partial: Boolean,
     ) {
-        val edited = pending.publish(list, load.number, load.scope)
-        messages = edited.withOthers(of(found), found?.search)
+        val before = if (carried) emptyList() else listed
+        val whole = if (partial) list.withShownBeyond(before, load.query.filters.sort) else list
+        val edited = pending.publish(whole, load.number, load.scope)
+        messages = edited.withOthers(of(found), found?.search, found?.threads.orEmpty())
         recent.keep(load.scope, load.query, edited)
-        listedThreads = list.map { it.threadKey }.toSet()
+        listedThreads = whole.map { it.threadKey }.toSet()
+        carried = false
         poolIsOld = false
     }
 
-    /** Shows [incoming], what [load] read of a search's mail, with the rows the search keeps. */
+    /** Shows [incoming], what [load] read of the mail for the [asked] search, with the rows the search keeps. */
     fun showPool(
         incoming: List<MailMessage>,
         load: FeedLoad,
         found: FoundMail?,
+        asked: InboxSearch?,
     ) {
-        messages = pending.publish(incoming.withOthers(kept(found), found?.search), load.number, load.scope)
+        val threads = found?.takeIf { asked != null && it.appliesTo(asked) }?.threads.orEmpty()
+        messages = pending.publish(incoming.withOthers(kept(found), asked, threads), load.number, load.scope)
     }
 
     private fun of(found: FoundMail?): List<MailMessage> = messages.filter { it.threadKey in found?.threads.orEmpty() }
@@ -99,8 +119,9 @@ internal class FeedRows(
         val before = messages.firstOrNull { it.id == id }
         val previousScope = mailScope()
         messages = messages.filterNot { it.id == id }
-        recent.remove(previousScope, id)
+        val putBack = recent.remove(previousScope, id, everywhere = true)
         return tracked(pending.add(id, previousScope) { null }) {
+            putBack()
             // Put it back after the server refused the move, unless a reload already did.
             if (mailScope() == previousScope && before != null && messages.none { it.id == before.id }) {
                 messages = messages + before

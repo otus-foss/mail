@@ -80,6 +80,24 @@ class DayFailsTest {
             "The west gate is closed at the moment.",
         )
 
+    @Test
+    fun aSignUpThatClosesLeavesTheVisit() =
+        visitStays(
+            "Registration is closed on 28 January 2027.",
+            "Registration will close on 28 January 2027.",
+            "Die Anmeldung ist am 28. Januar 2027 geschlossen.",
+        )
+
+    @Test
+    fun aLongReasonKeepsTheCancellationToItsDay() =
+        assertEquals(
+            listOf(29),
+            daysTakenBack(
+                "Your appointment on 29 January 2027 is cancelled because " +
+                    "the venue requires urgent repairs and ".repeat(12) + "we cannot host you.",
+            ),
+        )
+
     private fun daysTakenBack(text: String): List<Int?> =
         withdrawals("Hello", listOf(text), LocalDate(2027, 1, 12)).map { it.day?.day }
 }

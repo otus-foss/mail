@@ -41,8 +41,11 @@ private const val TO_THE_READER =
         """in (?:ihrer|deiner) wohnung|dans votre (?:appartement|logement|maison)|à votre domicile|""" +
         """nel suo appartamento|a casa (?:sua|tua|vostra))"""
 
-/** What somebody comes to do to the reader's things. */
-internal const val JOB_VERBS = "fit|install|mount|repair|fix|replace|check|service|tune"
+/** Work that only somebody at the reader's place can do. */
+private const val HANDS_ON_VERBS = "fit|install|mount|repair|fix|replace|service|tune"
+
+/** What somebody comes to do to the reader's things. Checking them alone may be done anywhere. */
+internal const val JOB_VERBS = "$HANDS_ON_VERBS|check"
 
 private val SENT_TO_THE_READER =
     foldedRegex(
@@ -65,9 +68,9 @@ private val COMING_TO_DO_IT =
             """(?:installer|monter|poser|réparer|changer|remplacer|vérifier|régler)|""" +
             """(?:i|we)(?:'ll| will) come (?:and|to) (?:$JOB_VERBS) """ +
             """(?:it|them|the)|""" +
-            """(?:wir|ich) (?:montiere|installiere|repariere|tausche|ersetze|warte|prüfe)n? """ +
+            """(?:wir|ich) (?:montiere|installiere|repariere|tausche|ersetze|warte)n? """ +
             """(?:ihre?n?|deine?n?|eure?n?)|""" +
-            """we(?:'ll| will) (?:$JOB_VERBS) your|""" +
+            """we(?:'ll| will) (?:$HANDS_ON_VERBS) your|""" +
             """nous (?:installerons|poserons|remplacerons|réparerons|monterons) (?:votre|vos)|""" +
             """(?:montiamo|installiamo|sostituiamo|ripariamo) (?:il suo|la sua|il tuo|la tua|il vostro|la vostra)|""" +
             """(?:ich komme|wir kommen)$SAME_SENTENCE{0,60}? und """ +

@@ -42,8 +42,8 @@ import kotlin.time.Duration.Companion.seconds
  * A row with a one-time code ends its second line with the code as a quick use; a tap copies it,
  * says "Copied" for a moment, and runs [onCodeCopied]. Once the code has ended the row shows what it
  * shows for other mail. A shipping notice can use the same spot to open tracking. Else a date the mail
- * names takes it, and a tap runs [onDate]; while the list is selecting it selects, as the rest of the
- * row does. Holding the row, and touching its avatar, does what [hold] says.
+ * names takes it, and a tap runs [onDate]. While the list is selecting, a tap on any of these selects,
+ * as the rest of the row does. Holding the row, and touching its avatar, does what [hold] says.
  */
 @Composable
 fun ConversationRow(
@@ -88,12 +88,12 @@ fun ConversationRow(
 
             shipment != null -> model.text.withTracking(shipment)
 
-            pill != null -> model.text.withDate(pill) { if (selection == null) onDate(pill.dated) else onClick() }
+            pill != null -> model.text.withDate(pill) { onDate(pill.dated) }
 
             else -> model.text
         }
     CompactContentRow(
-        text = text,
+        text = if (selection == null) text else text.withQuickUseRunning(onClick),
         read = model.read,
         taps = EntryTaps(onClick, hold?.onHold, hold?.label, hold?.onSelect),
         modifier = modifier,
@@ -104,6 +104,13 @@ fun ConversationRow(
             SenderAvatar(message.pictured, size = EntryTokens.avatarSize)
         }
     }
+}
+
+/** These words with their quick use, if any, running [onClick] in place of its own action. */
+private fun CompactRowText.withQuickUseRunning(onClick: () -> Unit): CompactRowText {
+    val use = end as? RowEnd.QuickUse ?: return this
+    val action = UiAction(use.action.label, use.action.symbol, use.action.enabled, onClick)
+    return copy(end = RowEnd.QuickUse(action, use.description))
 }
 
 @Composable

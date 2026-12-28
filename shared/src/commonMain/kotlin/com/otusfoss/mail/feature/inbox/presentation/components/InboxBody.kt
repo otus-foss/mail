@@ -27,6 +27,7 @@ import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.core.designsystem.resources.symbol_search
 import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
 import com.otusfoss.core.designsystem.shared.feedback.elements.RefreshIndicator
+import com.otusfoss.core.designsystem.shared.panels.components.expansionReturnPoint
 import com.otusfoss.core.designsystem.shared.rows.components.dragToSelect
 import com.otusfoss.core.designsystem.shared.rows.components.rowSelection
 import com.otusfoss.core.designsystem.shared.swipe.components.SwipeActions
@@ -136,17 +137,14 @@ private fun LazyItemScope.ConversationItem(
     val selection = rowSelection(ids, index, gestures.selectedIds)
     val actions = gestures.actions
     val swipes = actions?.saved?.invoke()
-    val subject =
-        gestures
-            .swiped(
-                message,
-            )?.let { ActionSubject(actions, it, moves = MoveOptions(gestures.chooseFolder)) }
     val selected = message.id in gestures.selectedIds
     val onDone = if (selected) selectionSwipe::acted else ({})
+    val moves = MoveOptions(gestures.chooseFolder)
+    val subject = gestures.swiped(message)?.let { ActionSubject(actions, it, moves = moves, onChosen = onDone) }
     SwipeActions(
         startToEnd = swipes?.let { subject?.swipe(it.startToEnd, onDone) },
         endToStart = swipes?.let { subject?.swipe(it.endToStart, onDone) },
-        modifier = Modifier.animateItem(motionTween(), motionTween(), motionTween()),
+        modifier = Modifier.animateItem(motionTween(), motionTween(), motionTween()).expansionReturnPoint(),
         // The swipe insets the row itself, so its accent band reaches the screen edges and the rows around it.
         edgeInset = PaddingValues(InboxTokens.pageInset, EntryTokens.gap / 2),
         // A swiped row the list keeps, such as one moved but still matching a search, settles once it changes.
@@ -187,7 +185,8 @@ internal fun InboxEmptyState(
         }
         return
     }
-    if (!hasMessages && status.notice != null) {
+    // A search or filter can match nothing only because an account did not answer.
+    if (status.notice != null && (!hasMessages || filtered)) {
         EmptyState(
             "Couldn't load mail",
             status.notice,

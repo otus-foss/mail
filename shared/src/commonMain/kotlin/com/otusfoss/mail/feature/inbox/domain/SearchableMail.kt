@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.inbox.domain
 
+import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FilterSort
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.QuickFacet
@@ -36,7 +37,7 @@ class SearchableMail(
     ): List<MailMessage> {
         val asked = Triple(search, filters, found)
         last?.let { (key, matches) -> if (key == asked) return matches }
-        val terms = search.terms.map { it.lowercase() }
+        val terms = search.terms.map { it.foldedCase() }
         val onServer = found?.takeIf { it.appliesTo(search) }?.threads.orEmpty()
         val narrowed = search != InboxSearch() || filters.activeCount > 0
         val order = if (filters.sort == FilterSort.NewestFirst) newestFirst else newestFirst.reversed()
@@ -52,14 +53,14 @@ class SearchableMail(
     }
 }
 
-/** A message with its searched text in lower case, made the first time a term looks in it. */
+/** A message with its searched text folded to one case, made the first time a term looks in it. */
 private class SearchableMessage(
     val message: MailMessage,
 ) {
-    private val subject by lazy(LazyThreadSafetyMode.NONE) { message.subject.lowercase() }
-    private val body by lazy(LazyThreadSafetyMode.NONE) { message.body.lowercase() }
-    private val name by lazy(LazyThreadSafetyMode.NONE) { message.sender.name.lowercase() }
-    private val address by lazy(LazyThreadSafetyMode.NONE) { message.sender.address.lowercase() }
+    private val subject by lazy(LazyThreadSafetyMode.NONE) { message.subject.foldedCase() }
+    private val body by lazy(LazyThreadSafetyMode.NONE) { message.body.foldedCase() }
+    private val name by lazy(LazyThreadSafetyMode.NONE) { message.sender.name.foldedCase() }
+    private val address by lazy(LazyThreadSafetyMode.NONE) { message.sender.address.foldedCase() }
 
     fun holds(
         terms: List<String>,
@@ -74,10 +75,26 @@ private class SearchableMessage(
         }
 }
 
+/** Whether the text the device has of the message holds [search]'s terms. */
+internal fun MailMessage.holdsTerms(search: InboxSearch): Boolean =
+    SearchableMessage(this).holds(search.terms.map { it.foldedCase() }, search.field)
+
+/**
+ * The text as an `ignoreCase` comparison reads it, char by char. `lowercase` alone turns a Turkish
+ * capital dotted I into two chars, which "istanbul" then does not match.
+ */
+private fun String.foldedCase(): String =
+    CharArray(length) {
+        this[it].uppercaseChar().lowercaseChar()
+    }.concatToString()
+
 /** Whether the message meets everything [search] asks but its terms. */
 internal fun MailMessage.meets(search: InboxSearch): Boolean =
-    (search.senders.isEmpty() || sender.address in search.senders) &&
-        (!search.withFiles || attributes.attachments.isNotEmpty()) &&
+    (
+        search.senders.isEmpty() ||
+            search.senders.any { EmailAddressKey(it) == EmailAddressKey(sender.address) }
+    ) &&
+        (!search.withFiles || hasFiles) &&
         (search.dateStart == null || received.date >= search.dateStart) &&
         (search.dateEnd == null || received.date <= search.dateEnd) &&
         (search.mailboxes.isEmpty() || search.mailboxes.any { it.matches(location) }) &&
@@ -91,6 +108,10 @@ private fun MailMessage.passes(filters: InboxFilters): Boolean =
         ReadStatus.Read -> !attributes.unread
     } &&
         (!filters.has(QuickFacet.Flagged) || attributes.flagged) &&
-        (!filters.has(QuickFacet.Attachments) || attributes.attachments.isNotEmpty()) &&
+        (!filters.has(QuickFacet.Attachments) || hasFiles) &&
         (!filters.has(QuickFacet.Conversations) || conversation?.exchanged == true) &&
         (!filters.has(TypeFacet.CalendarInvites) || attributes.invite)
+
+/** A row can carry the paperclip without a file name: a waiting draft, or a file of another email of its thread. */
+private val MailMessage.hasFiles: Boolean
+    get() = attributes.hasAttachment || attributes.attachments.isNotEmpty()

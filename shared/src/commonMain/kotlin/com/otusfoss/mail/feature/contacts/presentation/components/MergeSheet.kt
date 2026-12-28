@@ -44,6 +44,7 @@ import com.otusfoss.mail.feature.contacts.domain.MergePlan
 import com.otusfoss.mail.feature.contacts.presentation.icon
 import com.otusfoss.mail.feature.contacts.presentation.owner
 import com.otusfoss.mail.feature.contacts.presentation.pill
+import com.otusfoss.mail.feature.contacts.presentation.title
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
@@ -85,11 +86,12 @@ internal fun MergeSheet(
                 NameRow(plan, onChange)
                 AddressRow(plan, onChange)
                 BookRow(plan, books, onChange)
-                if (plan.cards.size > 1) DeleteRow(plan, bookOf, onChange)
+                if (plan.cards.size > 1) DeleteRow(plan, books, onChange)
             }
             ButtonPair(
                 UiAction(alternative, onClick = onAlternative),
-                UiAction("Merge", enabled = plan.addresses.isNotEmpty(), onClick = { onMerge(plan) }),
+                // Cards without any address, such as ones with only numbers, have none to tick.
+                UiAction("Merge", enabled = plan.addresses.isNotEmpty() || plan.choices.isEmpty()) { onMerge(plan) },
                 Modifier.padding(SheetTokens.inset),
             )
         }
@@ -123,15 +125,11 @@ private fun AddressRow(
     plan: MergePlan,
     onChange: (MergePlan) -> Unit,
 ) {
-    val addresses =
-        plan.cards
-            .flatMap { card -> card.emails.map { card to it.value } }
-            .distinctBy { it.second.lowercase() }
     FlowRow(
         Modifier.padding(horizontal = PageTokens.textInset),
         horizontalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
     ) {
-        addresses.forEach { (card, address) ->
+        plan.choices.forEach { (card, address) ->
             val on = address in plan.addresses
             val toggled = if (on) plan.addresses - address else plan.addresses + address
             Chip(address, { onChange(plan.copy(addresses = toggled)) }, selected = on) {
@@ -157,7 +155,7 @@ private fun BookRow(
                     OptionsItem.Action(choose, current = other.key == plan.book)
                 }
         }
-    MenuValueRow("Saved in", book.name, book.icon, choices.takeIf { books.size > 1 })
+    MenuValueRow("Saved in", book.title(books), book.icon, choices.takeIf { books.size > 1 })
 }
 
 /** A row named [title] whose [value] opens a menu of [choices], or stands alone without them. */
@@ -181,7 +179,7 @@ private fun MenuValueRow(
 @Composable
 private fun DeleteRow(
     plan: MergePlan,
-    bookOf: (BookKey) -> ContactBook?,
+    books: List<ContactBook>,
     onChange: (MergePlan) -> Unit,
 ) {
     val name =
@@ -189,8 +187,8 @@ private fun DeleteRow(
             .filterNot { it == plan.target }
             .singleOrNull()
             ?.books
-            ?.firstNotNullOfOrNull(bookOf)
-            ?.name
+            ?.firstNotNullOfOrNull { key -> books.firstOrNull { it.key == key } }
+            ?.title(books)
     SettingToggleRow(
         if (name != null) "Delete the $name card" else "Delete the other cards",
         plan.deleteOthers,

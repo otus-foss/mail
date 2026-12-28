@@ -76,6 +76,16 @@ class TripLegDatesTest {
             mail("Voyages de printemps", "Départ\n3 avril 2027\n11h25\nDès 49 €. Réservez vite."),
         )
 
+    @Test
+    fun eachLegHasItsOwnDayAndTimeAndTheWayOutIsTheDate() =
+        check(
+            mail(
+                "Your flight",
+                "Outbound\nDate: 3 April 2027\nTime: 11:25\nReturn\nDate: 6 April 2027\nDeparture: 17:40",
+                out,
+            ),
+        )
+
     private fun flights(headings: String) =
         listOf(headings, "AX 418|3.4.2027|Aadorf 11:25|Buchs 13:10")
             .joinToString("", "<table>", "</table>") { row ->
@@ -90,4 +100,28 @@ class TripLegDatesTest {
         "<table><tr><td>$out</td><td>$day</td></tr><tr><td>09:14</td><td>Aadorf</td></tr></table>" +
             "<table><tr><td>$back</td><td>$day</td></tr><tr><td>18:46</td><td>Buchs</td></tr></table>"
     ).htmlToText(markCells = true)
+
+    @Test
+    fun theDepartureColumnGivesTheTimeOfALeg() =
+        check(
+            mail(
+                "Your flight",
+                "Outbound, Saturday 3 April 2027\nBoarding  Departure  Arrival\n08:00  08:40  10:00",
+                "Event 2027-04-03 08:40",
+            ),
+            mail(
+                "Your flight",
+                "Outbound, Saturday 3 April 2027\nArrival  Departure\n10:00  08:40",
+                "Event 2027-04-03 08:40",
+            ),
+            mail("Your flight", "Outbound, Saturday 3 April 2027\nBoarding  Arrival\n08:00  10:00"),
+            mail("Your flight", boardingTable(), "Event 2027-04-03 08:40"),
+        )
+
+    private fun boardingTable() =
+        (
+            "<p>Outbound, Saturday 3 April 2027</p>" +
+                "<table><tr><th>Flight</th><th>Gate</th><th>Boarding</th><th>Departure</th></tr>" +
+                "<tr><td>AX 418</td><td>A62</td><td>08:00</td><td>08:40</td></tr></table>"
+        ).htmlToText(markCells = true)
 }

@@ -34,20 +34,39 @@ private fun withoutTrailingSeparator(main: String): String {
     return if (markupText(after).isBlank()) main.removeRange(separator.range) else main
 }
 
-/** Gmail: the attribution line and the blockquote sit together in one `gmail_quote` div. */
+/**
+ * Gmail: the attribution line and the blockquote sit together in one `gmail_quote` div. A forward keeps
+ * the forwarded text in that div too, so then the whole div is the quote.
+ */
 private fun gmailQuote(html: String): HtmlQuoteSplit? {
     val start = startTags(html, "div", GMAIL).firstOrNull() ?: return null
     val (closeStart, end) = elementEnd(html, start, "div")
     val inner = innerHtml(html, start, closeStart)
-    val blockquote = BLOCKQUOTE.find(inner)?.range?.first
+    val blockquote =
+        BLOCKQUOTE
+            .find(inner)
+            ?.range
+            ?.first
+            ?.takeIf { standsAlone(inner, it) }
     val header = blockquote?.let { attributionIn(inner.substring(0, it)) }
     val quote = blockquote?.let { innerBlockquote(inner, it) } ?: inner
     return HtmlQuoteSplit(html.substring(0, start) + html.substring(end), quote, header)
 }
 
+/** Whether the blockquote at [start] has nothing beside it in [div] but an attribution line. */
+private fun standsAlone(
+    div: String,
+    start: Int,
+): Boolean {
+    val above = div.substring(0, start)
+    val below = div.substring(elementEnd(div, start, "blockquote").second)
+    return markupText(below).isBlank() && (markupText(above).isBlank() || attributionIn(above) != null)
+}
+
 /**
  * A cite blockquote. Apple Mail puts the attribution line in a cite blockquote of its own and the
- * quoted message in the next one; then both go and the line becomes the header.
+ * quoted message in the next one; then both go and the line becomes the header. Text between the two is
+ * the sender's answer, so then nothing folds.
  */
 private fun citeQuote(html: String): HtmlQuoteSplit? {
     val start = startTags(html, "blockquote", CITE).firstOrNull() ?: return null
@@ -59,6 +78,7 @@ private fun citeQuote(html: String): HtmlQuoteSplit? {
     } else {
         val end = elementEnd(html, next, "blockquote").second
         HtmlQuoteSplit(html.substring(0, start) + html.substring(end), innerBlockquote(html, next), header)
+            .takeIf { markupText(html.substring(afterFirst, next)).isBlank() }
     }
 }
 

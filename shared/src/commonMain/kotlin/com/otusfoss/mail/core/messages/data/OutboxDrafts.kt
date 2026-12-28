@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 internal class OutboxDrafts(
     private val shelf: WaitingDraftShelf,
     private val turns: LoginLocks,
+    private val kept: suspend (Draft) -> String?,
 ) : HandedDrafts {
     override suspend fun forSending(draft: Draft): Draft =
         turns.of(draft.accountId).withLock {
@@ -22,11 +23,13 @@ internal class OutboxDrafts(
         }
     }
 
+    override suspend fun keep(draft: Draft): String? = kept(draft)
+
     override suspend fun takenBack(draft: Draft) {
         val id = draft.emailId?.takeIf(::isDeviceDraftId) ?: return
-        turns
-            .of(
-                draft.accountId,
-            ).withLock { shelf.keep(id, draft.copy(emailId = shelf.serverCopy(id, waiting = null))) }
+        turns.of(draft.accountId).withLock {
+            // The page Undo opened may have saved before this: its text is newer than what was sent.
+            if (!shelf.isSuperseded(id)) shelf.keep(id, draft.copy(emailId = shelf.serverCopy(id, waiting = null)))
+        }
     }
 }

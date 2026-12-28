@@ -161,9 +161,10 @@ starts again.
 - Unread counts cover the loaded pages, like the Unread pill.
 - A quiet pill stops loading older pages after three that add nothing to it.
 
+Sender choices travel with the [settings file](settings-file.md).
+
 ## Follow-ups
 
-- Sync sender choices through settings export and import, once Mail has it (#20).
 - Store categories as JMAP keywords so other devices agree. Not done here, since no keyword is
   registered for it and other clients would show the raw keyword.
 - Learn from the user's corrections on the device, and split Newsletters from Promotions and

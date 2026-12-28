@@ -13,11 +13,15 @@ interface PushServices {
     /** The saved logins; none when storage cannot be read. */
     fun logins(): List<JmapLogin>
 
-    /** Keeps each login's subscription pointed at the push endpoint, for the changes in [push]. */
+    /**
+     * Keeps each login's subscription pointed at the push endpoint, for the changes in [push]. Create
+     * one per process. [formerId] is one device client id that all logins had before, to replace.
+     */
     fun pushSubscriptions(
         states: StringMapStore,
-        deviceClientId: String,
+        deviceClientId: (loginId: String) -> String,
         push: MailPush,
+        formerId: String? = null,
         beforeCreate: suspend (String) -> Unit = {},
     ): PushSubscriptions
 }

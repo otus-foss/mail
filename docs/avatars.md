@@ -12,7 +12,8 @@ and iOS entry points supply a `FileAvatarStore` in the app's private cache direc
 ## Website icons
 
 The **Website icons** switch under Settings › Privacy & security decides whether
-avatars may load images from servers other than the user's own. It is off by default and is saved
+avatars may load images from servers other than the user's own. The switch is off by default and is
+saved
 with the other behavior settings in `MailBehavior.websiteIcons`, under a key of its own since it
 turned off by default: the earlier key held on for anyone who saved any setting. `avatarOptions` (in core's `avatar`)
 turns it into `AvatarOptions`: while it is on, `externalContactImages` and `domainIcons` are
@@ -50,20 +51,52 @@ words, which could turn text the sender chose into a `"` or `;`.
 `dmarcPassDomain` reads only the topmost one, which the receiving server adds; a sender can add
 fields further down. That field counts only when its server id (RFC 8601 `authserv-id`) is the
 login's JMAP host, its parent domain, or another host of that domain, such as `mx.example.net`
-beside `mail.example.net`. A server that added no field would otherwise leave the sender's own on
-top. A server whose id names another domain shows no brand logos. A message counts when every
+beside `mail.example.net`. A server whose id names another domain shows no brand logos. A message
+counts when every
 `dmarc=` result in that field is `pass` and names the From domain in `header.from`. A `;` or space
 inside a comment or quoted string does not split, so an envelope address or a `reason` cannot
 smuggle in a pass. A field that ends inside a quoted string or comment counts as no pass, since
-its parts cannot be told apart. The domain goes to `MailSender.brandDomain` and on to
+its parts cannot be told apart.
+
+A server may judge nothing when one of its own users sends a mail, so every field in it is the
+sender's. Mail therefore also reads the `Received` lines, in `submittedBySignIn`. The first run of
+them that names the login's server after `by` is that server taking the mail in. No result counts
+when one of those lines records a sign-in (`with ESMTPA`, `ESMTPSA`, `UTF8SMTPA` or `UTF8SMTPSA`,
+or Postfix's `Authenticated sender`), or when the topmost line is `by localhost` with a sign-in,
+as Stalwart writes a mail submitted over JMAP. `LMTPA` is not a sign-in here, since a server such
+as Cyrus delivers to its own mailboxes that way. Lists, threads, bodies and background reads ask
+for these lines with the other properties. An email cached without them keeps its answer until it
+loads again.
+
+A server that adds no field and records no sign-in still leaves the sender's own field on top, and
+Mail believes it. Stalwart 1.2.2 does that by default for mail between its own users, because it
+adds `Received` only to mail that arrives on port 25. Its `addReceivedHeader` setting can add the
+line to submitted mail too, which closes this.
+
+The domain goes to `MailSender.brandDomain` and on to
 `AvatarRequest.brandDomain`; inbox lookups keep a sender's mail with and without a pass apart.
 Email objects cached before the inbox requested the field, or that hold it under the older
 `asText` name, decode without it, so their senders show the icon until the message changes.
 
-Turned off, Mail loads only contact photos stored as JMAP blobs or embedded data URIs, which come
-from the user's own JMAP server; other senders show initials. Contact cache keys include the
-external-image option, and website icons are looked up only while `domainIcons` is on, so icons
-saved earlier are neither shown nor fetched again while the switch is off. Turning it back on
+### Mail that fails the sender check
+
+A stranger can write a contact's address in From. When the topmost field, read as for brand logos,
+says `dmarc=fail` for the From domain, `dmarcFails` marks `MailSender.failedCheck` and
+`avatarRequest` gives null, so that mail shows initials: in the list and its cached rows, in the open
+mail and on the Subscriptions page. No photo and no icon is looked up for it, and nothing on screen
+says why. The sender's other mail, and the same address as a recipient, keep their photo. A mail
+without a result, or with `none`, `temperror` or `permerror`, keeps it too. Before a load has found
+the server's domain, as for the cached rows at launch, only a field the JMAP host or a host under it
+wrote counts.
+
+Turned off, Mail loads contact photos stored as JMAP blobs or embedded data URIs, which come from
+the user's own JMAP server; other senders show initials. A contact styled to show its website shows
+its card's photo if it has one, else initials, until the switch is on again, and the style stays
+saved. The avatar editor of a contact or an own address offers **Website icon** only while the switch
+is on, or for an avatar that already uses it. Contact cache keys include the
+external-image option, and website icons are otherwise looked up only while
+`domainIcons` is on, so icons saved earlier are neither shown nor fetched again while the switch is
+off. Turning it back on
 reuses them. Each inbox or folder load reads the switch once. Changing the switch reloads the
 inbox at once, which stops the lookups still running from its previous load. Folder pages and the
 Folders page look up avatars only while they are open. Avatars shown under the old setting are not
@@ -72,12 +105,13 @@ when the Folders page opens.
 
 ## Mail integration
 
-`MailServices` wires `JmapContactPhotoSource` to the existing JMAP connections and login store.
+`avatarService` wires Core's `JmapContactAvatarSource` to the existing JMAP connections.
 It checks both session and account contacts capabilities, selects the primary contacts account or
-the first supported one within that login, and reads subscribed, readable address books. A filtered
+the first supported one within that login, and reads the readable address books that are subscribed
+or writable. A filtered
 `ContactCard/query` feeds `ContactCard/get` through a result reference. Results are checked locally
-for exact email membership and address-book membership. The query inspects at most 32 candidates.
-It does not synchronize an entire address book.
+for exact email membership and address-book membership. The query reads pages of 32 candidates until
+it finds a usable photo or reaches an empty page. It does not synchronize an entire address book.
 
 Photos precede logos; lower JSContact `pref` values precede higher ones. Blob IDs use the session's
 advertised `downloadUrl` template and trusted origins. Embedded Base64 data URIs are also supported.
@@ -99,9 +133,12 @@ own cards first, then its cards in shared or read-only books, then, while Photos
 is on, other logins' own cards and then their other cards. An own card is in at least one book the
 user may write that nobody shared with them; a card whose book is unknown is not own. Only an own
 card counts as an avatar card, so a shared book or another login cannot replace the photo or style
-the user picked. A Website style counts only on an own card of the same login, because it fetches
-the website icon with Website icons off. A color with letters or an icon counts on any card, as in
-core's server lookup, and draws nothing from the network.
+the user picked. A Website style counts only on an own card of the same login, because it asks a
+website. A card with both a Website style and a photo is left to the server lookup, which knows the
+switch. A color with letters or an icon counts on any card, as in
+core's server lookup, and draws nothing from the network. A photo an own card of the login keeps as a
+link or a blob counts before the cards after it, so Mail asks the server for it instead of showing a
+shared card's inline photo.
 
 ### Senders who are no contacts
 

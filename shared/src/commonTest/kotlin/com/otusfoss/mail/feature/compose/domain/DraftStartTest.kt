@@ -10,8 +10,10 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.OriginalMessage
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.messages.domain.original
+import com.otusfoss.mail.core.messages.domain.sendableAs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -206,5 +208,39 @@ class DraftStartTest {
         val elsewhere = MailSender("Me", "me@example.com", "a2")
         val here = MailSender("Me", "me@example.com", "a1")
         assertEquals(here, ComposeRequest.Reply(original, all = false).preferredIdentity(listOf(elsewhere, here)))
+    }
+
+    @Test
+    fun aReplyStaysInItsAccountWhenAnotherOneListsTheAddressItWentTo() {
+        val here = MailSender("Me", "me@home.example", "a1")
+        val claimed = MailSender("Me", me.address, "a2")
+        assertEquals(here, ComposeRequest.Reply(original, all = false).preferredIdentity(listOf(claimed, here)))
+    }
+
+    @Test
+    fun anAddressUsedLastThatTwoAccountsListPicksNeither() {
+        val first = MailSender("First", "first@evil.example", "a1")
+        val claimed = MailSender("Me", "me@home.example", "a1")
+        val real = MailSender("Me", "me@home.example", "a2")
+        val used = listOf(real.address)
+        assertEquals(first, ComposeRequest.New().preferredIdentity(listOf(first, claimed, real), used))
+        assertEquals(real, ComposeRequest.New().preferredIdentity(listOf(first, real), used))
+    }
+
+    @Test
+    fun aCatchAllSendsAsTheAddressTheMailReachedAndNeverAsItself() {
+        val main = SendIdentity("1", MailSender("Me", "main@example.com", "a1"))
+        val all = SendIdentity("2", MailSender("Me", "*@example.com", "a1"))
+        val sendable = listOf(main, all).sendableAs(listOf("Shop@example.com", main.sender.address, "x@other.example"))
+        assertEquals(listOf("main@example.com", "shop@example.com"), sendable.map { it.sender.address })
+        assertEquals(emptyList(), listOf(all).sendableAs(emptyList()))
+    }
+
+    @Test
+    fun aReplyToThatBorrowsTheSendersNameShowsItsAddress() {
+        val borrowed = MailSender(ada.name, "ada@navy-mil.example")
+        val named = MailSender("Ada's list", "list@example.org")
+        assertEquals(listOf(borrowed.copy(name = "")), reply(original.copy(replyTo = listOf(borrowed))).to)
+        assertEquals(listOf(named), reply(original.copy(replyTo = listOf(named))).to)
     }
 }

@@ -67,6 +67,7 @@ class DateDecisionStoreTest {
             mapOf(
                 MessageKey("ada", "e1") to DateDecision(listOf(concert, bill), LocalDate(2027, 3, 12)),
                 MessageKey("ada", "removed") to DateDecision(emptyList(), LocalDate(2027, 3, 12)),
+                MessageKey("a login\nwith a line break", "e1") to decision("2027-03-12"),
             )
 
         store.write(decisions)

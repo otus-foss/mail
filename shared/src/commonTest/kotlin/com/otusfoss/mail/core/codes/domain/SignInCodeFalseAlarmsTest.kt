@@ -29,6 +29,26 @@ class SignInCodeFalseAlarmsTest {
     }
 
     @Test
+    fun aCardASortCodeAndACustomerCodeAreNoCodes() {
+        assertEquals(null, codeIn("Present", "Your gift card code is 48291374."))
+        assertEquals(null, codeIn("Payment", "Your sort code is 200415."))
+        assertEquals(null, codeIn("Konto", "Ihr Kundencode: 482913"))
+        assertEquals(null, codeIn("Konto", "Ihr Kunden-Code: 482913"))
+    }
+
+    @Test
+    fun aNumberUnderAnotherKindOfNumberIsNoCodeWhateverFollowsIt() {
+        assertEquals(null, codeIn("Receipt", "Order number\n482913\nYour verification code follows by text."))
+    }
+
+    @Test
+    fun aCountedOrLocalReplyOrForwardHasNoCode() {
+        listOf("Re[2]: ", "I: ", "R: ", "Re(3): ").forEach { prefix ->
+            assertEquals(null, codeIn("${prefix}Your code is 482913", "Thanks."), prefix)
+        }
+    }
+
+    @Test
     fun aWordInsideAPromotionCodeNamesNothing() {
         assertEquals(null, codeIn("Sale", "Save 20% with CODE2026!"))
         assertEquals(null, codeIn("Sale", "Use PIN1234 at checkout"))

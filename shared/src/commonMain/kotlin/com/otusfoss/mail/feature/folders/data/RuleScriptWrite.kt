@@ -45,11 +45,13 @@ internal fun scriptSet(
     }
 }
 
-/** `SieveScript/set` that only makes the stored script [scriptId] the one that runs. */
+/** `SieveScript/set` that only makes the stored script [scriptId] the one that runs, while at [state]. */
 internal fun scriptActivation(
     accountId: String,
     scriptId: String,
-): SetMethod = SetMethod(SieveScriptType, accountId, extra = mapOf(ACTIVATE to JsonPrimitive(scriptId)))
+    state: String,
+): SetMethod =
+    SetMethod(SieveScriptType, accountId, ifInState = state, extra = mapOf(ACTIVATE to JsonPrimitive(scriptId)))
 
 private const val ACTIVATE = "onSuccessActivateScript"
 private const val CREATION_ID = "rules"

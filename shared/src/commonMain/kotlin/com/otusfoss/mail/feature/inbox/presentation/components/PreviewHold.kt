@@ -28,6 +28,8 @@ internal class PreviewHold(
     var inSearch by inSearch
         private set
 
+    private var listed = false
+
     /** Where the row was last drawn, which it keeps when it leaves the list; null until it is drawn. */
     var place by mutableStateOf<Rect?>(null)
 
@@ -42,6 +44,15 @@ internal class PreviewHold(
 
     fun end() {
         ids = emptyList()
+    }
+
+    /**
+     * Ends the hold once its [row] leaves the list, so the preview does not open again when the row
+     * returns. A restored hold waits for its row to load.
+     */
+    fun follow(row: MailMessage?) {
+        if (listed && row == null) end()
+        listed = row != null
     }
 }
 

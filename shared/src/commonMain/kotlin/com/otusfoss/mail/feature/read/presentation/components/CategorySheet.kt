@@ -9,11 +9,12 @@ import com.otusfoss.mail.core.categories.presentation.description
 import com.otusfoss.mail.core.categories.presentation.explanation
 import com.otusfoss.mail.core.categories.presentation.label
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.read.presentation.ReadCategories
 
 /**
- * Where mail from [row]'s sender goes: Automatic, the classifier's choice, or one of the shown
+ * Where mail from [sender] goes, [row]'s unless given: Automatic, the classifier's choice, or one of the shown
  * categories, which then holds all of it. A saved choice of a category the user later hid stays
  * listed, so the check still shows it. The note under the choices says why the Inbox shows [row]
  * where it does. A choice applies at once and moves the check.
@@ -22,10 +23,11 @@ import com.otusfoss.mail.feature.read.presentation.ReadCategories
 fun CategorySheet(
     row: MailMessage,
     categories: ReadCategories,
+    sender: MailSender = row.sender,
     onDismiss: () -> Unit,
 ) {
     val settings = categories.settings()
-    val address = row.sender.address
+    val address = sender.address
     val chosen = settings.senderChoice(address)
     val choices =
         listOf(CategoryChoice(null)) +
@@ -33,12 +35,12 @@ fun CategorySheet(
                 .filter { settings.shows(it) || it == chosen }
                 .map(::CategoryChoice)
     ChoiceSheet(
-        "Mail from ${row.sender.shownName}",
+        "Mail from ${sender.shownName}",
         ChoiceOptions(choices, CategoryChoice(chosen), default = CategoryChoice(null)),
         row = { ChoiceRow(it.label, it.detail) },
         onSelect = { categories.choose(address, it.category) },
         onDismiss = onDismiss,
-        footnote = settings.placement(address, row.category).explanation(),
+        footnote = settings.placement(row.sender.address, row.category).explanation(),
     )
 }
 

@@ -57,6 +57,9 @@ sealed interface MailScope {
      */
     data object Upcoming : MailScope
 
+    /** The Reminders page: its mail is wherever the user left it, so it names no mailbox either. */
+    data object Reminders : MailScope
+
     /**
      * The chosen mailboxes of [accounts]. Empty choices load every mailbox or account; without
      * [includeBins], an empty mailbox choice leaves out Spam and Trash (and folders under them).

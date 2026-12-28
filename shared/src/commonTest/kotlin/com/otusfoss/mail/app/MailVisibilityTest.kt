@@ -101,10 +101,10 @@ class MailVisibilityTest {
 
             zone = TimeZone.of("Europe/Zurich")
             comeBack()
-            assertEquals(1, reloads, "Another zone on the same day")
+            assertEquals(2, reloads, "Another zone moves the times on the rows")
             zone = TimeZone.of("America/Los_Angeles")
             comeBack()
-            assertEquals(2, reloads, "There it is still the day before")
+            assertEquals(3, reloads, "There it is still the day before")
         }
 
     private fun TestScope.comeBack() {

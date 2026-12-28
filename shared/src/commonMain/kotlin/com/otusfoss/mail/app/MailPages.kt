@@ -2,6 +2,7 @@ package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -18,6 +19,10 @@ import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.feature.inbox.presentation.ListBase
 import com.otusfoss.mail.feature.inbox.presentation.components.RestoredPlace
 import com.otusfoss.mail.feature.inbox.presentation.folderPillOptions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 
 /** The page for [page], which flashes the setting a settings search found there, if any. */
 @Composable
@@ -67,8 +72,14 @@ internal fun FeedPage(
     states: MailStates,
     navigation: MailNavigation,
 ) {
-    val pageScope = rememberCoroutineScope()
-    val feed = remember(mailScope, base.ownSearch) { states.list.feedOf(mailScope, pageScope, base.ownSearch) }
+    val screenScope = rememberCoroutineScope()
+    // A scope of the feed's own, so a feed that another replaces, as after a rename, stops loading.
+    val feedScope =
+        remember(mailScope, base.ownSearch) {
+            CoroutineScope(screenScope.coroutineContext + Job(screenScope.coroutineContext.job))
+        }
+    DisposableEffect(feedScope) { onDispose { feedScope.cancel() } }
+    val feed = remember(feedScope) { states.list.feedOf(mailScope, feedScope, base.ownSearch) }
     RestoredPlace(feed.place)
     // The list of an earlier visit may show already, but the device's copy can be newer.
     LaunchedEffect(feed) { feed.refresh(cachedFirst = true) }

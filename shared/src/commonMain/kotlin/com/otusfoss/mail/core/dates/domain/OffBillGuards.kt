@@ -14,21 +14,34 @@ internal fun saysBillOff(
     title: String,
     money: Money,
     lines: List<DateLine>,
+    news: String = title,
 ): Boolean {
     fun cancelled() =
         money.sentences.any { takesTheBillBack(it.words) && isAboutThisBill(it.words, title, money) } ||
-            (title.statesAny(BILL_OFF_TITLE) && isAboutThisBill(title, title, money))
+            (news.statesAny(BILL_OFF_TITLE) && isAboutThisBill(news, title, money))
 
-    // A bill with a discount may head it "Gutschrift". A credit note states no total to be paid.
+    // A credit note leaves no amount open and states no total to be paid.
     fun credit() =
-        lines.distinct().any { CREDIT_HEADING.matches(it.folded.trim()) } &&
+        (namesACreditNote(news, money) || lines.distinct().any { CREDIT_HEADING.matches(it.folded.trim()) }) &&
             !money.owesAnAmount &&
             !(money.statesATotal() && ASKS_TO_PAY.containsMatchIn(money.page))
 
-    return CREDIT_NOTE.containsMatchIn(title) ||
-        (!BILL_REPLACED.containsMatchIn(money.page) && cancelled()) ||
-        credit()
+    return (!money.replacesItsBill() && cancelled()) || credit()
 }
+
+/** A bill with a discount may name it in its subject, "Rechnung mit Gutschrift", and still ask to be paid. */
+private fun namesACreditNote(
+    news: String,
+    money: Money,
+): Boolean =
+    CREDIT_NOTE.containsMatchIn(news) &&
+        !(money.asksToPay && BILL_SUBJECT.containsMatchIn(CREDIT_NOTE.replace(news, " ")))
+
+/** "No replacement is needed" says that there is none. */
+internal fun Money.replacesItsBill(): Boolean =
+    sentences.any { sentence ->
+        BILL_REPLACED.findAll(sentence.words).any { !sentence.words.negates(it.range) }
+    }
 
 /** Whether what [sentence] says of a bill is said of this one: the page and the subject [title] number no other. */
 internal fun isAboutThisBill(
@@ -37,8 +50,32 @@ internal fun isAboutThisBill(
     money: Money,
 ): Boolean {
     val named = billNumbers(sentence)
-    return named.isEmpty() || (money.numbered.keys + billNumbers(title)).all { it in named }
+    // Not joined into one set: that would copy every number of a long list once for each sentence.
+    return named.isEmpty() || (money.numbered.keys.all { it in named } && billNumbers(title).all { it in named })
 }
+
+/** "Payment for invoice 1999" under "Re: Invoice 2041" is of another bill than the subject's. */
+internal fun numbersAnotherBill(
+    sentence: String,
+    title: String,
+): Boolean {
+    val ours = billNumbers(title)
+    return ours.isNotEmpty() && billNumbers(sentence).let { named -> named.isNotEmpty() && named.none(ours::contains) }
+}
+
+/**
+ * Whether [nothing] says that the whole bill is not to be paid at all. What is free "for delivery",
+ * and what is not due "today" or "at this time", leaves the bill standing.
+ */
+internal fun String.statesNothingToPay(nothing: Regex): Boolean =
+    nothing.findAll(this).any { said ->
+        val after = said.range.last + 1
+        val oneThing = FOR_ONE_THING.find(this, after)?.takeIf { FEW_WORDS.matches(substring(after, it.range.first)) }
+        states(said.range) &&
+            oneThing == null &&
+            !NOT_DUE_NOW.matchesAt(this, after) &&
+            !FOR_TODAY.containsMatchIn(wordsBefore(said.range.first, TODAY_REACH))
+    }
 
 /** The numbers that [text], folded, gives its bills. */
 internal fun billNumbers(text: String): Set<String> = billNumbersIn(text).toSet()
@@ -46,7 +83,7 @@ internal fun billNumbers(text: String): Set<String> = billNumbersIn(text).toSet(
 /** Each place where [text], folded, numbers a bill. */
 internal fun billNumbersIn(text: String): List<String> = BILL_NUMBER.findAll(text).map { it.groupValues[1] }.toList()
 
-internal val BILL_REPLACED =
+private val BILL_REPLACED =
     wholeWords(
         listOf("replaces?", "replaced", "replacement", "new invoice", "corrected invoice", "revised invoice") +
             listOf("ersetzt", "korrigierte", "neue rechnung", "remplace", "remplacée?", "rectificative") +
@@ -56,7 +93,7 @@ internal val BILL_REPLACED =
 private fun takesTheBillBack(sentence: String): Boolean =
     speaksOfABill(sentence) &&
         (
-            (OWED_STEMS.any { it in sentence } && sentence.statesAny(NOTHING_TO_PAY)) ||
+            (OWED_STEMS.any { it in sentence } && sentence.statesNothingToPay(NOTHING_TO_PAY)) ||
                 (
                     CANCELLED_STEMS.any { it in sentence } &&
                         BILL_WAS_CANCELLED
@@ -113,7 +150,7 @@ private val BILL_WAS_CANCELLED =
 private val FOR_THE = foldedRegex("""(?<![\p{L}])(?:for|of|on|against|für|zu|zur|pour|per|sur)(?: \p{L}{1,8})? $""")
 
 private val NOTHING_TO_PAY =
-    Regex(
+    foldedRegex(
         """(?<![\p{L}])(?:no longer needs? to be paid|""" +
             """(?:you )?(?:don't|do not) need to pay(?!(?: anything)? (?:until|before|yet|now|today))|""" +
             """(?:muss|braucht) nicht (?:mehr )?(?:be)?zahlt(?: werden)?|""" +
@@ -141,3 +178,13 @@ private val CREDIT_NOTE =
 /** A line that is nothing but the name of a credit note and its number. */
 private val CREDIT_HEADING =
     Regex("""(?:ihre |your |votre )?(?:$CREDIT|avoir)(?: (?:n[or°]\.? ?|#)?[a-z]{0,5}-?\d[\w/-]{0,30})?""")
+
+private val FEW_WORDS = Regex("""(?: [^ .,;]{1,12}){0,2} """)
+
+private val NOT_DUE_NOW =
+    foldedRegex("""(?: [^ .,;]{1,12}){0,2}? (?:now|today|at this time|jetzt|heute|aujourd'hui|oggi)(?![\p{L}])""")
+
+private val FOR_TODAY =
+    foldedRegex("""(?<![\p{L}])(?:today|at this time|heute|aujourd'hui|oggi),?(?: (?:ist|est|e|there is))? $""")
+
+private const val TODAY_REACH = 24

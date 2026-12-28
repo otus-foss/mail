@@ -5,10 +5,11 @@ import com.otusfoss.core.jmap.calendars.InvitationFile
 import com.otusfoss.mail.core.calendars.data.preferred
 import com.otusfoss.mail.core.calendars.data.writable
 
-/** One calendar [file] with the user's [calendars], which it can go to. */
+/** One calendar [file] a mail from [sender] brought, with the user's [calendars], which it can go to. */
 internal class InviteLookup(
     val file: InvitationFile,
     val calendars: List<Calendar>,
+    val sender: String,
 ) {
     /** The calendars an invitation can go to. */
     val writable: List<Calendar> = calendars.writable()

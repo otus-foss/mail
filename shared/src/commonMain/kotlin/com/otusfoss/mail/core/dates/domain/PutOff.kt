@@ -28,11 +28,18 @@ internal fun senderComes(clause: String): Boolean = SENDER_COMES_THEN.containsMa
 internal fun comesAnotherDay(sentence: String): Boolean =
     putsItOff(sentence) && senderComes(sentence) && !NO_VISIT.containsMatchIn(sentence)
 
+/** "I'll email you on Friday" says when to expect news, and "I'll come on Friday" when to expect them. */
+private const val COMING =
+    """(?:come|be (?:there|over|round|along|back|with you|able to (?:come|make))|drop (?:by|in|round|over)|""" +
+        """pop (?:in|by|round|over)|call (?:in|by|round|over)|stop by|swing by|see you|meet|visit|turn up|""" +
+        """make it|do (?:it|that|them|the))"""
+
 private val PUTS_IT_OFF = foldedRegex("""(?<![\p{L}])$PUT_OFF(?![\p{L}])""")
 
 private val SENDER_COMES_THEN =
     foldedRegex(
-        """(?:^|[:,;.-] ?|(?:and|so|und|also|et|donc|e|quindi) )(?:i'll|i will|we'll|we will|""" +
+        """(?:^|[:,;.-] ?|(?:and|so|und|also|et|donc|e|quindi) )(?:""" +
+            """(?:i'll|i will|we'll|we will) (?:(?:then|now|instead|just|still) )?$COMING|""" +
             """(?:ich|wir) kommen?|(?:komme|kommen) (?:ich|wir)|""" +
             """je viendrai|je passerai|je viens|nous viendrons|nous passerons|on (?:vient|viendra|passera)|""" +
             """$IT_SENDER_COMES)(?![\p{L}])""",

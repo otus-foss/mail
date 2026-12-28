@@ -53,17 +53,19 @@ private fun DateSpan.Timed.startingAt(clock: LocalDateTime): DateSpan = copy(sta
 /**
  * Where this date falls on the clock of [zone]. A deadline, like a date without a time, takes whole
  * days. A time with the place's offset is turned into [zone]; one without is taken as a clock of
- * [zone], and then ends at the printed clock too, also over a clock change.
+ * [zone], and a length the mail gives then ends at the printed clock too, also over a clock change.
+ * Without one it lasts an hour of real time.
  */
 fun MailDate.span(zone: TimeZone): DateSpan {
     val clock = time.takeUnless { kind.isDeadline }
     if (clock == null) return DateSpan.Days(day, wholeDays())
     val printed = LocalDateTime(day, clock)
     val place = offset
-    val length = minutes ?: AN_HOUR
+    val given = minutes
+    val length = given ?: AN_HOUR
     val starts = if (place == null) printed.toInstant(zone) else printed.toInstant(place)
     val ends =
-        if (place == null) {
+        if (place == null && given != null) {
             (printed.toInstant(UtcOffset.ZERO) + length.minutes).toLocalDateTime(TimeZone.UTC).toInstant(zone)
         } else {
             starts + length.minutes

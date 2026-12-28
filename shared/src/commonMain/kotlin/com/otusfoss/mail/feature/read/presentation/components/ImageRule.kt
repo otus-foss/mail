@@ -27,7 +27,10 @@ internal class ImageRule(
      * decide it are loading. A folder the account does not list yet counts as Spam, so images wait
      * until it is known.
      */
-    private fun allowed(page: MailMessage): Boolean? {
+    private fun allowed(
+        page: MailMessage,
+        senders: List<String> = privacy.allowed(),
+    ): Boolean? {
         val setting = privacy.setting()
         val people = known ?: if (setting == RemoteImages.Known) return null else emptySet()
         val boxes = page.location.mailboxIds + page.location.mailboxId + row.location.mailboxId - ""
@@ -37,7 +40,7 @@ internal class ImageRule(
             page.sender.address,
             page.sender.isVerified,
             people,
-            privacy.allowed(),
+            senders,
             inSpam,
         )
     }
@@ -52,14 +55,17 @@ internal class ImageRule(
     ): Boolean = body.hasRemoteImages && allowed(page) != true
 
     /**
-     * Whether [page]'s sender is not allowed to show remote images, so the ⋯ menu offers to always
-     * show them, also after the user showed them this time. Not for a sender the server did not
-     * confirm, since allowing that address would not load its images.
+     * Whether the ⋯ menu offers to always show the remote images of [page]'s sender: they are
+     * blocked, also after the user showed them this time, and allowing the address would load them.
+     * It would not with images set to Never, in Spam, or for an address the server did not confirm.
      */
     fun blocks(
         page: MailMessage,
         body: PageBody,
-    ): Boolean = body.hasRemoteImages && allowed(page) == false && page.sender.isVerified
+    ): Boolean =
+        body.hasRemoteImages &&
+            allowed(page) == false &&
+            allowed(page, privacy.allowed() + page.sender.address) == true
 }
 
 /** Whether the text names images on other servers. */

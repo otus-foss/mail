@@ -21,6 +21,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import com.otusfoss.core.designsystem.mail.compose.components.CompactSendButton
 import com.otusfoss.core.designsystem.mail.compose.components.FormattingBar
 import com.otusfoss.core.designsystem.mail.compose.components.RichTextField
+import com.otusfoss.core.designsystem.mail.compose.components.formattingKeys
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_delete
@@ -90,7 +91,13 @@ fun TemplateEditorScreen(
                 Modifier.focusRequester(nameFocus),
                 note = editor.problem?.let { InputNote(it, announced = true) },
             )
-            RichTextField("Text", editor.text, Modifier.onFocusChanged { textFocused = it.hasFocus })
+            RichTextField(
+                "Text",
+                editor.text,
+                Modifier
+                    .formattingKeys(editor.text) { linking = true }
+                    .onFocusChanged { textFocused = it.hasFocus },
+            )
         }
     }
     if (linking) LinkSheet(editor.text.selectedText, editor.text::addLink) { linking = false }

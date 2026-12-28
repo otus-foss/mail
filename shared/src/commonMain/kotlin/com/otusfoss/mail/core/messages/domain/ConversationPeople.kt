@@ -35,7 +35,10 @@ fun MailMessage.receivedOn(own: OwnAddresses): String? =
  * [subject] without the reply and forward prefixes mail apps add, in English and German, also
  * repeated or counted ("Re: Re:", "Re[2]:"), so every email of a thread shows one subject.
  */
-fun threadSubject(subject: String): String = subject.replace(REPLY_PREFIXES, "").trim()
+fun threadSubject(subject: String): String {
+    val prefixes = REPLY_PREFIX.repeatedAtStart(subject).lastOrNull()
+    return subject.substring(prefixes?.let { it.range.last + 1 } ?: 0).trim()
+}
 
 /** The sign-in address counts as the user's own even before the identities load. */
 internal fun MailMessage.isOwn(
@@ -65,8 +68,14 @@ internal val String.startsAsForward: Boolean
             ?.get(1) != null
 
 /** The reply and forward prefixes at the start of a subject, in many languages. */
-private fun String.noticePrefixes(): Sequence<MatchResult> =
-    generateSequence(NOTICE_PREFIX.matchAt(this, 0)) { NOTICE_PREFIX.matchAt(this, it.range.last + 1) }
+private fun String.noticePrefixes(): Sequence<MatchResult> = NOTICE_PREFIX.repeatedAtStart(this)
+
+/**
+ * This pattern's matches one after another from the start of [text]. A `(?:…)+` group would need a
+ * stack frame per repeat, and a subject repeats prefixes as often as its sender likes.
+ */
+private fun Regex.repeatedAtStart(text: String): Sequence<MatchResult> =
+    generateSequence(matchAt(text, 0)) { matchAt(text, it.range.last + 1) }
 
 /** A delivery service can link notices in a thread. Only the subject marks a reply or a forward here. */
 internal fun String.notificationSubject(allowForwards: Boolean): String? {
@@ -79,7 +88,7 @@ internal fun String.notificationSubject(allowForwards: Boolean): String? {
 private const val FORWARD = "fwd?|wg"
 private const val REPLY = "re|aw|antw"
 private const val COUNT = """\s*(?:(?:\[\d+]|\(\d+\))\s*)?"""
-private val REPLY_PREFIXES = Regex("""(?i)^\s*(?:(?:$REPLY|$FORWARD)$COUNT:\s*)+""")
+private val REPLY_PREFIX = Regex("""(?i)\s*(?:$REPLY|$FORWARD)$COUNT:\s*""")
 private const val LOCAL_FORWARD = "$FORWARD|tr|rv|i|pd|doorst|enc|vb|vl|转发|轉發|轉寄|転送|전달"
 private const val LOCAL_REPLY = "$REPLY|ré|rép|r|rif|odp|res|sv|vs|回复|答复|回覆|返信|답장"
 private val NOTICE_PREFIX = Regex("""(?i)(?:($LOCAL_FORWARD)|$LOCAL_REPLY)$COUNT[:：]\s*""")

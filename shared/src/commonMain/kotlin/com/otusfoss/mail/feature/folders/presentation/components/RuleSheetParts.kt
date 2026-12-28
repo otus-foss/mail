@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.folders.components.RuleTag
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
@@ -46,7 +47,7 @@ internal fun RuleKindChips(
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
         RuleKind.entries.forEach { option ->
-            Chip(option.label, { onChoose(option) }, selected = option == kind)
+            Chip(option.label, { onChoose(option) }, selected = option == kind, role = ChipRole.Radio)
         }
     }
 }
@@ -88,6 +89,15 @@ internal fun RulePreview(
     }
 }
 
+/** The number to show, which may still be the one counted for the rule asked before. */
+internal data class ExistingCount(
+    val shown: Int?,
+    private val current: Boolean,
+) {
+    /** Whether mail may move: the number was counted for the rule on screen, and there is mail. */
+    val movable: Boolean get() = current && (shown ?: 0) > 0
+}
+
 /** "Move the N that are already here", with the gap above it, which opens while [count] is more than zero. */
 @Composable
 internal fun MoveExistingSwitch(
@@ -116,23 +126,23 @@ internal fun MoveExistingSwitch(
 }
 
 /**
- * How many Inbox and Archive messages [asked] matches, asked once changes pause; null while
+ * How many Inbox and Archive messages [asked] matches, asked once changes pause; no number while
  * there is nothing to count or the server cannot tell. The last number stays until the next one is
- * known, so [MoveExistingSwitch] does not close and open with every change.
+ * known, so [MoveExistingSwitch] does not close and open with every change, but it moves nothing.
  */
 @Composable
 internal fun <T : Any> rememberExistingCount(
     asked: T?,
     count: suspend (T) -> Int?,
-): Int? {
-    var found by remember { mutableStateOf<Int?>(null) }
+): ExistingCount {
+    var found by remember { mutableStateOf<Pair<T, Int?>?>(null) }
     LaunchedEffect(asked) {
         if (asked == null) {
             found = null
         } else {
             delay(TYPING_PAUSE_MILLIS)
-            found = count(asked)
+            found = asked to count(asked)
         }
     }
-    return found
+    return ExistingCount(found?.second, current = found != null && found?.first == asked)
 }

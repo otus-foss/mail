@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import com.otusfoss.mail.core.remoteimages.data.GENERIC_USER_AGENT
 import com.otusfoss.mail.feature.updates.domain.UpdateInstaller
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -64,6 +65,8 @@ class AndroidUpdateInstaller(
     ) {
         val connection =
             URL(download).openConnection().apply {
+                // Android's own names the phone's model and Android version.
+                setRequestProperty("User-Agent", GENERIC_USER_AGENT)
                 // A stalled download fails, so the footer's progress ring does not stay up for good.
                 connectTimeout = CONNECT_TIMEOUT_MILLIS
                 readTimeout = READ_TIMEOUT_MILLIS

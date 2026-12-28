@@ -117,6 +117,7 @@ private fun SearchPeople(
                 )
             },
             Modifier.padding(horizontal = QuickViewTokens.inset),
+            search = state.search.query,
         )
     }
 }

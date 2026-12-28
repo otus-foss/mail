@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.withMailAccount
+import com.otusfoss.mail.core.messages.data.htmlDocument
 import com.otusfoss.mail.core.messages.data.htmlToText
 import com.otusfoss.mail.core.messages.data.isHtml
 import com.otusfoss.mail.core.messages.data.toSender
@@ -55,12 +56,8 @@ internal fun EmailObject.toDraft(
     accountId: String,
     whole: Boolean,
 ): Draft {
-    val fullHtml =
-        htmlBody
-            .orEmpty()
-            .firstOrNull { it.isHtml }
-            ?.let { bodyValues[it.partId]?.value }
-            .orEmpty()
+    // Another app may split the body around a file, so every part of it counts.
+    val fullHtml = htmlDocument().orEmpty()
     val text =
         textBody
             .orEmpty()
@@ -75,7 +72,8 @@ internal fun EmailObject.toDraft(
     val files =
         (htmlBody.orEmpty() + attachments.orEmpty())
             .filter { it.blobId != null && !it.isBody }
-            .distinctBy { it.blobId to it.cid }
+            // A server may name a blob by its content, so two files can share one.
+            .distinctBy { Triple(it.blobId, it.cid, it.name) }
     val inBody = files.filter { it.shows(html) }
     return Draft(
         accountId = accountId,
@@ -95,9 +93,14 @@ internal fun EmailObject.toDraft(
             files
                 .filterNot { it.shows(fullHtml) && !it.shows(html) }
                 .map { it.draftFile(accountId, inline = it.shows(html)) }
-                .distinctBy { it.id },
+                .distinctBy { it.id to it.name }
+                .numbered(),
     )
 }
+
+/** These files, each with an id of its own, which the files of one blob would otherwise share. */
+private fun List<DraftAttachment>.numbered(): List<DraftAttachment> =
+    mapIndexed { at, file -> if (take(at).none { it.id == file.id }) file else file.copy(id = "${file.id}-$at") }
 
 /**
  * The saved signature of [html] and [text] with those of these parts it shows. An image that is also

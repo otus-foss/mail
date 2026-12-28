@@ -11,6 +11,13 @@ TOKEN = "ab" * 32
 KEY = "12345678-1234-1234-1234-123456789012"
 
 
+def register(target, token=TOKEN):
+    """A confirmed route that is not active yet."""
+    route = target.create(token, KEY, "pushed")
+    target.confirm(route["id"])
+    return route
+
+
 def activate(target, route):
     """Delivers and acknowledges a verification push, then activates the route."""
     target.acknowledge(route, target.save(route, b"x", 60, active=False))
@@ -29,18 +36,18 @@ class StoreTest(unittest.TestCase):
 
     def test_unverified_registrations_free_the_quota_within_an_hour(self):
         with patch.object(store, "MAX_ROUTES", 3):
-            kept = self.store.create(TOKEN, KEY)
+            kept = register(self.store)
             activate(self.store, kept["id"])
-            self.store.create("cd" * 32, KEY)
-            self.store.create("ef" * 32, KEY)
+            register(self.store, "cd" * 32)
+            register(self.store, "ef" * 32)
             with self.assertRaises(OverflowError):
-                self.store.create("01" * 32, KEY)
+                register(self.store, "01" * 32)
             with self.later(store.INACTIVE_ROUTE_LIFETIME + 1):
-                self.store.create("01" * 32, KEY)
+                register(self.store, "01" * 32)
                 self.assertIsNotNone(self.store.route(kept["id"]), "An active route lives on")
 
     def test_an_active_route_lives_until_it_is_renewed(self):
-        route = self.store.create(TOKEN, KEY)["id"]
+        route = register(self.store)["id"]
         activate(self.store, route)
         with self.later(store.ROUTE_LIFETIME - 60):
             self.assertIsNotNone(self.store.route(route))
@@ -48,34 +55,61 @@ class StoreTest(unittest.TestCase):
             self.assertIsNone(self.store.route(route))
 
     def test_a_route_without_a_delivered_push_stays_inactive(self):
-        route = self.store.create(TOKEN, KEY)["id"]
+        route = register(self.store)["id"]
         self.store.update(route, True)
         self.assertFalse(self.store.route(route)["active"])
         with self.later(store.INACTIVE_ROUTE_LIFETIME + 1):
             self.assertIsNone(self.store.route(route))
 
-    def test_routes_active_before_delivery_tracking_stay_active(self):
+    def test_a_pending_route_ends_after_ten_minutes_even_when_updated(self):
+        route = self.store.create(TOKEN, KEY, "pushed")["id"]
+        self.store.save(route, b"x", 60, active=False)
+        self.store.update(route, True)
+        self.assertFalse(self.store.route(route)["active"])
+        with self.later(store.PENDING_ROUTE_LIFETIME - 60):
+            self.assertIsNotNone(self.store.route(route))
+        with self.later(store.PENDING_ROUTE_LIFETIME + 1):
+            self.assertIsNone(self.store.route(route))
+
+    def test_pending_routes_neither_push_out_a_confirmed_one_nor_block_the_owner(self):
+        kept = register(self.store)["id"]
+        activate(self.store, kept)
+        strangers = [self.store.create(TOKEN, KEY, "pushed")["id"] for _ in range(100)]
+        self.assertTrue(self.store.route(kept)["active"])
+        waiting = [route for route in strangers if self.store.route(route) is not None]
+        self.assertEqual(waiting, strangers[-store.MAX_PENDING_PER_DEVICE :])
+        self.assertTrue(register(self.store)["id"])
+
+    def test_pending_routes_do_not_count_toward_the_route_limits(self):
+        with patch.object(store, "MAX_ROUTES", 1), patch.object(store, "MAX_ROUTES_PER_DEVICE", 1):
+            self.store.create(TOKEN, KEY, "pushed")
+            register(self.store)
+            with self.assertRaises(OverflowError):
+                register(self.store)
+
+    def test_routes_stored_before_confirmation_are_dropped(self):
         path = self.directory.name + "/old.sqlite"
         with sqlite3.connect(path) as database:
             database.execute(
                 "CREATE TABLE routes (id TEXT PRIMARY KEY, secret TEXT, token TEXT, key_id TEXT,"
                 " active INTEGER DEFAULT 0, expires INTEGER)"
             )
-            database.execute("INSERT INTO routes VALUES ('kept', '', ?, ?, 1, 0)", (TOKEN, KEY))
+            database.execute("INSERT INTO routes VALUES ('old', '', ?, ?, 1, 0)", (TOKEN, KEY))
         database.close()
         upgraded = Store(path)
-        upgraded.update("kept", True)
-        self.assertTrue(upgraded.route("kept")["active"])
+        with upgraded.connect() as database:
+            self.assertEqual(database.execute("SELECT count(*) FROM routes").fetchone()[0], 0)
+        self.assertIsNotNone(upgraded.route(register(upgraded)["id"]))
 
     def test_an_inactive_route_holds_only_a_few_messages(self):
-        route = self.store.create(TOKEN, KEY)["id"]
+        route = register(self.store)["id"]
         for _ in range(store.MAX_INACTIVE_MESSAGES):
             self.store.save(route, b"x", 60, active=False)
         with self.assertRaises(OverflowError):
             self.store.save(route, b"x", 60, active=False)
 
     def test_expired_rows_are_never_served_before_they_are_pruned(self):
-        route = self.store.create(TOKEN, KEY)["id"]
+        route = register(self.store)["id"]
         message = self.store.save(route, b"x", 60, active=False)
         with self.later(120):
             self.assertEqual(self.store.messages(route), [])
@@ -85,7 +119,7 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(count, 1, "Reading deletes nothing")
 
     def test_pruning_runs_at_most_once_per_interval(self):
-        route = self.store.create(TOKEN, KEY)["id"]
+        route = register(self.store)["id"]
         self.store.save(route, b"x", 1, active=False)
         with self.later(10):
             self.store.save(route, b"y", 60, active=False)

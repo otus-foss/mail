@@ -3,6 +3,7 @@ package com.otusfoss.mail.live
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.mail.core.files.UploadException
 import com.otusfoss.mail.core.files.UploadFailure
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.feature.read.data.storedKey
 import kotlinx.coroutines.flow.last
@@ -13,6 +14,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LiveReadingTest {
@@ -22,18 +24,27 @@ class LiveReadingTest {
             val other = OtherClient(server, server.user)
             val folder = other.newFolder()
             val body = "First line.\nZürich, 10 °C, and an emoji 🦉."
-            other.create(folder, SeedMail("Weather", body = body, html = "<p>First line.</p><p><b>Zürich</b></p>"))
+            val html = "<p>First line.<br><b>Zürich</b>, 10 °C, and an emoji 🦉.</p>"
+            other.create(folder, SeedMail("Plain", body = body))
+            other.create(folder, SeedMail("Weather", body = "Only in the plain part.", html = html))
             val mail = LiveMail.signedIn(server)
             val row = mail.row(folder, "Weather")
 
-            val content: MessageContent =
+            suspend fun content(row: MailMessage): MessageContent =
                 assertNotNull(
                     mail.services.bodies
                         .content(row)
                         .last(),
                 )
-            assertEquals(body, content.text.replace("\r\n", "\n").trimEnd())
-            assertTrue("<b>Zürich</b>" in assertNotNull(content.html).html)
+
+            fun MessageContent.lines() = text.replace("\r\n", "\n").trimEnd()
+            val plain = content(mail.row(folder, "Plain"))
+            assertEquals(body, plain.lines())
+            assertNull(plain.html)
+            // The text of a mail with a page is what the page shows.
+            val page = content(row)
+            assertEquals(body, page.lines())
+            assertTrue("<b>Zürich</b>" in assertNotNull(page.html).html)
 
             val headers = assertNotNull(mail.services.headers.headers(row))
             assertTrue(headers.any { it.name.equals("Subject", ignoreCase = true) })

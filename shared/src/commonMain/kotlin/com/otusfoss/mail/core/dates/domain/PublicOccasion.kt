@@ -24,11 +24,34 @@ internal fun waitsForWhoeverComes(
     subject: String,
 ): Boolean {
     val waiting = sentences.filter { WAITS.containsMatchIn(it) && !comesForTheirOwn(it) }
-    if (waiting.isEmpty()) return false
     val mail = sentences + subject
-    return (isPublicOccasion(subject) || mail.any(FIRST_COMERS::containsMatchIn) || waiting.any(::isPublicOccasion)) &&
-        mail.none(OWN_BOOKING::containsMatchIn)
+    // "Webinar invitation" over "Free entry for everyone" invites without saying that anybody waits.
+    return invitesAnybody(sentences, subject) ||
+        (
+            waiting.isNotEmpty() &&
+                (
+                    isPublicOccasion(
+                        subject,
+                    ) || mail.any(FIRST_COMERS::containsMatchIn) || waiting.any(::isPublicOccasion)
+                ) &&
+                mail.none(OWN_BOOKING::containsMatchIn)
+        )
 }
+
+private fun invitesAnybody(
+    sentences: List<String>,
+    subject: String,
+): Boolean =
+    isPublicOccasion(subject) &&
+        sentences.any(OPEN_TO_ALL::containsMatchIn) &&
+        (sentences + subject).none { OWN_BOOKING.containsMatchIn(it) || SENDERS_HOME.containsMatchIn(it) }
+
+private val OPEN_TO_ALL =
+    foldedRegex(
+        """(?<![\p{L}])(?:free (?:entry|admission)|entry is free|open to (?:all|everyone|anyone|the public)|""" +
+            """(?:everyone|all) (?:is |are )?welcome|eintritt frei|entrée (?:libre|gratuite)|""" +
+            """ingresso (?:libero|gratuito))(?![\p{L}])""",
+    )
 
 /** "For the fitting of your dress", "um Ihr Velo abzuholen", and not "to pick up your free gift". */
 private fun comesForTheirOwn(said: String): Boolean =

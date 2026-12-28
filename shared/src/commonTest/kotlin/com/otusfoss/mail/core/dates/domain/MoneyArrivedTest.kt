@@ -130,7 +130,63 @@ class MoneyArrivedTest {
         )
 
     @Test
-    fun aPaymentThatFallsShortLeavesTheBill() = billStays("We received your payment, but it is £20 short.")
+    fun aPaymentThatFallsShortLeavesTheBill() =
+        billStays(
+            "We received your payment, but it is £20 short.",
+            "I've seen your payment, but it is £20.00 short.",
+            "Your transfer landed. You still owe £40.",
+        )
+
+    @Test
+    fun aMessageAboutThePaymentIsNotThePayment() {
+        billStays(
+            "We have received your email about your payment and are looking into it.",
+            "Thank you, we have received your request to split the payment.",
+            "Danke für Ihre Frage zur Zahlung.",
+            "Wir haben Ihre Anfrage zur Zahlung erhalten.",
+            "Nous avons bien reçu votre question sur le paiement.",
+        )
+        billTakenBack("We received your message and your payment has arrived.")
+    }
+
+    @Test
+    fun aPaymentThatMustStillArriveLeavesTheBill() =
+        billStays(
+            "As agreed, payment must be received within 14 days.",
+            "Your payment must be received in full.",
+            "Your payment might have arrived.",
+            "Ihre Zahlung muss innert 10 Tagen bei uns eingegangen sein.",
+            "Votre paiement doit être reçu sous 10 jours.",
+        )
+
+    @Test
+    fun askingWhetherTheAccountIsClearLeavesTheBill() = billStays("Your account is clear?", "Il suo conto è in regola?")
+
+    @Test
+    fun thanksInAdvanceForSomethingElseKeepsTheReceipt() =
+        billTakenBack(
+            "We have received your payment of £340.00. Please send us your new address. Thank you in advance.",
+        )
+
+    @Test
+    fun aGermanSumThatHasNotComeLeavesTheBill() {
+        billStays(
+            "Ihre Zahlung über CHF 84.17 ist noch nicht eingegangen.",
+            "Ihre Zahlung von 84,17 € ist noch nicht bei uns eingegangen.",
+            "Ihre Zahlung von CHF 84.17 steht noch aus.",
+        )
+        billTakenBack("Ihre Zahlung über CHF 84.17 ist bei uns eingegangen.")
+    }
+
+    @Test
+    fun aHopeOrAConditionThatClosesTheSentenceIsNoPayment() {
+        billStays("I hope your invoice has been paid.", "Your invoice is paid, if the transfer goes through.")
+        billTakenBack("Your invoice has been paid.")
+    }
+
+    @Test
+    fun aDocumentWithAPriceThatArrivedLeavesTheBill() =
+        billStays("We've received your £200 invoice.", "We received the £200 quote for the work.")
 
     private fun takesTheBillBack(text: String): Boolean =
         withdrawals("Hello", listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Due }

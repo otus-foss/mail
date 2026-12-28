@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wordsBefore
 
 /** The dates written in numbers: "2027-01-29", "29.01.2027", "29.1.", "01/29/2027". */
@@ -52,7 +53,16 @@ private fun besideMoney(
     range: IntRange,
 ): Boolean =
     MONEY_BEFORE.containsMatchIn(window(folded, range.first)) ||
-        MONEY_AFTER.matchesAt(folded, range.last + 1)
+        FRANCS_OWED.containsMatchIn(folded.wordsBefore(range.first, LABEL_WINDOW)) ||
+        (MONEY_AFTER.matchesAt(folded, range.last + 1) && !isDueBeforeASum(folded, range))
+
+/** "Fällig am 29.01. CHF 120.00": the currency opens a sum of its own, so the date keeps its due phrase. */
+private fun isDueBeforeASum(
+    folded: String,
+    range: IntRange,
+): Boolean =
+    SUM_AFTER.matchesAt(folded, range.last + 1) &&
+        DUE_BEFORE.containsMatchIn(folded.wordsBefore(range.first, LABEL_WINDOW))
 
 /** What stands just before [start]. */
 private fun window(
@@ -63,6 +73,7 @@ private fun window(
 private const val CENTURY = 2000
 private const val CENTURY_YEARS = 100
 private const val WINDOW = 10
+private const val LABEL_WINDOW = 30
 
 /** A machine's stamp keeps its clock and zone inside the date: "2027-01-29T00:00:00Z". */
 private val ISO =
@@ -76,6 +87,17 @@ private val SHORT_SLASHED = Regex("""(\d{1,2})/(\d\d)(?![/\d])""")
 
 private val MONEY_BEFORE = Regex("""(?:chf|eur|usd|gbp|€|\$|£) ?$""")
 private val MONEY_AFTER = Regex(""" ?(?:chf|eur|usd|gbp|€|\$|£|euros?|franken)""")
+
+private val SUM_AFTER = Regex(""" ?(?:chf|eur|usd|gbp|€|\$|£) ?\d""")
+private val DUE_BEFORE =
+    foldedRegex("""(?<![\p{L}])(?:fällig(?: am| bis| per)?|zahlbar(?: am| bis)?|due(?: on| by)?)[ :]{1,2}$""")
+
+/** "Betrag fällig: Fr. 29.01." is francs, though "Fr." is a Friday elsewhere. */
+private val FRANCS_OWED =
+    Regex(
+        """(?<![\p{L}])\p{L}{0,12}(?:betrag|summe|total|saldo|amount|balance|montant|importo)""" +
+            """(?: \p{L}{2,8})?:? ?fr\. ?$""",
+    )
 
 /** Words that make the numbers after them a section, a version or an address. */
 private val NO_DATE_BEFORE = Regex("""(?:§|(?<![\p{L}])(?:version|v\.|kapitel|chapter|section|ip)) ?$""")

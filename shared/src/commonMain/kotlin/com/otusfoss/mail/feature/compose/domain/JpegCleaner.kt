@@ -82,9 +82,15 @@ internal class JpegCleaner(
         data: Int,
     ): Boolean =
         when (marker) {
-            APP0, ADOBE -> true
+            // JFIF only: a JFXX segment holds a thumbnail, which may show what a crop cut away.
+            APP0 -> image.text(data, JFIF.length) == JFIF
+
+            ADOBE -> true
+
             APP2 -> image.text(data, ICC_PROFILE.length) == ICC_PROFILE
+
             in APP1..APP15, COMMENT -> false
+
             else -> true
         }
 
@@ -170,6 +176,7 @@ private const val APP2 = 0xE2
 private const val ADOBE = 0xEE
 private const val APP15 = 0xEF
 private const val COMMENT = 0xFE
+private const val JFIF = "JFIF\u0000"
 private const val ICC_PROFILE = "ICC_PROFILE\u0000"
 private const val EXIF_HEADER = "Exif\u0000\u0000"
 private const val BIG_ENDIAN = "MM"

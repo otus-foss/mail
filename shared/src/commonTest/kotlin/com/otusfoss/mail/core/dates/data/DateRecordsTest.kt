@@ -7,11 +7,13 @@ import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
 import com.otusfoss.mail.core.dates.domain.DateRecord
 import com.otusfoss.mail.core.dates.domain.FoundDates
+import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.receivedMillis
 import com.otusfoss.mail.testing.ADA_LOGIN
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -242,5 +244,18 @@ class DateRecordsTest {
 
             assertEquals(emptyMap(), records.saved("bob"))
             assertEquals(setOf("m1"), records.saved("ada")?.keys)
+        }
+
+    @Test
+    fun aStrangersMailIsReadForItsCodeAloneAndNotForDates() =
+        runTest {
+            var searched = 0
+            val reader = MailDateReader({ TimeZone.UTC }, written = { emptyList<MailDate>().also { searched++ } })
+            val records = DateRecords(cache, reader, ServerSites(testSuffixes()), { ADA_LOGIN })
+
+            val read = records.read(cache, "ada", listOf(shopMail(text = CODE, verified = false)))
+
+            assertEquals(10.minutes, read.getValue("m1").found.codeLifetime)
+            assertEquals(0, searched)
         }
 }

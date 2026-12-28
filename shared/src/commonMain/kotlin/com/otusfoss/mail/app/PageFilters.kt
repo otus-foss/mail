@@ -95,9 +95,9 @@ internal fun rememberPageFilters(
         filters.update(InboxFilters())
         pageFilters.cleared(page)
     }
-    LaunchedEffect(filters.applied, states.folders.all.accounts, states.mailScope) {
-        feed.query = states.mailQuery(filters.applied)
-    }
+    // Built here, so that everything it is made of, such as identities that load later, keys the effect.
+    val query = states.mailQuery(filters.applied)
+    LaunchedEffect(feed, query) { feed.query = query }
     return filters
 }
 

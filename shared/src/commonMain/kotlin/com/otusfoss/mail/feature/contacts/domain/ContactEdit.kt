@@ -17,6 +17,12 @@ sealed interface ContactEdit {
     val key: CardKey
 
     /**
+     * A change this one depends on, such as the merged card a merge saves: it is not sent while
+     * that change still waits, or once the server refused it.
+     */
+    val waitsFor: String? get() = null
+
+    /**
      * A new [card] in [book]. [sent] is the card as a try sent it, kept until the server answers,
      * since a lost answer may hide that the server stored it.
      */
@@ -38,18 +44,16 @@ sealed interface ContactEdit {
         override val key: CardKey,
         val before: Card,
         val after: Card,
+        override val waitsFor: String? = null,
     ) : ContactEdit
 
-    /**
-     * Removes the card. [waitsFor] names a change this one depends on, such as the merged card a
-     * merge saves: while the server refuses that change, the card is not removed.
-     */
+    /** Removes the card. */
     @Serializable
     @SerialName("delete")
     data class Delete(
         override val id: String,
         override val key: CardKey,
-        val waitsFor: String? = null,
+        override val waitsFor: String? = null,
     ) : ContactEdit
 
     companion object {
@@ -61,9 +65,12 @@ sealed interface ContactEdit {
     }
 }
 
-/**
- * Whether this is a delete waiting for a change the server refused. It waits for the user to save
- * or drop that change, not for a connection, so its card still shows.
- */
-fun ContactEdit.isHeld(refused: Map<String, ContactWriteFailure>): Boolean =
-    this is ContactEdit.Delete && waitsFor?.let { it in refused } == true
+/** [ids] and the ids of the changes that wait for one of them, directly or through others. */
+fun List<ContactEdit>.withWaiting(ids: Set<String>): Set<String> =
+    fold(ids) { all, edit -> if (edit.waitsFor in all) all + edit.id else all }
+
+/** The changes that are neither refused by the server nor waiting for one it refused. */
+fun List<ContactEdit>.notRefused(refused: Map<String, ContactWriteFailure>): List<ContactEdit> {
+    val stuck = withWaiting(refused.keys)
+    return filterNot { it.id in stuck }
+}

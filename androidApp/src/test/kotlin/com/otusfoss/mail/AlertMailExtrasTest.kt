@@ -14,6 +14,7 @@ import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -100,7 +101,20 @@ class AlertMailExtrasTest {
                 .putStringArray("com.otusfoss.mail.extra.ROLES", arrayOf("inbox", "archive"))
                 .putBoolean("com.otusfoss.mail.extra.CAN_SEND", true)
                 .build()
-        assertEquals(mail, input.mail())
+        assertEquals(mail, input.mail(app.storageCipher))
+    }
+
+    @Test
+    fun queuedWorkKeepsNoMailTextOrPushKeyReadable() {
+        val alert = Data.Builder().putMail(mail.copy(code = "918273"), app.storageCipher).build()
+        val push =
+            PushSyncWorker.endpoint("ada", "https://push.example/secret", "p256-key", "auth-key", app.storageCipher)
+
+        val stored = (alert.toByteArray() + push.toByteArray()).toString(Charsets.ISO_8859_1)
+
+        listOf("Grace", "Order shipped", "On its way", "918273", "ada@example.org", "push.example", "-key")
+            .forEach { assertFalse(it, it in stored) }
+        assertEquals("auth-key", push.sealed("auth", app.storageCipher))
     }
 
     @Test
@@ -113,14 +127,14 @@ class AlertMailExtrasTest {
                 .putString("com.otusfoss.mail.extra.EMAIL_ID", "m1")
                 .putString("com.otusfoss.mail.extra.MAIL", written)
                 .build()
-        assertEquals(mail, input.mail())
+        assertEquals(mail, input.mail(app.storageCipher))
         assertEquals(
             mail,
             Data
                 .Builder()
-                .putMail(mail)
+                .putMail(mail, app.storageCipher)
                 .build()
-                .mail(),
+                .mail(app.storageCipher),
         )
     }
 

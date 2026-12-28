@@ -44,6 +44,8 @@ class ContactPhotoFilesTest {
 
     private fun String.bytes() = encodeToByteArray().toList()
 
+    private fun records(): List<File> = folder.listFiles().orEmpty().filter { it.name.endsWith(".avatar") }
+
     @Test
     fun removingAnAccountDeletesOnlyItsPhotos() =
         runTest {
@@ -51,12 +53,12 @@ class ContactPhotoFilesTest {
             logins.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
             logins.save(JmapLogin("bob", "https://mail.example.com/jmap/session", "bob@example.com", "Bob"), "secret")
             photosIn().shown("b1", "ada")
-            val adas = folder.list().orEmpty().toSet()
+            val adas = records().toSet()
             photosIn().shown("b1", "bob")
 
             MailServices(logins, contactPhotoFiles = contactPhotoFiles(folder.path, cipher)).accounts.remove("ada")
 
-            val left = folder.list().orEmpty().toSet()
+            val left = records().toSet()
             assertEquals(1, left.size)
             assertTrue(left.none { it in adas })
             assertEquals("b1".bytes() to false, photosIn().shown("b1", "bob"))
@@ -67,15 +69,11 @@ class ContactPhotoFilesTest {
     fun aPhotoIsSealedAndOpensOnlyUnderItsOwnName() =
         runTest {
             photosIn().shown("b1")
-            val first = folder.listFiles().orEmpty().single()
+            val first = records().single()
             val record = first.readBytes()
             assertTrue(isSealedBytes(record.copyOfRange(RECORD_HEADER, record.size)))
             photosIn().shown("b2")
-            folder
-                .listFiles()
-                .orEmpty()
-                .single { it != first }
-                .writeBytes(record)
+            records().single { it != first }.writeBytes(record)
 
             assertEquals("b2".bytes() to true, photosIn().shown("b2"))
             assertEquals("b2".bytes() to false, photosIn().shown("b2"))
@@ -85,22 +83,10 @@ class ContactPhotoFilesTest {
     fun aKeyForThisProcessOnlyReplacesNoKeptPhoto() =
         runTest {
             photosIn().shown("b1")
-            val kept =
-                folder
-                    .listFiles()
-                    .orEmpty()
-                    .single()
-                    .readBytes()
+            val kept = records().single().readBytes()
             val passing = MarkingTextCipher(KeyLife.ProcessOnly)
             ContactPhotoStore(contactPhotoFiles(folder.path, passing)).shown("b2")
-            assertContentEquals(
-                kept,
-                folder
-                    .listFiles()
-                    .orEmpty()
-                    .single()
-                    .readBytes(),
-            )
+            assertContentEquals(kept, records().single().readBytes())
         }
 
     @Test
@@ -126,7 +112,8 @@ class ContactPhotoFilesTest {
             var now = 0L
 
             suspend fun downloads(): List<String> {
-                val photos = ContactPhotoStore(FileAvatarStore(folder.path, maxEntries = 4), nowMillis = { now++ })
+                val photos =
+                    ContactPhotoStore(FileAvatarStore(folder.path, cipher, maxEntries = 4), nowMillis = { now++ })
                 return blobs.filter { photos.shown(it).second }
             }
 
@@ -135,7 +122,7 @@ class ContactPhotoFilesTest {
         }
 
     private companion object {
-        /** The creation time and the kind of record, which `FileAvatarStore` writes first. */
-        const val RECORD_HEADER = 9
+        /** The creation time, which `FileAvatarStore` writes first. */
+        const val RECORD_HEADER = 8
     }
 }

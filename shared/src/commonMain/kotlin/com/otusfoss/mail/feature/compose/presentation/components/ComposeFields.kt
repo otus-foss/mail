@@ -24,6 +24,8 @@ import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
 import com.otusfoss.core.designsystem.shared.selection.components.PersonPickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
+import com.otusfoss.core.designsystem.shared.selection.components.keptInView
+import com.otusfoss.core.designsystem.shared.selection.components.rememberSuggestionKeys
 import com.otusfoss.core.designsystem.theme.motion.LocalMotionScale
 import com.otusfoss.core.designsystem.theme.motion.Motion
 import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
@@ -115,7 +117,15 @@ private fun RecipientRow(
     field: RecipientField,
 ) {
     val recipients = state.recipients
-    Box(Modifier.onFocusChanged { if (it.hasFocus) state.focus.open = true }) {
+    val suggested = recipients.suggestions.people(field)
+    val keys =
+        rememberSuggestionKeys(
+            suggested,
+            recipients.typed.getValue(field),
+            onChoose = { recipients.choose(field, it) },
+            onDismiss = recipients.suggestions::dismiss,
+        )
+    Box(Modifier.onFocusChanged { if (it.hasFocus) state.focus.open = true }.then(keys.field)) {
         RecipientLine(
             field.name,
             state.draft.recipients(field).map { it.recipient() },
@@ -129,11 +139,10 @@ private fun RecipientRow(
             problem = "Finish this address to send".takeIf { field in recipients.unfinished },
             focus = rememberFocusOn(field, state.focus),
         )
-        val suggested = recipients.suggestions.people(field)
         if (suggested.isNotEmpty()) {
             Dropdown(recipients.suggestions::dismiss, focusable = false) {
                 suggested.forEach { person ->
-                    SuggestedRecipient(person) { recipients.choose(field, person) }
+                    SuggestedRecipient(person, person == keys.highlighted) { recipients.choose(field, person) }
                 }
             }
         }
@@ -143,13 +152,15 @@ private fun RecipientRow(
 @Composable
 private fun SuggestedRecipient(
     person: MailSender,
+    highlighted: Boolean,
     onSelect: () -> Unit,
 ) {
     PersonPickRow(
         person.shownName,
         person.address.takeIf { person.shownName != it },
-        PickMark(false, style = PickStyle.Card),
+        PickMark(highlighted, style = PickStyle.Card),
         onSelect,
+        Modifier.keptInView(highlighted),
     ) { PersonAvatar(person.chipAvatar, AvatarTokens.menuSize) }
 }
 

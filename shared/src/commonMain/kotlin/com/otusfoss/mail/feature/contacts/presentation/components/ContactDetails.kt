@@ -3,6 +3,8 @@ package com.otusfoss.mail.feature.contacts.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -23,14 +25,17 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsMenu
 import com.otusfoss.core.designsystem.shared.pages.components.PageNote
+import com.otusfoss.core.designsystem.shared.rows.components.CollapsibleValue
 import com.otusfoss.core.designsystem.shared.rows.components.EntryTaps
 import com.otusfoss.core.designsystem.shared.rows.elements.RowButton
 import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.CardSync
+import com.otusfoss.mail.feature.contacts.domain.ContactBook
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactPerson
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
@@ -57,10 +62,11 @@ internal fun ContactDetails(
     onSaveElsewhere: () -> Unit,
     modifier: Modifier = Modifier,
     onEditAvatar: (() -> Unit)? = null,
+    onDiscard: () -> Unit = {},
 ) {
     val person = facts.person
     Column(modifier) {
-        RefusedRow(facts, onSaveElsewhere)
+        RefusedRow(facts, onSaveElsewhere, onDiscard)
         ContactHeader(person.avatar, listOfNotNull(person.main.role), onEdit = onEditAvatar)
         if (facts.ownAvatar) PageNote("This is you. Mail shows this avatar wherever your address appears.")
         EmailRows(person, onWriteTo)
@@ -72,15 +78,45 @@ internal fun ContactDetails(
     }
 }
 
-/** Says a change was not saved and why, offering another book when one can take the card. */
+/** What [RefusedRow] shows, kept together so it stays whole while it folds away. */
+private data class Refusal(
+    val reason: ContactWriteFailure,
+    val saveTo: ContactBook?,
+    val discardable: Boolean,
+)
+
+/**
+ * Says a change was not saved and why, offering another book when one can take the card, and to
+ * discard a refused edit. With the latter the buttons sit under the text, where large fonts have room.
+ */
 @Composable
 private fun RefusedRow(
     facts: PersonFacts,
     onSaveElsewhere: () -> Unit,
+    onDiscard: () -> Unit,
 ) {
-    val reason = facts.person.cards.firstNotNullOfOrNull { (it.sync as? CardSync.Refused)?.reason } ?: return
-    SettingRow("Not saved", onClick = null, description = reason.text(), icon = Res.drawable.symbol_cloud_off) {
-        facts.saveElsewhere?.let { RowButton("Save to ${it.name}", onSaveElsewhere) }
+    val reason = facts.person.cards.firstNotNullOfOrNull { (it.sync as? CardSync.Refused)?.reason }
+    CollapsibleValue(reason?.let { Refusal(it, facts.saveElsewhere, facts.discardable) }) { refusal ->
+        val save: @Composable () -> Unit = {
+            refusal.saveTo?.let { RowButton("Save to ${it.name}", onSaveElsewhere) }
+        }
+        val buttons: @Composable () -> Unit = {
+            FlowRow(
+                Modifier.padding(top = PageTokens.rowGap),
+                horizontalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
+                verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
+            ) {
+                save()
+                RowButton("Discard change", onDiscard)
+            }
+        }
+        SettingRow(
+            "Not saved",
+            onClick = null,
+            description = refusal.reason.text(),
+            icon = Res.drawable.symbol_cloud_off,
+            below = buttons.takeIf { refusal.discardable },
+        ) { if (!refusal.discardable) save() }
     }
 }
 

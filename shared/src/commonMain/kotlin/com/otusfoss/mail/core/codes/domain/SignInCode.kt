@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.codes.domain
 
+import com.otusfoss.mail.core.messages.domain.notificationSubject
 import kotlin.time.Duration
 
 /**
@@ -44,7 +45,7 @@ class CodeMail(
  * forward has no code of its own. A wrong code is worse than none, so any doubt gives null.
  */
 fun findSignInCode(mail: CodeMail): SignInCode? {
-    if (mail.fromList || REPLY.containsMatchIn(mail.subject)) return null
+    if (mail.fromList || mail.subject.notificationSubject(allowForwards = false) == null) return null
     val texts = listOf(mail.subject) + mail.texts
     val sources = texts.map(::codeLines)
     val labeled = sources.any { lines -> lines.any { it.words.any(Word::names) } }
@@ -70,9 +71,6 @@ private fun codesAt(
 
 /** Codes that differ only in case or a dash are one code. */
 internal fun codeKey(value: String): String = value.uppercase().filter { it.isLetterOrDigit() }
-
-/** A reply or a forward, in the prefixes common mail apps write. */
-private val REPLY = Regex("""^\s*(?:re|fw|fwd|aw|wg|tr|rv|res|enc|sv|vs|antw)\s*:""", RegexOption.IGNORE_CASE)
 
 private const val SIX = 6
 private const val EIGHT = 8

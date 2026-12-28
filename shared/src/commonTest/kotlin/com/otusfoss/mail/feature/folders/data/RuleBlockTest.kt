@@ -157,6 +157,14 @@ class RuleBlockTest {
     }
 
     @Test
+    fun aCommandBehindARequireCountsAsChangedElsewhere() {
+        val text = encodeBlock(block, support)
+        val metadata = text.lines().first { it.startsWith("# otus-rules-v2 ") }
+        val line = """require ["copy"]; redirect "eve@example.org";"""
+        assertTrue(decodeBlock(text.replace(metadata, "$metadata\r\n$line"), support).changedElsewhere)
+    }
+
+    @Test
     fun anEditOutsideTheJsonCountsAsChangedElsewhere() {
         val edited = encodeBlock(block, support).replace("size :over 1048576", "size :over 2M")
         assertTrue(decodeBlock(edited, support).changedElsewhere)

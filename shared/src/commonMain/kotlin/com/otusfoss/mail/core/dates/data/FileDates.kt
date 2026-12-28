@@ -61,16 +61,17 @@ private fun CalendarEvent.date(
 ): MailDate? {
     val named = timeZone?.takeUnless { allDay }
     // An unknown zone throws, since a guess would show a wrong time.
-    val own = named?.let { TimeZone.of(it) } ?: TimeZone.UTC
-    val (start, end) = period(own) ?: return null
-    val begins = start.toInstant(own)
-    val place = if (named in UTC_ZONES) here else own.takeIf { named != null }
+    val own = named?.let { TimeZone.of(it) }
+    // Asked for in UTC, so that both ends are moments: a local end can name either of an hour that comes twice.
+    val (start, end) = period(TimeZone.UTC) ?: return null
+    val begins = start.toInstant(TimeZone.UTC)
+    val place = if (named in UTC_ZONES) here else own
     val shown = place?.let { begins.toLocalDateTime(it) } ?: start
     val minutes =
         if (allDay) {
             start.date.daysUntil(end.date).toLong() * A_DAY
         } else {
-            (end.toInstant(own) - begins).inWholeMinutes
+            (end.toInstant(TimeZone.UTC) - begins).inWholeMinutes
         }
     return MailDate(
         kind = DateKind.Event,

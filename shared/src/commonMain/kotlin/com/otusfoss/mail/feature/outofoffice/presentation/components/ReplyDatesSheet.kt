@@ -27,23 +27,27 @@ internal fun ReplyDatesSheet(
 ) {
     var start by rememberSaveable { mutableStateOf(reply.firstDay?.toString()) }
     var end by rememberSaveable { mutableStateOf(reply.lastDay?.toString()) }
+    // Done without a tap leaves the saved days, which may have an open end.
+    var changed by rememberSaveable { mutableStateOf(false) }
     ListSheet(
         "Dates",
         onDismiss,
         done =
             UiAction("Done", onClick = {
-                onDone(start?.let(LocalDate::parse), (end ?: start)?.let(LocalDate::parse))
+                if (changed) onDone(start?.let(LocalDate::parse), (end ?: start)?.let(LocalDate::parse))
                 onDismiss()
             }),
         onClear = {
             start = null
             end = null
+            changed = true
         },
         scrolls = true,
     ) {
         DateRangePicker(start, end, dates, RangeDays.FromToday, mailToday()) { first, last ->
             start = first
             end = last
+            changed = true
         }
     }
 }

@@ -77,12 +77,13 @@ class JmapMailSource(
         query: MailQuery,
     ): Long? {
         val logins = connections.loginsReading(scope)
-        val onDevice = suspend { cacheErrors { rows.count(logins, scope, query, clock.now()) } }
-        if (query.filters.clientOnly) return onDevice()
-        val total = counts.count(logins, scope, query)
-        // A server that ignores `header` conditions finds no newsletters, so the device counts them; see cachedPages.
+        val onDevice: suspend (MailQuery) -> Long? = { cacheErrors { rows.count(logins, scope, it, clock.now()) } }
+        if (query.filters.clientOnly) return onDevice(query)
         val newsletters = TypeFacet.Newsletters in query.filters.types
-        return if (total == 0L && newsletters) onDevice() ?: total else total
+        return counts.count(logins, scope, query) { loginId ->
+            // A server may ignore `header` conditions and find no newsletters; the device counts them, see cachedPages.
+            if (newsletters) onDevice(query.copy(logins = setOf(loginId))) else null
+        }
     }
 
     override suspend fun cached(
@@ -117,7 +118,9 @@ class JmapMailSource(
         mails: Set<MessageKey>,
         cached: Boolean,
         listed: Boolean,
-    ): InboxSnapshot = cacheErrors { rows.of(connections.loginsReading(MailScope.AllMail), mails, cached, listed) }
+        apart: Boolean,
+    ): InboxSnapshot =
+        cacheErrors { rows.of(connections.loginsReading(MailScope.AllMail), mails, cached, listed, apart) }
 
     /** Refreshes each login [scope] reads, or loads its [nextPage], then reads the lists from the cache. */
     private suspend fun load(

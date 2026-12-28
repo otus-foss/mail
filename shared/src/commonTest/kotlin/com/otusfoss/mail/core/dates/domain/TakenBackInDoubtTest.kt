@@ -13,7 +13,31 @@ class TakenBackInDoubtTest {
             "Ich sage den Kurs ab, die Halle steht unter Wasser.",
             "Nous sommes au regret d'annuler votre soin.",
             "Vi ho spostati da martedì a mercoledì.",
+            // A doubt with no new day: nobody can tell what holds.
+            "I might have to move it, we will see.",
         )
+
+    @Test
+    fun theNounForDoingSomethingEarlyMovesNothing() {
+        visitStays(
+            "Je vous remercie d'avance.",
+            "Nous vous demandons d'arriver dix minutes en avance.",
+            "Je vous remercie par avance.",
+        )
+        visitTakenBack("Nous avons avancé votre rendez-vous.", "Votre rendez-vous a été avancé.")
+    }
+
+    @Test
+    fun whatMayBeDoneToTheVisitIsNotDone() {
+        visitStays(
+            "Your booking is confirmed and can be cancelled online.",
+            "Your booking is confirmed and can also be cancelled or moved online.",
+            "Ihre Buchung ist bestätigt und kann online storniert werden.",
+            "Votre réservation est confirmée et peut être annulée en ligne.",
+            "La sua prenotazione è confermata e può essere annullata online.",
+        )
+        visitTakenBack("Your booking has been cancelled and can be rebooked online.")
+    }
 
     @Test
     fun aRuleAnOfferADenialOrAQuestionLeavesIt() =
@@ -21,7 +45,6 @@ class TakenBackInDoubtTest {
             "Should we have to postpone, we ring you.",
             "Vous pouvez déplacer l'heure de votre visite en ligne.",
             "Wir müssen die Stunde zum Glück nicht absagen.",
-            "I might have to move it, we will see.",
             "Ha già annullato l'altra iscrizione?",
             "We never cancel for a bit of drizzle.",
         )
@@ -94,4 +117,19 @@ class TakenBackInDoubtTest {
     private companion object {
         val ARRIVED_ON = LocalDate(2027, 1, 12)
     }
+
+    @Test
+    fun whatTheReaderMayCancelAndAFeeOrAnHourThatIsOffLeaveIt() =
+        visitStays(
+            "Ihre Buchung ist bezahlt und kann bis 48 Stunden vor Anreise kostenlos storniert werden.",
+            "The late fee for your appointment has been cancelled.",
+            "Sorry, we can't see you before noon.",
+        )
+
+    @Test
+    fun aCancelledStayIsNoStayThatStays() =
+        visitTakenBack(
+            "Your stay on 12 March 2027 has been cancelled.",
+            "Your stay from 12 to 15 March 2027 has been cancelled free of charge.",
+        )
 }

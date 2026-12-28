@@ -15,6 +15,8 @@ import com.otusfoss.mail.testing.at
 import com.otusfoss.mail.testing.callsIn
 import com.otusfoss.mail.testing.path
 import com.otusfoss.mail.testing.receivedAt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
@@ -224,6 +226,34 @@ class JmapDraftSenderTest {
                     .send(reply, answered, SendTime.Now)
                     .getOrThrow()
                     .marked,
+            )
+        }
+
+    @Test
+    fun aHeldSendReturnsBeforeItClearsUpTheOldDraft() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            val sender = server.sender(tidying = CoroutineScope(dispatcher), dispatcher = dispatcher)
+            val at = kotlin.time.Instant.parse("2026-10-19T06:00:17Z")
+            sender.send(reply, answered = null, SendTime.Held(at)).getOrThrow()
+            assertEquals(3, calls.size, "Undo can cancel as soon as the submission is in")
+            testScheduler.advanceUntilIdle()
+            assertTrue(calls.any { "\"destroy\":[\"old\"]" in it }, "The old draft still goes")
+        }
+
+    @Test
+    fun theSentCopyCarriesTheIdentitysReplyTo() =
+        runTest {
+            val identity = """{"id": "i1", "email": "ada@example.org", "replyTo": [{"email": "desk@example.org"}]}"""
+            server.sender(identities = identity).send(reply, answered = null, SendTime.Now).getOrThrow()
+            val email = callsIn(calls[1])[0].arguments.path("create", "draft")
+            assertEquals(
+                "desk@example.org",
+                email
+                    .getValue("replyTo")
+                    .jsonArray[0]
+                    .jsonObject
+                    .text("email"),
             )
         }
 

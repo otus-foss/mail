@@ -36,8 +36,12 @@ internal class FeedEdits(
                         }
                     }
 
+                    edit.takesFrom(edit.leaves) -> {
+                        LocalChange(onConfirm = {}, onRollBack = rows.recent.remove(edit.leaves, id))
+                    }
+
                     else -> {
-                        null.also { if (edit.takesFrom(edit.leaves)) rows.recent.remove(edit.leaves, id) }
+                        null
                     }
                 }
             }

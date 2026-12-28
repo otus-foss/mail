@@ -86,7 +86,7 @@ class InviteLineTest {
         compose.waitForShown("Accepted").assertIsDisplayed()
         compose.waitForNoNode(hasText("Decline"))
         compose.screenshot("read/invite_accepted")
-        assertEquals(listOf("work ${InviteAnswer.Accepted}"), invites.sent)
+        assertEquals(listOf("null ${InviteAnswer.Accepted}"), invites.sent)
     }
 
     @Test

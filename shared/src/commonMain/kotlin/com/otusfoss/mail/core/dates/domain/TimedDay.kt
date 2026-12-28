@@ -22,6 +22,7 @@ internal class TimedDay(
         val dated = line.isDocumentDate(date) && days.any { it <= context.arrived }
         val standing =
             !dated &&
+                !line.marksTheDayOff(date) &&
                 !ASIDE.containsMatchIn(said) &&
                 !speaksAgainst(line.around(date, time, around)) &&
                 !isSomebodyElses(said, line.text.substring(around))
@@ -35,6 +36,7 @@ internal fun List<DateLine>.timedDays(
     index: Int,
     context: SourceContext,
 ): List<TimedDay> {
+    if (hasACellTooMany(index)) return emptyList()
     val line = get(index)
     val below = getOrNull(index + 1)?.onlyTime()
     return line.dates.mapNotNull { date ->
@@ -71,7 +73,7 @@ private val STARTS_AT =
     )
 
 /** A line that is only a time or a range of them: "11:00 - 11:45" below its date. */
-private fun DateLine.onlyTime(): VisitTime? {
+internal fun DateLine.onlyTime(): VisitTime? {
     val lead = TIME_LEAD.matchAt(folded, 0)
     val opens = lead != null || text.firstOrNull()?.isDigit() == true
     val time = timeAfter(lead?.range?.last ?: -1)?.takeIf { dates.isEmpty() && opens }
@@ -118,7 +120,7 @@ private fun atDate(
 ): VisitTime = VisitTime(start.value.copy(end = date.range.last + 1), date.range.first)
 
 /** The time of a line that is only a label for a start and a time: "Anpfiff 14.00 Uhr". */
-private fun DateLine.namedStart(): VisitTime? {
+internal fun DateLine.namedStart(): VisitTime? {
     val label = START_LABEL.matchAt(folded, 0)?.takeIf { dates.isEmpty() }
     val time = label?.let { timeAfter(it.range.last) } ?: return null
     return VisitTime(time, label.range.last + 1).takeIf { AFTER_A_START.matches(folded.substring(time.end)) }

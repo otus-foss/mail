@@ -1,0 +1,12 @@
+# The image holds the push bridge only, and never a key or a setting that lies beside it.
+*
+!push_bridge
+**/.env*
+**/*.p8
+**/*.p12
+**/*.pem
+**/*.key
+**/keystore.properties
+**/google-services.json
+**/*.sqlite*
+**/__pycache__

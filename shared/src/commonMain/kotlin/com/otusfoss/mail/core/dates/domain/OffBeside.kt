@@ -46,7 +46,9 @@ private val BOOKED =
     foldedRegex(
         """(?<![\p{L}])(?:booking|reservation|appointment|visit|stay|room|table|\p{L}{0,20}buchung|""" +
             """\p{L}{0,20}reservierung|\p{L}{0,20}termine?|zimmer|tisch|aufenthalt|réservation|rendez-vous|visite|""" +
-            """séjour|chambre|prenotazione|appuntamento|visita|soggiorno|camera|tavolo)(?![\p{L}])""",
+            """séjour|chambre|prenotazione|appuntamento|visita|soggiorno|camera|tavolo|""" +
+            // "Breakfast on your flight" is off with the flight left.
+            """(?<!(?:on|auf|sur|dans|sul|nel)(?: \p{L}{1,10})? )(?:flight|\p{L}{0,8}flug|vol|volo))(?![\p{L}])""",
     )
 
 private val PRACTITIONER =

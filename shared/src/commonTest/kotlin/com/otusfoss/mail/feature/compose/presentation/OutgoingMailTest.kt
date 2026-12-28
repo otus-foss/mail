@@ -97,6 +97,16 @@ internal class OutgoingMailTest : OutgoingMailFixture() {
         }
 
     @Test
+    fun aScheduleNobodyCanConfirmOffersTheMessageInsteadOfRetry() =
+        runTest {
+            failure = SendFailure.Unconfirmed
+            outgoing().schedule(message, LocalDateTime(2026, 10, 19, 8, 0))
+            runCurrent()
+            val toast = toasts.messages.single()
+            assertEquals("Couldn't confirm sending" to "Open", toast.text to toast.action?.label)
+        }
+
+    @Test
     fun whereTheServerCanHoldMailTheMessageGoesAtOnceAndTheServerWaits() =
         runTest {
             serverDelaySeconds = 60

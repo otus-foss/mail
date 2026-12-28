@@ -36,10 +36,10 @@ import kotlin.concurrent.Volatile
  * The cache keeps at most [maxBytes] of sealed files across all logins: after a write that goes
  * over, it drops the least recently used until they take 90% of it; a file's modification time
  * records its last use. A login that [forget] removed reads as empty and keeps nothing for the rest
- * of this process, even if it is added again; a write also keeps nothing for a login that
- * [loginExists] no longer knows, checked under the same lock as [forget], so a download that
- * finishes after its account was removed cannot bring the account's folder back, in this process or
- * after a restart.
+ * of this process, even if it is added again, unless [restore] says its removal stopped. A write
+ * also keeps nothing for a login that [loginExists] no longer knows, checked under the same lock as
+ * [forget], so a download that finishes after its account was removed cannot bring the account's
+ * folder back, in this process or after a restart.
  */
 class FileRemoteImageCache(
     root: String,
@@ -89,8 +89,8 @@ class FileRemoteImageCache(
         }
     }
 
-    override suspend fun bytes(loginId: String): Long =
-        disk { childrenOf(Path(root, storedName(loginId))).sumOf(::sizeOf) } ?: 0L
+    override suspend fun bytes(loginId: String): Long? =
+        disk { entriesOf(Path(root, storedName(loginId))).sumOf(::sizeOf) }
 
     override suspend fun forget(loginId: String): Boolean =
         lock.withLock {
@@ -98,6 +98,8 @@ class FileRemoteImageCache(
             usedBytes = null
             disk { deleteAll(Path(root, storedName(loginId))) } == true
         }
+
+    override suspend fun restore(loginId: String) = lock.withLock { forgotten = forgotten - loginId }
 
     override suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?): Boolean =
         lock.withLock {
@@ -152,25 +154,9 @@ class FileRemoteImageCache(
         } finally {
             attempt { SystemFileSystem.delete(temporary, mustExist = false) }
         }
-        if (!attempt { trim(file) }) usedBytes = null
+        val full = (usedBytes ?: Long.MAX_VALUE) > maxBytes
+        if (full && !attempt { usedBytes = trimmed(root, file, maxBytes) }) usedBytes = null
         return true
-    }
-
-    /** Once the budget is exceeded, drops the least recently used files down to 90% of it, always keeping [newest]. */
-    private fun trim(newest: Path) {
-        if ((usedBytes ?: Long.MAX_VALUE) <= maxBytes) return
-        val images = storedImages(root).sortedBy { it.usedAt }
-        val target = maxBytes - maxBytes / LOW_WATER_DIVISOR
-        var total = images.sumOf { it.size }
-        for (image in images) {
-            if (total <= target) break
-            if (image.path != newest &&
-                attempt { SystemFileSystem.delete(image.path, mustExist = false) }
-            ) {
-                total -= image.size
-            }
-        }
-        usedBytes = total
     }
 
     /** Deletes [file] under the lock when [stillBroken] still says so, so a write that replaced it meanwhile stays. */
@@ -188,9 +174,28 @@ class FileRemoteImageCache(
 
     private companion object {
         const val PARTIAL = ".partial"
-        const val LOW_WATER_DIVISOR = 10
     }
 }
+
+/** Drops the least recently used files under [root] down to 90% of [maxBytes], always keeping [newest]; what stays. */
+private fun trimmed(
+    root: Path,
+    newest: Path,
+    maxBytes: Long,
+): Long {
+    val images = storedImages(root).sortedBy { it.usedAt }
+    val target = maxBytes - maxBytes / LOW_WATER_DIVISOR
+    var total = images.sumOf { it.size }
+    for (image in images) {
+        if (total <= target) break
+        if (image.path != newest && attempt { SystemFileSystem.delete(image.path, mustExist = false) }) {
+            total -= image.size
+        }
+    }
+    return total
+}
+
+private const val LOW_WATER_DIVISOR = 10
 
 /** The file of [url]'s image under [loginId] in this root folder. */
 private fun Path.imageFile(

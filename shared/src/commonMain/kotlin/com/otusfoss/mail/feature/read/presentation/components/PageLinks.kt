@@ -15,7 +15,7 @@ import com.otusfoss.core.designsystem.mail.read.components.LinkWarningSheet
 import com.otusfoss.core.designsystem.mail.read.html.HtmlLink
 import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.mail.core.messages.domain.MailSender
-import com.otusfoss.mail.core.text.presentation.plainTextClip
+import com.otusfoss.mail.core.text.presentation.setPlainText
 import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.domain.LinkReport
 import com.otusfoss.mail.feature.read.domain.ShownAddress
@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
 
 /**
  * What tapping and holding the links of a mail from [sender] does. A tap opens a link with [open]
- * unless [check] finds that its text names another site; then, and on every hold, a sheet shows
- * the address first.
+ * unless [check] finds that its text names another site, or its text is unknown, which includes a
+ * page that went to an address by itself; then, and on every hold, a sheet shows the address first.
  */
 @Stable
 internal class PageLinks(
@@ -38,11 +38,13 @@ internal class PageLinks(
     var held by mutableStateOf<Pair<HtmlLink, LinkReport>?>(null)
 
     fun tap(link: HtmlLink) {
-        if (!link.isWeb) return open(link.url)
+        // A tapped number or mail address opens at once.
+        if (!link.isWeb && link.text != null) return open(link.url)
         scope.launch {
             val report = report(link)
             // A link hidden from the check may show any text, so its address shows before it opens.
-            if (report.claims != null || link.text == null) held = link to report else open(link.url)
+            val unsure = report.mixed || link.text == null
+            if (report.claims != null || unsure) held = link to report else open(link.url)
         }
     }
 
@@ -81,7 +83,7 @@ internal fun PageLinks.Sheet() {
     if (claims != null) return LinkWarningSheet(claims, opens, openAndClose, dismiss)
     val copy: () -> Unit = {
         scope.launch {
-            clipboard.setClipEntry(plainTextClip("Link", link.url))
+            clipboard.setPlainText("Link", link.url)
             dismiss()
         }
     }

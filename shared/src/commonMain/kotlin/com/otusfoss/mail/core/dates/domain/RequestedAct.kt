@@ -45,8 +45,8 @@ private fun asksFor(
                 ?.coerceAtMost(clause) ?: clause,
         )
     val between = if (request.first < place) said.substring(request.last + 1, maxOf(request.last + 1, place)) else ""
-    // A semicolon ends the request, and what follows it says something else.
-    return ';' !in between &&
+    // A semicolon ends what is said, so a request and a day on its two sides do not belong together.
+    return ';' !in said.substring(from, maxOf(request.first, place)) &&
         !LURES.containsMatchIn(whole) &&
         isDoneByThen(said, request, place) &&
         !SENDER_ACTS.containsMatchIn(toLimit) &&
@@ -81,7 +81,7 @@ private val CLAUSE_STOP =
     Regex(
         """[;!?]|, |\. (?!\d)| (?:and|und|et) |""" +
             // What the act is good for is no part of it: "so the kitchen can order in".
-            """ (?:so (?:that )?(?:we|the|they|it)|damit|sodass|afin que?|pour que|cosi|in modo) """,
+            """ (?:so that|so (?:we|the|they|it)|damit|sodass|afin que?|pour que|cosi|in modo) """,
     )
 
 /** "Please do not submit after": the request is one to leave something be. */
@@ -95,11 +95,14 @@ private val SENDER_ACTS =
             """(?<!you )(?<!sie )(?:will|wird|werden|sera|seront|sara|saranno))(?![\p{L}])""",
     )
 
+/** "Order by Friday" lures one, and "pay for your order by Friday" speaks of one that is placed. */
+internal const val TO_ORDER = """(?<!for )(?<!for your )(?<!for the )order"""
+
 /** What a reader is lured to, or only told, and what calls the whole thing off. */
 internal val LURES =
     wholeWords(
         // English
-        listOf("order", "book (?:a|an|your|now|online|early|ahead|in)", "buy", "shop", "save", "redeem", "claim") +
+        listOf(TO_ORDER, "book (?:a|an|your|now|online|early|ahead|in)", "buy", "shop", "save", "redeem", "claim") +
             listOf("use (?:your|our|the) (?:code|voucher|discount|points|credit|offer)", "enjoy", "visit", "arrive") +
             listOf("apply (?:now|today|online)", "postule[rz]", "bewerben", "candidat(?:i|ati|evi)", "come", "object") +
             listOf("widersprech(?:en|e)", "widerrufen", "join", "explore", "discover", "try", "watch", "read") +

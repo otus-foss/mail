@@ -22,6 +22,7 @@ import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
+import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
@@ -31,7 +32,9 @@ import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
 import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
 import com.otusfoss.mail.feature.read.presentation.CopiedCodes
+import com.otusfoss.mail.feature.read.presentation.ReadCategories
 import com.otusfoss.mail.feature.read.presentation.ReadEffects
+import com.otusfoss.mail.feature.read.presentation.ReadServices
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -56,11 +59,13 @@ class ReadPageActionsTest {
     private val left = Unsubscriptions()
     private var unsubscribed = 0
     private val archived = mutableListOf<String>()
+    private val categorized = mutableListOf<String>()
 
     private fun show(
         row: MailMessage,
         pages: List<MailMessage> = listOf(row),
         older: Int = OLDER,
+        reminders: ScreenReminders? = null,
     ) {
         // Work that waits for a toast runs at once, so the test sees when it was sent.
         val context =
@@ -74,8 +79,11 @@ class ReadPageActionsTest {
                 archived = archived,
             ) {
                 effects = ReadEffects(toasts, { work -> runBlocking { work() } }, CopiedCodes(), left)
+                services = categorizing(services)
             }
-        val actions = fixtures.actions(targets = listOf(MoveTarget("tr", listOf("Trash"), MailboxRole.Trash)))
+        val actions =
+            reminders?.actions
+                ?: fixtures.actions(targets = listOf(MoveTarget("tr", listOf("Trash"), MailboxRole.Trash)))
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
@@ -88,6 +96,18 @@ class ReadPageActionsTest {
         }
         compose.waitForIdle()
     }
+
+    /** [services] with the Inbox's categories on, which the category sheet needs. */
+    private fun categorizing(services: ReadServices) =
+        ReadServices(
+            services.newsletters,
+            services.headers,
+            services.edits,
+            services.person,
+            services.files,
+            ReadCategories({ InboxCategories(enabled = true) }) { sender, _ -> categorized += sender },
+            services.sender,
+        )
 
     /** Opens the page of [sender] from the list the word grows. */
     private fun openPage(sender: String) {
@@ -109,6 +129,28 @@ class ReadPageActionsTest {
         menu("Flag")
         compose.waitForIdle()
         assertEquals(listOf("r" to MessageFlag.Read, "r" to MessageFlag.Flagged), writer.marks)
+    }
+
+    @Test
+    fun categorizeSenderOnAnOlderPageActsOnThatPagesSender() {
+        openPage("Radia Perlman")
+        compose.waitForShown("4 of 6")
+        menu("Categorize sender")
+        compose.onNodeWithText("Mail from Radia Perlman").assertIsDisplayed()
+        compose.onNode(hasText("Newsletters", substring = true) and hasClickAction()).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(fixtures.radia.address), categorized)
+    }
+
+    @Test
+    fun remindMeOnAnOlderPageNamesThatPagesMail() {
+        val reminders = ScreenReminders()
+        show(fixtures.threadRow, fixtures.thread, reminders = reminders)
+        compose.waitForShown("6 messages").performClick()
+        compose.onNode(hasText("Radia Perlman", substring = true) and isSelectable()).performClick()
+        compose.waitForShown("4 of 6")
+        menu("Remind me")
+        assertEquals(listOf("r"), reminders.asked)
     }
 
     @Test
@@ -205,7 +247,9 @@ class ReadPageActionsTest {
 
     @Test
     fun aListLeftOnTheSubscriptionsPageOffersNoSecondUnsubscribe() {
-        left.confirmed(SubscriptionKey.of(fixtures.digest, Unsubscribe()))
+        val key = SubscriptionKey.of(fixtures.digest, Unsubscribe())
+        left.requesting(key)
+        left.confirmed(key)
         show(fixtures.digest)
         openMenu()
         compose.onNodeWithText("Block sender").assertExists()

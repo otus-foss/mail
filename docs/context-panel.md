@@ -73,8 +73,8 @@ In the playground, the overlap toggle works independently of mode.
 Search accepts text and submits a local demo status; filters and chip selections are local UI state.
 
 Run `./gradlew checkAll :androidApp:testDebugUnitTest`.
-Local Android UI tests use Robolectric native graphics and write screenshots to
-`androidApp/build/reports/context-panel/`. They complement actual device checks, not replace them.
+Local Android UI tests use Robolectric native graphics and compare screenshots with
+`androidApp/src/test/screenshots/`. They complement actual device checks, not replace them.
 Header tests compare icon bounds and text baselines throughout mode transitions, typing, clearing,
 and enlarged text, including plain titles supplied directly to the reusable panel.
 Motion regression tests inspect every frame while the parent moves and the header resizes, verify

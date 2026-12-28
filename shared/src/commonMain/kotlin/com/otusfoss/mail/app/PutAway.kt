@@ -1,5 +1,7 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
+import com.otusfoss.mail.core.dates.presentation.DATE_NOT_SAVED
 import com.otusfoss.mail.core.dates.presentation.DateEdits
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
@@ -57,9 +59,15 @@ internal class PutAway(
         ticket: MailMessage?,
         returned: List<Reminder>,
     ) {
-        val restore = ticket?.let(tickets::putAway)
+        var saved = true
+        val restore = ticket?.let { tickets.putAway(it) { saved = false } }
+        // The ticket stays on top, so nothing else ends and no toast says it was filed.
+        if (!saved) return services.moveToasts.toasts.show(ToastMessage(DATE_NOT_SAVED))
         val kept = services.reminders.kept
-        services.work.launch { returned.forEach { kept.drop(it.mail) } }
+        services.work.launch {
+            returned.forEach { kept.drop(it.mail) }
+            services.clearAlerts(returned.map { it.alerted })
+        }
         services.moveToasts.moved(PUT_AWAY) {
             restore?.invoke()
             returned.forEach { kept.set(it) }

@@ -13,7 +13,7 @@ import com.otusfoss.mail.core.text.wordsBefore
 
 /** Whether this folded sentence states the fact at [fact] about this bill or this booking. */
 internal fun String.states(fact: IntRange): Boolean {
-    if (endsWith('?') || PART.containsMatchIn(this)) return false
+    if (endsWith('?') || A_PART.containsMatchIn(this)) return false
     val from = minOf(fact.first, length)
     val to = minOf(fact.last + 1, length)
     val reach = substring(startOfPart(from, HARD_BREAK), from)
@@ -23,10 +23,26 @@ internal fun String.states(fact: IntRange): Boolean {
     return !asksByItsOrder(reach + substring(from, to)) &&
         !CONDITION.containsMatchIn(reach) &&
         !CONDITION.containsMatchIn(tail) &&
-        !dependsOrIsWished(lead, substring(from, to)) &&
+        !hangsOnWhatFollows(to + tail.length) &&
+        !dependsOrIsWished(fact) &&
         !TO_COME.matchesAt(this, to) &&
         !speaksOfAnyone(clause, lead)
 }
+
+/** "Cancelled, if you do not pay": a condition after the comma that closes the sentence. */
+private fun String.hangsOnWhatFollows(comma: Int): Boolean {
+    if (getOrNull(comma) != ',') return false
+    val after = substring(comma + 1).trimStart()
+    return CONDITION.matchesAt(after, 0) && ',' !in after && !ASKS_THE_READER.containsMatchIn(after)
+}
+
+/** "Cancelled, if you have questions call us": the condition belongs to the request. */
+private val ASKS_THE_READER =
+    wholeWords(
+        listOf("please", "call", "contact", "let us know", "get in touch", "ignore", "disregard", "bitte") +
+            listOf("melden", "rufen", "kontaktieren", "ignorieren", "veuillez", "merci de", "contactez", "appelez") +
+            listOf("ignorez", "si prega", "contattateci", "chiamateci", "ignorare"),
+    )
 
 /** Whether any match of [pattern] in this folded sentence is stated. */
 internal fun String.statesAny(pattern: Regex): Boolean = pattern.findAll(this).any { states(it.range) }
@@ -61,19 +77,16 @@ private fun asksByItsOrder(part: String): Boolean {
 }
 
 /** Whether what leads to [fact] makes it wished, asked, still to come or denied. */
-private fun dependsOrIsWished(
-    lead: String,
-    fact: String,
-): Boolean {
-    val said = ANNOUNCING.replace(lead, " ")
+internal fun String.dependsOrIsWished(fact: IntRange): Boolean {
+    val from = minOf(fact.first, length)
+    val said = ANNOUNCING.replace(substring(startOfPart(from, SOFT_BREAK), from), " ")
+    val own = substring(from, minOf(fact.last + 1, length))
     // The fact's own words tell "we will have to cancel" from "we will cancel".
-    val inability = NEGATION.containsMatchIn(fact)
-    return WISHED.findAll(said + fact).any { it.range.first < said.length && !(inability && CAN.matches(it.value)) } ||
-        NOT_YET_THERE.findAll(said + fact).any { it.range.first < said.length } ||
-        said.negatesAtItsEnd()
+    val inability = NEGATION.containsMatchIn(own)
+    return WISHED.findAll(said + own).any { it.range.first < said.length && !(inability && CAN.matches(it.value)) } ||
+        NOT_YET_THERE.findAll(said + own).any { it.range.first < said.length } ||
+        NEGATION.containsMatchIn(said.wordsBefore(said.length, NEGATION_REACH))
 }
-
-private fun String.negatesAtItsEnd(): Boolean = NEGATION.containsMatchIn(wordsBefore(length, NEGATION_REACH))
 
 /**
  * "Whose flight" is anyone's. "A booking is cancelled" and "all cancelled bookings" are too, but
@@ -108,6 +121,7 @@ private val CONDITION =
                 listOf("provided (?:that|your|the|you)", "when", "where", "whenever", "wherever", "once") +
                 listOf("as soon as", "falls", "sofern", "sollten?", "wenn", "im falle?", "für den fall") +
                 listOf("ob", "sobald", "wann immer", "solange", "dans le cas où", "au cas où", "en cas de") +
+                listOf("bei (?:verspätung|nichterscheinen|verhinderung)") +
                 listOf("lorsqu\\p{L}{0,3}", "quand", "dès qu\\p{L}{0,3}", "une fois") +
                 // "Außer eine Vorstellung fällt aus": what follows is the exception, and no news.
                 listOf("außer (?:wenn|falls|bei|eine)", "es sei denn", "sauf si", "sauf s'il", "salvo che") +
@@ -133,6 +147,8 @@ private val WISHED =
     Regex(
         wholeWords(
             listOf("please", "kindly", "pls", "ensure", "make sure", "check (?:that|whether)", "verify") +
+                listOf("i hope", "we hope", "ich hoffe", "wir hoffen", "j'espère", "nous espérons", "spero") +
+                listOf("speriamo") +
                 listOf("can", "could", "might", "would", "should", "shall", "must", "need(?:s)? to be") +
                 listOf("will(?! (?:need|have) to)", "to be", "to get", "going to") +
                 listOf("bitte", "stellen sie (?:bitte )?sicher", "sicherstellen", "achten sie", "kann", "können") +
@@ -233,12 +249,14 @@ private val SOME_OF_ALL =
             """reservierungen|bestellungen|commandes|prenotazioni|appuntamenti)(?![\p{L}])""",
     )
 
+private const val SETTLED_PART = "(?:paid|settled|bezahlt|beglichen|payée?|réglée?|pagat[oa]|saldat[oa])"
+
 /** A part of the whole leaves the rest standing: "partly paid", "£50.00 is missing". */
-private val PART =
+internal val A_PART =
     wholeWords(
         listOf("partly", "partially", "in part", "teilweise", "zum teil", "en partie", "partiellement") +
             listOf("parzialmente", "in parte", "(?:is|are|still) missing", "fehl(?:t|en) noch", "il manque") +
-            listOf("manc(?:a|ano) ancora"),
+            listOf("manc(?:a|ano) ancora", "part[ -]paid", "(?<!\\d)\\d{1,2} ?% $SETTLED_PART"),
     )
 
 /** "Has invoice 88213 been paid", "Ist Ihr Flug annulliert": the verb opens the question. */

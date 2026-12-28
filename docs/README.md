@@ -4,12 +4,13 @@ Development, pull requests, and issues use
 [mail on GitHub](https://github.com/otus-foss/mail). See [hosting and CI](hosting.md).
 
 Kotlin Multiplatform + Compose app for Android and iOS, intended as the mail client in the Otus JMAP
-suite. Mail starts with an empty inbox and working local search/filter UI over supplied messages.
-No sample mail is shipped. JMAP account connection, a cached inbox kept in sync with the server,
-and sending are implemented; see [storage](storage.md) and [compose](compose.md).
+suite. It connects JMAP accounts, keeps a cached inbox in sync with the server, searches it there,
+and writes and sends mail; see [storage](storage.md) and [compose](compose.md). No sample mail is
+shipped.
 Invitations in mail can be answered into a JMAP calendar of the same account; see
-[JMAP](jmap.md#invitations). Other calendar operations remain unimplemented. Read-only JMAP contact-photo lookup is available for
-sender avatars. Folders (JMAP mailboxes) can
+[JMAP](jmap.md#invitations), and a date found in mail can be saved there. Calendars themselves are
+Otus Calendar's. Contacts on the server can be browsed and edited, and give senders their photos.
+Folders (JMAP mailboxes) can
 be browsed and managed, and Sieve rules (RFC 9661) file arriving mail into them on servers that
 support it; see [Folders and rules](folders.md).
 See [JMAP](jmap.md) for supported behavior and test coverage.
@@ -91,7 +92,7 @@ formatting, and `commit-msg` checks the message with core's checker. Run this fr
 repository root with Python 3.11+ installed:
 
 ```sh
-git config --local core.hooksPath .githooks
+cp .githooks/commit-msg .githooks/pre-commit .git/hooks/
 ```
 
 The `commit-msg` hook rejects invalid title syntax, missing separators, and bodies outside the 1–8 bullet

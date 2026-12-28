@@ -35,7 +35,8 @@ the app.
   [open message and selection](#open-message-and-selection).
 - Search mode, query, and filters use saveable screen state.
 - Pulling the message area down past a fixed 80 dp threshold reloads the inbox, in both Inbox and
-  search modes. The design-system `PullToRefresh` component uses Compose Material's pull gesture
+  search modes. F5, the refresh key, Ctrl or Command with R, and a Refresh action on each row do
+  the same without a pull. The design-system `PullToRefresh` component uses Compose Material's pull gesture
   with the `RefreshIndicator` element: a pill-styled `bgDark` circle with a `strokeBgDark` outline
   that slides down with the pull, with a `text1` arc that grows and turns with the distance and
   spins while the feed loads. While rows are shown, a load behind them, such as the sync at launch,
@@ -73,7 +74,7 @@ deferred with its product behavior.
 
 `./gradlew checkAll` includes common domain tests via `:shared:testAndroidHostTest`, Android local
 UI tests, lint, and debug assembly. UI tests supply fixtures only in test code, exercise actual
-matching/filter callbacks, and produce screenshots under `androidApp/build/reports/inbox/`.
+matching/filter callbacks, and produce screenshots (see [quality checks](quality.md)).
 The existing panel playground remains available as a test fixture screen, not the app entry point.
 Physical Android device and iOS runtime testing remain separate platform checks.
 
@@ -138,10 +139,10 @@ named in the pill, with generated initials when no photo has resolved.
 
 ## Inbox contents
 
-Mail behavior › **Inbox shows** opens `InboxContentsSheet`, a `SheetFrame` whose **Spam** and
-**Trash** switches choose whether those folders join
-the Inbox. The row names the choice: **Inbox**, **Inbox + Spam**, **Inbox + Trash**, or **All mail** with both. The choice is saved in `MailBehavior.inbox`
-(`InboxContents`) on the device.
+Mail behavior › **Inbox shows** opens `InboxContentsSheet`, a `SheetFrame` whose **Archive**, **Your
+folders**, **Spam**, and **Trash** switches choose what joins the Inbox. The row names the choice:
+**Inbox**, then **+** each switch that is on, such as **Inbox + Spam + Trash**, or **All mail** with
+all four. The choice is saved in `MailBehavior.inbox` (`InboxContents`) on the device.
 
 - **Spam** and **Trash** add every account's folder with the `junk` or `trash` role (RFC 8621,
   section 2). The page loads them with `MailScope.Roles` and files their mail as Spam and Trash,
@@ -191,11 +192,14 @@ so either can find mail the other misses. `FoundMail` names the conversations th
 those match without the device checking the text again. While the text's end changes, the last answer
 stays until the next one arrives, so rows do not leave and come back between two letters. The server
 can find a conversation by an older email than the one its row shows, such as one by the person
-searched for. The row then shows the email that was found, whichever answer came first.
+searched for. The row then shows the email that was found, whichever answer came first, also in place
+of a later reply that lacks the words. A change of who or when the search looks for reads the device's
+copy again, so a reply it holds shows before the server answers.
 
 Until the server answers, a search without matches says "Searching mail". When an account cannot be
-reached, the search says so in place of "No matching mail". The Show button names no number while
-the server has more. A found email that the device already holds shows as the last sync left it.
+reached, a search or filtered list without matches says so in place of "No matching mail". The Show
+button names no number while the server has more. A found email that the device already holds shows as
+the last sync left it.
 
 ### How a filter shows its mail
 
@@ -244,6 +248,8 @@ the open message's **More actions** menu show them; see [action bar](action-bar.
   read and `$flagged` for the flag. Other keywords are untouched; turning a mark off removes the
   keyword. The open message shows the change at once. If the server refuses, the mark goes back.
   Changing the read mark refreshes the folder unread counts.
+- A conversation's flag offers **Unflag** only when an email the row lists has it, since marks reach
+  only those. A flag elsewhere in the thread still shows on the row.
 - A selection and **Mark all read** mark their messages together: one `Email/set` call per
   account for at most `maxObjectsInSet` messages, capped at 256. Only the messages the server
   refuses go back, and the folder counts refresh once.
@@ -298,6 +304,10 @@ that started before the server saved a change can return the old state, so the f
 change to every load requested before the server confirmed it. A refused change is dropped at
 once, and later loads show the server's state.
 
+A move that waited, such as one made offline, can be refused later. A toast then says "Couldn't
+move the message", or "Couldn't move 3 messages", as soon as Mail is on screen, also after the app
+was closed.
+
 ## Open message and selection
 
 Tapping a row opens the message as a page over the list, with a back chevron, the subject, and a
@@ -312,8 +322,9 @@ does the same for every row passed. Selected rows show a check in place of the a
 Back clears the selection. The avatar's side reaches from the row's edge to halfway between the
 avatar and the text, over the row's whole height. In the search room and in Scheduled, where rows
 never select, the avatar does what the rest of the row does. The selection bar shows the number of selected messages beside its main button, and each action ends
-the selection. With nothing selected, the list shows its own bar with **New mail**, **Search**,
-**Filters**, and **Mark all read**. See [action bar](action-bar.md) for the actions, settings, and
+the selection. With nothing selected, the list shows its own bar, by default **All actions**, **Mark
+all read**, and **New mail**; **Search** and **Filters** are in All actions. See [action
+bar](action-bar.md) for the actions, settings, and
 storage.
 
 ### Preview
@@ -495,8 +506,8 @@ swipe left. Right-to-left layouts mirror the directions.
 - `MailBehavior` holds the two swipes, the open-to-read choice, whether Read later is on, the
   inbox pills, and the [action bars](action-bar.md). Turning Read later off returns a swipe set
   to it to that swipe's default.
-  `MailBehaviorStore` saves them in app-private preferences: `SharedPreferences` on Android and
-  `NSUserDefaults` on iOS. Unknown saved values read as the defaults.
+  `MailBehaviorStore` saves them app-private: `SharedPreferences` on Android and a
+  [file](storage.md) left out of backups on iOS. Unknown saved values read as the defaults.
 
 ## Inbox pills
 
@@ -510,8 +521,15 @@ way keeps the old one. A new install shows **Unread** and **Attachments**. With 
 filter button moves into the header beside the search prompt and the list starts right below the
 header; search still shows its own filters.
 
+Dragging the panel down opens its quick view. TalkBack and Switch Access open it with the filter
+button's **Open quick view** action. On a hardware keyboard, **Alt and the down arrow** open it while
+something on the page has the focus, and the focus moves to its first control. **Alt and the up
+arrow** or **Escape** close it, and the focus goes back to where it was. The keys do nothing during a
+search, while rows are selected, under the account switcher, or when the quick view holds no modules
+and no Jump to.
+
 - A filter pill turns its filter on and off: **Unread**, **Attachments**, or **Flagged** (the
-  `$flagged` keyword).
+  `$flagged` keyword). The **Unread** pill counts the unread mail among what the list shows.
 - A folder pill shows that folder's mail in place of the inbox. Pressing it again returns to the
   inbox, and one folder pill is on at a time. Filters and search then apply to the folder's mail,
   and the prompt reads "Search <folder>". In search, the pill stays first. The account picker has

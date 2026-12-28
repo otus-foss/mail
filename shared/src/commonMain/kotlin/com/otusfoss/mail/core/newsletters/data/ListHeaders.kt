@@ -1,9 +1,13 @@
 package com.otusfoss.mail.core.newsletters.data
 
+import com.otusfoss.core.avatar.AvatarDomainResolver
 import com.otusfoss.core.avatar.isPublicHttpsUrl
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
 import com.otusfoss.mail.core.messages.domain.displayLine
+import com.otusfoss.mail.core.messages.domain.mailtoRequest
+import io.ktor.http.Url
+import kotlinx.coroutines.CancellationException
 
 /**
  * The unsubscribe routes from `List-Unsubscribe`. A `List-Unsubscribe-Post` field with the RFC 8058
@@ -26,19 +30,46 @@ internal fun EmailObject.unsubscribe(): Unsubscribe? {
     return found.takeIf { it.web != null || it.mail != null }
 }
 
+/**
+ * This way out with the [Unsubscribe.site] it goes to; unchanged when its address names no host.
+ * The host stands for the site where the Public Suffix List gives none, or cannot be read.
+ */
+internal suspend fun Unsubscribe.sited(domains: AvatarDomainResolver): Unsubscribe {
+    val host =
+        web?.let { runCatching { Url(it).host }.getOrNull() }
+            ?: mail?.let {
+                mailtoRequest(it.substringBefore('?'))
+                    ?.to
+                    ?.firstOrNull()
+                    ?.address
+                    ?.substringAfterLast('@')
+            }
+    val name =
+        host
+            ?.trim()
+            ?.trimEnd('.')
+            ?.lowercase()
+            ?.ifEmpty { null } ?: return this
+    val site =
+        runCatching { domains.resolve(name) }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrNull()
+    return copy(site = site ?: name)
+}
+
 /** The list's name from a `List-Id` such as `"Weekly digest" <weekly.example.org>`; null when it has none. */
 internal fun listName(listId: String?): String? =
     listId
-        ?.substringBefore('<')
+        ?.substringBeforeLast('<')
         ?.trim()
         ?.trim('"')
         ?.displayLine()
         ?.ifBlank { null }
 
-/** The id inside a `List-Id`'s angle brackets (RFC 2919), such as `weekly.example.org`. */
+/** The id in a `List-Id`'s last angle brackets (RFC 2919), since a quoted name may hold some too. */
 internal fun listIdentifier(listId: String?): String? =
     listId
-        ?.substringAfter('<', missingDelimiterValue = "")
+        ?.substringAfterLast('<', missingDelimiterValue = "")
         ?.substringBefore('>')
         ?.trim()
         ?.ifBlank { null }

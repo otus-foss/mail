@@ -4,11 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.mail.compose.elements.RichText
-import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
-import com.otusfoss.mail.core.messages.domain.DraftException
-import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.Signature
@@ -28,19 +25,19 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The draft [request] starts in the [origin] account, as the user edits it. Each change saves to the
- * Drafts folder [saveDelayMillis] after the last one, and [close] saves at once. Saves run one at a
- * time, and a started save finishes, so each save knows the copy it replaces. A failed save shows a
- * [notice] until the next one succeeds. [handOff] hands the draft over for sending and reports the
- * address it went from to [onSent]. [scope] outlives the page, so a save started on closing finishes.
+ * The draft [request] starts in the [origin] account, as the user edits it. Each change saves to the Drafts
+ * folder [saveDelayMillis] after the last one, and [close] saves at once. Saves run one at a time and always
+ * finish, so each knows the copy it replaces. A failed one shows a [notice] until one succeeds, or tells
+ * [onUnsaved] once the page closed. [handOff] sends the draft, then tells [onSent]. [scope] outlives the page.
  */
 class ComposeState(
     services: ComposeServices,
     private val scope: CoroutineScope,
     val request: ComposeRequest,
-    private val origin: ComposeOrigin,
+    internal val origin: ComposeOrigin,
     private val onSent: (MailSender) -> Unit = {},
     private val saveDelayMillis: Long = SAVE_DELAY_MILLIS,
+    internal val onUnsaved: ComposeState.(kept: Boolean) -> Unit = {},
 ) {
     private val drafts = services.drafts
     private val addressBook = services.addressBook
@@ -51,11 +48,13 @@ class ComposeState(
     private val start = request.startDraft(origin.accountId, origin.ownAddresses)
 
     /** What tells an edit: a resumed draft compares with how it began, so it still counts as written. */
-    private val unwritten =
-        (request as? ComposeRequest.Resume)?.from?.startDraft(origin.accountId, origin.ownAddresses) ?: start
+    internal var unwritten = request.resumedStart(origin) ?: start
 
     var draft by mutableStateOf(start)
-        private set
+        internal set
+
+    /** What From fills into Bcc; null for a resumed draft, which keeps its own. */
+    internal val identityBcc = IdentityBcc(start.bcc).takeUnless { request is ComposeRequest.Resume }
 
     /** The body as the user formats it; [followBody] copies each change into [draft]. */
     val body = RichText(start.html.ifEmpty { start.body.plainHtml() })
@@ -70,6 +69,7 @@ class ComposeState(
             accountId = { draft.accountId },
             people = { draft.recipients(it) },
             change = { field, people -> edit { it.withRecipients(field, people) } },
+            restored = (request as? ComposeRequest.Resume)?.typed.orEmpty(),
         )
 
     val attachments =
@@ -91,17 +91,23 @@ class ComposeState(
 
     /** Addresses every account may send from, in account order. */
     var identities by mutableStateOf<List<SendIdentity>>(emptyList())
-        private set
+        internal set
 
     var notice by mutableStateOf<String?>(null)
-        private set
+        internal set
 
     /** Whether the draft carries its identity's signature; the ⋯ menu turns it off for this draft. */
     var signatureOn by mutableStateOf(request.startsSigned(origin.signatureInReplies, emptyList()))
-        private set
+        internal set
+
+    /** Whether the last load left an account unasked for its addresses; false while one runs. */
+    private var unasked by mutableStateOf(false)
+
+    /** Whether there is no address to send from, since an account could not be asked for its addresses. */
+    val addressesMissing: Boolean get() = unasked && draft.from == null
 
     /** How far ahead each account may schedule, in seconds, by account id. */
-    private var delayLimits by mutableStateOf<Map<String, Long>>(emptyMap())
+    private var delayLimits by mutableStateOf<Map<String, Long?>>(emptyMap())
 
     /** When Send has the server send the draft, as chosen in Send later; null sends it now. */
     var sendAt by mutableStateOf((request as? ComposeRequest.Resume)?.sendAt)
@@ -110,23 +116,15 @@ class ComposeState(
     val reminder =
         DraftReminder((request as? ComposeRequest.Resume)?.replyWait, { sendAt }, origin.now)
 
-    /** How far ahead the draft's account may schedule it, in seconds; 0 hides Schedule send. */
-    val maxDelaySeconds: Long get() = delayLimits[draft.accountId] ?: 0L
+    /** How far ahead the draft's account may schedule it, in seconds; null while that loads, or without an answer. */
+    internal val delayLimit: Long? get() = delayLimits[draft.accountId]
+
+    /** [delayLimit], or 0 until it is known, which hides Schedule send. */
+    val maxDelaySeconds: Long get() = delayLimit ?: 0L
 
     /** The signature the draft goes out with: its From address's, or a resumed copy's until that is known. */
     val signature: Signature
         get() = if (signatureOn) identities.signatureOf(draft.from) ?: request.resumedSignature else Signature()
-
-    /**
-     * Whether Send can run: the draft has an address to send from, someone to go to, no line of
-     * people left unfinished, and its files uploaded.
-     */
-    val canSend: Boolean
-        get() =
-            draft.from != null &&
-                draft.recipients.isNotEmpty() &&
-                recipients.unfinished.isEmpty() &&
-                draft.attachments.all { it.uploadedTo(draft.accountId) }
 
     /** Whether the user has written anything the draft did not start with. */
     val edited: Boolean
@@ -136,52 +134,60 @@ class ComposeState(
     internal val saving = Mutex()
     private var pending: Job? = null
 
-    private val copies =
-        StoredCopies(drafts, { draft.attachments }, attachments.firstBlobs, start.takeIf { it.emailId != null })
+    internal val copies =
+        StoredCopies(drafts, { draft.attachments }, attachments.firstBlobs, request.storedCopies(start))
 
     /** The copy saved last; null before the first save. */
     internal val stored: Draft? get() = copies.newest
 
     // Undo can resume unsaved content with the id of an older copy.
-    private var savedHere = false
+    internal var savedHere = false
 
     /** Whether the draft is still its stored copy as opened, which needs no save. */
     private var asOpened = (request as? ComposeRequest.Resume)?.asSaved == true
 
     /** Whether the user picked the From address, now or before the draft was resumed. */
-    private var fromChosen by mutableStateOf((request as? ComposeRequest.Resume)?.draft?.from != null)
-    private var closed = false
+    internal var fromChosen by mutableStateOf((request as? ComposeRequest.Resume)?.fromChosen == true)
+        private set
+    internal var closed = false
+        private set
+
+    /** Whether [onUnsaved] has heard of this close, which a retried save must not tell again. */
+    internal var warned = false
 
     /** Nothing saves once set: the draft was discarded or sent, or it edits a send that still waits. */
-    private var finished = (request as? ComposeRequest.Resume)?.held != null
+    internal var finished = (request as? ComposeRequest.Resume)?.held != null
+        private set
 
     /**
      * Offers every account's identities and picks the one to send from, unless the one chosen is
      * still there. The thread and the people to suggest load meanwhile. Does nothing once they are
-     * there, so a page shown again keeps its signature. A closed page takes only the first that come.
+     * there, so a page shown again keeps its signature, or [again] asks once more, as for a Retry. A closed
+     * page takes only the first that come.
      */
-    fun loadIdentities() {
+    fun loadIdentities(again: Boolean = false) {
         closed = false
-        if (identities.isNotEmpty()) return
+        warned = false
+        if (identities.isNotEmpty() && !again) return
         thread?.load()
-        scope.launch { delayLimits = accounts.loadEach { it to (scheduled?.maxDelaySeconds(it) ?: 0L) }.toMap() }
+        unasked = false
         scope.launch {
-            drafts.identitiesOf(accounts).takeWhile { !closed || identities.isEmpty() }.collect { loaded ->
-                val found = loaded.map(origin::withOwnAvatar)
-                val chosen = identities.firstOrNull { it.sender == draft.from }
-                if (identities.isEmpty()) signatureOn = request.startsSigned(origin.signatureInReplies, found)
-                identities = found
-                if (draft.from == null || chosen != null) {
-                    val identity = request.identityAmong(found, chosen, fromChosen, origin.recentFrom)
-                    if (identity != null && identity.sender != draft.from) chooseFrom(identity, byUser = false)
-                }
-                launch { addressBook.prepare(draft.accountId) }
-            }
+            delayLimits =
+                accounts.loadEach { it to if (scheduled == null) 0L else scheduled.maxDelaySeconds(it) }.toMap()
+        }
+        scope.launch {
+            drafts
+                .identitiesOf(accounts)
+                .takeWhile {
+                    !closed || identities.isEmpty()
+                }.collect { offer(origin, drafts, addressBook, scope, it) }
+            unasked = accounts.any { drafts.identitiesMissing(it.id) }
         }
     }
 
     fun edit(change: (Draft) -> Draft) {
         draft = change(draft)
+        identityBcc?.keep(draft.bcc)
         scheduleSave()
     }
 
@@ -195,6 +201,7 @@ class ComposeState(
         byUser: Boolean = true,
     ) {
         if (byUser) fromChosen = true
+        fillBcc(identity)
         val kept = copies.idIn(identity.accountId)
         edit { it.copy(from = identity.sender, accountId = identity.accountId, emailId = kept) }
     }
@@ -207,7 +214,7 @@ class ComposeState(
     /** Saves what is new and hands the stored copy to [use] before a later save can replace it. */
     suspend fun withSaved(use: (suspend (MessageKey) -> Unit)? = null) {
         saving.withLock {
-            store()
+            if (!store()) return
             val copy = stored?.key ?: return
             if (use != null) drafts.withCurrentId(copy.loginId, copy.emailId) { use(copy.copy(emailId = it)) }
         }
@@ -242,16 +249,7 @@ class ComposeState(
         finished = true
         pending?.cancel()
         val outgoing = draft.copy(signature = signature)
-        return OutgoingDraft(
-            ready = { saving.withLock { outgoing.copy(emailId = copies.idIn(outgoing.accountId)) } },
-            answered = request.answered(outgoing.accountId),
-            sent = {
-                // A copy saved in another account before the From address changed has no use now.
-                saving.withLock { copies.discard(except = outgoing.accountId) }
-                val from = outgoing.from
-                if (from != null) onSent(from)
-            },
-        )
+        return copies.handOver(outgoing, request.answered(outgoing.accountId), saving, onSent)
     }
 
     private fun scheduleSave() {
@@ -266,18 +264,20 @@ class ComposeState(
             }
     }
 
-    /** Saves what is new, while [saving] is held. */
-    private suspend fun store() {
-        val savedId = copies.replacedIn(draft.accountId)
-        val current = draft.withTyped(recipients).copy(emailId = savedId, signature = signature)
+    /** Saves what is new, while [saving] is held. False when the save failed. */
+    private suspend fun store(): Boolean {
+        // Taken before the lookup suspends, so the copy to replace and the text are of one account.
+        val written = draft.withTyped(recipients).copy(signature = signature)
+        val current = written.copy(emailId = copies.replacedIn(written.accountId))
         val unchanged =
             if (stored == null) {
                 !edited
             } else {
                 savedHere && current.copy(emailId = null) == stored?.copy(emailId = null)
             }
-        if (finished || unchanged || asOpened) return
-        drafts.save(current).fold(
+        if (finished || unchanged || asOpened) return true
+        val result = drafts.save(current)
+        result.fold(
             onSuccess = { id ->
                 val previous = stored
                 copies.add(current.copy(emailId = id))
@@ -290,10 +290,9 @@ class ComposeState(
                 if (movedFrom != null) follower.moved(movedFrom, MessageKey(current.accountId, id))
                 copies.discardLeft()
             },
-            onFailure = {
-                notice = ((it as? DraftException)?.failure ?: DraftFailure.Mail(MailFailure.ServerProblem)).notice
-            },
+            onFailure = { saveFailed(current, it.draftFailure) },
         )
+        return result.isSuccess
     }
 }
 

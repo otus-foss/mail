@@ -33,7 +33,6 @@ import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.withBin
 import com.otusfoss.mail.feature.inbox.domain.withDefaultFolders
 import com.otusfoss.mail.feature.inbox.domain.withoutDefaultFolders
-import com.otusfoss.mail.feature.inbox.domain.withoutFolderOverride
 import com.otusfoss.mail.feature.inbox.presentation.FilterAccount
 import com.otusfoss.mail.feature.inbox.presentation.FilterFolder
 import com.otusfoss.mail.feature.inbox.presentation.FilterOptions
@@ -71,7 +70,7 @@ internal fun FolderPickerSheet(
     var collapsed by remember { mutableStateOf(emptySet<FolderKey>()) }
     var foldedAccounts by remember { mutableStateOf(emptySet<String>()) }
     val clear =
-        { edit { it.withoutFolderOverride() } }
+        { edit { it.copy(folders = emptySet(), includedBins = emptySet()) } }
             .takeIf { shown.folders.isNotEmpty() || shown.includedBins.isNotEmpty() }
     ListSheet(
         "Folders",

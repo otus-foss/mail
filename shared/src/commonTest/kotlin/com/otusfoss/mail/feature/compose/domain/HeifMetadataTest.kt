@@ -122,6 +122,7 @@ class HeifMetadataTest {
         val avif = heic(brand = "avif")
         assertFalse(assertNotNull(withoutImageMetadata(avif)).has("GPS"))
         assertNull(withoutImageMetadata(avif + box("moov", "track metadata".encodeToByteArray())))
+        assertNull(withoutImageMetadata(avif + box("mpvd", "the video of a motion photo".encodeToByteArray())))
         val video = box("ftyp", "isom".encodeToByteArray(), u32(0)) + box("moov")
         assertTrue(withoutImageMetadata(video) === video, "Other ISO files are not photos")
     }

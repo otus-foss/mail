@@ -6,15 +6,22 @@ import com.otusfoss.mail.core.text.foldedRegex
  * Whether the mail says its bill is paid. A mail that asks for money keeps its bill, unless a
  * sentence states that this bill is paid. News of a payment counts only in a mail that asks for
  * nothing, since there it can be of no other bill. The folded subject [title] follows the same rules
- * and gives way to a body that asks. [body] is the money of the lines below the subject.
+ * and gives way to a body that asks. [body] is the money of the lines below the subject, and [news]
+ * is what of the subject this mail states, which in a reply is nothing.
  */
 internal fun saysPaid(
     title: String,
     body: Money,
     dueAhead: Boolean,
+    news: String = title,
 ): Boolean {
-    val spoken = body.sentences.filter { speaksOfABill(it.words) }
-    val heading = title.takeIf(::speaksOfABill).orEmpty()
+    val spoken =
+        body.sentences.filter {
+            speaksOfABill(it.words) &&
+                !MESSAGE_ABOUT_PAYING.containsMatchIn(it.words) &&
+                !numbersAnotherBill(it.words, title)
+        }
+    val heading = news.takeIf(::speaksOfABill).orEmpty()
 
     return spoken.any { saysThisIsPaid(it, title, body) } ||
         (!body.asksForMoney && saysThisBillInTheBody(heading)) ||
@@ -30,9 +37,14 @@ private fun saysThisIsPaid(
     body: Money,
 ): Boolean {
     val words = sentence.words
-    return saysThisBillInTheBody(words) ||
-        saysABillWasPaid(words, title, body) ||
-        (isAboutThisBill(words, title, body) && saysItsPaymentArrivedOrIsSet(words, body)) ||
+    return (saysThisBillInTheBody(words) && !(body.asksForMoney && namesAnotherMonth(words, title))) ||
+        (
+            !paysOnlyAPart(sentence, body) &&
+                (
+                    saysABillWasPaid(words, title, body) ||
+                        (isAboutThisBill(words, title, body) && saysItsPaymentArrivedOrIsSet(words, body))
+                )
+        ) ||
         (isAboutThisBill(words, title, body) && saysItsSumWasPaid(sentence, body)) ||
         (!body.owedAfter(sentence.end) && saysItsStateIsPaid(words))
 }
@@ -89,7 +101,8 @@ private fun saysItsPaymentArrivedOrIsSet(
 
 /** A line that states this mail's payment: "PAID", "Payment status: Completed", "no payment needed". */
 private fun saysItsStateIsPaid(sentence: String): Boolean =
-    (says(sentence, STATE_OF_PAYMENT) || sentence.statesAny(NO_PAYMENT)) && !EARLIER_BILL.containsMatchIn(sentence)
+    (says(sentence, STATE_OF_PAYMENT) || sentence.statesNothingToPay(NO_PAYMENT)) &&
+        !EARLIER_BILL.containsMatchIn(sentence)
 
 /** Stated, and not turned round or only supposed: "has not been paid", "may have been paid". */
 internal fun says(

@@ -7,18 +7,14 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
-import com.otusfoss.mail.core.mail.EmailObject
-import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.toMailFailure
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
-import com.otusfoss.mail.core.mailbox.outsideBins
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.ThreadView
 import com.otusfoss.mail.core.messages.data.WaitingMail
-import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.data.mergedByThread
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
@@ -58,16 +54,18 @@ internal class JmapMailRows(
         mails: Set<MessageKey>,
         cached: Boolean,
         listed: Boolean,
+        apart: Boolean,
     ): InboxSnapshot {
         val ids = mails.groupBy({ it.loginId }, { it.emailId }).mapValues { it.value.toSet() }
         val rows =
             coroutineScope {
                 logins
-                    .mapNotNull { login -> ids[login.id]?.let { async { rowsOf(login, it, cached, listed) } } }
+                    .mapNotNull { login -> ids[login.id]?.let { async { rowsOf(login, it, cached, listed, apart) } } }
                     .awaitAll()
             }
         return InboxSnapshot(
-            rows.flatMap { it.messages.mergedByThread() },
+            // Mail asked for apart keeps its own row, also beside another of its conversation.
+            rows.flatMap { if (apart) it.messages else it.messages.mergedByThread() },
             unavailable = rows.flatMap { it.unavailable },
             accounts = logins.size,
             gone = rows.flatMap { it.gone }.toSet(),
@@ -87,7 +85,7 @@ internal class JmapMailRows(
         now: Instant,
         unavailable: List<UnavailableAccount> = emptyList(),
         whole: Boolean = false,
-        siteOf: suspend (JmapLogin) -> String = { sites.known(it.id) },
+        siteOf: suspend (JmapLogin) -> String = { sites.known(it) },
     ): InboxSnapshot {
         val local = zone()
         val pages =
@@ -132,13 +130,14 @@ internal class JmapMailRows(
         ids: Set<String>,
         cached: Boolean,
         listed: Boolean,
+        apart: Boolean,
     ): InboxSnapshot {
         val asked = ids.filterNot(::isDeviceDraftId).toSet()
         val brought = if (cached) InboxSnapshot(emptyList()) else bringRows(login, asked, listed)
         val folders = mailboxes.cached(login.id)
-        val view = CachedView(Clock.System.now(), zone(), sites.known(login.id))
+        val view = CachedView(Clock.System.now(), zone(), sites.known(login))
         val drafts = waiting.draftsOf(login.id)
-        val rows = cache.withAccount(login.id) { kept -> kept.rowsOf(login, folders, ids, view, drafts) }
+        val rows = cache.withAccount(login.id) { kept -> kept.rowsOf(login, folders, ids, view, drafts, apart) }
         return brought.copy(messages = rows)
     }
 
@@ -202,10 +201,17 @@ internal suspend fun MailCache.rowsOf(
     ids: Set<String>,
     view: CachedView,
     waiting: List<WaitingDraft>,
+    apart: Boolean = false,
 ): List<MailMessage> {
     val asked = heldMail(login.id, ids.filterNot(::isDeviceDraftId).toSet())
     val counted = mailboxes.shownFromFirst()
-    val choices = asked.rows.values.map { asked.rowsFor(it, counted) }
+    // A mail's own row is the last of its choices, after the one its conversation shows.
+    val choices =
+        asked.rows.values.map {
+            asked.rowsFor(it, counted).let { all ->
+                if (apart) all.takeLast(1) else all
+            }
+        }
     val held = heldMail(login.id, asked.rows.keys + choices.flatten().map { it.emailId })
     val shown = choices.mapNotNull { rows -> rows.firstOrNull { it.emailId in held.rows } }.distinctBy { it.emailId }
     val bins = mailboxes.filter { it.isBin }.map { it.id }.toSet()
@@ -231,65 +237,6 @@ internal suspend fun MailCache.rowsOf(
         emptyList()
     }
 }
-
-/** A row a mail's conversation can show: the email [emailId] in [folder]. */
-private class RowChoice(
-    val emailId: String,
-    val folder: MailFolder,
-)
-
-/**
- * The rows that can stand for [email], the best first: the one its folder's list shows, then its
- * own, for a device that does not hold that one yet. A mail in none of [counted] has none.
- */
-private fun HeldMail.rowsFor(
-    email: EmailObject,
-    counted: List<MailFolder>,
-): List<RowChoice> {
-    val own = counted.firstOrNull { it.id in email.boxes }?.let { RowChoice(email.id, it) } ?: return emptyList()
-    return listOfNotNull(listRowOf(email, counted), own).distinctBy { it.emailId }
-}
-
-/**
- * The row a list shows for the conversation of [email]: the newest mail in the first of [counted]
- * that any of its mails is in. A draft, and a mail in a folder that lists each email, has none but
- * its own.
- */
-private fun HeldMail.listRowOf(
-    email: EmailObject,
-    counted: List<MailFolder>,
-): RowChoice? {
-    val thread = listOf(email) + threads[email.threadId]?.emailIds.orEmpty().mapNotNull { members[it] }
-    val folder = counted.first { folder -> thread.any { folder.id in it.boxes } }
-    val listedEach = folder.role?.listsConversations == false && folder.id in email.boxes
-    if (email.isDraft || listedEach) return null
-    val newest = thread.filter { folder.id in it.boxes }.maxBy { it.received ?: Instant.DISTANT_PAST }
-    return RowChoice(newest.id, folder)
-}
-
-/** The mails [rowsFor] puts before those of [ids], whose rows a load has to bring. */
-private suspend fun MailCache.newerRowsOf(
-    loginId: String,
-    mailboxes: List<MailFolder>,
-    ids: Set<String>,
-): Set<String> {
-    val asked = heldMail(loginId, ids)
-    val counted = mailboxes.shownFromFirst()
-    return asked.rows.values
-        .mapNotNull { asked.rowsFor(it, counted).firstOrNull()?.emailId }
-        .toSet() - ids
-}
-
-/** These folders outside Trash and Spam, in the order a row's folder is chosen. */
-private fun List<MailFolder>.shownFromFirst(): List<MailFolder> = outsideBins().sortedWith(SHOWN_FROM_FIRST)
-
-/** A folder that stays quiet, such as Sent, comes last, so that mail also filed elsewhere shows from there. */
-private val SHOWN_FROM_FIRST =
-    compareBy<MailFolder>(
-        { it.role != MailboxRole.Inbox },
-        { it.role != MailboxRole.Archive },
-        { it.role?.staysQuiet == true },
-    )
 
 /** The row this draft shows in [list], the Drafts folder. */
 internal fun WaitingDraft.row(list: ListedMailbox): ListedRow? =

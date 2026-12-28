@@ -35,7 +35,8 @@ whether the sender can be trusted.
    or a weekday settles it. A date without a year is the next such day within 184 days, or 366 for a
    renewal and for a date with its weekday. A renewal date without a year that passed within the
    last 31 days gives nothing. A date before the arrival, more than five years after it, or on the
-   wrong weekday does not count. How far ahead one of the two readings lies does not settle them, so
+   wrong weekday does not count. "Do" and "So" are German weekdays only before a day written with a
+   dot ("Do, 22. Januar"), since "we'll do 22 January" is English. How far ahead one of the two readings lies does not settle them, so
    "10/12/2031" stays open too. A weekday and a day of the month with no month ("Thursday the 14th",
    "den 29.") is the next such day that falls on that weekday (`WeekdayDates.kt`). A list of days
    that writes its month once ("5, 12 et 19 mai", "March 4, 11 and 18", `ListedDays.kt`) is one date
@@ -80,13 +81,14 @@ whether the sender can be trusted.
    bitten um Geduld bis". In every language, what a request wants kept, left free, or done by nobody
    goes on until the day and is not due on it. A paper needed back, "ich ersuche um" and an Italian
    command with its object ("rispediscilo") ask. "You can pay …" after a question instructs and
-   answers nothing. A purpose ("so the kitchen can order") belongs to nothing that is asked, and a
-   request does not reach past a semicolon. A parted German verb may end past a comma ("bis Freitag
+   answers nothing. A purpose ("so the kitchen can order", and any "so that") belongs to nothing that
+   is asked, and a request does not reach past a semicolon, in either order. "Pay for your order"
+   speaks of an order that is placed and lures nobody. A parted German verb may end past a comma ("bis Freitag
    wieder mit"). A questionnaire counts when the mail says what cannot happen without it, or asks to
    have it handed back and seeks no opinion and offers no prize. These ask nothing:
    - "please note that" and its likes, and a day until which the sender stays closed;
-   - someone else who acts ("we will send it by"), a condition, a word for cancelling, or a negation
-     beside the verb;
+   - someone else who acts ("we will send it by", "must be paid by the landlord by"), a condition, a
+     word for cancelling, or a negation beside the verb;
    - "must be filed" and its likes without "your", "this", or a form in the sentence;
    - a reward for acting early ("nous vous offrons"), which makes the day an offer's;
    - a question that the mail answers right after it, or one about a survey, feedback, a review, a
@@ -99,7 +101,8 @@ whether the sender can be trusted.
    wish to be rated and a lure ask nothing.
 
    "can" and its kin grant when no question mark ends the sentence, and silence a date only when
-   they govern the verb asked for.
+   they govern the verb asked for. An "or" or "and" before another "can" starts a new clause, as in
+   "pay by 1 February or we may take action".
 
    An Italian bill may say what can be done: "Può pagare con bonifico entro il" asks, when a word
    for how or what stands before "entro" and no discount comes with it. Papers that are "à renvoyer"
@@ -123,13 +126,17 @@ whether the sender can be trusted.
    its sentence names the reader or a request stands in it or the next. "You have until … to" counts
    before paying, returning, replying, sending, enrolling, or submitting, not before claiming.
    "scadenza" needs a word about a bill in the sentence, beside it, or in the subject. "Échéance:"
-   with its colon is a bill's unless a contract or a card is named, and without a colon it needs the
-   bill. A job advert's closing day is no due date. Nor is a day that "was due", a birth's due date,
+   with its colon is a bill's unless a contract or a card is named ("assurance" beside an amount "à
+   payer" or "à régler" names what the bill is for), and without a colon it needs the
+   bill. A job advert's closing day is no due date. Nor is a day that "was due" ("était à régler",
+   "era da pagare"), a bill the sender says they have to pay ("J'ai une facture à payer"), a birth's due date,
    an "Einsendeschluss" with nothing to hand in, goods of an order to send back, or work someone
    else takes on ("Our accountant is on it", "Dora pays it"). Nothing is owed for a survey, a
    contest, a gift in return, a donation, a vote, or a call for papers, for a reminder or a task
    that is someone else's, for money that comes to the reader, or for the day a term deposit
-   matures. A short label that ends in a word for a limit is a deadline too, whatever it names
+   matures. A subject that names a bill names what was billed, so "Invoice: building survey" keeps
+   its deadline. "Amount due: 29.01." and "Betrag fällig: Fr. 29.01." are sums, while in "Fällig am
+   29.01. CHF 120.00" the currency opens a sum of its own. A short label that ends in a word for a limit is a deadline too, whatever it names
    ("Unterlagen bis", "Documents needed by", "À rendre avant le", "Consegna entro"), with the date
    after it or in the next cell. It has at most two words before the limit, or a colon after it,
    which a sentence has not. One of an offer, a delivery, opening hours, validity, an order, a job
@@ -145,7 +152,9 @@ whether the sender can be trusted.
    needs "your", a word of a subscription, or a plan. A phrase about a charge ("next payment", "will
    be charged", "we'll charge your card … on") needs a word that only a subscription has, anywhere
    in the mail, or a word such as "plan" or "Tarif" in the same sentence or the subject. A trial may
-   carry its length or the product's name. "The last day of your trial is …" ends one. "You're
+   carry its length or the product's name. One that only may end ("If your free trial ends on …")
+   gives nothing, and neither does "période d'essai" or "periodo di prova" beside an employment
+   contract with no word for something free. "The last day of your trial is …" ends one. "You're
    trying … free until" and "Du testest … bis … gratis" end a trial too, when the clause says it
    costs nothing. "The trial ends" needs a mail about an account, an app, or a subscription, since a
    court holds trials too.
@@ -161,7 +170,8 @@ whether the sender can be trusted.
     - whose: it speaks to the reader ("your", "Sie", "votre", "tuo"), or it confirms, reminds, or
       invites, and it gives the visit to nobody else ("Dad has", "my appointment", "Tom's lesson",
       "your neighbour", the flat above, "sie hat", a name that "has been offered" or "hat …
-      bekommen"). A pet or a child is the reader's when the subject calls their visit booked
+      bekommen"). The "vous" of "j'ai rendez-vous" addresses nobody, and a parents' evening is no
+      parents' visit. A pet or a child is the reader's when the subject calls their visit booked
       ("Biscuit's appointment") and the mail looks forward to seeing them, or confirms it and asks
       to bring something or to say when they cannot come. A sentence that states the visit as a fact
       ("The interview will take place …", "First lesson is …") is the reader's when the mail says
@@ -208,7 +218,9 @@ whether the sender can be trusted.
     le …" and their like give the day without a time (`EventPhrases.kt`).
 
     A sentence with a verb of coming and a phrase for the reader's home ("at your property", "bei
-    Ihnen vorbei") gives its day. A parcel, a courier, or a driver is a delivery and gives nothing.
+    Ihnen vorbei") gives its day. A parcel, a courier, or a driver is a delivery and gives nothing,
+    and so do a rule that "comes into effect" and "incoming calls". A visit that waits for the
+    reader's consent ("if you agree") gives nothing anywhere.
 
     A visit said in the active voice needs no time either (`PromisedVisits.kt`): "We've booked an
     engineer … on Wednesday", "I'll be with you", "Ich komme bei dir vorbei", "je passerai chez
@@ -224,7 +236,8 @@ whether the sender can be trusted.
     "unser", "notre" or "il nostro" with a name, a coming, and where to ("in your flat", "zu Ihnen",
     "chez vous", "da lei"). So is a sender who comes ("we'll come to you", "wir kommen … zu Ihnen",
     never "come back to you", "to you for advice" or "zu euch nach" a town) or does the job ("Vengo
-    io a montarla", "Wir montieren Ihre Küche"). "New" in such a sentence advertises nothing, and
+    io a montarla", "Wir montieren Ihre Küche"). Checking the reader's things ("we will check your
+    documents") brings nobody, and neither does writing to them. "New" in such a sentence advertises nothing, and
     "Passt Ihnen der Tag nicht?" below is small print.
 
     Other ways to say a visit: the reader is put down for it ("we've got you down", "habe ich Sie …
@@ -248,15 +261,18 @@ whether the sender can be trusted.
     vom 3. bis 10. Juli", `StayedDays.kt`): the booked thing right before the days, or at most three
     words between them in a sentence that says it is confirmed or held, at most 31 nights, and
     nothing in the sentence that reads as a term, such as free, possible, closed, an offer or a
-    fair. A car, a house or a studio needs that "confirmed or held" however close it stands. A
-    host's "we have you", "nous vous attendons" or "vi aspettiamo" right before the days counts too,
+    fair, or that asks to confirm the stay. A "Check-out:" line that repeats the last day of such a
+    stay leaves the date on the first. A car, a house or a studio needs that "confirmed or held"
+    however close it stands. A host's "we have you", "nous vous attendons" or "vi aspettiamo" right
+    before the days counts too,
     and so does "you arrive on … and stay until …". Such a sentence, one that confirms the reader's
     own stay or its days, and a line that only says "Reservation confirmed" settle the mail without
     a further word, unless they ask for the confirmation or make it a condition. The last day of
     such a stretch is never a date of its own, for a visit or for a deadline. A course's numbered
     dates and a tour's numbered days start on the first still to come (`SeriesDays.kt`): numbered
     from one, each with a time beside it or opening the next line, and nothing in words after the
-    time. A table headed "Session", "Kursteil", "Séance", "Lezione" or the like has a row for each
+    time. A row whose day has passed still counts, and a session with a time on the day the mail
+    arrives is still to come. A table headed "Session", "Kursteil", "Séance", "Lezione" or the like has a row for each
     session: its rows need no time, may go on in words, and count as days in turn. A list of days
     starts a settled mail's series when its sentence speaks of sessions ("we meet on", "die
     Kursabende sind") and not of opening days, closures, holidays or a choice. A date after "please
@@ -265,7 +281,9 @@ whether the sender can be trusted.
 
     An outing is asked before this (`Outings.kt`): a class, a club or a group goes somewhere on one
     day, and the mail tells its reader where to be, what to bring, or when they are back. The hour
-    is the one of setting off ("Besammlung um 8.15 Uhr", "départ à 9h"). Without that it is news,
+    is the one of setting off ("Besammlung um 8.15 Uhr", "départ à 9h"), never that of coming back
+    ("returns at 15:30", "ist um 16 Uhr zurück"), and two hours of setting off beside the day give
+    none. Without that it is news,
     and an advert, a trip that is off or in doubt, and one the mail names no group for give nothing.
 13. **Event labels.** "When", with a colon or as a table's cell, and its likes give only a day after
     the arrival, and only where a visit is named: in the subject, in the first three lines, or on a
@@ -276,7 +294,8 @@ whether the sender can be trusted.
     leaves and arrives on one day, the time of leaving or checking in counts. A return is no start.
     "Departure:" and "Arrival:" need a word of a trip or a stay, or a second label, and "Pick-up:"
     needs a car. A hire with a timed pick-up and a timed return below it starts at the pick-up, and
-    its return day is no second date (`HireDays.kt`); a quote, an offer, a parcel and a library's
+    its return day is no second date, while a payment due that day on its own line stays
+    (`HireDays.kt`); a quote, an offer, a parcel and a library's
     loan are no hire. A time or a station may stand between a trip's label and its date ("Departs:
     09:30, Saturday"), and the date line under a trip's heading may run on to a station. A block's
     hour may also stand under "Horaire", "Treffpunkt", "Meeting point", "Gates open", "Ritrovo",
@@ -293,13 +312,15 @@ whether the sender can be trusted.
     au", or "spostato al" with a day gives that day, also in a mail that says the visit is off, and
     the mail's other event days go. So does the present ("we are moving your appointment to", "wir
     verschieben das Gespräch auf", "spostiamo a"), "I'll come on Thursday instead", and a label such
-    as "Your new appointment is:" or "Neu haben wir für Sie eingetragen:". So does a day alone on
+    as "Your new appointment is:" or "Neu haben wir für Sie eingetragen:", and "It is now on" after
+    the day it was. So does a day alone on
     the line under "Dafür kommen wir …:" and its kin, when the text above it calls something off.
     "Wir müssen Ihren Termin auf … verschieben" counts too. A move needs no word for a visit when
     the sentence says that it is the reader's ("your check", "spostiamo Pepe") and keeps a time of
     day or "same time", while "we've moved our newsletter to Thursday" is none. A move in doubt
     ("might be moved", a question) and a new day that is only proposed or waits for a yes give no
-    new day, and a moved deadline, payment, or delivery is no visit. What stands before a colon is
+    new day, and a moved deadline, payment, or delivery is no visit, also under a label such as
+    "New date:" when the words name no visit. What stands before a colon is
     an answer and leaves no doubt ("Sì, si può fare: vi ho spostati a domenica"). A booking stated
     again ("your new time is", "is replaced by") gives its day the same way, past words that took
     the old one. A table's row "New visit" or "Neuer Beginn" needs no colon. A block's day stands as
@@ -309,22 +330,30 @@ whether the sender can be trusted.
     or called the old one is not marked, and neither is a block whose subject or text moves a
     deadline, payment, or delivery. A mail that gives a visit one new day in words no phrase knows
     ("that works for me, so it's Thursday at 11:00") has that day as its own (`NewDay.kt`), when it
-    speaks of meeting the reader and states no other event day. An offer ("can see you"), a day that
-    is full, and a day the mail calls off give none. When a later sentence cancels the new day in
-    its turn, that day goes too. A subject alone can also say that the visit moved ("Appointment
+    speaks of meeting the reader and states no other event day. "We have made a change to your privacy
+    settings" speaks of nobody to meet unless the mail names a visit. An offer ("can see you"), a day
+    that is full, and a day the mail calls off give none. When a later sentence cancels the new day in
+    its turn, also at its new hour, that day goes too. A subject alone can also say that the visit moved ("Appointment
     rescheduled", "Terminverschiebung").
 
     A day someone booked, paid, or must change by is no visit, and neither is the day a booking was
-    confirmed or, without a time, the day the mail arrived. An event's time is read from right after
-    its date, for a trip or a sentence also from before it, or from the "Time" row under a "Date" or
-    an "Appointment" row. In French, "à 14 heures" and "à 8 heures 30" are hours, as "14h" is. Hours
-    without "à" count an amount, as does "heures de", "heures avant", or "heures à l'avance", and "à
-    dix heures" in words gives no time. A visit that another rule read without a time takes the one
-    a label puts right under its day ("Date", the day, "Heure", "15h00"). Italian "alle 13" after an
-    Italian date is 13:00; German "alle 13" counts heads. In "Doors 7pm, show 8pm" the show is the
-    start. A range after "between", "zwischen", "entre", or "tra" is one time, "4 o'clock in the
-    afternoon" is 16:00, and "alle 8 e mezza" is 8:30 (`SpokenHour.kt`). A time zone, by its short
-    name, in words or as an offset ("+05:30"), drops the time.
+    confirmed or, without a time, the day the mail arrived. Thanks in the same clause as that day
+    ("Thank you for your booking on") date the booking even with a time. The hour of a call ("please
+    call us at 08:00") in a clause without the date is not the visit's. An event's time is read from
+    right after its date, for a trip or a sentence also from before it, or from the "Time" row under
+    a "Date" or an "Appointment" row. In French, "à 14 heures" and "à 8 heures 30" are hours, as
+    "14h" is. Hours without "à" count an amount, as does "heures de", "heures avant", or "heures à
+    l'avance", and "à dix heures" in words gives no time. A visit that another rule read without a
+    time takes the one a label puts right under its day ("Date", the day, "Heure", "15h00"), or the
+    one on the line right below the day's line, under a start's label or alone, when the day has one
+    such time. Italian "alle 13" after an Italian date is 13:00; German "alle 13" counts heads. In
+    "Doors 7pm, show 8pm" the show is the start. A range after "between", "zwischen", "entre", or
+    "tra" is one time, "4 o'clock in the afternoon" is 16:00, and "alle 8 e mezza" is 8:30
+    (`SpokenHour.kt`). A time zone, by its short name, in words or as an offset ("+05:30"), drops
+    the time, also in small letters where the name spells no word ("pst"). "12:00 AM New York" is
+    midnight; only a small "am" is the German preposition. A later time in the same sentence after
+    "now", "neu", "désormais", or "ora" is the start ("09:40 now leaves at 07:05"), and after "or"
+    the event keeps only its day.
 15. **Tables.** A label alone on its line may take the date on the next line. It does not when the
     line above is another date's label, or could be a label while a second date stands under no
     label of its own within the next eight lines (`LabelColumns.kt`), and it never takes the first
@@ -345,19 +374,22 @@ whether the sender can be trusted.
     "Departure" beside an "Arrival" leaves the day without a time. Beside "Current due date", "New
     due date" counts. Where the headings have no cells, the dates of a row go to the headings of
     dates in their order, and a row with one date under more headings counts only for a trip. Of the
-    bills or renewals in several rows, the earliest day that is not past counts, and rows of
-    different kinds give nothing. A due date from a table needs a bill, a fee, money, a loan or a
+    bills or renewals in several rows, the earliest day that is not past counts, however far down the
+    table it stands, and rows of different kinds give nothing. A due date from a table needs a bill, a fee, money, a loan or a
     request to the reader somewhere in the mail, so the "Due" column of a project plan says nothing.
     A cell that lists days ("June 2, 4 and 11") names no one of them. A bare "By" or "Entro il" says
     nothing, but beside a sum to pay, in the row under it or in a column next to it, it heads the
-    day to pay by (`BareLimit.kt`). A row that is paid gives nothing there either.
+    day to pay by (`BareLimit.kt`). Of several such rows the earliest that is not past counts. A row
+    that is paid gives nothing there, nor does a sum of zero, a refund or an amount paid.
 
     A block of labels and values gives a visit, a trip or a show (`BlockDates.kt`, its words in
     `BlockWords.kt`): "Date" with a time within six lines, in any order, one per line, side by side,
     or as headings over rows, with a form's row of dots or a part of the day ("vormittags") between
     a label and its value. "Start", "Beginn", "Début", "Inizio" and "Departure" beat "Time", and
-    both beat "Doors" or "Einlass". A trip's line may name its two ends and its weekday before the
-    day ("Outward: A to B, Monday 2 August, departs 09:00"), and an advert's line that does is none.
+    both beat "Doors" or "Einlass". On a journey, "Arrival:" is no
+    start: without a time to leave at, the day stands alone. Under "Outbound" and "Return" headings
+    each leg keeps its own day and time, and the way out is the date. A trip's line may name its two
+    ends and its weekday before the day ("Outward: A to B, Monday 2 August, departs 09:00"), and an advert's line that does is none.
     "Abflug: Zürich, 11:50" and "Ab: Freiburg Hbf 15:36" give the time of leaving. A total under a
     table of trips hides no leg, and a freight's departure is no trip. A time beside the day or
     alone under it counts too, under a start's label or in a mail about a ticket or a journey, where
@@ -366,7 +398,8 @@ whether the sender can be trusted.
     nothing when it is that day. After a time's label "16.34" is a time, and a station may stand
     between. Of the days a trip leaves on, and of the rows of one day, the first is the one. A leg
     is read however its cells were cut (`TripLegs.kt`): a heading such as "Outbound" with its day
-    over the first time within three lines, under a flight number or a table's headings; or a word
+    over the first time within three lines, under a flight number or a table's headings (where those
+    head hours, only the time under the departure's column counts); or a word
     for leaving, such as "Depart", "Collect" or "Andata", over a day of its own and then its time.
     Where a table has no column of times, the column of the place a trip leaves from ("Von", "From",
     "Da") has it. Where the way back is headed the same way, also with its own day in the same cell,
@@ -377,44 +410,58 @@ whether the sender can be trusted.
     departure", "Your new train" and their kin (a "New train" that is not yours is news) give the
     new day when a time stands with it, and "New departure time" the new time. A line ruled under
     headings ends no table, and a first row that a break inside a cell cut short is still read. The
-    subject, the first lines or the rows must name a visit, a trip or a show, and speak of no goods,
-    payment, sign-in, survey, maintenance or numbered support ticket, nor be a mail that asks its
-    reader to sign up. A gift voucher ("billet cadeau") is no ticket. An order or a total counts
+    subject, the first lines or the rows must name a visit, a trip or a show. The subject and the rows
+    speak of no goods, payment, sign-in, survey, maintenance or numbered support ticket, the first
+    lines of no "Ticket #34710" or new sign-in, and the mail asks its reader to sign up to nothing. A
+    gift voucher ("billet cadeau") is no ticket. An order or a total counts
     against it unless a ticket, a seat, a venue or the like stands there too, or the table says
     where the trip leaves from and where it goes. Headings over rows are judged with the whole
-    table, not with the rows beside one, and a row that says it is off gives nothing.
+    table, not with the rows beside one, and a row that says it is off gives nothing. A first row with
+    more cells than the headings gives nothing, since nothing tells which of its times is meant. A day
+    that its own line marks as cancelled or still to be confirmed ("12 March (provisional)",
+    "tentative 12 March") gives nothing.
 
     Of a table that sets "Before" beside "Now", only the "Now" column is read (`FormerColumns.kt`).
 
-    A status (`Statuses.kt`) speaks of its own row. A row is left out when its "Status" cell, or a
+    A status (`Statuses.kt`) speaks of its own row, and a "Status:" ends where a dash leads to the
+    next label. A row is left out when its "Status" cell, or a
     cell that is one such word, says paid, complete, refunded, or cancelled, and "not paid" or
-    "open" keeps it. Where a mail lists one item as "Status: Paid" and another as "Status: Open",
-    the settled line is not read at all.
+    "open" or a part payment ("part paid", "50% paid") keeps it. Where a mail lists one item as
+    "Status: Paid" and another as "Status: Open", the settled line is not read at all.
 16. **Doubts.** These give nothing:
-    - an offer in the date's sentence, also something the reader would get for paying early;
+    - an offer in the date's sentence, also something the reader would get for paying early, but not
+      a discount that is denied ("ohne Skonto") or that a total comes "after";
     - a due date beside money that comes in or is taken without the reader, a moved deadline, or
       turned round ("nothing is due");
     - a due date on a bill that was cancelled or voided, needs no payment, or is taken back by a
-      credit note named in the subject or a heading. It counts for this bill only: another number,
-      or "this one replaces it", leaves the new bill due;
+      credit note named in the subject or a heading that leaves no amount open. A subject that names
+      a bill as well ("Rechnung mit Gutschrift") keeps a date that the mail asks to pay by. It counts
+      for this bill only: another number, or "this one replaces it", leaves the new bill due, while
+      "no replacement is needed" does not;
     - a due date on a paid bill, also one that still prints a due date ahead (see [Paid](#paid));
     - a due date in the minutes of a meeting, as the subject or a heading names them. "Recap" and
       "Zusammenfassung" name minutes only beside a word for a meeting;
     - a renewal or trial that was cancelled or will not renew, whoever ended it, also in a label
-      ("Auto-renewal: Off") or a noun ("la résiliation de votre abonnement"). A line such as
+      ("Auto-renewal: Off") or a noun ("la résiliation de votre abonnement"). An order or a booking
+      the reader cancelled ends no plan. A line such as
       "Status: Cancelled" counts in a mail that speaks of a plan. "You can turn off auto-renew" ends
       nothing;
     - an event that was cancelled, not confirmed, or said not to take place ("findet nicht statt",
       "won't go ahead", "there is no class", "Friday's session is off"), unless the mail names its
       new day. "We have cancelled" counts when the booked thing is what was cancelled, not a fee or
-      a setting beside it. A sender who asks for another day and says why (illness, "unfortunately")
-      calls it off too, while "To arrange another day, call us" does not. A delay leaves the day. A
+      a setting beside it, and "the late fee has been cancelled" says nothing of the visit. A sender
+      who asks for another day and says why (illness, "unfortunately")
+      calls it off too, while "To arrange another day, call us" does not. A fee for missed visits
+      is no such reason. A delay leaves the day. A
       practice that moved and the sender's own party silence nothing;
     - an event from a request, an offer, a quote, a price alert, a basket, a booking left unfinished
       or one that waits for a yes. The subject or heading must say so, or a sentence about this
-      booking. A mail that says it is confirmed keeps its day beside any offer;
+      booking. A mail that says it is confirmed keeps its day beside any offer. A promise to be in
+      touch about something else, such as results, holds nothing open, and beside a stated appointment
+      neither does a thank-you for the request;
     - an event that a shop or a host waits for anybody at (`PublicOccasion.kt`): an opening, a sale,
       a tasting for customers, an open day, a webinar, a stand at a fair, a gift for the first ones.
+      A subject that names one over "free entry" or "everyone is welcome" is enough.
       The reader's own booking ("your appointment", "you're registered") keeps its day, and so does
       a visit to a shop for a thing of the reader's ("for the fitting of your dress", not "to pick
       up your free gift"). A shop's word in passing ("after I close the shop") is no occasion;
@@ -425,7 +472,8 @@ whether the sender can be trusted.
     expected ("wir melden uns in der Regel innert zwei Arbeitstagen"), a support act that is off, an
     option or an add-on that ended, or a price list below an appointment. A booking the reader
     started and never finished gives nothing, and neither does another person's rent ("Sarah's rent
-    is due"), also when "just so you know" or "comme tu sais" comes before it.
+    is due"), also when "just so you know" or "comme tu sais" comes before it. A month is no tenant
+    ("February's rent").
 17. **Agreement.** All mentions of a kind must fit one day. Of two instalments, each named as one
     ("Prima rata" over "Seconda rata"), the earlier counts. Two different times leave an event
     without a time. A trial and a renewal on the same day are the trial.
@@ -445,19 +493,22 @@ takes back a date only when it states why. Paid, cancelled, ended, and nothing o
 check (`Statement.kt`). These state nothing:
 
 - a question, also one without a question mark ("Wurde die Rechnung bezahlt");
-- anything asked, wished, allowed, or still to come before the fact ("please make sure", "bis",
-  "veuillez", "receipt to follow");
+- anything asked, wished, hoped, allowed, or still to come before the fact ("please make sure",
+"bis", "veuillez", "receipt to follow", "kann kostenlos storniert werden");
 - a condition or a rule ("if", "sobald", "au cas où", "when", "es sei denn", "außer eine Vorstellung
   fällt aus", a cancellation policy);
 - anyone's case ("a booking that is cancelled", "passengers whose flight");
 - a part of the whole ("partly paid", "£50.00 is missing").
 
 A condition reaches over the rest of its sentence, a wish over its clause, so "Your booking is
-cancelled, please call us" is stated.
+cancelled, please call us" is stated. A condition after a comma that closes the sentence
+("cancelled, if you do not pay the deposit") holds the fact back too, unless it leads to a request.
 
 ## When a sender calls a visit off
 
-A visit is also called off without a sentence that says "is cancelled" (`SenderCallsOff.kt`):
+A visit is also called off without a sentence that says "is cancelled" (`SenderCallsOff.kt`). In a
+later mail, a removal or a place given to someone else that is denied ("we have not removed you")
+takes nothing back, and "we've taken your reservation" accepts it (`GivenUp.kt`):
 
 - the sender **must** call it off: we, I, "wir", "ich", "nous", "je" or an Italian verb form, a word
   for must, need to, forced to or regret to, then a word for cancelling or moving. The words between
@@ -470,7 +521,8 @@ A visit is also called off without a sentence that says "is cancelled" (`SenderC
 - the **visit had to go**: "has had to be cancelled", "muss ausfallen", "a dû être annulé", "deve
   essere annullato";
 - the reader is told to **stay away** from a closed house: "do not come on 11 March, we are closed".
-  Without the closing it may only say not to come by car.
+  Without the closing it may only say not to come by car, and "not by car" says that also beside a
+  closed car park.
 
 "We are moving your appointment" and its kin take the old day back too. A meal the sender shares
 with the reader ("our lunch") is a visit. What does not take place on a written day is one, whatever
@@ -479,12 +531,13 @@ the parts of a verb ("fällt … aus", "sagen … ab", "call … off", `NotHappe
 aus" and "ab wann" are no such verb. After the clause of a "cannot" stands only a reason, so "uns
 fehlt noch ein Teil" is no part paid.
 
-A reader who must or may cancel is none of these. Neither is a possibility ("we may have to"), a
-rule with its notice ("24 hours", "vorher", "without a deposit"), a denial, or a sentence that says
-the reader's visit is not affected.
+A reader who must or may cancel is none of these, and neither is a rule with its notice ("24 hours",
+"vorher", "without a deposit"), a denial, or a sentence that says the reader's visit is not
+affected. A possibility ("we may have to") calls nothing off, and [leaves the date
+open](#left-open).
 
 What a sentence calls off can also be something else (`AnotherVisit.kt`): an older visit ("your last
-appointment"), somebody else's ("den Termin von Herrn Meier", "has cancelled his lesson"), an
+appointment", but not "your last appointment on 12 March", which names the one that is off), somebody else's ("den Termin von Herrn Meier", "has cancelled his lesson"), an
 option, an extra, a booking fee or the shuttle bus, the sender's train, or only the room, which
 leaves the day. A visit next door or in the neighbouring house is a neighbour's, while a fire next
 door is only the reason. A "request for a cot" is what was asked on top of the booking, while
@@ -492,7 +545,7 @@ door is only the reason. A "request for a cot" is what was asked on top of the b
 
 In the mail that states the visit, two more leave it (`OffBeside.kt`), each only when the mail names
 the thing nowhere else: an extra or another service (a cot, a sunshade, a parking space, breakfast,
-a blood test) beside no word for a booking or a visit, and another practitioner's whole diary ("Dr
+a blood test) beside no word for a booking, a flight, or a visit, and another practitioner's whole diary ("Dr
 Coste is away, her appointments are cancelled"). A later mail cannot tell whether that was all the
 older one booked, so there the older date goes.
 
@@ -502,7 +555,8 @@ entfällt die Gebühr"), and a sentence that opens with "every", "any", "each", 
 "tout" before a visit or a booking ("Tout rendez-vous annulé ou non honoré est dû"), also behind a
 word that announces it ("Rappel :", "please note"). The second is news all the same when it
 names a day, says what has happened, apologizes, says how long it holds ("this week", "bis auf
-weiteres"), or names what the reader has with the sender.
+weiteres"), or names what the reader has with the sender. The fee for a plural with no "your" before
+it ("Missed or cancelled appointments are charged at £20") is such a rule too.
 
 A sentence that points at one session and names no day ("Dieser Kursabend fällt aus", "that
 evening", "cette séance", "questa serata") is about the one day of the sentence before, so the rest
@@ -513,12 +567,14 @@ A later mail also takes a visit back in these ways:
 
 - a train, coach, flight, ferry, departure, or other **service** is withdrawn, suspended, not
   running, or "supprimé", with a day, a time, or a word of the reader's beside it (`ServiceOff.kt`).
-  What is served on board, and "many" or "some" of the services, say nothing of the reader's;
+  A phone or internet service is none, and "your service" alone needs a day or a time. What is served on board, and "many" or "some" of the services, say nothing of the reader's;
 - a **table or a place is given back** ("I've let your table go", "ho disdetto il tavolo"). "Nothing
   more for you to do" beside it denies nothing;
 - somebody else who **cannot come**, or an **extra** of the evening (a support act, the cloakroom),
   leaves the reader's visit (`OthersOff.kt`). A sentence with "I", "we", or a word of the reader's
-  is not such a one, but a count of who is left ("…, so we're eight now") is no such word;
+  is not such a one, but a count of who is left ("…, so we're eight now") is no such word. An extra
+  given as the reason ("because the support act is ill") or named with the show ("the concert and the
+  support act") does not keep the visit;
 - a **whole day** is called off ("annullare la giornata di martedì", "den Dienstag leider absagen",
   `DayFails.kt`);
 - something **on board** that is off ("the buffet car is not running on your train") leaves the
@@ -538,8 +594,38 @@ and in a later one:
 - another sentence says that **the rest stands** ("everything else stays as booked", "alle anderen
   Abende finden statt"). What then names another thing and no day takes nothing ("we have to cancel
   the sunshade"), and trouble in the mail takes nothing either;
-- the mail says that the reader was **rebooked** and leaves no day open: the cancelled train and the
+- the mail states that the reader was **rebooked**, not only supposes it, and leaves no day open: the cancelled train and the
   new one may run on one day, and the new one stays. This holds for the mail's own dates only.
+
+## Left open
+
+A date also goes when a sentence leaves open whether it still holds and names nothing that holds
+instead (`LeftOpen.kt`). The mail that states the date, a later mail of the conversation, and the
+[date model](date-model.md) all ask.
+
+A visit is left open by:
+
+- a change that only may come: "we might have to move it", "Eventuell müssen wir ihn verschieben",
+  "nous devrons peut-être le reporter", "forse dovremo spostarlo", or a new day that may be needed
+  ("we may need a new date");
+- the sender not knowing whether the day works: "I'm not sure Thursday still works", "ich weiss noch
+  nicht, ob es am Donnerstag klappt";
+- somebody who may not make it or may be away, or a day that is "looking doubtful" or "may not be
+  possible".
+
+A bill is left open when it is called wrong, when the reader is told not to pay it yet, when a
+corrected one is to follow, or when its due date is being changed. A new bill alone replaces nothing,
+since it may be next month's. A renewal is left open when its date may change, and a trial when the
+sender is extending trials.
+
+These leave the date: a question, a condition ("if you need to move it"), an offer to the reader
+("you could also reschedule online"), how things go in general ("occasionally we might have to",
+"events may be cancelled"), what comes of being late or of not confirming ("patients who arrive late
+may have their appointment cancelled"), a change that is not allowed ("this appointment may not be
+rescheduled"), what it may cost the reader ("cancelling may result in a fee"), and a
+doubt about something else ("we might move our reception desk", "we may ask you to move your car",
+"the party may move indoors"). A delay, certain or only possible, moves the hour and leaves the day.
+A wrong payment leaves the bill, since the bill is what stands.
 
 ## Paid
 
@@ -552,21 +638,29 @@ this bill is paid:
 - by the sum it asks for, told in the past below that sum ("£84.17 went through"). The sum may be
   told below the payment as well, and thousands may be set apart by a space. Money that went back or
   paid something else does not count, and neither does a payment that falls short or leaves a
-  labelled rest ("Remaining balance: 40.00");
-- by its state ("Payment status: Completed", "No payment needed");
+  labelled rest ("Remaining balance: 40.00"). A payment for "this invoice" falls short when it names
+  none of the sums asked for, or names no sum and an amount is asked for below it;
+- by its state ("Payment status: Completed", "No payment needed"), though not by "no payment is due
+  today" or "for shipping";
 - by a payment the reader has set up ("your payment is scheduled"), unless the mail asks to pay.
 
 What a bill says beside itself is not about it. A block headed by the last bill ("Last month",
-"Letzte Rechnung: …") is left out up to the line that comes back to this one or says what is owed.
+"Letzte Rechnung: …") is left out with all the lines of its payment, up to the line that comes
+back to this one or says what is owed.
 The sentence after a question about having paid ("Already paid? Then there's nothing to pay")
 answers that question and states nothing.
+
+Sums in two currencies are never the same sum, so a payment in euros leaves a bill in pounds.
 
 A mail that asks for nothing is also paid by news of a payment: a receipt, "paid in full", "Paid on"
 with a day that is past, a balance of zero, or an amount paid that equals the total. News that names
 another time ("last month", a month, "Quittung Dezember") is about an earlier bill, and so is a zero
 or a payment that stands before the amount owed now, or a paid day before the bill's own day. A
 subject follows the same rules and gives way to a body that asks for money. "Not paid" is the
-opposite of paid.
+opposite of paid. In a later mail, the subject of a reply or a forward states nothing: "Re: Payment
+received" may answer anything. It still tells which bill the mail is about. A sentence that numbers another bill than the
+subject does is not about this one, and beside money that is asked for, a month's receipt counts only
+for the month the subject names.
 
 A later mail of the conversation can say it in more ways (`MoneyArrived.kt`): the reader's money
 came in ("your transfer landed", "your £185.70 landed", "I've seen your transfer"), an insurer paid,
@@ -574,11 +668,13 @@ the account is clear or even, with or without its number, the reader is up to da
 regola", `UpToDate.kt`; with something other than payments only in a mail that names money), nothing
 is owed, a credit note covers the whole sum, or the bill was a mistake and can be ignored. A sum may
 stand behind an article ("die 640 Franken"), also without its currency when it cannot be an hour
-("die 184,30"). "Nothing to do" counts only in a mail that names money. A payment that is only
-supposed ("may have been paid already", "vielleicht wurde Ihre Rechnung bezahlt"), "not yet", money
-that goes to the reader, a part of the sum, a sum that is wrong ("but it is 20 short"), something on
+("die 184,30"). A sum that prices a document ("your £200 invoice") is no money that came in.
+"Nothing to do" counts only in a mail that names money. A question ("your account is
+clear?"), a payment that is only supposed or still owed ("may have been paid already", "payment must
+be received"), a message about the payment ("we received your question about the payment"), "not
+yet", money that goes to the reader, a part of the sum, a sum that is wrong ("but it is 20 short"), something on
 top, one thing that is free ("nothing to pay for delivery, the rest is as invoiced"), and another
-month's bill do not count.
+month's bill do not count, and nothing is taken back where a paper is still missing.
 
 The month a bill is for need not be the month it is due in: a premium for May may be due on 30
 April. A due date keeps that month when its mail names one (`BilledMonth.kt`: "Prämienrechnung Mai
@@ -586,7 +682,8 @@ April. A due date keeps that month when its mail names one (`BilledMonth.kt`: "P
 one month of its text. A later mail that names one of the six months before it that way ("Ihre
 Zahlung für den Monat April") leaves the date. A later month is the next bill's, so the thanks are
 for this one. There the month counts only beside a payment, in the sentence about paying or the one
-after it, so what else the mail sends or attaches for a month is not read. Its subject counts only
+after it, so a bill the mail attaches for a month is not read, while an attached receipt leaves the
+payment's month. Its subject counts only
 when no such sentence names a month, since a reply keeps the subject of the bill. "Paid in April"
 and "12 April" name the day of paying, and a sentence about the next bill or one the reader has or
 gets with the mail is not counted. "Already" beside a payment is about the payment ("we have already
@@ -596,6 +693,9 @@ before.
 A deadline need not be money (`PaperSettled.kt`). A later mail also takes it back when it says that
 the paper or form **came in**, that it is **no longer needed**, or that the earlier message is
 **void**. It stays when the mail asks for money, when something is still missing, when another way
-of handing it in is named ("an email will do"), when what need not be sent is no paper ("a packed
-lunch"), when only some forms came in ("lots of forms"), or when the void message is about something
-else.
+of handing it in is named ("an email will do"), when it is asked for again ("please sign it and
+send it back"), when what came is a question about it or the thanks are in advance, when what need
+not be sent is no paper ("a packed lunch"), when only some forms came in ("lots of forms"), or when
+the void message is about something else. A paper that came in pays nothing, so it takes back only a
+deadline whose quoted words name a paper: "we have received your registration form" leaves the
+course fee due.

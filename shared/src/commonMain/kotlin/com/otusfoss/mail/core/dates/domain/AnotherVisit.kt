@@ -10,7 +10,7 @@ import com.otusfoss.mail.core.text.foldedRegex
 
 /** Whether this folded sentence calls off something other than the visit the mail is about. */
 internal fun isAboutAnother(sentence: String): Boolean =
-    AN_EXTRA.containsMatchIn(sentence) ||
+    AN_EXTRA.containsMatchIn(whatIsOff(sentence)) ||
         AN_OLDER_ONE.containsMatchIn(sentence) ||
         SOMEBODY_ELSES.containsMatchIn(sentence) ||
         THE_SENDERS_WAY.containsMatchIn(sentence) ||
@@ -37,7 +37,10 @@ private val AN_OLDER_ONE =
         """(?<![\p{L}])(?:(?:last|previous|letzte[rnms]?|vorherige[rnms]?|derni(?:er|ere)|scors[oa]|""" +
             """ultim[oa]) (?:appointment|""" +
             """booking|class|lesson|session|termin|kurs|buchung|rendez-vous|cours|reservation|seance|""" +
-            """appuntamento|prenotazione|lezione)|""" +
+            """appuntamento|prenotazione|lezione)""" +
+            // "Your last class on 12 March" is the class of that day.
+            """(?! (?:(?:on|of|am|vom|le|du|il|del) )?(?:(?:\p{L}{2,9}(?:day|tag|di)|mittwoch|dimanche|sabato|""" +
+            """domenica),? )?(?:(?:the|den) )?(?:\d|$MONTH(?![\p{L}])))|""" +
             """(?:rendez-vous précédent|appuntamento precedente)|""" +
             """(?:yesterday|last (?:week|month|night|\p{L}{3,6}day))'s|gestrige[nrsm]?)(?![\p{L}])""",
     )
@@ -89,13 +92,30 @@ private val STILL_ON =
             """non cambia) (?:nichts|rien|nulla|niente))(?![\p{L}])""",
     )
 
-/** A practice or an office that moved, which is no moved appointment. */
+/** "The late fee for your appointment has been cancelled": the fee is off, and the visit stays. */
+internal val FEE_OFF =
+    foldedRegex(
+        """(?<![\p{L}])(?:(?:the|a|an|your|this) (?:[\p{L}-]{1,20} ){0,2}?(?:fee|charge|penalty|surcharge)s?""" +
+            """(?: (?:for|on) (?:[^,.;:!?]|(?<=\d)\.){1,50}?)? (?:has been|have been|was|were|is|are)""" +
+            """(?: now| also)? cancell?ed|""" +
+            """(?:die|eine|ihre|deine|diese) (?:\p{L}{1,20} )?\p{L}{0,16}gebühr(?:en)?""" +
+            """(?: für (?:[^,.;:!?]|(?<=\d)\.){1,50}?)? (?:wurde|wurden|ist|sind) """ +
+            """(?:storniert|gestrichen|annulliert)|""" +
+            """(?:la pénalité|les frais|vos frais)(?: (?:de|pour) [^,.;:!?]{1,50}?)? (?:a|ont) été annulée?s?|""" +
+            """(?:la penale|il supplemento)(?: per [^,.;:!?]{1,50}?)? è stat[oa] annullat[oa])(?![\p{L}])""",
+    )
+
+/** A practice or an office that moved, or a new seat or gate, which is no moved appointment. */
 internal val PLACE_MOVED =
     Regex(
         """(?<![\p{L}])(?:(?:practice|office|clinic|surgery|praxis|buro|cabinet|studio|ufficio)""" +
             """(?: (?:has|have|is|wurde|ist|a|s'est|si))?(?: (?:been|ete|e))? """ +
             """(?:moved|moving|umgezogen|verlegt|demenage|transfere|trasferit[oa])|""" +
-            """we(?: have|'ve)? moved(?! your| the)|wir sind umgezogen)(?![\p{L}])""",
+            """we(?: have|'ve)? moved(?! your| the)|wir sind umgezogen|""" +
+            """(?:seat|sitzplatz|siege|posto|(?:departure |boarding )?gate|abfluggate|porte d'embarquement)""" +
+            """(?: number| assignment)?(?: (?:has|have|is|was|wurde|ist|a|e))?(?: (?:been|ete|stato))?""" +
+            """(?: (?:auf|von) [\p{L}\d]{1,6}){0,2} (?:moved|changed|verlegt|geandert|deplace|change|spostato|""" +
+            """cambiato))(?![\p{L}])""",
     )
 
 /**

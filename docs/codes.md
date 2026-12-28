@@ -6,17 +6,18 @@ shows the code on a card above the text with **Copy**, and a new-mail alert show
 
 ## Finding a code
 
-`findSignInCode` in `core/codes/domain` reads a message's subject and each of its body texts on
-their own: the plain part, and the HTML part read as text when the plain part is not already it.
+`findSignInCode` in `core/codes/domain` reads a message's subject and its body text. That is what
+the reader sees: the HTML part read as text, or the plain part of a mail without HTML. An open mail
+gives it only what the sender wrote there, without the mail it quotes, as [dates](dates.md) are read.
 A wrong code on the clipboard is worse than none, so it gives a code only when it finds exactly
 one, after removing copies of the same code.
 
 1. **Message checks.** Mail from a mailing list (`List-Id`) and replies and forwards, by their
    subject prefix, have no code. Mail that names no code anywhere has none.
 2. **Reading.** Links go, digits of any script read as 0 to 9, every space and dash becomes a
-   plain one, and invisible characters go. `htmlToText` already drops hidden elements, such as a
-   preview line in `display:none`, `max-height:0`, or a `font-size:0` that nothing inside sets
-   again.
+   plain one, and invisible characters go. `htmlToText` already drops what the reader does not see,
+   such as a preview line in `display:none` or white text on white, by Core's
+   [rule for hidden text](https://github.com/otus-foss/core/blob/main/docs/designsystem.md#what-a-reader-does-not-see).
 3. **Shapes.** 4 to 8 digits; two groups of three or of four digits ("482 913", "4829-1374");
    digits a space apart, as separate table cells come out ("4 8 2 9 1 3"); `G-` before digits,
    which Google writes; 5 to 10 letters and digits mixed ("K7M2QX", "tt226-5398x"); two groups
@@ -29,14 +30,16 @@ one, after removing copies of the same code.
    your Facebook code"), or up to two after a word that asks to type it ("Enter 482913"). A word
    for another kind of number, such as "order", "Rechnung", or "número", between them rules it
    out. A shape also counts alone on its line, the way a code set in large type comes out, when
-   the nearer of the two lines above or the line below names a code. That line may mention a card
-   or a phone too, as "Use this code to authorize your card transaction:" does, but a line that
-   names only another kind of number rules it out.
+   the nearer of the two lines above names a code, or, when neither names a code or another kind of
+   number, the line below does. A naming line may mention a card or a phone too, as "Use this code
+   to authorize your card transaction:" does, but a line above that names only another kind of
+   number rules it out.
 
 The words are in `CodeVocabulary.kt`, in English, German, French, Spanish, Portuguese, and Dutch.
 "Code" also counts at the end of a compound ("Bestätigungscode", "verificatiecode"). Letters
 glued to digits, as in "CODE2026", are no word. Postcodes, QR codes, promo codes, and the like do
-not count, nor does "code" after such a word or before "postal" or "de descuento". A code that
+not count, nor does "code" after such a word or before "postal" or "de descuento". "Card", "sort",
+and "Kunden" rule out only the "code" after them, as in "gift card code". A code that
 could be a booking's reference, such as "ABC123", needs a word that is not about a booking or a
 confirmation, since "Confirmation code: ABC123" is usually a flight. Two groups of capitals with a
 dash ("DJZ-TLX") are no reference, so "confirmation code" names them.
@@ -59,7 +62,7 @@ says nothing about the code or names two different lifetimes, also of other thin
   a new code, and words about its arrival or a wrong entry rule them out.
 - The code must be what the lifetime speaks of: a code word, a PIN or a one-time password, "it"
   after a sentence about the code, or no subject at all ("Valid for 10 minutes"). A ticket, a pass,
-  a reservation, an offer, the mail itself ("This email is valid for"), or a link that works for a
+  a reservation, an offer, the mail itself ("This email is valid for", "The email is valid for"), or a link that works for a
   while gives the code no lifetime. "The code and link" speak of the code. A sentence that only
   warns ("Do not share it with anyone") may stand between the code and its lifetime. A warning about
   a link ("Do not share this link") moves on to the link, so an "it" after it is not the code. The
@@ -88,7 +91,8 @@ shows the code as the mail's item, before the mail's [date](dates.md): the code,
 "Valid until 14:32", and **Copy**. A code that ends on another day names the day, as in "Valid until
 Mon 25 Jan, 14:32". Copy puts the code on the clipboard without its spaces, marked sensitive, and the
 item turns into "Copied" with **Delete**, which runs the bar's Delete. Opened again, the mail shows
-the code as a word, and a tap copies it.
+the code as a word, and a tap copies it. An iPhone has no sensitive mark, so there the code stays on
+the device and leaves the clipboard after ten minutes, as a copied tracking number does.
 
 A code that ends while the mail is open dims, says "Expired at 14:32", and offers **Delete** in place
 of Copy, also after a copy. Mail that cannot be deleted has no button then. Core's `MailItem` keeps a
@@ -106,8 +110,9 @@ Screens put a shown code between left-to-right isolate marks, so a right-to-left
 
 An alert finds its code in the subject and the preview alone, since it has no body. It shows the
 code only inside the sender's own words, and puts the same marks around it there, reading spaces,
-dashes and digits as the finder does. See [notifications](notifications.md#buttons) for how an
-alert ends with its code.
+dashes and digits as the finder does. An alert posted while the device is locked writes dots in
+those places instead. See [notifications](notifications.md#what-the-user-sees) for that, and
+[its buttons](notifications.md#buttons) for how an alert ends with its code.
 
 ## Not done yet
 

@@ -25,6 +25,7 @@ import com.otusfoss.core.designsystem.shared.onboarding.components.PresetChoice
 import com.otusfoss.core.designsystem.shared.onboarding.components.PresetMark
 import com.otusfoss.core.designsystem.shared.pages.components.pageCardInset
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.PhotoCleaning
@@ -35,15 +36,16 @@ import com.otusfoss.mail.core.settings.presentation.title
 /**
  * What [this] preset decides, read from the settings it fills in, so the marks cannot drift from
  * the preset: remote images, where sender icons come from, what alerts show, the details photos
- * keep, and whether the screen stays out of screenshots. Each names its value in a word.
+ * keep, and, where [device] can do it, whether the screen stays out of screenshots. Each names its value
+ * in a word.
  */
-private fun PrivacyPreset.marks(): List<PresetMark> {
+private fun PrivacyPreset.marks(device: DevicePrivacy): List<PresetMark> {
     val filled = applyTo(MailBehavior())
     val images = filled.read.remoteImages != RemoteImages.Never
     val icons = filled.avatars.websiteIcons
     val details = filled.write.photoCleaning != PhotoCleaning.Always
     val screenHidden = filled.privacy.screenSecurity
-    return listOf(
+    return listOfNotNull(
         PresetMark(Res.drawable.symbol_image, images, "Images", if (images) "Contacts" else "Never"),
         PresetMark(Res.drawable.symbol_public, icons, "Icons", if (icons) filled.avatars.iconSource.name else "Off"),
         PresetMark(
@@ -53,28 +55,30 @@ private fun PrivacyPreset.marks(): List<PresetMark> {
             if (hidesAlertContent) "Hidden" else "Shown",
         ),
         PresetMark(Res.drawable.symbol_photo_camera, details, "Photos", if (details) "Ask" else "Cleaned"),
-        PresetMark(Res.drawable.symbol_smartphone, !screenHidden, "Screen", if (screenHidden) "Hidden" else "Shown"),
+        PresetMark(Res.drawable.symbol_smartphone, !screenHidden, "Screen", if (screenHidden) "Hidden" else "Shown")
+            .takeIf { device.screen },
     )
 }
 
 /**
- * Picks the privacy preset to start from. Picking one fills in its settings at once, through
- * [state] and [onPreset]; "See settings" picks the card too and shows [settings], the rows it
- * filled in, which change the saved settings directly. A card whose settings were changed since
- * says "Edited". The button names the pick, and waits for one.
+ * Picks the privacy preset to start from; [picked] is the name of the one picked. Picking one fills
+ * in its settings at once, through [state] and [onPreset]; "See settings" picks the card too and
+ * shows [settings], the rows it filled in, which change the saved settings directly. A card whose
+ * settings were changed since says "Edited". The button names the pick, and waits for one.
  */
 @Composable
 internal fun ColumnScope.PrivacyStep(
     state: MailBehaviorState,
+    device: DevicePrivacy,
+    picked: String?,
     settings: @Composable () -> Unit,
     onPreset: (PrivacyPreset) -> Unit,
     onNext: () -> Unit,
 ) {
-    // Saved by name, so the pick survives a recreated activity.
-    var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
     val pick = { preset: PrivacyPreset ->
-        picked = preset.name
+        // The open rows change the picked preset's settings, so another pick closes them.
+        expanded = expanded.takeIf { it == preset.name }
         state.update(preset::applyTo)
         onPreset(preset)
     }
@@ -100,7 +104,7 @@ internal fun ColumnScope.PrivacyStep(
                 PresetCard(
                     PresetChoice(
                         preset.title,
-                        preset.marks(),
+                        preset.marks(device),
                         note = "Edited".takeIf { selected && preset.applyTo(state.behavior) != state.behavior },
                     ),
                     selected,

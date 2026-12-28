@@ -67,7 +67,8 @@ class JmapFolderRepository(
                     login.name,
                     jmapDecoding { mailboxes.sync(account) },
                     limits(account.mailCapability(account.id)),
-                    mailboxOwner = account.ownerName(account.id),
+                    server = account.session.apiUrl,
+                    mailboxAccountId = account.id,
                     shared = shared.awaitAll().filterNotNull(),
                 )
             }

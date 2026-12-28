@@ -19,6 +19,8 @@ data class MailAttachment(
  * [listId] is the id inside the `List-Id` header (RFC 2919), such as `weekly.example.org`.
  * [deliveredTo] holds the addresses the mail was delivered to, from `Delivered-To` and
  * `X-Original-To`, which a mailto request should come from when the list wrote to a Bcc.
+ * [site] is the registrable domain of the address that takes the request, web before mail, which
+ * tells apart two mails that name the same [listId].
  */
 data class Unsubscribe(
     val web: String? = null,
@@ -26,6 +28,7 @@ data class Unsubscribe(
     val deliveredTo: List<String> = emptyList(),
     val listId: String? = null,
     val oneClick: Boolean = false,
+    val site: String? = null,
 ) {
     /** Whether the app can ask the list itself, by mail or by POST, before it opens [web]. */
     val takesRequest: Boolean get() = mail != null || oneClick

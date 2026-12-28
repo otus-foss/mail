@@ -37,7 +37,7 @@ class JmapSharedMailboxTest {
                         }
                     }
                 }.accounts().single()
-            assertEquals("ada@example.org", account.mailboxOwner)
+            assertEquals("d333333" to true, account.mailboxAccountId to account.server.isNotEmpty())
             assertEquals(listOf("a"), account.folders.map { it.id }, "Shared mailboxes stay out of the own list")
             val shared = account.shared.single()
             assertEquals("grace@example.org" to "g1", shared.owner to shared.jmapAccountId)

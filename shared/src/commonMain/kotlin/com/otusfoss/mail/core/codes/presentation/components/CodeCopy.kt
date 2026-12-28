@@ -5,7 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalClipboard
 import com.otusfoss.mail.core.codes.domain.SignInCode
-import com.otusfoss.mail.core.text.presentation.plainTextClip
+import com.otusfoss.mail.core.text.presentation.setPlainText
 import kotlinx.coroutines.launch
 
 /**
@@ -17,7 +17,7 @@ internal fun rememberCodeCopy(): (SignInCode) -> Unit {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     return remember(clipboard, scope) {
-        { code -> scope.launch { clipboard.setClipEntry(plainTextClip(ONE_TIME_CODE, code.value, sensitive = true)) } }
+        { code -> scope.launch { clipboard.setPlainText(ONE_TIME_CODE, code.value, sensitive = true) } }
     }
 }
 

@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -27,14 +28,16 @@ internal data class FakeSubmission(
  * A server for filing scheduled mail. Each email in [copies] is in the mailboxes it maps to and has
  * `$draft` when it is in [drafts]. It answers `Email/query` by mailbox and `notKeyword`, follows
  * back-references, and records the `Email/set` updates in [updates]. `EmailSubmission/query` stops
- * at [submissionLimit] when set. `Mailbox/set` gives a new folder the id `made`, and refuses
- * creations and updates when [refuseFolders] is true.
+ * at [submissionLimit] when set, and starts at the first one each time when [ignoresPosition] is
+ * true. `Mailbox/set` gives a new folder the id `made`, and refuses creations and updates when
+ * [refuseFolders] is true.
  */
 internal class FakeSubmissionServer(
     private val copies: Map<String, Set<String>>,
     private val submissions: List<FakeSubmission> = emptyList(),
     private val drafts: Set<String> = emptySet(),
     private val submissionLimit: Int? = null,
+    private val ignoresPosition: Boolean = false,
     private val refuseFolders: Boolean = false,
 ) {
     val calls = mutableListOf<String>()
@@ -71,7 +74,7 @@ internal class FakeSubmissionServer(
     ): JsonObject? =
         when (method) {
             "Email/query" -> query(emailsMatching(arguments.getValue("filter").jsonObject))
-            "EmailSubmission/query" -> submissionQuery(arguments.getValue("filter").jsonObject)
+            "EmailSubmission/query" -> submissionQuery(arguments)
             "EmailSubmission/get" -> list(arguments.ids().map(::submission))
             "Email/get" -> list(arguments.ids().filter { it in copies }.map(::copy))
             "Mailbox/set" -> folderSet(arguments)
@@ -85,14 +88,15 @@ internal class FakeSubmissionServer(
         return copies.filter { (id, boxes) -> box in boxes && !(withoutDraft && id in drafts) }.keys.toList()
     }
 
-    private fun submissionQuery(filter: JsonObject): JsonObject {
-        val text = filter.toString()
+    private fun submissionQuery(arguments: JsonObject): JsonObject {
+        val text = arguments.getValue("filter").toString()
+        val from = arguments["position"]?.jsonPrimitive?.int?.takeUnless { ignoresPosition } ?: 0
         val matching =
             submissions.indices.filter { index ->
                 val submission = submissions[index]
                 if ("undoStatus" in text) submission.undoStatus == "pending" else "\"${submission.emailId}\"" in text
             }
-        val found = submissionLimit?.let(matching::take) ?: matching
+        val found = matching.drop(from).let { rest -> submissionLimit?.let(rest::take) ?: rest }
         return query(found.map { "s$it" }, limit = submissionLimit)
     }
 
@@ -111,6 +115,7 @@ internal class FakeSubmissionServer(
             put("id", id)
             put("mailboxIds", JsonObject(copies.getValue(id).associateWith { JsonPrimitive(true) }))
             put("receivedAt", "2026-11-10T11:00:00Z")
+            if (id in drafts) put("keywords", buildJsonObject { put("\$draft", true) })
         }
 
     private fun folderSet(arguments: JsonObject): JsonObject {

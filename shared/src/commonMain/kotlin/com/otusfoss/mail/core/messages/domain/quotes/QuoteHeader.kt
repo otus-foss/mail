@@ -12,7 +12,13 @@ data class QuoteHeader(
     val address: String?,
     val date: String?,
     val fullDate: String? = date,
-)
+) {
+    /**
+     * Whether it names a sender's address or a date, as a mail app's line does. A sentence such as
+     * "On the order form I wrote:" reads like a header and names neither.
+     */
+    internal val namesMessage: Boolean get() = address != null || date?.any(Char::isDigit) == true
+}
 
 /**
  * The header in an attribution line, "On <date>, <name> wrote:" as Apple Mail and Thunderbird
@@ -35,6 +41,22 @@ internal fun attributionHeader(line: String): QuoteHeader? {
     return dated?.let { dateThenPerson(it.groupValues[1]) }
         ?: germanHeader(text)
         ?: UNDATED.matchEntire(text)?.let { person(it.groupValues[1], date = null) }
+}
+
+/**
+ * The attribution header at line [index] and how many lines it takes, which mail apps wrap over two;
+ * null when none starts there. A second line that is a whole attribution of its own keeps an undated
+ * pair apart, so the sender's last sentence does not become part of the quoted name.
+ */
+internal fun List<String>.attributionAt(index: Int): Pair<QuoteHeader, Int>? {
+    val line = this[index].trim()
+    val next = getOrNull(index + 1)?.trim()?.takeIf { line.isNotEmpty() }
+    val whole = next != null && !next.startsWith('<') && attributionHeader(next) != null
+    return attributionHeader(line)?.let { it to 1 }
+        ?: next
+            ?.let { attributionHeader("$line $it") }
+            ?.takeUnless { whole && it.date == null }
+            ?.let { it to 2 }
 }
 
 private fun germanHeader(text: String): QuoteHeader? =
@@ -153,7 +175,9 @@ private val SUBJECT_FIELDS = setOf("subject", "betreff", "objet", "oggetto")
 
 /** One `@` splits the address, so a run of them is not tried at every one. */
 private val ADDRESS = Regex("""<([^<>\s@]+@[^<>\s]+)>""")
-private val MAILTO = Regex("""\[mailto:([^\]\s]+)]""")
+
+/** Stops at the next `[`, so a run of unfinished ones is not searched again from each. */
+private val MAILTO = Regex("""\[mailto:([^\[\]\s]+)]""")
 
 /** Longer than any real attribution line, which names a date, a person, and an address. */
 private const val MAX_ATTRIBUTION_LENGTH = 1_000

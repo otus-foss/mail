@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.read.data
 
+import com.otusfoss.core.avatar.AvatarDomainResolver
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
@@ -13,6 +15,7 @@ import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mail.putObject
@@ -24,6 +27,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageBodies
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
+import com.otusfoss.mail.core.newsletters.data.sited
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +60,7 @@ import kotlin.coroutines.CoroutineContext
 class JmapMessageBodies(
     private val connections: JmapConnections,
     private val cache: MailCache = InMemoryMailCache(),
+    private val domains: AvatarDomainResolver = PublicSuffixDomainResolver(),
     private val pictures: EmbeddedPictures? = null,
     private val parsing: CoroutineContext = Dispatchers.Default,
     private val trackForwards: Boolean = false,
@@ -73,7 +78,8 @@ class JmapMessageBodies(
                 jmapCallOr(null) {
                     cache.withAccount(loginId) { it.cached(loginId, message.emailId) ?: it.fetched(loginId, message) }
                 }
-            val body = email?.decoded(message)
+            // The key of a list the user left takes its way out's site, as the Subscriptions page does.
+            val body = email?.decoded(message)?.let { it.copy(unsubscribe = it.unsubscribe?.sited(domains)) }
             emit(body)
             if (email == null || body == null) return@flow
             val parts = email.inlineParts(body.html?.html)
@@ -137,17 +143,9 @@ class JmapMessageBodies(
     ) {
         val missing = (emailIds - held(loginId, CacheKind.Body, emailIds)).take(PREFETCH_COUNT)
         val account = missing.takeIf { it.isNotEmpty() }?.let { connections.mailAccount(loginId) } ?: return
-        val sizes =
-            GetMethod(
-                EmailTextSize.Type,
-                account.id,
-                JmapIds.Of(missing),
-                EmailTextSize.PROPERTIES,
-                EmailTextSize.ARGUMENTS,
-            )
-        account.connection
-            .call(sizes)
-            .list
+        missing
+            .chunked(account.session.getBatch)
+            .flatMap { account.textSizes(it) }
             .filter { it.fitsAhead }
             .map { it.id }
             .chunked(minOf(account.session.getBatch, PREFETCH_BATCH))
@@ -209,7 +207,9 @@ class JmapMessageBodies(
                         BODY_ARGUMENTS,
                     ),
                 ).list
-                .firstOrNull()
+                // Another message's body must not show under this sender.
+                .singleOrNull()
+                ?.takeIf { it.id == message.emailId }
         if (email != null) saving.launch { save(loginId, account.id, listOf(email)) }
         return email
     }
@@ -245,6 +245,19 @@ class JmapMessageBodies(
         const val PREFETCH_BATCH = 5
     }
 }
+
+/** The sizes of the text parts of [emailIds], which say what is worth fetching ahead. */
+private suspend fun MailAccount.textSizes(emailIds: List<String>) =
+    connection
+        .call(
+            GetMethod(
+                EmailTextSize.Type,
+                id,
+                JmapIds.Of(emailIds),
+                EmailTextSize.PROPERTIES,
+                EmailTextSize.ARGUMENTS,
+            ),
+        ).list
 
 /** The mail account the saved bodies and pictures came from, known without asking the server. */
 private suspend fun MailCache.bodyAccount(loginId: String): String? =

@@ -7,6 +7,26 @@ and what counts. `core/dates/domain` holds what such a date is (`MailDate`). The
 dates it finds, and the open mail shows them. What the finder's words do not cover, above all mail
 from people, an optional [model](date-model.md) can judge.
 
+## When a date shows
+
+A date shows only when all three hold. There is no mark for a date the app is unsure of. It shows or
+it does not.
+
+1. **Something says what the date is for.** A phrase, a label, a sentence, a statement of the whole
+   mail, booking data, a calendar file, or the [date model](date-model.md) above its own limit. One
+   such sign is enough, also an indirect one. A date that merely stands in a mail has none.
+2. **The day reads one way.** Two possible days, such as a `10/12/2027` that nothing settles, or two
+   mentions of one kind that name different days with nothing that says which holds, give none.
+3. **Nothing leaves open whether it still holds.** When the same mail or a newer mail of the
+   conversation says that this visit, bill or plan changes, ends or is in doubt, and nobody can tell
+   what holds now, the date goes. A sentence about something else, or one that says the date stays,
+   leaves it. So does a delay, which moves the hour, and small print such as a fee for cancelling.
+
+A word the finder does not know is no doubt by itself, so a date with a clear sign stays beside an
+unknown sentence.
+
+## Reading a body
+
 `MailDateReader` in `core/dates/data` reads a body as the device keeps it and returns `FoundDates`.
 It does not check who sent the mail; its caller does.
 
@@ -15,8 +35,9 @@ It does not check who sent the mail; its caller does.
 - Only what the sender wrote is read. The reader cuts harder than the Read view's fold, since a date
   from quoted mail would pass as the sender's. From the HTML it takes every blockquote, the quote
   blocks of Gmail and Yahoo, and everything from an Outlook header on. A text ends at an "Original
-  Message" line, an attribution such as "On … wrote:" over unmarked text, or Outlook's fields, in
-  English, German, French, or Italian. Lines that start with `>` are left out. A block of fields is
+  Message" line, an attribution such as "On … wrote:" that names a date or an address over unmarked
+  text, or Outlook's fields, in English, German, French, or Italian. Lines that start with `>` are
+  left out. A block of fields is
   a header only when a line says when it was sent ("Sent:", or "Date:" beside a subject), so an
   invoice that opens with "From:", "To:" and "Subject:" is read.
 - Some senders indent a whole mail with a blockquote. It is read as their own only when the mail is
@@ -45,7 +66,8 @@ unlock or one login's records in a locked cache, is read by the next call.
   is one step that only removing the account cuts, so a saved date does not wait for a restart to
   show.
 - **Senders.** Only a sender whose domain the user's server verified (DMARC) gives dates or calls
-  them off. Any other mail keeps only how long its one-time code works.
+  them off. Any other mail keeps only how long its one-time code works, and is not searched for
+  dates.
 - **Only what is certain is kept.** A record is final for its finder version, so a mail gets none
   while something about its sender is not known, and a later run reads it: the server's domain while
   the Public Suffix List cannot be read, or the sender or `Authentication-Results` of a mail saved
@@ -75,7 +97,9 @@ user made meanwhile groups it again.
 `datesThatCount` takes dates back that a later mail moved or called off. The two mails must be on
 the same login, from the same verified sender, and name the same booking. A date the later mail
 repeats stays, such as the other leg of a round trip. A booking that is confirmed again after it was
-called off shows the new date.
+called off shows the new date. A later mail that gives a booked day without a time, as a reminder
+that prints the day alone, has the time that the newest earlier mail of the booking gave that day, so
+neither mail loses it. It keeps the day alone when the earlier mail gave the day two times.
 
 A sender is the domain it registered, by the Public Suffix List, so `info.airline.example` and
 `airline.example` are one. Two shops on a platform whose domain the list names as a public suffix
@@ -100,7 +124,8 @@ leaves the user's corrections. A mail that a list finds the server no longer has
 ### The switch and a new finder
 
 **Find dates in mail** in Settings › Mail behavior turns this off. Nothing is then read or saved, no
-screen gets a date, and [Upcoming](#the-upcoming-page) leaves the sidebar. What was kept stays, and
+screen gets a date, and [Upcoming](#the-upcoming-page) leaves the sidebar. An event the invite card
+adds meanwhile is still noted for a date read before. What was kept stays, and
 turning it on shows it again and reads what is missing. Reading ahead goes on from the place kept in
 the cache. **Find more dates** below it is the [model's](date-model.md#the-switch-and-the-file)
 switch.
@@ -130,6 +155,7 @@ every third pass from its start, however slow the other servers are.
   180 days, only on an unmetered network, whatever the setting. Mail this finder has read is
   skipped. After a wait for such a network, mail that arrived meanwhile and was not worth reading
   has its envelope asked for once more.
+  The network is asked about before each page of this listing.
 - **After that.** It reads what `Email/changes` names as created. A login more than 500 mails
   behind, or whose server forgot the state, is asked with `Email/query` for what arrived since the
   newest mail seen, again at most 500, newest first, of the last 180 days. Older ones beyond that
@@ -154,8 +180,10 @@ every third pass from its start, however slow the other servers are.
 - **What is kept.** The date record, not the body, so reading ahead does not fill the cache. Each
   login's place is a value in the cache beside its records, and moves after each batch, so a restart
   goes on from there. Each body's record is kept as soon as its request is answered, also when it
-  was asked alone, so a pass that is cut keeps it. A cache that is lost takes both with it, and a
-  first pass starts again. That pass skips mail that has a record of the current finder.
+  was asked alone, so a pass that is cut keeps it. A mail whose record could not be saved stays
+  queued, and a calendar file whose reading could not be saved is asked about again. A cache that
+  is lost takes both with it, and a first pass starts again. That pass skips mail that has a record
+  of the current finder.
 - **A mail that fails.** When a request's answer is too large, does not read, never comes, or is
   `serverFail` or an HTTP error, its mails are asked one by one. A refused sign-in (401, 403) is no
   mail's fault, and 429 asks for fewer requests: either ends that login's turn, with no mail counted
@@ -270,22 +298,23 @@ call-off names its day or names none. "The July day was called off" takes only a
 day stands in the clause that calls it off, where one does. A day the sentence says stays, moves to,
 or was cancelled on is not it, and two named days give two. A day without a year is read as the
 finder reads it, and a day gone by is another day. Without a day it can mean, every event goes. In a
-later mail, one leg of a trip goes only by its day, a cancelled order takes no visit, and a mail
-that ends a plan takes none by its subject.
+later mail, one leg of a trip goes only by its day, a cancelled order or bill takes no visit, and a
+mail that ends a plan takes none by its subject.
 
 **In doubt, the older date goes** (`InDoubt.kt`). A conversation must not show a date that may be
 gone, and a sender has more ways to say so than any list holds. So in a later mail a sentence with a
 word for calling off or moving takes the visit back, when it is the sender's news (first person, or
 the thing done) and nothing clears it. A mail's own date does not ask here. It is cleared by:
 
-- a condition, a rule for anybody, an offer to the reader ("you can cancel online"), a possibility,
-  a denial and a question;
+- a condition, a rule for anybody, an offer to the reader ("you can cancel online", "it can be
+  cancelled online"), a denial and a question. A possibility clears a word that is about something
+  else, and one about the visit itself [leaves it open](date-words.md#left-open);
 - **another thing** (`OtherThing.kt`): the word is done to something named with "the", "my", "our"
   and the like that is no visit ("I moved the sofa", "we are postponing the fence"). The reader's
   own ("your check"), a name and a pronoun are none. A bill, a payment or an order takes no visit
   with it;
 - somebody else's, an extra, or one of the cases above under [when a sender calls a visit
-  off](date-words.md#when-a-sender-calls-a-visit-off).
+  off](date-words.md#when-a-sender-calls-a-visit-off). A new seat or departure gate moves no visit.
 
 A day given up for another is taken back too: "I've put you down for 18 instead of 11 February".
 
@@ -294,32 +323,42 @@ Many senders use no such word at all. A later mail also takes the visit back whe
 - **says no to a day** (`DayFails.kt`): "Thursday isn't going to work", "am 28. geht es nicht". Only
   small words may stand between the day and the "no", so a lift that is out of order on Thursday
   leaves the visit. "No lesson tomorrow" says it too. A sender's place that is closed on a day, or
-  until further notice, counts too; a closed car park or a closed afternoon does not;
+  until further notice, counts too; a closed car park, a closed afternoon or a closed registration does
+  not;
 - **gives the visit up** (`GivenUp.kt`): it takes note of the reader's cancellation, took the reader
   off the list, gave the place to someone else, or says that something came up;
 - **gives another day** (`AnotherDay.kt`): "as discussed, we'll see you on Thursday 4 February". The
   finder may not know the words around the new day, and the old one is wrong all the same. So every
   day but the named one goes (`Withdrawal.except`). So does a visit that is put off when the
-  sentence says when the sender comes instead ("on décale … : je viendrai le 26 mai", `PutOff.kt`).
-  A deadline, an offer, a question, and a second visit ("your next one") replace nothing;
+  sentence says when the sender comes instead ("on décale … : je viendrai le 26 mai", `PutOff.kt`;
+  "I'll email you on Friday" says no such thing).
+  A deadline, an offer ("we could see you on …"), a question, and a second visit ("your next one")
+  replace nothing. An hour beside the day counts only when the mail speaks of a visit or a move, since
+  an invoice is "now online" at an hour too;
 - **shows two weak signs** (`WeakSigns.kt`): an apology, somebody ill, something broken, a refund, a
   "no" near a day, talk of another day, a promise to be in touch. One alone says little. At least
   one of the two has to be of the visit itself, so "sorry, the card machine is broken" leaves it.
+  Beside such a promise, "next week" says when the call comes and is no talk of another day.
 
 A sentence that keeps the visit outweighs a call-off without a day: "yours stays as it is", "the
 time is the same", "looking forward to it", "see you on Thursday" (`Standing.kt`).
 
-Wordings that none of these knows still leave an old date on screen. A mail that names the new day
-in a form that the finder reads is always right, since the newest date shows.
+A doubt with no new day takes the date back too: "we might have to move Thursday" or "I'm not sure
+Thursday still works" ([Left open](date-words.md#left-open)). A sentence that none of these knows is
+no doubt by itself, so the older date stays. A mail that names the new day in a form that the finder
+reads is always right, since the newest date shows.
 
 A newer mail also takes back:
 
 - **The due date**, when it says that this bill is cancelled, credited, settled or paid, by the
   rules of [Paid](date-words.md#paid). A failed or part payment, a rest that is still open, a
-  deposit and thanks in advance take nothing. Neither do thanks for another month's bill, when both
+  deposit and a payment in advance take nothing. "Thank you in advance" only closes a mail. Neither do thanks for another month's bill, when both
   mails name the month.
+- **A bill, a renewal or a trial's end** that it [leaves open](date-words.md#left-open), as with
+  "please don't pay yet" or "the date may change".
 - **The renewal and the trial's end**, when it says that a plan or a trial was cancelled or has
-  ended, or no longer renews. "You can cancel" and a changed or upgraded plan do not.
+  ended, or no longer renews ("verlängert sich nicht mehr"). "You can cancel" and a changed or
+  upgraded plan do not.
 
 ## The item
 
@@ -385,9 +424,12 @@ user can write to. The one that already holds the event is chosen, else the defa
   finds the event an earlier mail of the booking added. A booking with two dates gets one uid per
   day, or per day and time when both are on one day. Any other booking gets one uid for its number
   alone. A date tries both kinds, so a confirmation and a reminder find each other's event
-  (`DateUids`), also when only one of them has a file. Two mails that each give one of the two dates
-  read as one date that moved, until a mail that names both was read. No server is asked to write to
-  anybody.
+  (`DateUids`), also when only one of them has a file. When the same sender's second file for a
+  booking has a uid of its own, it finds the event added at that time under the first. Two mails that
+  each give one of the two dates read as one date that moved, until a mail that names both was read. A
+  booking that gained or lost a session on a day changes which of the two uids of that day is new; the
+  other one is looked up too and counts where its event starts at the date. No server is asked to write
+  to anybody.
 - **What the device knows.** A date is looked up when the open mail or a sheet shows it. An event that
   starts where the date does marks it saved, also one saved on another device, and a missing event
   unmarks it. An event someone moved elsewhere changes nothing.
@@ -404,8 +446,16 @@ the mail and leaves the event.
 
 **Somebody else's entry.** Under a file's uid the calendar can hold the file as the user imported
 it. The app changes or removes an event under a file's uid only when this device added it, from the
-sheet or the card (`SavedDate.written`). Any other counts as being in the calendar: the item says
-`In your calendar`, nothing is written, and `Remove from calendar` is not offered.
+sheet or the card (`SavedDate.written`), for a mail of the same sender. Any other counts as being in
+the calendar: the item says `In your calendar`, nothing is written, and `Remove from calendar` is
+not offered. A mail without the file remembers the uid with the date it saved, so this holds after
+the mail with the file is gone. For an event added from the sheet the device also keeps the server's
+id (`SavedDate.eventId`), so one the user imported after deleting it is theirs. The card keeps no
+id.
+
+**Changed meanwhile.** A change of an event names the state of the calendar it was read at
+(`ifInState`). When the server answers `stateMismatch`, the event is looked up once more, so one
+that another device just turned into a meeting is left alone.
 
 **A meeting or a series.** An event that has participants or repeats is one the user made their own.
 The app changes nothing about it: **Change date** leaves it, **Remove from calendar** is not
@@ -445,7 +495,7 @@ confirmed brings back the day step.
 
 The date's event moves along when it still starts where the date did. One that someone moved in the
 calendar stays there. A move that is refused keeps the new date and says "Couldn't move it. Try
-again."
+again." The sheet then offers **Add to calendar**, which moves the event.
 
 **Remove date** takes every date off the mail at once, so a return flight does not take the place of
 the outbound one. The toast says "Date removed", and **Undo** puts the dates back as they were. In a
@@ -533,7 +583,9 @@ other takes all of them when it speaks of the whole booking, or when there is on
 taken gives no date and is listed in `calledOff`. Where the data marks a reservation of the mail as
 cancelled, the words add nothing. These silence nothing: a moved or rebooked trip, whose data holds
 the new time; a rule, as above; one passenger, seat, ticket or leg of several; and "your flight was
-cancelled" when the mail books two.
+cancelled" when the mail books two. A "replacement" counts as rebooked only beside a word that it was
+booked, and a passenger or seat named as the reason ("because a passenger is ill") leaves the
+cancellation of the whole booking.
 
 **Time.** A time with an offset such as `+01:00`, or with none, is the clock as the item writes it.
 Many shops write a local time and mark it as UTC, so for `Z` and a zero offset the mail's text
@@ -567,13 +619,14 @@ flight, train, bus, or boat has a length only between two offsets other than `Z`
 ends read on the device's clock, since its two local clocks can lie in two time zones.
 
 **One booking.** Each entry of `reservationFor` is a reservation of its own. Those with the same
-start and title, such as two passengers on a flight, make one date.
+start and title, such as two passengers on a flight, make one date. It keeps the booking of each
+(`alsoBooked`), and goes only once a later mail takes back all of them.
 
 `booking` names the same booking in a later mail: the `reservationNumber`, else the `reservationId`,
 with the leg of the trip. A flight's leg is the digits of its number, without the airline's code and
 leading zeros. A train's or bus's leg is its number. Without a leg the title stands in, and with
-neither there is no key. `calledOff` names the key and the day the item writes, and leaves out a
-booking that keeps a date that day in the same mail.
+neither there is no key. `calledOff` names the key and the day of the time the text confirms, else
+the day the item writes, and leaves out a booking that keeps a date that day in the same mail.
 
 ## Calendar files
 
@@ -635,7 +688,10 @@ own.
 
 ## Trying to break it
 
-`BreakingDatesTest` holds sentences that look like a date and mean something else, and
+`HunchDatesTest` holds short mails and conversations on both sides of the [three
+points](#when-a-date-shows), and `HunchSmallPrintDatesTest` the small print that leaves a date.
+`BreakingDatesTest` holds sentences that look like a date and mean
+something else, and
 `HostileDatesTest` holds input made to slow or crash the finder. The four `…CorpusTest` classes hold
 whole mails in each language, every bill with the footers senders put under one. When a real mail
 reads wrongly, add it with made-up names to the corpus of its language, and fix the rule rather than

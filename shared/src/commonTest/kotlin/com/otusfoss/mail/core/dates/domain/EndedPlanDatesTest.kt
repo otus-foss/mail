@@ -1,6 +1,9 @@
 package com.otusfoss.mail.core.dates.domain
 
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private const val RENEWS = "Your subscription renews on 29 January."
 private const val RENEWAL = "Renewal 2027-01-29"
@@ -84,4 +87,39 @@ class EndedPlanDatesTest {
             mail("Ihr Abo", "Am 29.01.2027 verlängert sich Ihr Abo nicht mehr."),
             mail("Ihr Abo", "Ihr Abo verlängert sich am 29.01.2027, wenn Sie nicht kündigen.", RENEWAL),
         )
+
+    @Test
+    fun whatTheReaderCancelledBesideThePlanKeepsIt() =
+        check(
+            *listOf(
+                "You cancelled your order.",
+                "You've cancelled your last booking.",
+                "We've received your cancellation of your order.",
+            ).map { DateCase(it, "$it $RENEWS", RENEWAL) }.toTypedArray(),
+        )
+
+    @Test
+    fun aTrialThatOnlyMayEndOrAProbationGivesNothing() =
+        check(
+            mail("Your trial", "If your free trial ends on 12 March 2027, contact us."),
+            mail(
+                "Your trial",
+                "Your free trial ends on 12 March 2027. If you have questions, contact us.",
+                "TrialEnd 2027-03-12",
+            ),
+            mail("Your trial", "When your free trial ends on 12 March 2027, we charge you.", "TrialEnd 2027-03-12"),
+            mail("Votre contrat de travail", "Votre période d'essai se termine le 12 mars 2027."),
+            mail("Contratto di lavoro", "Il suo periodo di prova termina il 12 marzo 2027."),
+            mail("Votre essai", "Votre période d'essai se termine le 12 mars 2027.", "TrialEnd 2027-03-12"),
+        )
+
+    @Test
+    fun aLaterMailThatSaysSoTakesTheRenewalBack() {
+        fun endsIt(text: String) =
+            withdrawals("Ihr Abo", listOf(text), LocalDate(2027, 1, 12)).any { it.kind == DateKind.Renewal }
+
+        assertTrue(endsIt("Ihr Abo verlängert sich am 29.01.2027 nicht mehr."))
+        assertFalse(endsIt("Wenn Sie heute kündigen, verlängert sich Ihr Abo nicht mehr."))
+        assertFalse(endsIt("Ihr Abo verlängert sich nicht mehr jährlich, sondern monatlich."))
+    }
 }

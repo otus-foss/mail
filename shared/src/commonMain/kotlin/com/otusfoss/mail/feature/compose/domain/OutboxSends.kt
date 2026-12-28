@@ -23,6 +23,7 @@ internal class OutboxSends(
     private val checker: SendChecker,
     private val wake: (Instant) -> Unit,
     private val now: () -> Instant,
+    private val dropped: (id: String) -> Unit,
 ) {
     /** Sends [entry] now, or for the server to hold until [holdUntil]; see [MailOutbox.send]. */
     suspend fun deliver(
@@ -30,11 +31,21 @@ internal class OutboxSends(
         holdUntil: Instant?,
     ): Result<SentMessage?> =
         when (if (entry.attempted) earlierTry(entry) else SendCheck.NotSent) {
-            SendCheck.Unreachable -> sendFailure(SendFailure.Mail(MailFailure.Unreachable))
+            SendCheck.Unreachable -> retriedLater(entry)
             SendCheck.Sent -> gone(entry)
             SendCheck.Unconfirmable -> entries.unconfirmed(entry)
             SendCheck.NotSent -> submit(entry, holdUntil)
+            SendCheck.Canceled -> drop(entry).let { sendFailure(SendFailure.CanceledElsewhere) }
         }
+
+    /**
+     * The server cannot say yet, so [entry] waits for it. A Retry gave up the earlier failure with
+     * that, and the message goes by itself once the lookup says that it never did.
+     */
+    private suspend fun retriedLater(entry: OutboxEntry): Result<SentMessage?> {
+        entries.retrying(entry)
+        return sendFailure(SendFailure.Mail(MailFailure.Unreachable))
+    }
 
     private suspend fun submit(
         entry: OutboxEntry,
@@ -53,7 +64,7 @@ internal class OutboxSends(
                 }
             }
         val failure = (result.exceptionOrNull() as? SendException)?.failure
-        val sentEntry = trying.reminding(result.getOrNull()?.emailId, now())
+        val sentEntry = trying.reminding(result.getOrNull()?.emailId, now(), released = (time as? SendTime.Held)?.at)
         when {
             // A held message stays until its hold is over, so Undo and sending it early can find it.
             time is SendTime.Held && result.isSuccess -> reminders.hold(sentEntry.copy(held = result.getOrNull()))
@@ -90,7 +101,14 @@ internal class OutboxSends(
             SendCheck.Sent -> reminders.leave(entry.remindingFound())
             SendCheck.NotSent -> entries.replace(entry.copy(attempted = false, storedCopy = null))
             SendCheck.Unconfirmable -> entries.replace(entry.copy(problem = OutboxProblem.Unconfirmed))
+            SendCheck.Canceled -> drop(entry)
         }
+    }
+
+    /** Forgets [entry], whose send another client canceled, so its draft is sent only from a page. */
+    private suspend fun drop(entry: OutboxEntry) {
+        entries.remove(entry.id)
+        dropped(entry.id)
     }
 
     /**

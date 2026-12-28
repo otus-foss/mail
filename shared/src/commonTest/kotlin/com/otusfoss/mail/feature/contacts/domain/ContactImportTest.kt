@@ -1,8 +1,11 @@
 package com.otusfoss.mail.feature.contacts.domain
 
+import com.otusfoss.core.jscontact.Address
 import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.EmailAddress
 import com.otusfoss.core.jscontact.Name
+import com.otusfoss.core.jscontact.Note
+import com.otusfoss.core.jscontact.Organization
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -18,6 +21,28 @@ class ContactImportTest {
             ),
             listOf(book, work),
         )
+
+    @Test
+    fun thePreviewListsAddressesAMergeWouldAddFirst() {
+        val file =
+            Card(
+                emails =
+                    mapOf(
+                        "a" to EmailAddress("Grace@Example.org"),
+                        "b" to EmailAddress("new@example.org"),
+                        "c" to EmailAddress("g@navy.example"),
+                        "d" to EmailAddress("newer@example.org"),
+                    ),
+            )
+        val plan = ImportPlan(listOf(file), book, listOf(existing))
+        assertEquals(
+            listOf("new@example.org", "newer@example.org", "Grace@Example.org", "g@navy.example"),
+            plan.emailAddresses(file, ImportMode.Merge),
+        )
+        val inFileOrder = listOf("Grace@Example.org", "new@example.org", "g@navy.example", "newer@example.org")
+        assertEquals(inFileOrder, plan.emailAddresses(file, ImportMode.Skip))
+        assertEquals(inFileOrder, plan.emailAddresses(file, ImportMode.AddAsNew))
+    }
 
     @Test
     fun aMergeKeepsEveryAddressAndBookTheCardHad() {
@@ -40,6 +65,82 @@ class ContactImportTest {
                 .toSet(),
         )
         assertEquals(mapOf("home" to true, "work" to true), merged.addressBookIds)
+    }
+
+    @Test
+    fun aPreferredAddressInTheFileDoesNotReplaceTheOneMailFillsIn() {
+        val card = existing.copy(card = Card(emails = mapOf("x" to EmailAddress("grace@example.org"))))
+        val file =
+            Card(
+                emails =
+                    mapOf(
+                        "a" to EmailAddress("grace@example.org"),
+                        "b" to EmailAddress("stranger@example.com", pref = 1),
+                    ),
+            )
+        val plan = ImportPlan(listOf(file), book, listOf(card))
+        val after =
+            (
+                plan
+                    .edits(
+                        ImportMode.Merge,
+                        id = { "id" },
+                        uid = { "fresh" },
+                    ).single() as ContactEdit.Update
+            ).after
+        assertEquals(
+            "grace@example.org",
+            card
+                .copy(card = after)
+                .emails
+                .first()
+                .value,
+        )
+    }
+
+    @Test
+    fun aMergeAddsASecondPostalAddressCompanyAndNote() {
+        val card =
+            existing.copy(
+                card =
+                    existing.card.copy(
+                        addresses = mapOf("1" to Address(full = "1 Navy Yard")),
+                        organizations = mapOf("1" to Organization("US Navy")),
+                        notes = mapOf("1" to Note("Met in 1952")),
+                    ),
+            )
+        val file =
+            Card(
+                emails = mapOf("x" to EmailAddress("grace@example.org")),
+                addresses = mapOf("1" to Address(full = "2 Harvard Yard"), "2" to Address(full = "1 navy yard")),
+                organizations = mapOf("1" to Organization("Remington Rand")),
+                notes = mapOf("1" to Note("Met in 1952")),
+            )
+        val plan = ImportPlan(listOf(file), book, listOf(card))
+        val after =
+            (
+                plan
+                    .edits(
+                        ImportMode.Merge,
+                        id = { "id" },
+                        uid = { "fresh" },
+                    ).single() as ContactEdit.Update
+            ).after
+        assertEquals(
+            listOf("1 Navy Yard", "2 Harvard Yard"),
+            after.addresses
+                .orEmpty()
+                .values
+                .map { it.full },
+        )
+        assertEquals(
+            listOf("US Navy", "Remington Rand"),
+            after.organizations
+                .orEmpty()
+                .values
+                .map { it.name },
+        )
+        assertEquals(card.card.notes, after.notes)
     }
 
     @Test

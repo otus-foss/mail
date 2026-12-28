@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.settings.data
 
 import com.otusfoss.mail.core.mailbox.FolderKey
+import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.domain.MailBehavior
@@ -12,6 +13,7 @@ import com.otusfoss.mail.core.settingsfile.domain.ImportTarget
 import com.otusfoss.mail.core.settingsfile.domain.SettingsChange
 import com.otusfoss.mail.core.settingsfile.domain.SettingsImportMode
 import com.otusfoss.mail.core.settingsfile.domain.SettingsPart
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /** The settings file's sections of [MailBehavior], which [read] gives and [update] saves. */
@@ -38,7 +40,10 @@ private class BehaviorPart(
             } else {
                 behavior
             }
-        return JsonObject(jsonOf(named).values.filterKeys { it in section.keys })
+        // A file holds no views: neither their pins and sizes, nor a start page that is one.
+        val startsOnView = behavior.sidebar.startPage is SidebarPin.View
+        val keys = if (startsOnView) section.keys - START_PAGE else section.keys
+        return JsonObject(jsonOf(named.withViewsOf(MailBehavior())).values.filterKeys { it in keys })
     }
 
     override fun changes(
@@ -59,7 +64,7 @@ private class BehaviorPart(
         target: ImportTarget,
     ): MailBehavior {
         val pills = JsonValues(saved).string(PILLS)?.takeIf { PILLS in section.keys }?.let(InboxPill::decode)
-        return KeyValueMailBehaviorStore(jsonOf(this).with(saved, section.keys))
+        return KeyValueMailBehaviorStore(jsonOf(this).with(known(saved), section.keys))
             .read()
             .let { file -> file.withPills(pills?.let { list.pills.replacedBy(it, target) } ?: list.pills) }
             .let { file -> if (SIDEBAR in section.keys) file.withViewsOf(this) else file }
@@ -67,7 +72,21 @@ private class BehaviorPart(
             .withUndoSendOf(this)
             .staysAsClosedAs(this)
     }
+
+    /**
+     * [saved] without the choices this version does not know, which would read as their default,
+     * not as what is set here, and so could turn on a swipe to Trash or downloads on mobile data.
+     */
+    private fun MailBehavior.known(saved: JsonObject): Map<String, JsonElement> {
+        val read = jsonOf(KeyValueMailBehaviorStore(jsonOf(this).with(saved, CHOICE_KEYS)).read()).values
+        return saved.filter { (key, value) -> key !in CHOICE_KEYS || read[key] == value }
+    }
 }
+
+/** The settings that hold one of a fixed set of choices, or a bar of them. */
+private val CHOICE_KEYS =
+    setOf(START_TO_END, END_TO_START, ACTION_BAR_MODE, PREFETCH, REMOTE_IMAGES, PHOTO_CLEANING, START_PAGE) +
+        ActionBarPlace.entries.map(::barKey)
 
 /** [behavior] as the store keeps it. */
 private fun jsonOf(behavior: MailBehavior): JsonValues =

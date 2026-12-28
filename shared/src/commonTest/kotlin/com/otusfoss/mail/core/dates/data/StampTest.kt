@@ -18,11 +18,20 @@ class StampTest {
         assertEquals("2027-03-12 20:00 Z", read("20270312T2000Z"))
         assertEquals("2027-03-12 20:00", read("12.03.2027 20:00"))
         assertEquals("2027-03-02 09:00", read("2.3.2027 9:00"))
+        assertEquals("2027-03-12 20:00:45 Z", read("20270312T200045Z"))
     }
 
     @Test
     fun whatIsNoStampIsNotRead() {
-        listOf("next Friday", "2027-13-40", "20270312", "12.03.2027", "31.02.2027 20:00", "").forEach {
+        listOf(
+            "next Friday",
+            "2027-13-40",
+            "20270312",
+            "12.03.2027",
+            "31.02.2027 20:00",
+            "20270312T200099",
+            "",
+        ).forEach {
             assertNull(read(it), it)
         }
     }

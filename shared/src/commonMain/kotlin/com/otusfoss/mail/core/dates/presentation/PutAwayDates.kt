@@ -13,13 +13,14 @@ import kotlinx.datetime.plus
  * Puts the tickets of [mails], by default every mail of [message]'s conversation, away: those of
  * [today] and tomorrow that hold its row on top, so that neither brings it back. A later day, such
  * as the return leg of a trip, comes up on its own day before. Calling the result takes that back; null
- * when there was none to put away.
+ * when there was none to put away, and when that could not be saved, which also calls [unsaved].
  */
 internal fun MailDates.putAwayTickets(
     message: MailMessage,
     today: LocalDate,
     mails: List<MessageKey> = message.threadMails,
     by: AwayBy = AwayBy.Filing,
+    unsaved: () -> Unit = {},
 ): (() -> Unit)? {
     val days = today..today.plus(1, DateTimeUnit.DAY)
     val events = mails.associateWith(::events).filterValues { it.isNotEmpty() }
@@ -29,7 +30,10 @@ internal fun MailDates.putAwayTickets(
             .map { it.day }
             .filter { it in days }
             .maxOrNull() ?: message.placedBy?.at?.date
-    return last?.takeIf { events.isNotEmpty() }?.let { putAway(events.keys, it, by) }
+    if (last == null || events.isEmpty()) return null
+    val undo = putAway(events.keys, last, by)
+    if (undo == null) unsaved()
+    return undo
 }
 
 /** Those of [mails] that a save to Read later put away. */
@@ -47,15 +51,17 @@ private fun MailDates.putAway(
     mails: Collection<MessageKey>,
     day: LocalDate,
     by: AwayBy,
-): () -> Unit {
+): (() -> Unit)? {
     val saved = current
     val before = mails.associateWith { saved[it] }
     val removed = mails.associateWith { removals[it.loginId] }
-    write(
-        before.mapValues { (_, had) ->
-            by.set(had?.copy(until = maxOf(had.until, day)) ?: DateDecision(null, day), day)
-        },
-    )
+    val written =
+        write(
+            before.mapValues { (_, had) ->
+                by.set(had?.copy(until = maxOf(had.until, day)) ?: DateDecision(null, day), day)
+            },
+        )
+    if (!written) return null
     return {
         val now = current
         write(

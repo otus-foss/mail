@@ -9,6 +9,9 @@ import com.otusfoss.mail.core.messages.domain.EmailChangeStore
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
 import com.otusfoss.mail.core.reminders.domain.ReminderStore
+import com.otusfoss.mail.core.remoteimages.data.InMemoryRemoteImageCache
+import com.otusfoss.mail.core.remoteimages.domain.CachedImage
+import com.otusfoss.mail.core.remoteimages.domain.ImageType
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.compose.domain.OutboxStore
 import com.otusfoss.mail.feature.contacts.domain.CardKey
@@ -49,6 +52,7 @@ class StoppedAccountRemovalTest {
     private val folders = DeviceStore(InMemoryStringMapStore(), FolderChangeStore)
     private val contacts = InMemoryStringMapStore()
     private val reminders = DeviceStore(InMemoryStringMapStore(), ReminderStore)
+    private val images = InMemoryRemoteImageCache { true }
     private val patch = JsonObject(mapOf("name" to JsonPrimitive("Bills")))
     private val services =
         MailServices(
@@ -60,6 +64,7 @@ class StoppedAccountRemovalTest {
                     contacts = DeviceStore(contacts, ContactStore),
                     waiting = WaitingStores(DeviceStore(outbox, OutboxStore), changes, drafts),
                     reminders = reminders,
+                    images = ImageStores(cache = images),
                 ),
         )
 
@@ -119,6 +124,13 @@ class StoppedAccountRemovalTest {
             reminders.write(mapOf(lunch.mail to lunch))
             stopHalfway()
             assertEquals(mapOf(lunch.mail to lunch), reminders.read())
+        }
+
+    @Test
+    fun relayImagesAreKeptAgain() =
+        runTest {
+            stopHalfway()
+            assertTrue(images.write(ada, "https://images.example/a.png", CachedImage(byteArrayOf(1), ImageType.Png)))
         }
 
     @Test

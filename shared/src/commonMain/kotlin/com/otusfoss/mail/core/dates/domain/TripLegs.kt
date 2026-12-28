@@ -16,12 +16,13 @@ internal fun tripDay(
 ): List<Mention> {
     val heading = lines[index]
     val date = heading.dates.singleOrNull()?.takeIf { BlockWords.outbound.containsMatchIn(heading.folded) }
+    val headings = (index + 1..index + LINES_TO_A_TIME).mapNotNull(lines::getOrNull).firstOrNull { it.headsHours() }
     val (at, time) =
         date?.let {
             (index + 1..index + LINES_TO_A_TIME)
                 .asSequence()
                 .takeWhile { at -> lines.getOrNull(at)?.dates?.isEmpty() == true }
-                .firstNotNullOfOrNull { at -> lines[at].timeToLeave()?.let { at to it } }
+                .firstNotNullOfOrNull { at -> lines[at].timeToLeave(headings)?.let { at to it } }
         } ?: return emptyList()
     return lines.leg(Day(index, date, date.range), time, index..at, pair = false, context)
 }
@@ -62,12 +63,31 @@ private fun List<DateLine>.leg(
     return listOfNotNull(found).firstOfEachDay()
 }
 
-/** The time of a line that says when to leave: one of its cells opens with it, and it names no other. */
-private fun DateLine.timeToLeave(): EventTime? {
+/**
+ * The time of a line that says when to leave: one of its cells opens with it, and it names no other.
+ * Under [headings] it is the departure's cell, and none when they head only other hours.
+ */
+private fun DateLine.timeToLeave(headings: DateLine? = null): EventTime? {
     if (BlockWords.notLeaving.containsMatchIn(folded)) return null
-    val cell = cells.firstOrNull { BlockWords.bareTime.matchesAt(folded, it.first) }
+    val names = headings?.let { it.cells.map(it.folded::substring) }.orEmpty()
+    val leaving = names.indexOfFirst(BlockWords.leavingColumn::matches)
+    val under =
+        when {
+            names.isEmpty() -> cells
+            leaving >= 0 && cells.size == names.size -> listOf(cells[leaving])
+            else -> emptyList()
+        }
+    val cell = under.firstOrNull { BlockWords.bareTime.matchesAt(folded, it.first) }
     return cell?.let { timeFrom(it.first) }
 }
+
+/** Whether this line heads columns of hours: of leaving, of boarding or of arriving. */
+private fun DateLine.headsHours(): Boolean =
+    cells.size > 1 &&
+        cells.map(folded::substring).any {
+            BlockWords.leavingColumn.matches(it) || BlockWords.arrivalColumn.matches(it) ||
+                BlockWords.notLeaving.containsMatchIn(it)
+        }
 
 private fun DateLine.headsTheWayBack(): Boolean =
     BlockWords.homeward.matches(folded.substring(cells.first())) || headsADatedWayBack()

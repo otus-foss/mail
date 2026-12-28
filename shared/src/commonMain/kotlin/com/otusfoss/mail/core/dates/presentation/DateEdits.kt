@@ -33,7 +33,10 @@ internal class DateEdits(
     private var saving: Boolean? = null
 
     /** Puts the tickets of [message] away now; calling the result takes that back. */
-    fun putAway(message: MailMessage): () -> Unit = dates.putAwayTickets(message, today()) ?: {}
+    fun putAway(
+        message: MailMessage,
+        unsaved: () -> Unit = {},
+    ): () -> Unit = dates.putAwayTickets(message, today(), unsaved = unsaved) ?: {}
 
     /** Runs [apply], which [saves] a message to Read later or takes it out. */
     fun readLater(

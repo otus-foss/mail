@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.dates.domain
 
-import com.otusfoss.mail.core.messages.domain.notificationSubject
 import kotlinx.datetime.LocalDate
 
 // The visits that a later mail of a conversation takes back, gathered from every way of saying so.
@@ -8,7 +7,7 @@ import kotlinx.datetime.LocalDate
 /** Whether [text] holds a word of any of the ways in which a visit goes. */
 internal fun maySpeakOfAVisit(text: String): Boolean =
     mayCallOff(text) || mayTakeAServiceOff(text) || mayFailADay(text) || mayGiveUp(text) ||
-        mayGiveAnotherDay(text) || mayTellOfTrouble(text)
+        mayGiveAnotherDay(text) || mayTellOfTrouble(text) || mayLeaveOpen(text)
 
 /**
  * The visits and bookings that do not happen as they stood: cancelled, moved or "fällt aus". Unlike
@@ -37,7 +36,7 @@ internal fun visitsOff(
     val ofAVisit = booked || !endsAPlan
     val calling =
         once.filter { callsAVisitOff(it.words, booked) || (ofAVisit && saysItIsGivenUp(it.words)) } +
-            heading.filter { ofAVisit && isOffInTheSubject(it.words, title) }
+            heading.filter { ofAVisit && isOffInTheSubject(it.words) }
     val said = calledOffForTheReader(calling, all)
     val taken = Taken.of(said, arrived)
     val moved = movesIt(said, all)
@@ -53,13 +52,13 @@ internal fun visitsOff(
     return named + listOfNotNull(Withdrawal(DateKind.Event, moved = moved).takeIf { any })
 }
 
-/** A reply's subject is older than the reply, so it moves nothing: the new day may stand by then. */
-private fun isOffInTheSubject(
-    words: String,
-    title: String,
-): Boolean =
-    !isOffForAnother(words) &&
-        (saysInASubject(words) || (title.notificationSubject(allowForwards = false) != null && movesAVisit(words)))
+private fun isOffInTheSubject(words: String): Boolean =
+    !isOffForAnother(words) && !isOfAnOrderOrBill(words) && (saysInASubject(words) || movesAVisit(words))
+
+/** "Order cancelled" and "Invoice cancelled" take no visit with them. */
+private fun isOfAnOrderOrBill(words: String): Boolean =
+    (ORDER_WORDS.containsMatchIn(words) || OWED_MONEY.containsMatchIn(words)) &&
+        !namesABooking(ORDER_WORDS.replace(words, " "))
 
 private fun callsAVisitOff(
     sentence: String,
@@ -67,7 +66,7 @@ private fun callsAVisitOff(
 ): Boolean {
     val words = asDone(sentence)
     val known = saysCalledOff(words) && (namesAVisit(words) || (booked && saysItsStateIsOff(words)))
-    return known || mayBeOff(sentence)
+    return known || mayBeOff(sentence) || leavesTheVisitOpen(sentence)
 }
 
 private fun isInTrouble(mail: List<Said>): Boolean =

@@ -10,6 +10,8 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.objects
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.messages.data.FetchedMail
+import com.otusfoss.mail.core.messages.data.WantedMail
 import com.otusfoss.mail.core.messages.data.boxes
 import com.otusfoss.mail.core.messages.data.fetchMail
 import com.otusfoss.mail.core.messages.data.saveMail
@@ -90,7 +92,8 @@ internal class MailAccountLists(
         val listings = growing.map { it.key }.zip(nextPages(growing, saved, shown)).toMap()
         val rows = listings.mapValues { (_, listing) -> listing.ids.take(listing.listed ?: listing.ids.size) }
         val added = rows.flatMap { (key, ids) -> ids - shown[key]?.ids.orEmpty().toSet() }
-        store(listings, (added + older.values.flatMap { it.ids }).toSet(), changes = null)
+        // The lists without a next page are on screen too, so none of them makes room for the others.
+        store(saved + listings, (added + older.values.flatMap { it.ids }).toSet(), changes = null)
         rows.forEach { (key, ids) -> lengths.show(loginId, key, ids.size) }
         older.forEach { (key, rows) -> lengths.show(loginId, key, rows.shown + rows.ids.size) }
     }
@@ -106,9 +109,20 @@ internal class MailAccountLists(
         conversations: Boolean,
     ): Listing {
         val collapse = mapOf("collapseThreads" to JsonPrimitive(conversations))
-        val found = connection.call(QueryMethod(EmailType, accountId, filter, receivedOrder(sort), page, collapse))
-        val applied = found.limit?.toInt()?.coerceAtMost(page) ?: page
-        return Listing(found.ids, hasMore = found.ids.size >= applied)
+        var ids = emptyList<String>()
+        var full: Boolean
+        // A server may answer with fewer rows than asked for (RFC 8620, section 5.5), so ask on from there.
+        do {
+            val asked = page - ids.size
+            val arguments = collapse + ("position" to JsonPrimitive(ids.size))
+            val found =
+                connection.call(QueryMethod(EmailType, accountId, filter, receivedOrder(sort), asked, arguments))
+            val more = (ids + found.ids).distinct()
+            // A server that ignores the position repeats its rows, so an answer without a new one ends the list.
+            full = more.size > ids.size && found.ids.size >= (found.limit?.toInt()?.coerceAtMost(asked) ?: asked)
+            ids = more
+        } while (full && ids.size < page)
+        return Listing(ids, hasMore = full)
     }
 
     /** Whether the cache lacks any of the mail [rowIds] need, which [keep] then loads. */
@@ -116,7 +130,9 @@ internal class MailAccountLists(
         !cache.wantedMail(loginId, rowIds, ObjectChanges.NONE, ObjectChanges.NONE).isEmpty
 
     /** Loads and saves what [rowIds] need that the cache lacks. */
-    suspend fun keep(rowIds: Set<String>) = store(emptyMap(), rowIds, changes = null)
+    suspend fun keep(rowIds: Set<String>) {
+        store(emptyMap(), rowIds, changes = null)
+    }
 
     /**
      * Brings the login's cached mail up to date, as [refresh] does, unless it is [upToDate], and
@@ -127,8 +143,10 @@ internal class MailAccountLists(
         upToDate: Boolean = false,
     ): Set<String> {
         val changes = if (upToDate) null else account.mailChanges(mailboxes, cache, lists = emptyList())
-        store(emptyMap(), ids, changes)
-        return ids - cache.heldIds(loginId, CacheKind.Email, ids)
+        val (wanted, fetched) = store(emptyMap(), ids, changes)
+        // Told by the server's answers: reading the cache back can fail and find nothing.
+        val unanswered = wanted.rows + wanted.kept.rows.keys - fetched.rows.map { it.id }.toSet()
+        return ids.intersect(unanswered + changes?.emails?.destroyed.orEmpty())
     }
 
     /**
@@ -171,7 +189,7 @@ internal class MailAccountLists(
         listings: Map<String, Listing>,
         rowIds: Set<String>,
         changes: MailChanges?,
-    ) {
+    ): Pair<WantedMail, FetchedMail> {
         val emails = changes?.emails ?: ObjectChanges.NONE
         val threads = changes?.threads ?: ObjectChanges.NONE
         val wanted = cache.wantedMail(loginId, rowIds, emails, threads)
@@ -183,8 +201,9 @@ internal class MailAccountLists(
                 putValue(SYNCED_AT, now().toString())
             }
             saveMail(fetched)
-            putListings(listings, use, now())
+            if (listings.isNotEmpty()) putListings(listings, use, now())
         }
+        return wanted to fetched
     }
 }
 

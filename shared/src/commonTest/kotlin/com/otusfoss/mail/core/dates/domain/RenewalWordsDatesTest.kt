@@ -40,4 +40,11 @@ class RenewalWordsDatesTest {
             DateCase("days", "Your 30-day free trial ends on 29 January.", TRIAL),
             DateCase("Tage", "Deine Testphase von 30 Tagen endet am 29.01.2027.", TRIAL),
         )
+
+    @Test
+    fun aCountOfDaysIsNoDayInSeptember() =
+        check(
+            tuesday("set", "Renewal date: set 30 days after activation.", subject = "Your plan"),
+            tuesday("a day", "Your membership renews on 30 Sep 2027.", "Renewal 2027-09-30"),
+        )
 }

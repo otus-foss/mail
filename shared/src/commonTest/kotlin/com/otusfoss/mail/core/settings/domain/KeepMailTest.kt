@@ -27,6 +27,21 @@ class KeepMailTest {
     }
 
     @Test
+    fun aRemovedAccountTakesItsFolderPillsAndTheAddressesLastWrittenFrom() {
+        val kept = InboxPill.Folder("bob", "1")
+        val behavior =
+            MailBehavior(
+                list = ListBehavior(listOf(InboxPill.Folder("ada", "1"), InboxPill.Filter.Unread, kept)),
+                write = WriteBehavior(recentFrom = listOf("ada@example.org")),
+            )
+
+        val after = behavior.withoutAccount("ada")
+
+        assertEquals(listOf(InboxPill.Filter.Unread, kept), after.list.pills)
+        assertEquals(emptyList(), after.write.recentFrom)
+    }
+
+    @Test
     fun choicesSurviveTheirSavedLinesWithSpacesInTheLoginId() {
         val choices = mapOf(adaId to KeepMail.Everything, "bob" to KeepMail.Month)
 

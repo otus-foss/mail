@@ -1,17 +1,30 @@
 package com.otusfoss.mail.core.reminders.presentation
 
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.ThreadMember
+import com.otusfoss.mail.core.messages.presentation.EditedList
 import com.otusfoss.mail.core.messages.presentation.MailEdit
+import com.otusfoss.mail.core.messages.presentation.MailEdits
+import com.otusfoss.mail.core.messages.presentation.MoveToasts
+import com.otusfoss.mail.core.messages.presentation.delete
 import com.otusfoss.mail.core.reminders.data.DeviceReminders
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.ReminderReturn
 import com.otusfoss.mail.testing.ADA_INBOX
 import com.otusfoss.mail.testing.ADA_LOGIN
+import com.otusfoss.mail.testing.adaServices
+import com.otusfoss.mail.testing.conversationOf
 import com.otusfoss.mail.testing.mailMessage
+import com.otusfoss.mail.testing.noReplyReminder
 import com.otusfoss.mail.testing.reminder
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -39,6 +52,28 @@ class ReminderEditsTest {
 
             edits.reverted(leaving(row, discards = true))
             assertEquals(listOf(waiting), kept())
+        }
+
+    @Test
+    fun deletingForGoodKeepsTheReplyCheckOfMailThatStays() =
+        runTest {
+            val check = noReplyReminder("s1", Instant.parse("2026-10-16T12:00:00Z"))
+            reminders.set(waiting)
+            reminders.set(check)
+            val binned = row.location.copy(mailboxId = "t", mailboxRole = MailboxRole.Trash)
+            val members =
+                listOf(
+                    ThreadMember("m1", setOf("t"), "t", mailboxRole = MailboxRole.Trash),
+                    ThreadMember("s1", setOf("s"), "s", mailboxRole = MailboxRole.Sent),
+                )
+            // The server's answer plays no part, so the delete is never sent.
+            val unsent = CoroutineScope(Job().apply { cancel() })
+            val edits = MailEdits(adaServices { error("Unused") }.writer, unsent, MoveToasts(ToastState(), this))
+            edits.observe(edits())
+
+            edits.delete(NoList, listOf(row.copy(location = binned, conversation = conversationOf(members))))
+
+            assertEquals(listOf(check), kept())
         }
 
     @Test
@@ -119,6 +154,16 @@ class ReminderEditsTest {
             edits.reverted(leaving(row))
             assertEquals(emptyList(), kept())
         }
+
+    private object NoList : EditedList {
+        override val mailScope = MailScope.Inbox
+        override val messages = emptyList<MailMessage>()
+        override val failures = emptyFlow<String>()
+
+        override fun refresh() = Unit
+
+        override fun report(text: String) = Unit
+    }
 
     private fun TestScope.edits() = ReminderEdits(reminders, this) { MailScope.Inbox }
 

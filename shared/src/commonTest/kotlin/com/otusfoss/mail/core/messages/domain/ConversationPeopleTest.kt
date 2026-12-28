@@ -7,6 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+private const val REPEATS = 50_000
+
 class ConversationPeopleTest {
     private val ada = MailSender("Ada", "ada@example.org")
     private val alias = MailSender("Ada", "Lovelace@Example.org")
@@ -36,6 +38,11 @@ class ConversationPeopleTest {
         last: ThreadEmail,
         senders: List<MailSender>,
     ) = MailConversation("t1", 3, last, senders, answered = false, members = emptyList())
+
+    @Test
+    fun aSubjectThatRepeatsAPrefixThousandsOfTimesIsReadWithoutOverflowing() {
+        assertEquals("Plans", threadSubject("Re: ".repeat(REPEATS) + "Plans"))
+    }
 
     private val received = ReceivedAt("2026-10-05", "10:00")
 
@@ -116,6 +123,9 @@ class ConversationPeopleTest {
         val listed = message().copy(body = "Short", preview = "Short")
         assertEquals("Short", listed.withContent(null).body)
         assertEquals("Short", listed.withContent(MessageContent("", truncated = true, html = null)).body)
+        // A page of pictures alone has no words, and the preview may not be what it shows.
+        val pictures = MessageHtml("<img src=x>", remoteContent = false, truncated = false)
+        assertEquals("", listed.withContent(MessageContent("", truncated = false, html = pictures)).body)
         val full = listed.withContent(MessageContent("Short, and the rest", truncated = false, html = null))
         assertEquals("Short, and the rest", full.body)
         assertEquals("Short", full.preview)

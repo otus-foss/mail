@@ -60,8 +60,13 @@ Otherwise its count is the same query with `limit: 0`, `calculateTotal: true`, a
 `collapseThreads`, one per login, summed; each panel session reads each login's mailboxes once.
 A typed search is one `Email/query` per login: the scope's mailboxes joined with `OR`, the applied
 filters' conditions, and one `text`, `subject`, or `body` condition per word, so words can match
-different fields. It asks for no `calculateTotal`; a full page means there may be more. How words
-match is the server's choice (RFC 8621, section 4.4.1).
+different fields. It asks for no `calculateTotal`; a full page means there may be more, and when the
+server answers with fewer rows than asked for, the search asks on from there. How words match is the
+server's choice (RFC 8621, section 4.4.1).
+
+`collapseThreads` covers a whole query, so Scheduled, which lists each send, has a search and a count
+query of its own beside the other folders. While a draft waits on the device, Drafts is searched on
+its own too, and the server copy it replaces or discards is left out of the results.
 The From and To lines also search beyond the loaded rows as the user types: `Email/query` with a `from`, or `to` and
 `cc`, text condition and `collapseThreads`, the newest 20, then each distinct address, plus the
 address book's contacts.
@@ -97,10 +102,16 @@ folder, and refuses to destroy from any other folder.
 The list shows each email's `preview`. An open message loads its body with a second `Email/get`
 (`JmapMessageBodies`): the `textBody` and `htmlBody` parts with `fetchTextBodyValues` and `fetchHTMLBodyValues`, and
 values up to 1 MB per part. The text shows the preview at once and then the full text, which replies and
-forwards quote. The text is the `textBody` parts' values (RFC 8621, section 4.1.4), with each
-part's `type`. When a message has no plain alternative, that part is `text/html`, read as plain text. It drops comments and the content of `script`, `style`, `title`, and `template`, breaks
-lines at blocks and `<br>`, removes other tags, and decodes character references, in one pass that
-tolerates broken markup. A part longer than the limit comes back cut off with `isTruncated`. When
+forwards quote. A message with a `text/html` part has the text that its HTML shows: the `htmlBody`
+parts, HTML read as plain text, with each line of a `blockquote` marked by ">". Its plain alternative
+is not quoted, since the reader does not see it. A message without HTML has its `textBody` parts'
+values (RFC 8621, section 4.1.4), with each part's `type`.
+
+Reading HTML as text drops what the reader does not see, by Core's
+[rule for hidden text](https://github.com/otus-foss/core/blob/main/docs/designsystem.md#what-a-reader-does-not-see),
+comments, and the content of `script`, `style`, `title`, and `template`. It breaks lines at blocks
+and `<br>`, removes other tags, and decodes character references, in one pass that tolerates broken
+markup. A part longer than the limit comes back cut off with `isTruncated`. When
 another part's text follows the cut, the body says "[Part of the message is missing here.]" where
 the part stops. When the cut is at the end, the message has `bodyTruncated`: the open message says
 only its start was loaded, and a reply or forward ends the quoted text with "[The rest of the
@@ -108,9 +119,13 @@ original message is not included.]".
 
 When an `htmlBody` part is `text/html`, the reader shows the HTML body instead of the text; otherwise
 it keeps the text body. Plain parts between HTML parts keep their line breaks, and parts without a
-value, such as inline `cid:` images, are left out. A failed load also keeps the text body. The body
-shows as soon as it is read, from the device or the server, and shows again with its inline `cid:`
-images once they download.
+value, such as inline `cid:` images, are left out. A blank text or HTML alternative gives way to the
+one that has something to show. HTML of pictures alone shows as it is, and a reply to it quotes no
+words. A cut HTML part is marked like a cut text part, and the open message
+says above the HTML that only its start was loaded. The files are the `attachments` and the images,
+sound, and video a mixed body holds between its text, without the images the HTML shows by `cid:`. A
+failed load also keeps the text body. The body shows as soon as it is read, from the device or the
+server, and shows again with its inline `cid:` images once they download.
 
 Drafts (`JmapComposeMail`, RFC 8621 sections 2, 4.6, and 6) live in the mail account:
 
@@ -118,8 +133,10 @@ Drafts (`JmapComposeMail`, RFC 8621 sections 2, 4.6, and 6) live in the mail acc
   `Email/set`. Saving and sending share the copies whose save lost its answer and the uploaded
   signature images.
   It creates the Email with keywords `$draft` and `$seen`, the addresses, the subject,
-  `inReplyTo` and `references` when set, and a single `text/plain` body (`bodyValues` and
-  `textBody`). Email content cannot change, so a second `Email/set` destroys the previous copy.
+  `inReplyTo` and `references` when set, and the body (`DraftEmail`): plain text alone, or with HTML
+  as alternatives when the draft is formatted, its inline images in `multipart/related` and its
+  files in `multipart/mixed`. Email content cannot change, so a second `Email/set` destroys the
+  previous copy.
   Each operation in one call succeeds or fails alone (RFC 8620, section 5.3), so that destroy
   waits until the server has created the new Email; a rejected save keeps the old copy. When the
   destroy fails, the save still succeeds and the old copy stays in Drafts as a duplicate.
@@ -128,15 +145,16 @@ Drafts (`JmapComposeMail`, RFC 8621 sections 2, 4.6, and 6) live in the mail acc
   server problem.
 - Sender addresses come from `Identity/get`, only when the mail account and the session advertise
   `urn:ietf:params:jmap:submission`. Without it, or when the call fails, the list is empty.
-  Sending (`EmailSubmission/set`) is not implemented.
+    Sending stores a copy and submits it by its id with `EmailSubmission/set`; see
+    [Compose](compose.md#sending).
 - An opened mail in Sent reads its submissions' `deliveryStatus` once, with `EmailSubmission/query`
   by `emailIds` and `EmailSubmission/get`, and names each recipient marked `delivered: "no"`. A
   server without `urn:ietf:params:jmap:submission`, or one that no longer keeps the submission,
   shows nothing.
 
 Mail passes its own storage names to the library's login stores: `otus_accounts` and
-`otus.account.credentials` on Android, `otus.accounts` and `otus.mail.account` on iOS. Changing them
-would lose saved accounts.
+`otus.account.credentials` on Android, and the Keychain service `otus.mail.account` on iOS, where the
+list of logins is a [file](storage.md) left out of backups. Changing them would lose saved accounts.
 
 ### Mail lists and the device cache
 
@@ -146,7 +164,8 @@ thread emails with only their people, date, keywords, and mailboxes, the thread 
 `Email` and `Thread` states, and the listings. A listing is one mailbox's query (the mailbox with
 the page's sort), or, once a filter narrows the page, one query over all of its mailboxes joined
 with `OR`, so a filter over many folders loads one page and not one per folder. It holds the row
-email ids loaded so far, in order, and whether the server has more. Each login keeps its 40 most
+email ids loaded so far, in order, whether the server has more, and the query state. Each login
+keeps its 40 most
 recently loaded listings.
 
 A refresh (`messages`) takes these requests per login:
@@ -157,9 +176,13 @@ A refresh (`messages`) takes these requests per login:
    state, the server refuses a `/changes` call (such as with `cannotCalculateChanges`), or the
    changes run past four pages, the login's cached emails or threads are dropped, except those the
    page's lists need, and the state from the empty `/get` is saved.
-2. One `Email/query` per listing of the page, with `collapseThreads` and `calculateTotal`, for as
-   many rows as the listing shows since the app started and at least 50. The listing has more when `position` plus
-   the returned ids is below `total`, or, without a total, when the page came back full.
+2. One call per listing of the page. A saved listing with a query state asks `Email/queryChanges`
+   (RFC 8620, section 5.6) up to its last row and splices the changes into its ids. The others ask
+   `Email/query` with `collapseThreads` and `calculateTotal`, for as many rows as the listing shows
+   since the app started and at least 50. A listing whose changes the server refuses, such as more
+   than 250 of them, or that would keep fewer than 50 rows while the server has more, loads again
+   with `Email/query`. A queried listing has more when `position` plus the returned ids is below
+   `total`, or, without a total, when the page came back full.
 3. Only when something is missing or changed: `Email/get` of the rows the cache lacks, each with
    `Thread/get` of their threads and an `Email/get` of those threads' emails by back-reference
    (RFC 8621, sections 3 and 4.4); `Thread/get` of cached rows' threads that are missing or changed,
@@ -180,7 +203,7 @@ usable: step 3 asks for their marks and `receivedAt`, reads the threads' email i
 only the emails the cache lacks, which takes one more request when there are any. A `receivedAt` that
 differs means the server gave the id to another email, so every row is read in full.
 
-The queries of step 2 share the request of step 1 while they fit in it, asked for the mailboxes the
+The calls of step 2 share the request of step 1 while they fit in it, asked for the mailboxes the
 device knows. When the server's mailboxes turn out to differ, or it refuses such a query, the lists
 still missing follow in a request of their own.
 
@@ -237,14 +260,27 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
 
 - The event on the server with the same `uid` is compared with the file by `sequence`, then
   `updated`, and the newer one shows. A higher sequence with a new time says where it moved from
-  and asks again.
+  and asks again. When nothing has the file's `uid`, the uids of the mail's
+  [booking](dates.md#the-calendar) are looked up.
+- Only a mail from the file's organizer changes or calls off an event that somebody organizes. From
+  anyone else such an event shows as the calendar holds it.
+- A file that asks for an answer (`method` is `request`), names an organizer who is not one of the
+  user's own addresses, and lists the user as a guest can be answered whoever mailed it, as when a
+  shared calendar or an assistant sends it. When the calendar already holds the meeting, the answer is
+  for the stored one, and only if it has the same organizer. The opened card then ends with **Your
+  answer goes to** and the organizer's address, never the name the file gives. Saving a new event
+  sends a reply to that organizer and invites nobody.
+- Any other file is an event to keep, saved without its guests.
 - The event goes to the calendar that already has it, else the account's default, else the first
   the user can write to. The opened invitation names it, and tapping the name picks another. Once
   answered, the calendar stands under the time, where the invitation said before how it fits into the
   day.
 - Answering sets the user's `participationStatus` with `CalendarEvent/set` and
-  `sendSchedulingMessages`, so the server replies to the organizer. An event the user is not asked
-  about is only added.
+  `sendSchedulingMessages`, so the server replies to the organizer. An event stays in the calendar it
+  is in unless the user picks another. An event the user is not asked about is only added. Nothing is
+  sent for a time the card did not show: it takes the new one and asks again.
+- **Remove** is offered for a called-off event, and for one this device added that nobody else is in
+  and that does not repeat.
 - `InvitationFile` in Core's `jmap-calendars` compares the file with the stored event and makes the
   change that saves an answer. Calendar uses it too: its Invitations list also has the invitations that
   are only in a mail. An answer in one app takes the question away in the other at its next sync.

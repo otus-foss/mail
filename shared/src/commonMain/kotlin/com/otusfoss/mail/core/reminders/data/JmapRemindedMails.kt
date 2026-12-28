@@ -44,15 +44,25 @@ internal class JmapRemindedMails(
     private val mailboxes: Mailboxes,
     private val drafts: WaitingDraftList,
 ) : RemindedMails {
-    override suspend fun find(reminder: Reminder): MailLookup =
-        if (isDeviceDraftId(reminder.emailId)) {
-            drafts
-                .waiting(reminder.loginId)
-                .firstOrNull { it.id == reminder.emailId && !it.discarded }
-                ?.let { MailLookup.Found(it.reminded()) } ?: MailLookup.Gone
-        } else {
-            connections.withMailAccount(reminder.loginId) { onServer(it, reminder) } ?: onDevice(reminder)
+    override suspend fun find(reminder: Reminder): MailLookup {
+        val waiting = drafts.waiting(reminder.loginId)
+        return when {
+            isDeviceDraftId(reminder.emailId) -> {
+                waiting
+                    .firstOrNull { it.id == reminder.emailId && !it.discarded }
+                    ?.let { MailLookup.Found(it.reminded()) } ?: MailLookup.Gone
+            }
+
+            // A discarded draft waits for the server, which may still refuse to destroy it.
+            waiting.any { it.discarded && it.draft.emailId == reminder.emailId } -> {
+                MailLookup.Unknown
+            }
+
+            else -> {
+                connections.withMailAccount(reminder.loginId) { onServer(it, reminder) } ?: onDevice(reminder)
+            }
         }
+    }
 
     private suspend fun onServer(
         account: MailAccount,

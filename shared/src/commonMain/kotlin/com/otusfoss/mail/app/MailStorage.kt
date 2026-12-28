@@ -35,7 +35,8 @@ private suspend fun MailServices.measureStorage(): Map<String, StorageUse> {
             .mapValues { it.value.sum() }
     // Unlike logins(), this fails when the saved logins cannot be read.
     return notificationLogins().associate { login ->
-        val images = stores.images.cache?.bytes(login.id) ?: 0L
+        val kept = stores.images.cache
+        val images = if (kept == null) 0L else kept.bytes(login.id) ?: throw DownloadFolderException("Cannot count")
         login.id to StorageUse((mail[login.id] ?: 0L) + images, files[storedName(login.id)] ?: 0L)
     }
 }

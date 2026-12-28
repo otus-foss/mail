@@ -58,7 +58,7 @@ class GooglePushRegistrationTest {
         }
     private val login = JmapLogin("ada", "https://example.org/jmap/session", "ada", "Ada")
     private val state = InMemoryStringMapStore()
-    private val subscriptions = MailServices().pushSubscriptions(state, "test-device", MailPush.Changes)
+    private val subscriptions = MailServices().pushSubscriptions(state, { "test-device" }, MailPush.Changes)
     private var key: String? = KEY
     private val registration by lazy { registrar { key } }
 

@@ -11,6 +11,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 
 /** Ada's login at the mock server, which accepts her with the password `secret`. */
 val ADA_LOGIN = JmapLogin("ada", "https://mail.example.org/.well-known/jmap", "ada@example.org", "Ada")
@@ -60,8 +61,9 @@ fun stalwartLike(
 
 /**
  * [stalwartLike] that also serves [files], by blob id, at [DOWNLOAD_SESSION]'s download URL. It
- * answers on [dispatcher], or on Ktor's IO threads without one. Each upload gets the
- * blob id [upload] gives its bytes; the server refuses one it gives none.
+ * answers on [dispatcher], or without one a request at a time, since tests note the requests in plain
+ * lists that two logins would write to at once. Each upload gets the blob id [upload] gives its bytes;
+ * the server refuses one it gives none.
  */
 fun stalwartLike(
     session: String,
@@ -81,7 +83,7 @@ fun stalwartAnswering(
 ): MockEngine =
     MockEngine(
         MockEngineConfig().apply {
-            this.dispatcher = dispatcher
+            this.dispatcher = dispatcher ?: Dispatchers.Default.limitedParallelism(1)
             addHandler { request ->
                 val path = request.url.encodedPath
                 val signedIn = request.headers[HttpHeaders.Authorization] == ADA_SECRET_HEADER

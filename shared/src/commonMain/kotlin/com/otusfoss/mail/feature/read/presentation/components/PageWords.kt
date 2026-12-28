@@ -38,7 +38,7 @@ internal fun pageWords(
     val content = (body as? PageBody.Loaded)?.content
     return listOfNotNull(
         pageFiles(lines, page, content)?.let { filesWord(lines, page, it, PageLine.Files) },
-        messagesWord(lines, index, grow),
+        messagesWord(lines, index, grow, dates),
     ) + rest.map { factWord(lines, page, it, grow, copyCode, dates) } +
         listOfNotNull(lines.look.imagesWord(page, body, relayImages))
 }

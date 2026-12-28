@@ -15,6 +15,12 @@ object Keywords {
      * it, so new mail in it does not notify. Not a registered keyword, so other apps ignore it.
      */
     const val MUTED = "\$muted"
+
+    /**
+     * Marks the sent copy of a mail Mail wrote to leave a list, so the list's address does not count
+     * as one the user wrote to. Not a registered keyword, so other apps ignore it.
+     */
+    const val UNSUBSCRIBE = "otus-unsubscribe"
 }
 
 internal val EmailObject.isSeen: Boolean

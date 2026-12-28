@@ -51,7 +51,7 @@ class AttachmentCache(
         progress: (Long) -> Unit,
     ): StoredFile? {
         val entry = entry(message, file, progress) ?: return null
-        val marked = onDevice { folder.setKept(entry.key, kept = true) } ?: false
+        val marked = onDevice { retention.keep(entry.key) } ?: false
         return if (marked) file.stored(entry.copy(kept = true)) else null
     }
 
@@ -90,12 +90,12 @@ class AttachmentCache(
     }
 
     /**
-     * Streams [file] into [growing], after the bytes an earlier try left there. A server that sends
-     * more than the size the message gives, which is the decoded size (RFC 8621, section 4.1.4), is
-     * stopped, so it cannot fill the disk. A size of 0 or less means the server did not give one.
-     * Such a file may take up to the retention budget, since a larger one would push every other
-     * unkept file out anyway. It never continues, because nothing tells whether the server still
-     * has the same bytes.
+     * Streams [file] into [growing], after the bytes an earlier try left there. The message gives its
+     * decoded size (RFC 8621, section 4.1.4): a server that sends more is stopped, so it cannot fill
+     * the disk, and one that ends with less gave a file that is not whole. A size of 0 or less means
+     * the server did not give one. Such a file may take up to the retention budget, since a larger one
+     * would push every other unkept file out anyway. It never continues, because nothing tells whether
+     * the server still has the same bytes.
      */
     private suspend fun receive(
         message: MailMessage,
@@ -115,7 +115,8 @@ class AttachmentCache(
                 }
             }
         val reached = stream.stream(message, file, limited)
-        if (!reached) throw if (sized) TransferInterruptedException() else TransferRefused()
+        val whole = reached && (!sized || growing.bytes == file.size)
+        if (!whole) throw if (sized && !reached) TransferInterruptedException() else TransferRefused()
     }
 
     private suspend fun lockOf(key: StoredKey): Mutex = locks.withLock { fileLocks.getOrPut(key) { Mutex() } }

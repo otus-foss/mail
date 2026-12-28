@@ -28,7 +28,7 @@ internal fun DateLine.isSettledRow(status: Int = -1): Boolean =
  */
 internal fun List<List<DateLine>>.withoutSettledItems(): List<List<DateLine>> {
     val said = flatten().distinct().flatMap { it.statuses() }
-    if (said.none { OPEN.containsMatchIn(it) } || said.none { it.saysSettled() }) return this
+    if (said.none { it.leavesOpen() } || said.none { it.saysSettled() }) return this
     return map { lines ->
         lines
             .zip(lines.areOfASettledItem())
@@ -62,8 +62,10 @@ private fun DateLine.namesItsItem(): Boolean =
 /** What follows each "Status:" on this line. */
 private fun DateLine.statuses(): List<String> = STATUS_ITEM.findAll(folded).map { it.groupValues[1] }.toList()
 
-private fun String.saysSettled(words: Regex = SETTLED): Boolean =
-    words.containsMatchIn(this) && !OPEN.containsMatchIn(this)
+private fun String.saysSettled(words: Regex = SETTLED): Boolean = words.containsMatchIn(this) && !leavesOpen()
+
+/** "Paid in part" and "50% paid" leave the rest due on the day. */
+private fun String.leavesOpen(): Boolean = OPEN.containsMatchIn(this) || A_PART.containsMatchIn(this)
 
 private val PAID_OR_CALLED_OFF =
     listOf("paid", "settled", "refunded", "credited", "cancell?ed", "bezahlt", "beglichen", "storniert", "erledigt") +
@@ -85,8 +87,11 @@ private val OPEN =
             listOf("apert[oa]", "da pagare", "in sospeso", "scadut[oa]", "parzialmente"),
     )
 
+/** "Status: Paid - Due date: …" ends its status where the dash leads to the next label. */
+private const val NEXT_LABEL = """ [-–—] [^,;/|:]{1,30}:"""
+
 private val STATUS_ITEM =
     Regex(
         """(?<![\p{L}])(?:payment status|zahlungsstatus|status|statut|stato)""" +
-            """(?: (?:del |du )?(?:payment|pagamento|paiement))? ?[:=] ?([^,;/|]{1,30})""",
+            """(?: (?:del |du )?(?:payment|pagamento|paiement))? ?[:=] ?((?:(?!$NEXT_LABEL)[^,;/|]){1,30})""",
     )

@@ -15,9 +15,10 @@ internal fun headedRows(
     context: SourceContext,
 ): List<Mention> {
     val headings = lines[index]
-    val rows = (index + 1..index + MOST_TABLE_ROWS).asSequence().mapNotNull(lines::getOrNull)
+    // Each way of reading the rows stops where the table ends.
+    val rows = (index + 1..lines.lastIndex).asSequence().map(lines::get)
     // Headings are only worth reading over rows with a day in them.
-    if (!headings.isRowOfHeadings() || rows.all { it.dates.isEmpty() }) return emptyList()
+    if (!headings.isRowOfHeadings() || rows.take(MOST_TABLE_ROWS).all { it.dates.isEmpty() }) return emptyList()
     val values = if (headings.cells.size > 1) headings.byPlace(rows) else headings.inOrder(rows)
     return values
         .toList()
@@ -103,10 +104,14 @@ private fun List<Mention>.ofOneKind(
         }
 
         else -> {
-            filter { mention -> mention.days.any { it >= arrived } }
-                .map { Mention(it.kind, it.days, it.time, it.words, earliest = true) }
+            earliestAhead(arrived)
         }
     }
+
+/** Of the rows of one table the earliest day that is not past speaks. */
+internal fun List<Mention>.earliestAhead(arrived: LocalDate): List<Mention> =
+    filter { mention -> mention.days.any { it >= arrived } }
+        .map { Mention(it.kind, it.days, it.time, it.words, earliest = true) }
 
 private const val ENDS_A_SENTENCE = ".!?:"
 private const val LONGEST_HEADINGS = 100

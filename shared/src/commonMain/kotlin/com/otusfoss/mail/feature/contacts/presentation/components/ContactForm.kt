@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.otusfoss.core.avatar.ui.presentation.toChipAvatar
@@ -47,12 +48,14 @@ internal fun ContactForm(
     val labels = draft.labelNames(knownLabels)
     ContactLabelSheets(draft, onChange, knownLabels, labels, managing) { managing = null }
     val menu = LabelMenu(labels) { managing = it }
+    // A label menu's choice can come after the draft changed, as when the labels sheet deleted a label first.
+    val latest by rememberUpdatedState(draft)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap)) {
         val photo = remember(draft.photo) { draft.photo?.inlineBytes() }
         ContactHeader(draft.look(photo).toChipAvatar(), emptyList(), onEdit = onEditAvatar)
         NameRow(draft, onChange)
-        EmailGroup(draft, onChange, menu)
-        PhoneGroup(draft, onChange, menu)
+        EmailGroup(draft, onChange, menu) { onChange(latest.copy(emails = latest.emails.relabelled(it))) }
+        PhoneGroup(draft, onChange, menu) { onChange(latest.copy(phones = latest.phones.relabelled(it))) }
         OrganizationRow(draft, onChange)
         var pickingBirthday by remember { mutableStateOf(false) }
         BirthdayField(draft, onChange, pickingBirthday) { pickingBirthday = it }
@@ -100,6 +103,7 @@ private fun EmailGroup(
     draft: ContactDraft,
     onChange: (ContactDraft) -> Unit,
     menu: LabelMenu,
+    relabel: (IndexedValue<ContactLabel>) -> Unit,
 ) {
     if (draft.emails.isEmpty()) return
     val firstIsPrimary = draft.emails.size > 1 && draft.emails.none { it.preferred }
@@ -112,7 +116,7 @@ private fun EmailGroup(
                 "Email ${index + 1}",
                 ContactFieldLook(
                     email.label.text,
-                    menu.choices(email.label) { update(email.copy(label = it)) },
+                    menu.choices(email.label) { relabel(IndexedValue(index, it)) },
                     placeholder = "name@example.com",
                     kind = InputKind.Email,
                     error = "Not a valid email address".takeIf { email.isInvalidEmail },
@@ -134,6 +138,7 @@ private fun PhoneGroup(
     draft: ContactDraft,
     onChange: (ContactDraft) -> Unit,
     menu: LabelMenu,
+    relabel: (IndexedValue<ContactLabel>) -> Unit,
 ) {
     if (draft.phones.isEmpty()) return
     FieldGroup("Phone") {
@@ -145,7 +150,7 @@ private fun PhoneGroup(
                 "Phone ${index + 1}",
                 ContactFieldLook(
                     phone.label.text,
-                    menu.choices(phone.label) { update(phone.copy(label = it)) },
+                    menu.choices(phone.label) { relabel(IndexedValue(index, it)) },
                     placeholder = "+1 202 555 0143",
                     kind = InputKind.Phone,
                     icon = Res.drawable.symbol_call,

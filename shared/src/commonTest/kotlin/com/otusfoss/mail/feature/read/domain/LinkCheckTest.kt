@@ -5,8 +5,10 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** When a link's text names another site than the link opens, and which part of an address is the site. */
 class LinkCheckTest {
@@ -47,6 +49,12 @@ class LinkCheckTest {
             assertNull(claim("m\u00FCnchen.de", "https://xn--mnchen-3ya.de/"))
             assertNull(claim("http://192.0.2.7/a", "http://192.0.2.7/b"))
             assertNull(claim("https://companya.example@evil.example/"))
+        }
+
+    @Test
+    fun anAccentWrittenAsItsOwnCharacterNamesTheSameSite() =
+        runTest {
+            assertNull(claim("mu\u0308nchen.de", "https://xn--mnchen-3ya.de/"))
         }
 
     @Test
@@ -117,6 +125,18 @@ class LinkCheckTest {
     fun aFileEndingCountsOnceTheTextIsClearlyAnAddress() =
         runTest {
             listOf("https://readme.md", "www.readme.md", "readme.md/login").forEach { assertNotNull(claim(it), it) }
+        }
+
+    @Test
+    fun anotherSiteBesideOtherWordsIsNotOpenedUnasked() =
+        runTest {
+            suspend fun mixed(text: String) = check.report("https://evil.example/", text, stranger).mixed
+            assertTrue(mixed("Click https://companya.example/signin"))
+            assertTrue(mixed("Sign in at www.companya.example\u00A0now."))
+            assertFalse(mixed("Read more"))
+            assertFalse(mixed("Version 1.2 of README.md"))
+            assertFalse(mixed("Visit evil.example today, or write to alex@companya.example"))
+            assertFalse(mixed("www.companya.example"))
         }
 
     @Test

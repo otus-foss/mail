@@ -1,6 +1,11 @@
 package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.mail.core.dates.domain.CalledOff
+import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
+import com.otusfoss.mail.core.dates.domain.DateRecord
+import com.otusfoss.mail.core.dates.domain.FoundDates
+import com.otusfoss.mail.core.dates.domain.datesThatCount
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,5 +104,30 @@ class BookingStatusTest {
         val found = bookings(jsonLdMail("[${train("2027-03-12", "Cancelled")},${train("2027-03-19", "Confirmed")}]"))
         assertEquals(listOf(LocalDate(2027, 3, 19)), found.dates.map { it.day })
         assertEquals(listOf(CalledOff("TK99|bern to basel", LocalDate(2027, 3, 12))), found.calledOff)
+    }
+
+    @Test
+    fun aShowOfTwoSeatsGoesOnlyOnceBothAreCalledOff() {
+        val cancelled = ""","reservationStatus":"ReservationCancelled""""
+
+        fun seat(
+            number: String,
+            more: String = "",
+        ) = show(start, more, number)
+
+        fun mail(vararg seats: String) = bookings(jsonLdMail("[${seats.joinToString()}]"))
+
+        fun datesLeft(vararg later: FoundDates): Int {
+            val mails = listOf(mail(seat("TK-1"), seat("TK-2")), *later)
+            val records =
+                mails.indices.associate {
+                    MessageKey("ada", "$it") to DateRecord(DATE_FINDER_VERSION, it.toLong(), "example.org", mails[it])
+                }
+            return datesThatCount(records, emptyMap())[MessageKey("ada", "0")].orEmpty().size
+        }
+
+        assertEquals(1, datesLeft(mail(seat("TK-1", cancelled))))
+        assertEquals(1, datesLeft(mail(seat("TK-2", cancelled))))
+        assertEquals(0, datesLeft(mail(seat("TK-1", cancelled)), mail(seat("TK-2", cancelled))))
     }
 }

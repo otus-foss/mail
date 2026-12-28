@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -41,12 +40,15 @@ sealed interface ReadSheet {
         val people: List<Participant>,
     ) : ReadSheet
 
-    /** Why the Inbox shows the conversation where it does, and where its sender's mail goes. */
-    data object Category : ReadSheet
+    /** Why the Inbox shows the conversation where it does, and where [sender]'s mail goes. */
+    data class Category(
+        val sender: MailSender,
+    ) : ReadSheet
 
-    /** Where the date on the line came from, and what can be done with it. */
+    /** Where the date on the line came from, and what can be done with it; [fromCard] when its card opened it. */
     data class Date(
         val dated: DatedMail,
+        val fromCard: Boolean = false,
     ) : ReadSheet
 
     /** Puts the date of [dated] in the calendar. */
@@ -92,8 +94,18 @@ class ReadState(
 
     private val scrolls = mutableMapOf<String, PageScroll>()
 
+    /** Where the page a recreated screen returns to was scrolled, until its body is back. */
+    internal var resume: Pair<String, ScrollPoint>? = null
+
     /** Where [page] is scrolled to. */
     internal fun scroll(page: MailMessage): PageScroll = scrolls.getOrPut(page.id, ::PageScroll)
+
+    /** Scrolls [page]'s text back to where it was before the screen was recreated. */
+    internal fun resumeScroll(page: MailMessage) {
+        val point = resume?.takeIf { it.first == page.id }?.second ?: return
+        resume = null
+        scroll(page).list.requestScrollToItem(point.item, point.offset.toInt())
+    }
 
     var sheet by mutableStateOf<ReadSheet?>(null)
 
@@ -167,11 +179,11 @@ class ReadState(
     /** The view keeps at least one page, so an edit never drops the last. */
     private fun apply(edit: MailEdit) {
         val change = edit.page ?: return
-        val hit = pages.withIndex().filter { it.value.emailId in edit.emailIds }
+        val hit = pages.withIndex().filter { it.value.isReachedBy(edit) }
         if (hit.isEmpty()) return
         before[edit] = hit
         edited += hit.map { it.value.emailId }
-        pages = pages.mapNotNull { if (it.emailId in edit.emailIds) change(it) else it }.ifEmpty { pages }
+        pages = pages.mapNotNull { if (it.isReachedBy(edit)) change(it) else it }.ifEmpty { pages }
     }
 
     private fun restore(edit: MailEdit) {
@@ -179,7 +191,8 @@ class ReadState(
         pages =
             old.fold(pages) { list, (index, page) ->
                 if (list.any { it.id == page.id }) {
-                    list.map { if (it.id == page.id) page else it }
+                    val made = edit.page?.invoke(page) ?: return@fold list
+                    list.map { if (it.id == page.id) it.takingBack(page, made) else it }
                 } else {
                     list.take(index) + page + list.drop(index)
                 }
@@ -193,14 +206,7 @@ class ReadState(
         return true
     }
 
-    companion object {
-        /** Keeps the page on screen across a recreated screen; the pages load again. */
-        fun saver(row: MailMessage): Saver<ReadState, String> =
-            Saver(
-                save = { it.shownId },
-                restore = { shown -> ReadState(row).apply { shownId = shown } },
-            )
-    }
+    companion object
 }
 
 /**

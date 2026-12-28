@@ -106,7 +106,12 @@ internal class DateFiles(
                 val arrived = Instant.fromEpochMilliseconds(pending.getValue(id).arrived).toLocalDateTime(zone).date
                 fileDates(file, arrived, zone)
             }
-        records.addFiles(loginId, read) { found(loginId, it) }
+        // What shows now would be gone after a restart, so what could not be saved is asked about again.
+        if (!records.addFiles(loginId, read) { found(loginId, it) }) {
+            val unsaved = read.keys.map { MessageKey(loginId, it) }
+            waiting.update { keys -> keys + unsaved }
+            count(unsaved)
+        }
     }
 
     private fun count(failed: List<MessageKey>) =

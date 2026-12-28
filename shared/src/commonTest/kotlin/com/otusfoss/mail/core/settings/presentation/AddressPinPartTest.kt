@@ -1,16 +1,23 @@
 package com.otusfoss.mail.core.settings.presentation
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
+import com.otusfoss.mail.core.settings.domain.AddressPinStore
 import com.otusfoss.mail.core.settingsfile.domain.FileAccount
 import com.otusfoss.mail.core.settingsfile.domain.SettingsFile
 import com.otusfoss.mail.core.settingsfile.domain.SettingsImportMode
+import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.testing.FileDevice
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 class AddressPinPartTest {
     private val old = FileDevice("old")
@@ -59,4 +66,38 @@ class AddressPinPartTest {
         assertTrue(new.import(file, AddressPinPart(here)))
         assertEquals(mapOf(new.ada to listOf("c@example.org")), here.pins.byLogin())
     }
+
+    @Test
+    fun anAccountWhoseEntryCannotBeReadKeepsItsPinsOnReplace() {
+        val here = pinned(new.ada to "team@example.org")
+        val file = fileWith(JsonPrimitive("unreadable"))
+        assertTrue(new.import(file, AddressPinPart(here), mode = SettingsImportMode.Replace))
+        assertEquals(mapOf(new.ada to listOf("team@example.org")), here.pins.byLogin())
+    }
+
+    @Test
+    fun aLongListIsAddedOnceAndWithoutAPause() {
+        val addresses = List(10_000) { JsonPrimitive("$it@example.org") }
+        val here = pinned(new.ada to "0@EXAMPLE.ORG")
+        val took = measureTime { assertTrue(new.import(fileWith(JsonArray(addresses)), AddressPinPart(here))) }
+        assertEquals(10_000, here.pins.pins.size)
+        assertTrue(took < 3.seconds, "took $took")
+    }
+
+    @Test
+    fun pinsTheDeviceCannotStoreFailTheImport() {
+        val full =
+            object : InMemoryStringMapStore() {
+                override fun commit(values: Map<String, String>) = false
+            }
+        val here = AddressPinsState(DeviceStore(full, AddressPinStore))
+        assertFalse(new.import(fileWith(JsonArray(listOf(JsonPrimitive("a@example.org")))), AddressPinPart(here)))
+        assertEquals(emptyList(), here.pins.pins)
+    }
+
+    private fun fileWith(entry: JsonElement) =
+        SettingsFile(
+            accounts = listOf(FileAccount("1", "ada@example.org")),
+            sections = mapOf("pinned_addresses" to JsonObject(mapOf("1" to entry))),
+        )
 }

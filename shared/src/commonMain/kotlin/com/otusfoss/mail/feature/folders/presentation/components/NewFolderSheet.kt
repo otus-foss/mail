@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,22 +44,21 @@ import com.otusfoss.mail.feature.folders.presentation.sheetDraft
  * Names a new folder in [account], under [parentId] or at the top level. Add rule and Color sit
  * side by side under the name, and the rules added so far follow as chips that open for editing.
  * Add rule shows only while the account's server keeps rules. The color starts as the next unused
- * one. Create makes the folder, then gives it the color and rules.
+ * one. Create makes the folder, then gives it the color and rules. [chosen] keeps what the user set
+ * of those two; it is null until they change one.
  */
 @Composable
 internal fun NewFolderSheet(
     account: AccountFolders,
     parentId: String?,
     actions: FolderActions,
+    chosen: MutableState<NewFolderSetup?>,
     onDismiss: () -> Unit,
 ) {
     val parent = parentId?.let { account.folder(it) }
     var name by rememberSaveable { mutableStateOf("") }
-    var setup by remember {
-        mutableStateOf(
-            NewFolderSetup(color = actions.newFolderColor(account.accountId, parentId)),
-        )
-    }
+    val untouched = remember { NewFolderSetup(color = actions.newFolderColor(account.accountId, parentId)) }
+    val setup = chosen.value ?: untouched
     var ruleSheet by remember { mutableStateOf<RuleSheetDraft?>(null) }
     var coloring by remember { mutableStateOf(false) }
     val known = actions.ruleAddresses(account.accountId)
@@ -94,7 +94,7 @@ internal fun NewFolderSheet(
         ruleSheet?.let { draft ->
             val ruleActions =
                 draftRuleActions(draft, setup) {
-                    setup = it
+                    chosen.value = it
                     ruleSheet = null
                 }
             AddRuleSheet(name.ifBlank { "the new folder" }, draft, known.orEmpty(), ruleActions)
@@ -102,7 +102,7 @@ internal fun NewFolderSheet(
         if (coloring) {
             FolderColorSheet(
                 setup.color,
-                { setup = setup.copy(color = it) },
+                { chosen.value = setup.copy(color = it) },
                 onDismiss = { coloring = false },
                 parent = parent?.let(actions.color)?.current,
             )

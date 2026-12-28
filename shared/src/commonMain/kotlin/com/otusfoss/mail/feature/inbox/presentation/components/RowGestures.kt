@@ -47,7 +47,10 @@ internal class RowGestures(
         val select = toggle.takeIf { actions.selects() && !inSearch }
         return when {
             previews(message) -> RowHold({ preview.start(message, inSearch) }, PREVIEW, select)
-            inSearch -> null
+
+            // A hold that could do nothing is not offered, so screen readers do not name one.
+            inSearch || !actions.selects() -> null
+
             else -> RowHold(toggle, onSelect = select)
         }
     }

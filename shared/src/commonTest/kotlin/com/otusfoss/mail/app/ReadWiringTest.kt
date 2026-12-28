@@ -61,6 +61,7 @@ class ReadWiringTest {
                 createClient = { JmapClient(stalwartLike(STALWART_SESSION, emptyMap(), server::answer, scheduler)) },
                 stores = MailDeviceStores(cache = cache),
                 io = scheduler,
+                main = scheduler,
             )
         val states =
             MailStates(
@@ -79,6 +80,7 @@ class ReadWiringTest {
             own = OwnAddresses(emptyMap()),
             sorted = false,
             scheduled = ScheduledActions({}, {}, {}),
+            openSenderMail = { _, _ -> },
             onCompose = {},
         )
     }

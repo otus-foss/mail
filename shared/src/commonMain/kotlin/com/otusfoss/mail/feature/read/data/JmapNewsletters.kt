@@ -7,13 +7,16 @@ import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.QueryMethod
+import com.otusfoss.core.jmap.SetMethod
 import com.otusfoss.core.jmap.allOf
 import com.otusfoss.core.jmap.filterCondition
 import com.otusfoss.core.jmap.getFound
+import com.otusfoss.core.jmap.jmapPatch
 import com.otusfoss.mail.core.mail.EmailFolders
 import com.otusfoss.mail.core.mail.EmailFoldersType
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.MailAccount
@@ -29,6 +32,7 @@ import com.otusfoss.mail.core.messages.domain.DraftSender
 import com.otusfoss.mail.core.messages.domain.EmailWriter
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailingList
+import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.newsletters.data.ListUnsubscriber
 import com.otusfoss.mail.core.newsletters.data.listIdentifier
 import com.otusfoss.mail.core.newsletters.data.listName
@@ -49,7 +53,7 @@ class JmapNewsletters(
     private val mailboxes: Mailboxes,
     domains: AvatarDomainResolver,
 ) : Newsletters,
-    Unsubscriber by ListUnsubscriber(drafts, sender, domains) {
+    Unsubscriber by ListUnsubscriber(drafts, sender, domains, { connections.markUnsubscribe(it) }) {
     override suspend fun list(message: MailMessage): MailingList? =
         connections.withMailAccount(message.location.accountId) { it.list(message) }
 
@@ -154,3 +158,11 @@ private fun EmailObject.sameList(
     } else {
         from?.firstOrNull()?.email.equals(address, ignoreCase = true)
     }
+
+/** A server that refuses the keyword, or does not answer, leaves the sent copy as any other. */
+private suspend fun JmapConnections.markUnsubscribe(sent: SentMessage) {
+    withMailAccount(sent.accountId) { account ->
+        val patch = jmapPatch { set(JsonPrimitive(true), "keywords", Keywords.UNSUBSCRIBE) }
+        account.connection.call(SetMethod(EmailType, account.id, update = mapOf(sent.emailId to patch)))
+    }
+}

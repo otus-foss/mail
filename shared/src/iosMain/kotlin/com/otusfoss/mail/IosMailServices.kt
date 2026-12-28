@@ -3,9 +3,10 @@ package com.otusfoss.mail
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.jmap.login.IosLoginStore
+import com.otusfoss.core.storage.FileMapStore
 import com.otusfoss.core.storage.KeychainTextCipher
 import com.otusfoss.core.storage.SealedMapStore
-import com.otusfoss.core.storage.UserDefaultsMap
+import com.otusfoss.core.storage.privateFolder
 import com.otusfoss.mail.app.MailDeviceStores
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
@@ -13,14 +14,11 @@ import com.otusfoss.mail.core.cache.MailDatabase
 import com.otusfoss.mail.core.cache.SealedMailCache
 import com.otusfoss.mail.core.cache.SqlMailCache
 import com.otusfoss.mail.core.files.FileDownloadFolder
-import com.otusfoss.mail.core.files.prepareDownloadRoot
 import com.otusfoss.mail.core.relay.data.IosRelayTokenStore
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
-import com.otusfoss.mail.core.storage.FileMapStore
 import com.otusfoss.mail.feature.contacts.data.contactPhotoFiles
-import com.otusfoss.mail.feature.folders.domain.ReadLaterStore
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -39,15 +37,13 @@ internal val iosMailBehavior: MailBehaviorState by lazy { MailBehaviorState(IosM
 internal fun iosMailServices(push: InstantPush?): MailServices {
     val cacheDirectory = userDirectory(NSCachesDirectory)
     val supportDirectory = userDirectory(NSApplicationSupportDirectory)
-    // User defaults go into backups, so the stores live in files that stay out of them.
-    val storeFolder = Path(supportDirectory, "stores").also(::prepareDownloadRoot)
     // iOS may empty Caches when space runs low, so the mail kept for offline use stays out of it.
-    val cacheFolder = Path(supportDirectory, "cache").also(::prepareDownloadRoot)
+    val cacheFolder = privateFolder("cache")
     deleteUnsealedCache(cacheDirectory)
     // One per process, so the keys are read from the Keychain once.
     val cipher = KeychainTextCipher()
-    // Names kept from the first release so saved accounts keep working.
-    val logins = IosLoginStore(listKey = "otus.accounts", service = "otus.mail.account")
+    // The Keychain service keeps the name of the first release.
+    val logins = IosLoginStore(storeFile("accounts"), service = "otus.mail.account")
     // A login no longer saved keeps no image, so a late fetch cannot bring a removed account's back.
     val remoteImages =
         FileRemoteImageCache(
@@ -57,14 +53,13 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
         )
     return MailServices(
         logins,
-        avatarStore = FileAvatarStore("$cacheDirectory/avatars-v1"),
+        avatarStore = FileAvatarStore("$cacheDirectory/avatars-v1", cipher),
         contactPhotoFiles = contactPhotoFiles("$cacheDirectory/contact-photos-v1", cipher),
         stores =
             MailDeviceStores.named(
-                { name, _ ->
-                    SealedMapStore(FileMapStore(Path(storeFolder, "$name.json"), legacyStore(name)), cipher, name)
-                },
-                SealedMailCache(SqlMailCache(cacheDriver(cacheFolder.toString())), cipher),
+                // Sealed from the start, so there is nothing to take in and the key can wait for a read.
+                { name, _ -> SealedMapStore(FileMapStore(storeFile(name)), cipher, name, adoptsUnsealed = false) },
+                SealedMailCache(SqlMailCache(cacheDriver(cacheFolder)), cipher),
                 FileDownloadFolder("$supportDirectory/attachments"),
                 FileDownloadFolder("$supportDirectory/date-model"),
                 imageCache = remoteImages,
@@ -82,9 +77,11 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
     )
 }
 
-/** Where releases before the files kept store [name]; Read later keeps the name of the first release. */
-private fun legacyStore(name: String) =
-    UserDefaultsMap("otus.mail." + if (name == ReadLaterStore.name) "read_later_folders" else name)
+/**
+ * The file of store [name]. User defaults go into backups, so what names people, addresses, folders
+ * or accounts is kept in files that stay out of them.
+ */
+internal fun storeFile(name: String): String = "${privateFolder("stores")}/$name"
 
 /** The path of the app's [directory], such as its Caches. */
 private fun userDirectory(directory: NSSearchPathDirectory): String =

@@ -5,6 +5,9 @@ interface DraftRepository {
     /** Addresses the account may send from, from JMAP Identity/get; empty when the server has none. */
     suspend fun identities(accountId: String): List<SendIdentity>
 
+    /** Whether the last [identities] of [accountId] came back empty because its server gave no answer. */
+    fun identitiesMissing(accountId: String): Boolean = false
+
     /** The [identities] the device kept from the last load, without asking the server; empty before one. */
     suspend fun keptIdentities(accountId: String): List<SendIdentity> = emptyList()
 
@@ -13,6 +16,12 @@ interface DraftRepository {
      * A failed result holds a [DraftException] and leaves the earlier copy in place.
      */
     suspend fun save(draft: Draft): Result<String>
+
+    /**
+     * Keeps [draft] on the device for a later try, as when a save fails that no page is left to
+     * report, and returns its id there; null where drafts are not kept on the device.
+     */
+    suspend fun keep(draft: Draft): String? = null
 
     /**
      * Runs [use] with the id the draft [emailId] has now, which differs once a draft kept on the

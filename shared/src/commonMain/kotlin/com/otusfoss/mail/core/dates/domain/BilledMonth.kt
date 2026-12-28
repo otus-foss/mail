@@ -39,7 +39,12 @@ internal fun isAnEarlierMonth(
 private const val MONTHS_A_YEAR = 12
 
 private fun toldMonth(sentences: List<String>): Int? =
-    theOneMonth(sentences.filterNot { OF_ANOTHER_BILL.containsMatchIn(it) || holdsABillAlready(it) })
+    theOneMonth(sentences.filterNot { isOfAnotherBill(it) || holdsABillAlready(it) })
+
+/** An attached receipt is of the payment itself, so its sentence still names the month paid. */
+private fun isOfAnotherBill(sentence: String): Boolean =
+    NEXT_BILL.containsMatchIn(sentence) ||
+        (ATTACHED.containsMatchIn(sentence) && !A_RECEIPT.containsMatchIn(sentence))
 
 /** "You already have the May invoice", and not "we have already received your April payment". */
 private fun holdsABillAlready(sentence: String): Boolean =
@@ -75,15 +80,22 @@ private val BILLED =
         """(?<![\p{L}\d])(?<!\d[ .])(?<!(?:we|you|i|they) )(\p{L}{3,12})[ -]$NOUN(?![\p{L}])""",
         """(?<![\p{L}])(?:(?:month of|für den monat|mois de|mese di) |mois d')(\p{L}{3,12})(?![\p{L}])""",
         // "Invoice of £38 for May", "the bill for your lessons in May".
-        """(?<![\p{L}])$BILL (?:of|for|über|von|de|pour|di|per) [^.!?,;]{1,30}? """ +
+        """(?<![\p{L}])$BILL (?:of|for|über|von|de|pour|di|per) (?:[^.!?,;]|(?<=\d)[.,](?=\d)){1,30}? """ +
             """(?:for|in|für|pour|per|di) (\p{L}{3,12})(?![\p{L}])(?! ?\d{1,2}(?!\d))""",
     ).map(::foldedRegex)
 
-/** The next bill, or one the reader has or gets with this mail: not what was paid. */
-private val OF_ANOTHER_BILL =
+/** The next bill, and one the reader gets with this mail, are not what was paid. */
+private val NEXT_BILL =
     foldedRegex(
-        """(?<![\p{L}])(?:next|upcoming|following|attached|nächste[rsmn]?|kommende[rsmn]?|anbei|""" +
-            """anhang|prochaine?|suivante?|ci-joint|prossim[oa]|successiv[oa]|allegat[oa])(?![\p{L}])""",
+        """(?<![\p{L}])(?:next|upcoming|following|nächste[rsmn]?|kommende[rsmn]?|prochaine?|suivante?|""" +
+            """prossim[oa]|successiv[oa])(?![\p{L}])""",
+    )
+
+private val ATTACHED = foldedRegex("""(?<![\p{L}])(?:attached|anbei|anhang|ci-joint|allegat[oa])(?![\p{L}])""")
+
+private val A_RECEIPT =
+    foldedRegex(
+        """(?<![\p{L}])(?:receipt|\p{L}{0,12}quittung|(?:votre|le|un) reçu|quittance|ricevuta|quietanza)(?![\p{L}])""",
     )
 
 private val ALREADY = foldedRegex("""(?<![\p{L}])(?:already|bereits|déjà|già)(?![\p{L}])""")
@@ -105,3 +117,11 @@ private val PAYING =
             """bezahlt|überwiesen|überweisung|gutgeschrieben|beglichen|paiement|règlement|réglée?|payée?|""" +
             """pagamento|pagat[oa]|versamento|saldat[oa])(?![\p{L}])""",
     )
+
+/** "La facture de décembre est réglée" under the subject "Facture de janvier": the month is another. */
+internal fun namesAnotherMonth(
+    sentence: String,
+    title: String,
+): Boolean = MONTHS_BILL.find(sentence)?.let { NAMED_MONTH.find(it.value) }?.let { it.value !in title } == true
+
+private val NAMED_MONTH = foldedRegex("""(?<![\p{L}])$MONTH(?![\p{L}])""")

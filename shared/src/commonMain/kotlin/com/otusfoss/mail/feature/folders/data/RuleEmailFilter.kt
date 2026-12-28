@@ -19,7 +19,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * An `Email/query` filter (RFC 8621, section 4.4.1) for the mail in [mailboxIds] that [rule]
  * matches; null when a condition has no JMAP filter. JMAP searches text, so address and subject
  * conditions compare like "contains": "jana@x" also finds "ojana@x". Conditions that need exact
- * or prefix comparisons, the part before the @, arrival time, or spam scores have no filter.
+ * or prefix comparisons, the part before the @, arrival time, or spam scores have no filter. Nor
+ * do excluded headers and lists: a server that finds no mail by a header, as Stalwart can, would
+ * return the very mail the rule excludes.
  */
 internal fun emailFilter(
     rule: FolderRule,
@@ -35,8 +37,8 @@ private fun RuleCondition.filter(): JmapFilter? {
         when (this) {
             is RuleCondition.Address -> addressFilter()
             is RuleCondition.Text -> textFilter()
-            is RuleCondition.Header -> if (operator == HeaderOperator.Contains) header(name, value) else null
-            is RuleCondition.MailingList -> header("List-Id", "<$listId>")
+            is RuleCondition.Header -> if (operator != HeaderOperator.Contains || negated) null else header(name, value)
+            is RuleCondition.MailingList -> if (negated) null else header("List-Id", "<$listId>")
             is RuleCondition.Size -> sizeFilter()
             is RuleCondition.When, is RuleCondition.Spam -> null
         } ?: return null

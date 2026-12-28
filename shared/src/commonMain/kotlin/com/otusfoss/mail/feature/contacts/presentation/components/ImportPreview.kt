@@ -26,11 +26,12 @@ import com.otusfoss.core.designsystem.theme.tokens.core.Sizes
 import com.otusfoss.core.jscontact.Card
 import com.otusfoss.mail.feature.contacts.domain.ImportMode
 import com.otusfoss.mail.feature.contacts.domain.ImportPlan
+import com.otusfoss.mail.feature.contacts.domain.emailAddresses
 import kotlin.math.roundToInt
 
 /**
- * Every card by name over address, folded away by [fold] until the heading is tapped. A card whose
- * person is already in the book carries [mode] as its label.
+ * Every card by name over its addresses, folded away by [fold] until the heading is tapped. A card
+ * whose person is already in the book carries [mode] as its label.
  */
 internal fun LazyListScope.importPreview(
     cards: List<Card>,
@@ -51,7 +52,8 @@ internal fun LazyListScope.importPreview(
     items(fold.rows) { index ->
         val card = cards[index]
         val label = mode.label.takeIf { plan?.match(card) != null }
-        PreviewRow(card, label, Modifier.sheetRowInset().foldedRow(fold, index))
+        val addresses = plan?.emailAddresses(card, mode) ?: card.emailAddresses
+        PreviewRow(card, addresses, label, Modifier.sheetRowInset().foldedRow(fold, index))
     }
 }
 
@@ -135,20 +137,17 @@ private fun Modifier.foldedRow(
     }
 }
 
-/** A card's name over its first address, or the address alone when the card has no other name. */
+/** A card's name over its [addresses], one a line; without a name the first address is the title. */
 @Composable
 private fun PreviewRow(
     card: Card,
+    addresses: List<String>,
     label: String?,
     modifier: Modifier,
 ) {
-    val address =
-        card.emails
-            ?.values
-            ?.firstOrNull()
-            ?.address
-    val name = card.name?.full ?: address ?: "No name"
-    SettingRow(name, onClick = null, modifier, description = address.takeIf { it != name }) {
+    val name = card.name?.full ?: addresses.firstOrNull() ?: "No name"
+    val others = addresses.filterNot { it == name }.joinToString("\n")
+    SettingRow(name, onClick = null, modifier, description = others.ifEmpty { null }) {
         if (label != null) ValueButton(label)
     }
 }

@@ -1,8 +1,10 @@
 package com.otusfoss.mail.core.messages.domain
 
 import com.otusfoss.core.avatar.ResolvedAvatar
+import com.otusfoss.core.avatar.shownName
 import com.otusfoss.mail.core.categories.domain.CategoryVerdict
 import com.otusfoss.mail.core.dates.domain.MailDate
+import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -41,6 +43,8 @@ data class MailMessage(
     val bodyTruncated: Boolean = false,
     /** The server's short plain-text preview of the message. The list loads it in place of the full body. */
     val preview: String = "",
+    /** A mailing list sent it, by its `List-Id`; such mail never carries a sign-in code. */
+    val hasListId: Boolean = false,
     /** The thread this row stands for; null for supplied messages, which list one by one. */
     val conversation: MailConversation? = null,
     /** The Inbox category the device sorted the row's email into, with why; null when it has not. */
@@ -135,7 +139,10 @@ data class RowFolder(
 
 enum class FolderKind { Folder, Inbox }
 
-/** [brandDomain] is the From domain the message passed DMARC for, which lets its avatar show a brand logo. */
+/**
+ * [brandDomain] is the From domain the message passed DMARC for, which lets its avatar show a brand logo.
+ * [failedCheck] is true when it failed DMARC, which leaves the avatar as initials.
+ */
 @Serializable
 data class MailSender(
     val name: String,
@@ -143,29 +150,22 @@ data class MailSender(
     val accountKey: String = "",
     @Transient val avatar: ResolvedAvatar? = null,
     val brandDomain: String? = null,
+    val failedCheck: Boolean = false,
 )
+
+/**
+ * A Reply-To that gives the [sender]'s name to another address loses the name, so the reply shows
+ * the address it goes to.
+ */
+internal fun MailSender.unlessPosingAs(sender: MailSender): MailSender {
+    val borrowed =
+        name.equals(sender.name, ignoreCase = true) && EmailAddressKey(address) != EmailAddressKey(sender.address)
+    return if (borrowed) copy(name = "") else this
+}
 
 /** The sender's name, or the address when the name is blank. */
 internal val MailSender.shownName: String
     get() = shownName(name, address)
-
-/**
- * The name to show for [address]: the [name], or the address when the name is blank or is itself
- * a different address, so a name cannot pass for someone else's address, also not with a
- * look-alike of `@`.
- */
-internal fun shownName(
-    name: String,
-    address: String,
-): String =
-    name.takeUnless {
-        it.isBlank() ||
-            (it.any(AT_SIGNS::contains) && !it.trim().equals(address.trim(), ignoreCase = true))
-    }
-        ?: address
-
-/** `@` and the characters that look like it: small `﹫` (U+FE6B) and fullwidth `＠` (U+FF20). */
-private const val AT_SIGNS = "@\uFE6B\uFF20"
 
 /** ISO calendar date (YYYY-MM-DD) and 24-hour time (HH:mm), supplied by the data source. */
 data class ReceivedAt(
@@ -253,13 +253,26 @@ fun MailMessage.changedBy(
     return if (members.isEmpty()) null else copy(conversation = thread.copy(members = members))
 }
 
-/** [message] added to [folderId], or taken out of it, as the server will show it once the change is saved. */
+/**
+ * [message] added to [folderId], or taken out of it, with every listed email of its conversation, as
+ * the server will show it once the change is saved.
+ */
 fun MailMessage.inFolder(
     folderId: String,
     inFolder: Boolean,
 ): MailMessage {
-    val folders = if (inFolder) location.mailboxIds + folderId else location.mailboxIds - folderId
-    return copy(location = location.copy(mailboxIds = folders))
+    fun Set<String>.filed() = if (inFolder) this + folderId else this - folderId
+    return withMailboxes(memberMailboxes.mapValues { (_, boxes) -> boxes.filed() })
+        .copy(location = location.copy(mailboxIds = location.mailboxIds.filed()))
+}
+
+/**
+ * Whether [flag] is on for an email that marking this row changes. A row also shows the flag of an email
+ * the list does not hold, which marking the row leaves as it is.
+ */
+internal fun MailMessage.listedHasFlag(flag: MessageFlag): Boolean {
+    val listed = conversation?.members?.takeIf { flag == MessageFlag.Flagged && it.isNotEmpty() }
+    return listed?.any { flag in it.flags } ?: hasFlag(flag)
 }
 
 /** Whether [flag] is currently on for this message. */

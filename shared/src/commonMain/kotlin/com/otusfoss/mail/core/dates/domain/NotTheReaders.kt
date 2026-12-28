@@ -23,21 +23,52 @@ internal fun DateLine.isNotTheReaders(
         (said == "einsendeschluss" && !HANDED_IN.containsMatchIn(sentence)) ||
         (context.words.order && SENT_BACK.containsMatchIn(sentence)) ||
         takenOn(cue, context) ||
-        HANDED_IN_BY_ANOTHER.containsMatchIn(sentence) ||
+        isByAnother(sentence) ||
+        SENDERS_OWN.containsMatchIn(sentence) ||
         isAnothersRent(cue) ||
-        asksForNothingOwed("${context.subject} $sentence", "$folded ${context.below}") ||
+        asksForNothingOwed("${context.subjectOfNoBill()} $sentence", "$folded ${context.below}") ||
         (context.words.deposit && said.isAMaturity())
 }
+
+/** Whether [sentence] names who hands in or pays, and it is not the reader. */
+private fun isByAnother(sentence: String): Boolean =
+    HANDED_IN_BY_ANOTHER.containsMatchIn(sentence) || PAID_BY_ANOTHER.containsMatchIn(sentence)
+
+/** "Must be paid by the landlord by": somebody who is not the reader pays it. */
+private val PAID_BY_ANOTHER =
+    foldedRegex(
+        """(?<![\p{L}])(?:be (?:paid|settled) by (?:the|your) (?:landlord|landlady|insurer|employer) """ +
+            """(?:by|before|on or before|no later than)|""" +
+            """(?:muss|wird) (?:vom|von (?:ihrem|deinem)) (?:vermieter|versicherer|arbeitgeber) """ +
+            """$SAME_SENTENCE{0,60}?(?:bezahlt|beglichen) werden|""" +
+            """(?:être|sera) (?:réglée?|payée?) par (?:le |l'|votre )(?:propriétaire|bailleur|assureur|employeur))""" +
+            """(?![\p{L}])""",
+    )
 
 /** "Sarah's rent", "le loyer de Julien": somebody else pays it, unless the reader is asked to. */
 private fun DateLine.isAnothersRent(cue: Cue): Boolean {
     val around = sentence(cue.range)
     val written = text.substring(around)
     val asked = NEWS_ONLY.replace(written) { " ".repeat(it.value.length) }
-    return ANOTHERS_RENT.containsMatchIn(written) &&
+    return ANOTHERS_RENT.findAll(written).any { !namesAMonth(it.value) } &&
         !speaksToTheReader(asked.folded(), asked) &&
         !ASKED_TO_PAY_IT.containsMatchIn(asked.folded())
 }
+
+/** "February's rent" and "die Miete von Februar" say which rent, not whose. */
+private fun namesAMonth(words: String): Boolean =
+    words.folded().split(' ', '\'').any { isMonth(it) || isMonth(it.removeSuffix("s")) }
+
+/** The subject of a bill names what was billed, a building survey or a tooth extraction. */
+private fun SourceContext.subjectOfNoBill(): String = subject.takeUnless(BILL_SUBJECT::containsMatchIn).orEmpty()
+
+/** "J'ai une facture à payer": the sender's own bill. */
+private val SENDERS_OWN =
+    foldedRegex(
+        """(?<![\p{L}])(?:i have|i've got|j'ai|ho|ich habe) (?:a|an|une|una|eine) """ +
+            """\p{L}{0,20}(?:bill|invoice|facture|fattura|bolletta|rechnung),? """ +
+            """(?:to pay|à payer|à régler|da pagare|zahlbar|zu (?:be)?zahlen)(?![\p{L}])""",
+    )
 
 /** "Just so you know", "comme tu sais": words to the reader that only bring news. */
 private val NEWS_ONLY =
@@ -155,10 +186,13 @@ private fun String.isAMaturity(): Boolean = MATURITY.containsMatchIn(this)
 private val MATURITY = foldedRegex("^fällig|^scadenza|echeance$")
 
 private const val LOOK = 200
-private const val LEAD = 10
+private const val LEAD = 16
 
 private val WAS_DUE =
-    wholeWords(listOf("was due", "were due", "war(?:en)? fällig", "était due?", "scadeva", "was payable"))
+    wholeWords(
+        listOf("was due", "were due", "war(?:en)? fällig", "était due?", "scadeva", "was payable") +
+            listOf("était à (?:régler|payer)", "era da (?:pagare|saldare)"),
+    )
 private val HANDED_IN =
     wholeWords(listOf("formular", "unterlagen", "antrag", "arbeit(?:en)?", "aufgaben?", "gesuch", "anmeldung"))
 

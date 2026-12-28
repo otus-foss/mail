@@ -39,7 +39,8 @@ internal fun column(
 private val TRAVEL_HEADINGS =
     listOf("check-in", "check in", "departure", "departure date", "départ", "date de départ", "partenza") +
         listOf("data di partenza", "abflug", "abfahrt", "hinflug", "hinfahrt", "arrival", "anreise", "arrivée") +
-        listOf("arrivo", "andata", "aller", "check-out", "checkout", "ankunft")
+        listOf("arrivo", "andata", "aller", "check-out", "checkout", "ankunft") +
+        listOf("outbound", "outward", "outward journey")
 
 private val OTHER_HEADINGS =
     listOf("due", "due date", "payment due date", "payment due", "pay by", "fällig am", "fällig bis", "fälligkeit") +

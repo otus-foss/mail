@@ -36,6 +36,8 @@ class JmapKnownPeopleTest {
     /** Makes every contacts request fail. */
     private var contactsFail = false
 
+    private var sentMark = ""
+
     private fun people(session: String = contactsSession): JmapKnownPeople {
         val connections =
             adaConnections(session) { body ->
@@ -70,6 +72,15 @@ class JmapKnownPeopleTest {
         }
 
     @Test
+    fun theAddressOfAListTheUserLeftIsNotOneTheyWroteTo() =
+        runTest {
+            sentMark = """"keywords": {"otus-unsubscribe": true}, """
+            val known = setOf("radia@example.org", "bo@example.org", "kay@example.org")
+            assertEquals(known, people(STALWART_SESSION).addresses("ada").map { it.value }.toSet())
+            assertTrue(requests.any { "\"keywords\"" in it }, requests.toString())
+        }
+
+    @Test
     fun theSetIsKeptForLaterOpens() =
         runTest {
             val people = people(STALWART_SESSION)
@@ -93,7 +104,8 @@ class JmapKnownPeopleTest {
 
     /** The sent emails an `Email/get` [body] names, in one response. */
     private fun sentMail(body: String): String {
-        val list = listOfNotNull(M1.takeIf { "\"m1\"" in body }, M2.takeIf { "\"m2\"" in body })
+        val marked = M2.replace("\"to\"", "$sentMark\"to\"")
+        val list = listOfNotNull(M1.takeIf { "\"m1\"" in body }, marked.takeIf { "\"m2\"" in body })
         return """{"methodResponses": [["Email/get", {"state": "e", "list": [${list.joinToString()}]}, "c0"]]}"""
     }
 

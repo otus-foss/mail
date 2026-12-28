@@ -3,14 +3,26 @@ package com.otusfoss.mail.feature.contacts.data
 import com.otusfoss.core.avatar.AvatarCacheKey
 import com.otusfoss.core.avatar.AvatarImage
 import com.otusfoss.core.avatar.AvatarStore
+import com.otusfoss.core.avatar.FileAvatarStore
 import com.otusfoss.core.avatar.StoredAvatar
 import com.otusfoss.core.jmap.login.LoginLifecycle
+import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.mail.feature.contacts.domain.photo
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
+
+/**
+ * The contact photos kept in [directory], sealed by [cipher] like the contact cards. They have a
+ * folder and limits of their own, so they never push sender avatars out of theirs. [directory] is
+ * in the app's private cache folder, which backups leave out. Use one per directory.
+ */
+fun contactPhotoFiles(
+    directory: String,
+    cipher: TextCipher,
+): AvatarStore = FileAvatarStore(directory, cipher, MAX_PHOTO_BYTES, MAX_KEPT_PHOTOS)
 
 /**
  * The photos servers keep as blobs, kept in [files] by login, account, and blob id. A blob id
@@ -99,3 +111,9 @@ private fun List<AccountContacts>.photoKeys(loginId: String): Set<AvatarCacheKey
             .mapNotNull { it.photo?.blobId }
             .map { contactPhotoKey(loginId, contacts.account.id, it) }
     }.toSet()
+
+/** Room for the 500 photos the contact list shows at 256 KB each. */
+private const val MAX_PHOTO_BYTES = 128L * 1024 * 1024
+
+/** Twice what the contact list shows, so replaced photos do not push out the ones still in use. */
+private const val MAX_KEPT_PHOTOS = 1_000

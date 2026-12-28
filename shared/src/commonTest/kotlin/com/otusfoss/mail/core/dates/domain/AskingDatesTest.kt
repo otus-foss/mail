@@ -2,6 +2,8 @@ package com.otusfoss.mail.core.dates.domain
 
 import kotlin.test.Test
 
+private const val DUE = "Due 2027-01-29"
+
 /** "by" and its kin are deadlines only when the sentence asks the reader to act by then. */
 class AskingDatesTest {
     @Test
@@ -62,5 +64,27 @@ class AskingDatesTest {
             DateCase("insurance", "Date d'échéance : 31/12/2027", subject = "Votre contrat"),
             DateCase("in the subject", "Date d'échéance : 29/01/2027", "Due 2027-01-29", "Votre facture"),
             DateCase("beside it", "Montant dû, échéance : 29/01/2027 (facture 12)", "Due 2027-01-29"),
+        )
+
+    @Test
+    fun whatTheDayIsGoodForIsNoPartOfTheRequest() =
+        check(
+            tuesday("child", "Please return the form by 29 January 2027 so that your child can take part.", DUE),
+            tuesday("named", "Please return the form by 29 January 2027 so that Leo can join.", DUE),
+            tuesday("invited", "Please join us by 29 January 2027."),
+        )
+
+    @Test
+    fun aSemicolonAfterTheDayEndsWhatIsSaid() =
+        check(tuesday("after", "The timetable will be ready by 29 January 2027; please keep this email."))
+
+    @Test
+    fun anOrderThatIsPlacedMayBePaidFor() =
+        check(
+            tuesday("your", "Please pay £80.00 for your order by 29 January 2027.", DUE),
+            tuesday("numbered", "Please pay for order 1234 by 29 January 2027.", DUE),
+            tuesday("transfer", "Please transfer £80.00 for your order by 29 January 2027.", DUE),
+            tuesday("lure", "Please order by 29 January 2027."),
+            tuesday("place", "Please place your order by 29 January 2027."),
         )
 }

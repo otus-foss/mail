@@ -30,22 +30,21 @@ class FolderColorPart(
         saved: JsonObject,
         target: ImportTarget,
     ): List<SettingsChange> {
-        val colors =
-            saved
-                .mapNotNull { (folder, color) ->
-                    val name =
-                        (color as? JsonPrimitive)?.content.takeIf {
-                            FolderColor.named(
-                                it,
-                            ) != FolderColor.Default
-                        }
-                    val here = FolderKey.fromStorageValue(folder)?.let(target::folder)
-                    if (name == null || here == null) null else here to name
-                }.toMap()
+        val entries =
+            saved.mapNotNull { (folder, color) ->
+                val name = (color as? JsonPrimitive)?.content.takeIf { FolderColor.named(it) != FolderColor.Default }
+                FolderKey.fromStorageValue(folder)?.let(target::folder)?.let { it to name }
+            }
+        val colors = entries.mapNotNull { (folder, name) -> name?.let { folder to it } }.toMap()
+        // A color this version does not know keeps the one here.
+        val unread = entries.filter { (_, name) -> name == null }.map { it.first }.toSet()
         return listOf(
             SettingsChange {
                 val before = state.colors
-                state.update { here -> FolderColors(target.kept(here.names, FolderKey::accountId) + colors) }
+                state.update(onlyStored = true) { here ->
+                    val kept = target.kept(here.names, FolderKey::accountId) + here.names.filterKeys { it in unread }
+                    FolderColors(kept + colors)
+                }
                 val undo = { state.update { before } }
                 undo
             },

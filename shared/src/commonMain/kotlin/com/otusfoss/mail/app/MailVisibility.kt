@@ -79,19 +79,20 @@ internal suspend fun checkWhileShown(
 
 /**
  * Runs [reload] when Mail comes on screen on another day than it last did, by the zone the phone is
- * in then. Lists stay in memory overnight, and which rows stand on top of one depends on the day.
- * While Mail stays on screen over midnight, rows stay where they are.
+ * in then, or in another zone. Lists stay in memory overnight, which rows stand on top of one depends
+ * on the day, and rows keep the times of the zone they were loaded in. While Mail stays on screen
+ * over midnight, rows stay where they are.
  */
 internal suspend fun MailClock.reloadOnNewDay(
     shown: StateFlow<Boolean>,
     reload: () -> Unit,
 ) {
     read()
-    var seen = today
+    var seen = today to deviceZone
     shown.filter { it }.collect {
         read()
-        if (today != seen) {
-            seen = today
+        if (today to deviceZone != seen) {
+            seen = today to deviceZone
             reload()
         }
     }

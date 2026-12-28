@@ -21,8 +21,9 @@ times and uses the day and month order chosen in Settings.
 
 When the email says `10 Dec` without a year, Mail shows the day and month and skips the weekday.
 It leaves out relative dates such as `tomorrow`, ambiguous dates such as `10/12/2026`,
-conflicting dates and estimates on delivered messages. Swiping to an earlier email shows
-the estimate that email gave.
+conflicting dates and estimates on delivered messages. In a
+[parcel conversation](#parcel-conversations), the card shows the newest update's estimate on
+every page, also on the earlier emails.
 
 ## Parcel conversations
 
@@ -73,10 +74,11 @@ sender as spam apply to the current email. Mute is available for server conversa
 
 ## What the checks mean
 
-Mail relies on the receiving server to add its own authentication result first. A server that
-doesn't do this can leave a forged result at the top. Mail excludes known marketplace aliases
-from shop trust, but other shops can still relay a seller's text. A tracking line cannot
-prove a parcel belongs to the recipient.
+Mail relies on the receiving server to add its own authentication result first, or to record that a
+signed-in user sent the mail, which makes it unconfirmed. A server that does neither can leave a
+forged result at the top (see [brand logos](avatars.md#brand-logos)). Mail excludes known
+marketplace aliases from shop trust, but other shops can still relay a seller's text. A tracking
+line cannot prove a parcel belongs to the recipient.
 
 Both shortcuts use a fixed HTTPS destination. Only letters and digits can enter the URL. A link in the
 message can help identify a carrier, but Mail discards the address. The original links in the

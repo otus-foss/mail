@@ -8,9 +8,9 @@ import com.otusfoss.mail.core.text.closingGroup
 
 /**
  * Which of a block's times speaks: a start or a departure, then a time of its own label, then one
- * that only stands beside the day, and the doors last.
+ * that only stands beside the day, then the doors. A journey's arrival comes last and gives no time.
  */
-internal enum class Rank { Doors, Beside, Time, Start }
+internal enum class Rank { Arrival, Doors, Beside, Time, Start }
 
 /**
  * A day a block states, on the line [at], with the place of its label, what the label [said] and a
@@ -71,7 +71,10 @@ private fun List<DateLine>.timeBelow(
         ?.timeFrom(0)
 
 /** The times that the labels on the line [at] head, on that line or at the start of the next. */
-internal fun List<DateLine>.hoursAt(at: Int): List<Hour> {
+internal fun List<DateLine>.hoursAt(
+    at: Int,
+    journey: Boolean,
+): List<Hour> {
     val line = get(at)
     return line.labels(BlockWords.timeLabel).mapNotNull { (label, said) ->
         val below = line.folded.substring(label.last + 1).all { it in BETWEEN }
@@ -81,7 +84,8 @@ internal fun List<DateLine>.hoursAt(at: Int): List<Hour> {
             value
                 ?.timeFrom(if (below) 0 else label.last + 1)
                 ?.takeUnless { found -> value.dates.any { found.end - 1 in it.range } }
-        time?.let { Hour(if (below) at + 1 else at, it, rank(said)) }
+        val rank = if (journey && BlockWords.arrivalHour.matches(said)) Rank.Arrival else rank(said)
+        time?.let { Hour(if (below) at + 1 else at, it, rank) }
     }
 }
 
@@ -145,5 +149,10 @@ private const val PART_OF_DAY =
 
 /** Separators and one weekday before the day. */
 private val DAY_GAP = Regex("""[ :|,*=-]{0,4}$DOTS(?:\p{L}{2,10}[.']?,? )?""")
-private val TIME_GAP = Regex("""[ :|=*-]{0,4}$DOTS$PART_OF_DAY(?:\p{Lu}[\p{L}.'-]{0,20},? ){0,3}""")
+
+/** A station may stand before its time, with its code, platform, gate or terminal. */
+private const val STOP_WORD =
+    """(?:(?:[Pp]latform|[Gg]ate|[Tt]erminal|T|Gleis|Bahnsteig|[Vv]oie|[Qq]uai|[Bb]inario) ?\d{1,3}[A-Z]?|""" +
+        """\([A-Z]{3}\)|\p{Lu}[\p{L}.'-]{0,20})"""
+private val TIME_GAP = Regex("""[ :|=*-]{0,4}$DOTS$PART_OF_DAY(?:$STOP_WORD,? ){0,5}""")
 private val CELL_END = Regex("""[ |.,)]{0,4}(?:\([^()]{1,25}\))?[ |.]{0,4}""")

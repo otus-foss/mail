@@ -6,6 +6,7 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.feature.subscriptions.domain.SubscriptionLoad
+import com.otusfoss.mail.testing.FakeDrafts
 import kotlinx.coroutines.flow.last
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -33,6 +34,7 @@ open class RescanFixture {
             cache,
             Mailboxes(cache),
             ServerSites(domains),
+            FakeDrafts(),
             domains,
             clock,
         ) { TimeZone.UTC }.load().last()

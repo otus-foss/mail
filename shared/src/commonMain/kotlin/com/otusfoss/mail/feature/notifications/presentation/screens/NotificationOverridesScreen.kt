@@ -23,6 +23,7 @@ import com.otusfoss.mail.feature.notifications.presentation.NotificationSettings
 import com.otusfoss.mail.feature.notifications.presentation.PreviewTarget
 import com.otusfoss.mail.feature.notifications.presentation.addresses
 import com.otusfoss.mail.feature.notifications.presentation.description
+import com.otusfoss.mail.feature.notifications.presentation.sameLabel
 import com.otusfoss.mail.feature.notifications.presentation.short
 import com.otusfoss.mail.feature.notifications.presentation.title
 
@@ -54,7 +55,7 @@ fun NotificationOverridesScreen(
                     SettingRow(
                         address,
                         { editing = PreviewTarget.Address(address, account.id) },
-                        description = (own ?: previews.forLogin(account.id)).short,
+                        description = previews.forMail(account.id, listOf(address)).short,
                         icon = Res.drawable.symbol_alternate_email,
                     ) { ValueButton(followed(own)) }
                 }
@@ -62,7 +63,13 @@ fun NotificationOverridesScreen(
         }
     }
     editing?.let { target ->
-        val inherited = if (target is PreviewTarget.Address) previews.forLogin(target.loginId) else previews.all
+        val inherited =
+            if (target is PreviewTarget.Address) {
+                // Without a choice of its own, a wildcard of its domain may decide before the account does.
+                target.apply(previews, null).forMail(target.loginId, listOf(target.address))
+            } else {
+                previews.all
+            }
         ChoiceSheet(
             target.title,
             ChoiceOptions(
@@ -72,7 +79,7 @@ fun NotificationOverridesScreen(
             ),
             row = {
                 it?.let { choice -> ChoiceRow(choice.title, choice.description) }
-                    ?: ChoiceRow(target.same, "Currently ${inherited.short}")
+                    ?: ChoiceRow(previews.sameLabel(target, accounts), "Currently ${inherited.short}")
             },
             onSelect = { choice ->
                 state.choosePreviews { target.apply(it, choice) }

@@ -8,7 +8,7 @@ import com.otusfoss.core.designsystem.resources.symbol_mark_email_unread
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
-import com.otusfoss.mail.core.messages.domain.hasFlag
+import com.otusfoss.mail.core.messages.domain.listedHasFlag
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.components.ReadyTime
@@ -20,7 +20,7 @@ internal fun MessageMarks.offer(
 ): OfferedAction? {
     val markable = messages.filter { can(it, flag) }
     if (markable.isEmpty()) return null
-    val on = markable.all { it.hasFlag(flag) }
+    val on = markable.all { it.listedHasFlag(flag) }
     val symbol =
         when {
             flag == MessageFlag.Flagged -> Res.drawable.symbol_flag
@@ -35,7 +35,7 @@ internal fun MessageMarks.offerOn(
     messages: List<MailMessage>,
     flag: MessageFlag,
 ): OfferedAction? {
-    val lacking = messages.filter { can(it, flag) && !it.hasFlag(flag) }
+    val lacking = messages.filter { can(it, flag) && !it.listedHasFlag(flag) }
     if (lacking.isEmpty()) return null
     val symbol = if (flag == MessageFlag.Flagged) Res.drawable.symbol_flag else Res.drawable.symbol_mark_email_read
     return OfferedAction(flag.label(on = false), symbol, OfferEffect.Stays) { set(lacking, flag, true) }

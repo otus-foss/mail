@@ -17,10 +17,16 @@ class AddressPinsState(
     /** Pins [address], or unpins it when it is pinned. */
     fun toggle(address: MailScopeChoice.Address) = update { it.toggled(address) }
 
-    /** Starts from the stored pins, so it never writes back an account removed since the last read. */
-    fun update(change: (AddressPins) -> AddressPins) {
+    /**
+     * Starts from the stored pins, so it never writes back an account removed since the last read.
+     * With [onlyStored], as for an import, it throws when the device cannot store them, which then stay.
+     */
+    fun update(
+        onlyStored: Boolean = false,
+        change: (AddressPins) -> AddressPins,
+    ) {
         val next = change(saved() ?: pins)
-        store?.write(next.byLogin())
+        if (onlyStored) check(store?.commit(next.byLogin()) != false) else store?.write(next.byLogin())
         pins = next
     }
 

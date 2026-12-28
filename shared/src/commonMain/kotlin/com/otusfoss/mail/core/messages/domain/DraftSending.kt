@@ -46,6 +46,9 @@ sealed interface SendFailure {
     /** The message left the device with its account before it went. */
     data object AccountRemoved : SendFailure
 
+    /** Another client canceled the send, which left the message a draft, so it does not go again. */
+    data object CanceledElsewhere : SendFailure
+
     /** A send may have gone, and the server cannot say whether it did, so only the user can tell. */
     data object Unconfirmed : SendFailure
 
@@ -127,8 +130,8 @@ fun interface DraftSender {
 
 /** Sending at a later time (RFC 8621, `maxDelayedSend`, with the RFC 4865 HOLDUNTIL parameter). */
 interface ScheduledSends {
-    /** How far ahead the account may schedule, in seconds; 0 when it cannot. */
-    suspend fun maxDelaySeconds(accountId: String): Long
+    /** How far ahead the account may schedule, in seconds; 0 when it cannot, null when it could not be asked. */
+    suspend fun maxDelaySeconds(accountId: String): Long?
 
     /**
      * Cancels a held or scheduled [message] and makes its copy a draft in Drafts again. When the

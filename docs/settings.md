@@ -160,7 +160,8 @@ A setting that only applies while another one is set stays where it is inside Co
 `DependentSettings`: dimmed, ignoring taps, with a description that says what it waits on, such
 as "Turn on Show sender to change this". It is not hidden, so the page keeps its shape and search
 still finds it. The same reason is passed to the index through `unavailable(reason) { ... }`, so
-search results say it too. Settings that do this today: Order and Preview (wait on Show sender),
+search results say it too. A search result on a page that waits opens the page where its disabled
+row is. Settings that do this today: Order and Preview (wait on Show sender),
 Quick filters (wait on the panel's Quick filters section), Mailboxes and folders (wait on the
 Pinned section), and Icons from (waits on Website icons).
 
@@ -296,7 +297,6 @@ format and what the check covers.
 
 - `PageScaffold` (component): context-panel header with a leading chevron and a scrolling body.
 - `Subpage` (component): a `PageScaffold` whose chevron and the system back gesture call `onBack`.
-- `PageSection` (component): a captioned group of rows.
 - `ChoiceSheet` (component): single-choice bottom sheet for settings; choosing applies at once.
   The default option, "Use device format" or a swipe's own default marked "Default", is listed
   first in a group of its own.

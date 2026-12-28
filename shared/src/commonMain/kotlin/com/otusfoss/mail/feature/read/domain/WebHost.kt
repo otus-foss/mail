@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.domain
 
+import com.otusfoss.mail.core.text.composed
 import com.otusfoss.mail.core.text.punycodeLabel
 
 /**
@@ -20,6 +21,7 @@ private fun namedHost(name: String): String? {
             .mapNotNull(::hostChar)
             .joinToString("")
             .lowercase()
+            .composed()
             .split('.')
     val host = labels.map { asciiLabel(it) ?: return null }.joinToString(".")
     return when {

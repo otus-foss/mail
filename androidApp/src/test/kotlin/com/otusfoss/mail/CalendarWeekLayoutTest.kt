@@ -54,9 +54,12 @@ class CalendarWeekLayoutTest {
             }
         }
         openDecember2020()
-        compose.onNodeWithContentDescription("Calendar months").performScrollToNode(hasContentDescription("2021-01-01"))
-        val marked = compose.onNodeWithContentDescription("2021-01-01")
-        val previous = compose.onNodeWithContentDescription("2020-12-31").fetchSemanticsNode().boundsInRoot
+        compose
+            .onNodeWithContentDescription(
+                "Calendar months",
+            ).performScrollToNode(hasContentDescription(dayName("2021-01-01")))
+        val marked = compose.onNodeWithContentDescription(dayName("2021-01-01"))
+        val previous = compose.onNodeWithContentDescription(dayName("2020-12-31")).fetchSemanticsNode().boundsInRoot
         val current = marked.fetchSemanticsNode().boundsInRoot
         assertEquals(previous.top, current.top, 1f)
         assertEquals(previous.height, current.height, 1f)
@@ -73,13 +76,13 @@ class CalendarWeekLayoutTest {
     fun yearBoundaryUsesOneFullRowAndSupportsSelectionAcrossItsMonthMarker() {
         openDecember2020()
         val calendar = compose.onNodeWithContentDescription("Calendar months")
-        calendar.performScrollToNode(hasContentDescription("2020-12-28"))
+        calendar.performScrollToNode(hasContentDescription(dayName("2020-12-28")))
         val dates = (0..6).map { LocalDate.of(2020, 12, 28).plusDays(it.toLong()).toString() }
         val cells =
             dates.map { date ->
-                compose.onAllNodesWithContentDescription(date).assertCountEquals(1)
+                compose.onAllNodesWithContentDescription(dayName(date)).assertCountEquals(1)
                 compose
-                    .onNodeWithContentDescription(date)
+                    .onNodeWithContentDescription(dayName(date))
                     .assertIsDisplayed()
                     .fetchSemanticsNode()
                     .boundsInRoot
@@ -89,7 +92,7 @@ class CalendarWeekLayoutTest {
             assertEquals(left.right, right.left, 1f)
         }
         val marker = compose.onNodeWithText("Jan", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val first = compose.onNodeWithContentDescription("2021-01-01").fetchSemanticsNode().boundsInRoot
+        val first = compose.onNodeWithContentDescription(dayName("2021-01-01")).fetchSemanticsNode().boundsInRoot
         assertTrue("The month marker belongs inside day 1", first.contains(marker.center))
         assertDayCentered("2021-01-01", "1")
         assertDayCentered("2020-12-31", "31")
@@ -100,7 +103,7 @@ class CalendarWeekLayoutTest {
         calendar.performTouchInput { moveTo(cells[6].center - viewport) }
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithText("2020-12-30 → 2021-01-03").assertIsDisplayed()
-        dates.drop(2).forEach { compose.onNodeWithContentDescription(it).assertIsSelected() }
+        dates.drop(2).forEach { compose.onNodeWithContentDescription(dayName(it)).assertIsSelected() }
         calendar.performTouchInput { up() }
         compose.mainClock.autoAdvance = true
         compose.onNodeWithText("2020-12-30 → 2021-01-03").assertIsDisplayed()
@@ -110,10 +113,10 @@ class CalendarWeekLayoutTest {
         date: String,
         label: String,
     ) {
-        val cell = compose.onNodeWithContentDescription(date).fetchSemanticsNode().boundsInRoot
+        val cell = compose.onNodeWithContentDescription(dayName(date)).fetchSemanticsNode().boundsInRoot
         val text =
             compose
-                .onNode(hasText(label) and hasAnyAncestor(hasContentDescription(date)), useUnmergedTree = true)
+                .onNode(hasText(label) and hasAnyAncestor(hasContentDescription(dayName(date))), useUnmergedTree = true)
                 .fetchSemanticsNode()
                 .boundsInRoot
         assertEquals("Day numbers remain vertically centered", cell.center.y, text.center.y, 1f)

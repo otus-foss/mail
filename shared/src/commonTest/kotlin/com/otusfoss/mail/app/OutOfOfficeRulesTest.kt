@@ -76,6 +76,21 @@ class OutOfOfficeRulesTest {
         }
 
     @Test
+    fun aScriptAnotherAppStartedMeanwhileKeepsRunning() =
+        runTest {
+            server.addRules(plainRules)
+            server.afterReplyOn = {
+                server.scripts["theirs"] = ReplyingSieveServer.Script("Theirs", "keep;")
+                server.running = "theirs"
+            }
+
+            assertFalse(turnOn())
+
+            assertEquals("theirs", server.running)
+            assertEquals(listOf("store rules", "reply on", "reply off"), server.changes)
+        }
+
+    @Test
     fun whenTheRulesCannotRunBesideTheReplyItIsTurnedOffAndTheyStartAgain() =
         runTest {
             server.addRules(plainRules)

@@ -72,7 +72,7 @@ class InboxFeedState(
             rows.startList(poolIsOld = true)
             search.forget()
             val shown = rows.recent.of(mailScope, value).takeIf { lists }
-            rows.messages = shown ?: narrowed.ifEmpty { messages }
+            rows.carry(shown ?: narrowed.ifEmpty { null })
             refresh(cachedFirst = shown == null)
         }
 
@@ -128,9 +128,9 @@ class InboxFeedState(
      * previous scope's messages leave at once, so they never show under the new one. The new
      * scope's list shows at once when it was shown moments ago.
      *
-     * A [search] matches the mail the device has of the scope, which never waits, while the server
-     * looks through all of it; see [FeedSearch]. It starts with the mail already shown, of which a
-     * search of all mail leaves out Spam and Trash.
+     * A [search] matches the mail the device has of the scope, which never waits, while the server looks
+     * through all of it; see [FeedSearch]. It starts with the mail already shown, of which a search of all
+     * mail leaves out Spam and Trash. One the last answer does not fit reads the device's copy again.
      */
     fun show(
         scope: MailScope?,
@@ -139,7 +139,9 @@ class InboxFeedState(
         val next = scope ?: defaultScope
         val asked = this.search.asked
         if (next == mailScope && (asked == null) == (search == null)) {
-            if (search != null && search != asked) this.search.find(search, next, query)
+            val changed = search?.takeIf { it != asked } ?: return
+            val fits = (next to changed).isListed || found?.appliesTo(changed) != false
+            if (fits) this.search.find(changed, next, query) else load(changed, cachedFirst = true)
             return
         }
         val listed = (next to search).isListed
@@ -184,7 +186,9 @@ class InboxFeedState(
         if (search != null) this.search.find(search, mailScope, query)
         start(onEnd = { listLoading = false }) { load ->
             if (lists) {
-                if (cachedFirst) place.showFirst(this) { showCached(load) }
+                if (cachedFirst || rows.recent.isOutdated(load.scope, load.query)) {
+                    place.showFirst(this) { showCached(load) }
+                }
                 source.messages(load.scope, load.query)
             } else {
                 showCached(load)
@@ -255,13 +259,8 @@ class InboxFeedState(
     ) {
         val incoming = avatars.restored(snapshot.messages, messages, load.options)
         if (load.number != request || load.served) return
-        val filters = load.query.filters
-        val partial = fromServer && snapshot.hasMore && filters.activeCount > 0
-        when {
-            !lists -> rows.showPool(incoming, load, found)
-            partial -> rows.showList(incoming.withShownBeyond(rows.listed, filters.sort), load, found)
-            else -> rows.showList(incoming, load, found)
-        }
+        val partial = fromServer && snapshot.hasMore && load.query.filters.activeCount > 0
+        if (lists) rows.showList(incoming, load, found, partial) else rows.showPool(incoming, load, found, search.asked)
         listHasMore = snapshot.hasMore
         avatars.shown(load.options)
         if (fromServer) {

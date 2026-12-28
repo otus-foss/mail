@@ -25,6 +25,7 @@ class WithdrawalWordsTest {
             "Event 03-12",
             "Your appointment on 12 March 2027 was cancelled.",
             "Ihr Termin am 12. März 2027 wurde abgesagt.",
+            "Ihr Termin am 12. März 2027 wurde gelöscht.",
             "Votre rendez-vous du 12 mars a été annulé.",
             "Il tuo appuntamento del 12 marzo è stato annullato.",
             "Your flight on 12 March 2027 was cancelled.",
@@ -140,6 +141,13 @@ class WithdrawalWordsTest {
         assertEquals("Event", taken("Consulti il portale dei pazienti.", "Appuntamento spostato"))
         assertEquals("", taken("Thank you, that works.", "Re: Appointment rescheduled"))
         assertEquals("", taken("Please go to the first floor.", "Appointment moved to room 4"))
+    }
+
+    @Test
+    fun aRepliesSubjectIsOldNews() {
+        assertEquals("", taken("Thank you, that works.", "Re: Booking cancelled"))
+        assertEquals("", taken("Sorry, that was a mistake. We still await your payment.", "Re: Payment received"))
+        assertEquals("Event", taken("Your booking has been cancelled.", "Re: Booking cancelled"))
     }
 
     @Test

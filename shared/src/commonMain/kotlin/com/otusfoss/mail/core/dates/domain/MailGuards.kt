@@ -25,6 +25,8 @@ internal fun ruledOut(
         }
         if (sentences.any(::saysPlanEnds)) add(DateKind.Renewal)
         if (fromList || saysNotBooked(title, lines)) add(DateKind.Event)
+        // A visit is judged with its days, in [saysOff].
+        addAll(leftOpen(sentences) - DateKind.Event)
     }
 }
 
@@ -66,15 +68,16 @@ internal fun saysOff(
     // A reason counts from the sentence before, so this one sees every sentence in its place.
     if (saysNeedsNewDay(lines.flatMap { it.sentences() })) return Taken.ALL
     val heading = if (callsOff(title)) datedSentences(title) else emptyList()
+    // A line that stands twice may point at another day each time, so only whole sentences are dropped.
     val body =
         lines
-            .distinct()
             .said()
             .withTheDayPointedAt(arrived)
             .distinctBy { it.wordsAndDays }
     // The cancelled train and the one the reader was put on may run on one day, and the new one stays.
     val replaced = saysRebooked(body) && !leavesTheDayOpen(body.map { it.words })
-    val calling = if (replaced) emptyList() else heading + body.filter { saysCalledOff(it.words) }
+    val off = body.filter { saysCalledOff(it.words) || leavesTheVisitOpen(it.words) }
+    val calling = if (replaced) emptyList() else heading + off
     return Taken.of(callOffTheVisit(calledOffForTheReader(calling, body), title, body), arrived)
 }
 
@@ -165,7 +168,8 @@ private val OFF_LABEL =
 /** "You've turned off auto-renew", "we've received your cancellation". */
 private val TURNED_OFF =
     wholeWords(
-        listOf("you(?:'ve| have)? cancell?ed", "we(?:'ve| have)? received your cancellation") +
+        listOf("you(?:'ve| have)? cancell?ed$NOT_AN_ORDER") +
+            listOf("we(?:'ve| have)? received your cancellation$NOT_AN_ORDER") +
             listOf("sorry to see you go") +
             listOf("we(?:'ve| have)? cancell?ed your$NAME (?:plan|subscription|membership|trial|contract)") +
             listOf(
@@ -183,7 +187,7 @@ private val TURNED_OFF =
             listOf("abbiamo ricevuto la (?:tua|sua) disdetta", "hai disattivato il rinnovo") +
             listOf("rinnovo automatico(?: è| è stato)? disattivato") +
             // The noun, with what says that it happened.
-            listOf("(?:confirm(?:s|ed|ing)?|confirmation of|processed) your cancellation") +
+            listOf("(?:confirm(?:s|ed|ing)?|confirmation of|processed) your cancellation$NOT_AN_ORDER") +
             listOf("your cancellation (?:is|has been) (?:confirmed|processed)") +
             listOf("cancell?ation confirmation (?:for|of) (?:your|the) (?:plan|subscription|membership|trial)") +
             listOf("(?:wir bestätigen|hiermit bestätigen wir)$NAME kündigung", "kündigungsbestätigung") +
@@ -199,6 +203,12 @@ private val TURNED_OFF =
             listOf("disdetta$NAME (?:confermata|registrata)", "conferma (?:di|della) disdetta") +
             listOf("abbiamo (?:annullato|disdetto) (?:il )?(?:tuo|suo)$NAME abbonamento"),
     )
+
+/** "You cancelled your order" ends no plan. */
+private const val NOT_AN_ORDER =
+    """(?! (?:of )?(?:your|the|this|that|an?|my) (?:[^ .,;:!?]{1,20} ){0,2}?""" +
+        """(?:order|booking|reservation|appointment|delivery|payment|ride|trip|flight|tickets?|item|lesson|class)""" +
+        """(?![\p{L}])(?! (?:plan|subscription|membership|pass)))"""
 
 private const val GERMAN_PLAN = """(?:\p{L}{0,20}abo|abonnement|mitgliedschaft|vertrag)"""
 

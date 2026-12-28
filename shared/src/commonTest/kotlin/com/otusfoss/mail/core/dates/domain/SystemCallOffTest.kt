@@ -70,4 +70,14 @@ class SystemCallOffTest {
 
     @Test
     fun aRefundThatIsNotPaidIsNoSignOfTrouble() = visitStays("Die Buchungsgebühr können wir leider nicht erstatten.")
+
+    @Test
+    fun notToComeByCarAndAPhoneThatIsSuspendedLeaveTheVisit() =
+        visitStays(
+            "Kommen Sie nicht mit dem Auto, der Parkplatz ist geschlossen.",
+            "Ne venez pas en voiture, le parking est fermé.",
+            "Your mobile service has been suspended.",
+            "Your service has been suspended.",
+            "Your broadband service is suspended from 3 February.",
+        )
 }

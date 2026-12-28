@@ -90,8 +90,12 @@ class DateEvents(
             val done = calendar.save(date, entry)
             if (done != null) {
                 val zone = (entry.span as? DateSpan.Timed)?.zone?.id
-                record(dated.date, SavedDate(done.uid, dated.date, zone, written = done.written))
+                val saved = SavedDate(done.uid, dated.date, zone, written = done.written, eventId = done.eventId)
+                record(dated.date, saved)
                 changes.count(dated.mail)
+            } else {
+                // The calendars may have changed since they were read, as when one became read-only.
+                lookups.refresh(dated.key()) { isNewest -> ask(calendar, dated, isNewest) }
             }
             done != null
         }
@@ -139,11 +143,16 @@ class DateEvents(
                 if (to !in dates[moved.mail]) return@withLock
                 val outcome = calendar.move(dates.calendarDate(moved), from = saved.date)
                 if (outcome == EventMove.Moved) changes.count(moved.mail)
+                if (outcome == EventMove.Failed) toasts.show(ToastMessage("Couldn't move it. Try again."))
                 when (outcome) {
                     EventMove.Moved -> record(to, saved.copy(date = to, apart = false))
+
                     EventMove.Gone -> record(to, null)
+
                     EventMove.Left -> Unit
-                    EventMove.Failed -> toasts.show(ToastMessage("Couldn't move it. Try again."))
+
+                    // The event kept its day, so the sheet offers Add to calendar, which moves it.
+                    EventMove.Failed -> record(to, saved.copy(apart = true))
                 }
             }
         }

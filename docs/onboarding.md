@@ -22,6 +22,7 @@ counts as finished at the next launch, because an account exists.
 `MailBehavior.onboarded` is false until the run finishes. A store that never saved it reads false;
 a `MailBehavior()` that was never saved reads true, so tests and hosts without storage open on the
 Inbox. `rememberOnboarding` starts the run once the saved accounts have loaded and there are none.
+When they cannot be read, the run neither starts nor finishes.
 
 On Android, Mail and Calendar offer each other's accounts in their first runs, and copy the logins the user picks.
 `CalendarLoginProvider` hands Mail's to Calendar, and `MailPlatform.calendarLogins` reads Calendar's. Both work only
@@ -40,7 +41,8 @@ On Android the account form, here and in Settings, also signs in through the bro
 - **Sign in with Fastmail** shows when the build has a client id for Fastmail. Pass it as
   `-Potus.fastmail.clientId=<https address of Mail's client metadata document>`. That document must
   list the redirect address of every build that uses it: `com.otusfoss.mail:/oauth/fastmail`, and the
-  same with `.nightly` or `.dev` after `mail`.
+  same with `.nightly` or `.dev` after `mail`. It must also list the scopes Mail asks for, which
+  `ProviderDeclaration.kt` in Core names.
 - **Sign in with** a server shows below the Server field once the typed server offers it.
 
 `AndroidSignInBrowser` opens the page in a tab of the user's browser and brings the redirect back
@@ -66,7 +68,8 @@ hold what other features draw: the privacy rows (`privacyRows`), the delivery ch
 
 `PrivacyPreset.applyTo` returns the saved settings with one preset's values. It is a pure function,
 so the first run, the Preset row on Settings › Privacy & security, and the "Edited" note all use it:
-settings match a preset while `preset.applyTo(behavior) == behavior`.
+settings match a preset while `preset.applyTo(behavior) == behavior`. Coming back to the Privacy
+step keeps the pick without filling it in again.
 
 | Setting | Full privacy | Convenient |
 | --- | --- | --- |

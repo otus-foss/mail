@@ -57,7 +57,7 @@ internal class FakeAttachmentServer : AttachmentStream {
         if (failing) return false
         if (ignoresRanges) into.restart()
         starts += into.bytes
-        val pieces = (bytes(file) + ByteArray(extra)).drop(into.bytes.toInt()).chunked(PIECE)
+        val pieces = bytes(file).let { it.copyOf(it.size + extra) }.drop(into.bytes.toInt()).chunked(PIECE)
         pieces.take(breaksAfter).forEach { piece ->
             into.append(piece.toByteArray())
             if (stall) awaitCancellation()

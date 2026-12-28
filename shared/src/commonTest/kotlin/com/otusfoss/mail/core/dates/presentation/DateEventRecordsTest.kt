@@ -162,6 +162,20 @@ class DateEventRecordsTest {
     }
 
     @Test
+    fun whatTheCardAddsWhileTheSwitchIsOffIsStillTheApps() {
+        var on = true
+        val dates = MailDates(store) { on }
+        val filed = leg(12).copy(uid = "t-1")
+        dates.add("ada", mapOf("ticket" to record(1, filed)))
+
+        on = false
+        dates.cardStored(mail, stored = true)
+        on = true
+
+        assertTrue(dates.calendarDate(DatedMail(mail, filed)).written)
+    }
+
+    @Test
     fun aSaveThatAnswersAfterTheAccountWasRemovedKeepsNothing() {
         add(12)
         val record = dates.eventRecorder(mail)

@@ -12,6 +12,8 @@ import com.otusfoss.mail.core.files.DownloadFolder
 import com.otusfoss.mail.core.files.InMemoryDownloadFolder
 import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.messages.domain.EmailChangeStore
+import com.otusfoss.mail.core.messages.domain.RefusedMoveStore
+import com.otusfoss.mail.core.messages.domain.RefusedMoves
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
 import com.otusfoss.mail.core.newsletters.domain.SubscriptionKey
@@ -71,10 +73,14 @@ class MailDeviceStores(
     val unsubscribed: DeviceStore<SubscriptionKey, Instant> = DeviceStore(InMemoryStringMapStore(), UnsubscribedStore),
     val templates: DeviceStore<String, String>? = null,
     val dateModel: DateModelFile = DateModelFile(InMemoryDownloadFolder()),
+    /** The account removals under way, which the next start finishes. */
+    val removals: StringMapStore = InMemoryStringMapStore(),
     val cipher: TextCipher? = null,
 ) {
     /** The mailing lists the user left, which the Read view and the Subscriptions page share. */
     internal val unsubscriptions by lazy { Unsubscriptions(unsubscribed) }
+
+    internal val refusedMoves by lazy { RefusedMoves(waiting.refused) }
 
     /**
      * What each store keeps of one login, dropped when its account is removed. Every store that
@@ -92,7 +98,8 @@ class MailDeviceStores(
             alerts.previews?.let { store -> store::forgetAccount },
             contacts?.let { store -> { loginId: String -> store.update { ContactStore.forget(it, loginId) } } },
             alerts.mailStates?.forgetting { it },
-            unsubscribed.forgetting(SubscriptionKey::accountId),
+            { loginId: String -> unsubscriptions.forget(loginId) },
+            waiting.refused.forgetting { it },
         )
 
     /** Drops everything these stores keep for [loginId], when its account is removed. */
@@ -124,7 +131,12 @@ class MailDeviceStores(
                 cache,
                 AlertStores(notificationPreviews, opened(MailStateStore)),
                 opened(ContactStore),
-                WaitingStores(opened(OutboxStore), opened(EmailChangeStore), opened(WaitingDraftStore)),
+                WaitingStores(
+                    opened(OutboxStore),
+                    opened(EmailChangeStore),
+                    opened(WaitingDraftStore),
+                    opened(RefusedMoveStore),
+                ),
                 downloads,
                 ImageStores(
                     opened(PrefetchQueueStore),
@@ -139,6 +151,7 @@ class MailDeviceStores(
                 opened(UnsubscribedStore),
                 opened(TemplateStore),
                 DateModelFile(models),
+                open("removals", true),
                 cipher,
             )
         }
@@ -182,10 +195,12 @@ class ImageStores(
 
 /**
  * What waits on the device until the server has it: messages in [outbox], marks and moves in
- * [changes], and drafts written while the server could not be reached in [drafts].
+ * [changes], and drafts written while the server could not be reached in [drafts]. [refused]
+ * counts the moves the server would not make, until Mail has said so.
  */
 class WaitingStores(
     val outbox: DeviceStore<String, String>? = null,
     val changes: DeviceStore<String, Map<String, JsonObject>>? = null,
     val drafts: DeviceStore<String, WaitingDraft>? = null,
+    val refused: DeviceStore<String, Int> = DeviceStore(InMemoryStringMapStore(), RefusedMoveStore),
 )

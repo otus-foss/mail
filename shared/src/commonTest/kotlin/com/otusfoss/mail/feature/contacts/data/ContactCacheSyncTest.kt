@@ -65,4 +65,17 @@ class ContactCacheSyncTest {
             assertEquals(listOf(ADA_LOGIN.id), loaded.failedLogins)
             assertEquals(listOf("Ada"), repository.cached()?.cards?.map { it.displayName })
         }
+
+    @Test
+    fun aCardThatCannotBeReadIsLeftOutAndEveryOtherShows() =
+        runTest {
+            val wrongShape =
+                """{"id": "c0", "addressBookIds": {"b1": true}, "emails": {"e": {"@type": "Phone"}}}"""
+            server.putRaw("c0", wrongShape)
+            server.putRaw("c00", """{"addressBookIds": {"b1": true}, "name": {"full": "No id"}}""")
+            // More than one page of cards, so a page that leaves some out must not count as the last.
+            (2..1_200).forEach { server.put("c$it", "Ruby $it") }
+            assertEquals(1_200, names().size)
+            assertEquals(1_200, repository.cached()?.cards?.size)
+        }
 }

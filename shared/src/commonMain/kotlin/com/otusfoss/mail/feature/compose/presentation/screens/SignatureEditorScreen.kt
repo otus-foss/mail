@@ -24,6 +24,7 @@ import com.otusfoss.core.designsystem.mail.compose.components.EditableImage
 import com.otusfoss.core.designsystem.mail.compose.components.FormattingBar
 import com.otusfoss.core.designsystem.mail.compose.components.ResizableImage
 import com.otusfoss.core.designsystem.mail.compose.components.RichTextBody
+import com.otusfoss.core.designsystem.mail.compose.components.formattingKeys
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.actionbar.components.BarMorph
 import com.otusfoss.core.designsystem.shared.input.elements.isKeyboardUp
@@ -89,17 +90,12 @@ fun SignatureEditorScreen(
                 )
                 Column(Modifier.pageSideInset()) {
                     SignatureNotice(signatures)
-                    SignatureText(editor)
+                    SignatureText(editor) { linking = true }
                 }
             }
         }
     }
-    if (copying) {
-        CopySignatureSheet(signatures, editor.identity, onDismiss = { copying = false }) {
-            editor.reload(signatures.identity(editor.identity.key) ?: editor.identity)
-            onCopied()
-        }
-    }
+    if (copying) SignatureCopy(signatures, editor, onDismiss = { copying = false }, onCopied)
     if (removing) {
         ConfirmDialog(
             "Remove signature?",
@@ -112,11 +108,35 @@ fun SignatureEditorScreen(
     if (linking) LinkSheet(editor.text.selectedText, editor.text::addLink) { linking = false }
 }
 
+/** The Copy signature sheet, which copies what the editor shows. */
+@Composable
+private fun SignatureCopy(
+    signatures: SignaturesState,
+    editor: SignatureEditorState,
+    onDismiss: () -> Unit,
+    onCopied: () -> Unit,
+) {
+    // Saved first, so the identity the sheet copies holds what the editor shows.
+    LaunchedEffect(Unit) { editor.save() }
+    val current = { signatures.identity(editor.identity.key) ?: editor.identity }
+    CopySignatureSheet(signatures, current(), onDismiss) {
+        editor.reload(current())
+        onCopied()
+    }
+}
+
 /** The text, and the images under it. */
 @Composable
-private fun SignatureText(editor: SignatureEditorState) {
+private fun SignatureText(
+    editor: SignatureEditorState,
+    onLink: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap)) {
-        RichTextBody(editor.text, placeholder = "Write your signature")
+        RichTextBody(
+            editor.text,
+            placeholder = "Write your signature",
+            Modifier.formattingKeys(editor.text, onLink),
+        )
         editor.images.forEachIndexed { index, image ->
             SignatureImageView(editor, index, image)
         }

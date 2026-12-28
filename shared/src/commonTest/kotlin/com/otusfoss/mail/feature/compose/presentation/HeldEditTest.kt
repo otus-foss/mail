@@ -1,25 +1,33 @@
 package com.otusfoss.mail.feature.compose.presentation
 
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.data.DeviceDrafts
+import com.otusfoss.mail.core.messages.data.FakeDraftServer
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.MailAction
+import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.core.messages.domain.SendCancel
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.SentMessage
+import com.otusfoss.mail.core.messages.domain.WaitingDraftStore
 import com.otusfoss.mail.core.messages.presentation.actions.PageSubject
 import com.otusfoss.mail.core.messages.presentation.actions.ScheduledActions
 import com.otusfoss.mail.core.messages.presentation.actions.offerScheduled
+import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.inbox.presentation.actions.offerMessage
 import com.otusfoss.mail.testing.FakeDrafts
 import com.otusfoss.mail.testing.OutgoingMailFixture
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -159,6 +167,27 @@ internal class HeldEditTest : OutgoingMailFixture() {
             runCurrent()
             assertTrue(cancelled.isEmpty())
             assertTrue(runs.single() is SendTime.Scheduled)
+        }
+
+    @Test
+    fun theDeviceKeepsTheEditWhileTheOldSendIsBeingCanceled() =
+        runTest {
+            val store = DeviceStore(InMemoryStringMapStore(), WaitingDraftStore)
+            val waiting = DeviceDrafts(FakeDraftServer(), store, io = EmptyCoroutineContext)
+            val never =
+                object : ScheduledSends by scheduled {
+                    override suspend fun cancel(message: SentMessage) = CompletableDeferred<SendCancel>().await()
+                }
+            HeldEdits(backgroundScope, toasts, never, waiting, outgoing()).send(mail(editing), at = null)
+            runCurrent()
+
+            val kept =
+                waiting.list
+                    .waiting("a1")
+                    .single()
+                    .draft
+            assertEquals("Lunch", kept.subject)
+            assertNull(kept.emailId, "Saving it must not touch the copy that is still scheduled")
         }
 
     private fun TestScope.edits() = HeldEdits(backgroundScope, toasts, scheduled, drafts, outgoing())

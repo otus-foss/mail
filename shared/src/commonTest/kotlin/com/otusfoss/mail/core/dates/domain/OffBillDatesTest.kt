@@ -32,6 +32,7 @@ class OffBillDatesTest {
             "Die Rechnung muss nicht mehr bezahlt werden.",
             "Cette facture n'est plus à payer.",
             "La fattura non va più pagata.",
+            "Für diese Rechnung müssen Sie nichts mehr bezahlen.",
         )
 
     @Test
@@ -93,4 +94,38 @@ class OffBillDatesTest {
             "Invoice INV-0042 has been cancelled.\nInvoice INV-0043: CHF 80.00",
             "Gutschrift\nTreuebonus: CHF -10.00\nRechnungsbetrag: CHF 79.00",
         )
+
+    @Test
+    fun aPartialCreditLeavesTheBalanceDue() =
+        check(
+            DateCase(
+                "left to pay",
+                "We have credited £40.00. £300.00 is left to pay.\n$PLEASE",
+                DUE,
+                "Credit note for invoice 2041",
+            ),
+            DateCase(
+                "discount",
+                "Bitte überweisen Sie CHF 100.00 bis 29. Januar 2027.",
+                DUE,
+                "Rechnung Januar mit Gutschrift",
+            ),
+        )
+
+    @Test
+    fun noReplacementIsNoNewBill() = off("We have cancelled invoice INV-0042. No replacement is needed.")
+
+    @Test
+    fun nothingDueTodayOrForOneThingKeepsTheBill() =
+        stands(
+            "No payment is due today.",
+            "No payment is required at this time.",
+            "Heute ist keine Zahlung erforderlich.",
+            "No payment is required for shipping.",
+            "You don't need to pay for delivery.",
+            "You don't need to pay at this time.",
+        )
+
+    @Test
+    fun aBillThatNeedsNoPaymentAtAllIsOff() = off("No payment is required.", "No payment is needed, thank you.")
 }

@@ -9,7 +9,7 @@ import com.otusfoss.mail.core.messages.domain.SentMessage
 
 /** Held sends that answer as told and record what was asked of them. */
 internal class FakeScheduledSends : ScheduledSends {
-    var maxDelay = 0L
+    var maxDelay: Long? = 0L
 
     /** What cancel ends in; the send counts as canceled only when it stopped. */
     var cancelOutcome: SendCancel = SendCancel.Stopped

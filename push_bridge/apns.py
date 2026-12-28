@@ -41,17 +41,11 @@ class Apns:
         return f"bearer {self.token}"
 
     def send(self, route, message_id):
-        response = self.client.post(
-            f"/3/device/{route['token']}",
-            headers={
-                "authorization": self.authorization(),
-                "apns-topic": self.topic,
-                "apns-push-type": "alert",
-                "apns-priority": "10",
-                "apns-expiration": str(int(time.time()) + 3600),
-                "apns-collapse-id": route["id"],
-            },
-            json={
+        return self.post(
+            route,
+            "alert",
+            "10",
+            {
                 "aps": {
                     "alert": {"title": "Otus Mail", "body": "New mail"},
                     "mutable-content": 1,
@@ -60,6 +54,33 @@ class Apns:
                 "otusKey": route["key_id"],
                 "otusMessage": message_id,
             },
+        )
+
+    def challenge(self, route, confirmation):
+        """Sends the device a silent push with the secret that confirms its new route."""
+        return self.post(
+            route,
+            "background",
+            "5",
+            {
+                "aps": {"content-available": 1},
+                "otusRoute": route["id"],
+                "otusConfirm": confirmation,
+            },
+        )
+
+    def post(self, route, kind, priority, payload):
+        response = self.client.post(
+            f"/3/device/{route['token']}",
+            headers={
+                "authorization": self.authorization(),
+                "apns-topic": self.topic,
+                "apns-push-type": kind,
+                "apns-priority": priority,
+                "apns-expiration": str(int(time.time()) + 3600),
+                "apns-collapse-id": route["id"],
+            },
+            json=payload,
         )
         reason = rejection(response) if response.status_code != 200 else None
         if response.status_code == 410 or reason in ("BadDeviceToken", "DeviceTokenNotForTopic"):

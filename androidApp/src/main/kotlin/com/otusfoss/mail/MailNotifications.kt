@@ -1,17 +1,18 @@
 package com.otusfoss.mail
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Bundle
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.ForegroundInfo
+import com.otusfoss.mail.core.codes.domain.withCodeHidden
 import com.otusfoss.mail.core.codes.domain.withCodeLeftToRight
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.settings.domain.NOTIFICATION_ACTION_LIMIT
@@ -33,9 +34,10 @@ import com.otusfoss.core.designsystem.R as DesignR
  * Posts one notification per new message, grouped by account, showing what [previews] allows for
  * its account and addresses: by default the sender, subject and preview, never the account. On
  * the lock screen the device's setting decides whether such an alert shows in full or only "New
- * mail". [NotificationPreviews.Hidden] says only "New mail" everywhere, as does each account's
- * summary, which goes once its last message notification is cleared. Tapping an alert opens its message,
- * and an alert that shows the message offers the buttons the user chose, [chosenActions], that its
+ * mail", and an alert posted while the device is locked writes a one-time code as dots.
+ * [NotificationPreviews.Hidden] says only "New mail" everywhere, as does each account's summary,
+ * which goes once its last message notification is cleared. Tapping an alert opens its message, and
+ * an alert that shows the message offers the buttons the user chose, [chosenActions], that its
  * account can run; tapping a summary opens Mail. While codes [end][codesEnd], the alert of a code
  * that says how long it works goes when it ends, and one [posted][now] after that offers no copy.
  */
@@ -86,12 +88,7 @@ class MailNotifications(
                 .build(),
         )
 
-    override fun showing(): Set<AlertedMail> =
-        manager.activeNotifications
-            .filter { it.id == MESSAGE_ID }
-            .mapNotNull { it.tag }
-            .map { AlertedMail(it.substringBeforeLast('/'), it.substringAfterLast('/')) }
-            .toSet()
+    override fun showing(): Set<AlertedMail> = manager.messageAlerts(MESSAGE_ID).map { it.mail }.toSet()
 
     override fun clear(mail: List<AlertedMail>) =
         synchronized(posting) {
@@ -135,23 +132,16 @@ class MailNotifications(
         val buttons = Buttons(chosenActions(), failed)
         val ends = codesEnd()
         synchronized(posting) {
-            // Android takes 50, counting a re-posted summary twice for a moment. Oldest mail goes, no reminder or code.
-            val standing = manager.activeNotifications.sortedBy { it.notification.`when` }
-            val coming = mail.flatMap { listOf(AlertedMail(it.loginId, it.emailId).tag, it.loginId) }.toSet()
-            val excess = (standing.size + coming.size - LIMIT).coerceAtLeast(0)
-            val old =
-                standing
-                    .filter { it.id == MESSAGE_ID && it.tag !in coming && !it.notification.extras.getBoolean(KEPT) }
-                    .take(excess)
-            old.forEach { manager.cancel(it.tag, MESSAGE_ID) }
-            // It counts a cancelled alert until it has removed it, a moment after the call.
-            var checks = if (old.isEmpty()) 0 else CHECKS
-            while (checks-- > 0 && manager.activeNotifications.size > standing.size - old.size) Thread.sleep(2)
-            mail.drop(excess - old.size).groupBy { it.loginId }.forEach { (loginId, messages) ->
+            val dropped = manager.messageAlerts(MESSAGE_ID).overflow(mail.map { it.alert })
+            // Before posting, so what arrives finds room.
+            manager.cancelNow(dropped, MESSAGE_ID)
+            mail.groupBy { it.loginId }.forEach { (loginId, messages) ->
                 messages.forEach { arrival ->
-                    val tag = AlertedMail(loginId, arrival.emailId).tag
+                    val alerted = AlertedMail(loginId, arrival.emailId)
+                    if (alerted in dropped) return@forEach
                     val shown = choices.forMail(loginId, arrival.recipients)
-                    manager.notify(tag, MESSAGE_ID, message(arrival, shown, buttons, arrival.codeTimeLeft(ends, now())))
+                    val left = arrival.codeTimeLeft(ends, now())
+                    manager.notify(alerted.tag, MESSAGE_ID, message(arrival, shown, buttons, left))
                 }
                 manager.notify(loginId, SUMMARY_ID, summary(messages.last()))
             }
@@ -169,7 +159,7 @@ class MailNotifications(
     }.setContentIntent(context.openMessage(mail.loginId, mail.emailId))
         .setWhen(mail.receivedAt.toEpochMilliseconds())
         .setShowWhen(true)
-        .addExtras(Bundle().apply { putBoolean(KEPT, mail.returned || mail.code != null) })
+        .addExtras(mail.alert.extras())
         .staysFor(context, mail, codeLeft, mayReplace = mail.returned || buttons.failed != null)
         .build()
 
@@ -188,9 +178,6 @@ class MailNotifications(
         const val BACKGROUND_ID = 3
         const val MESSAGE_ID = 1
         const val SUMMARY_ID = 2
-        const val LIMIT = 50
-        const val CHECKS = 500
-        const val KEPT = "kept"
 
         /**
          * Held while alerts post and while they clear, which happen on different threads, so an
@@ -199,8 +186,6 @@ class MailNotifications(
         val posting = Any()
     }
 }
-
-private val AlertedMail.tag get() = "$loginId/$emailId"
 
 /** The buttons the user [chosen] picked for alerts, and, on an alert that came back, the one that [failed]. */
 private class Buttons(
@@ -226,14 +211,18 @@ private fun Context.detailedMessage(
     buttons: Buttons,
     codeLeft: Duration?,
 ): NotificationCompat.Builder {
-    val subject = withCodeLeftToRight(mail.subject(this), mail.code)
+    // A locked device may show the whole alert, so the code waits for the unlock, as Copy code does.
+    val locked = getSystemService(KeyguardManager::class.java).isDeviceLocked
+
+    fun shown(words: String) = if (locked) withCodeHidden(words, mail.code) else withCodeLeftToRight(words, mail.code)
+    val subject = shown(mail.subject(this))
     return mailAlert(mail)
-        .setContentTitle(mail.sender)
+        .setContentTitle(shown(mail.sender))
         .setContentText(subject)
         // The header stays app name and time, unless a button failed.
         .setSubText(buttons.failed?.let(::alertFailure))
         .setStyle(
-            NotificationCompat.BigTextStyle().bigText("$subject\n${withCodeLeftToRight(mail.preview, mail.code)}"),
+            NotificationCompat.BigTextStyle().bigText("$subject\n${shown(mail.preview)}"),
         ).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setPublicVersion(newMail(mail).build())
         // Only an alert that shows the message offers to change it; the locked version has no buttons.

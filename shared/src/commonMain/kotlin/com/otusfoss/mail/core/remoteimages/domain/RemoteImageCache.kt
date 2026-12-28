@@ -28,14 +28,17 @@ interface RemoteImageCache {
         image: CachedImage,
     ): Boolean
 
-    /** The bytes the images of [loginId] take on the device. */
-    suspend fun bytes(loginId: String): Long
+    /** The bytes the images of [loginId] take on the device; null when the disk cannot say. */
+    suspend fun bytes(loginId: String): Long?
 
     /**
      * Deletes every image of [loginId], and refuses later reads and writes for it. Returns false
      * when some file could not be deleted, so the caller can try again; the refusal holds either way.
      */
     suspend fun forget(loginId: String): Boolean
+
+    /** Reads and keeps images for [loginId] again, when the removal that [forget] was part of stopped. */
+    suspend fun restore(loginId: String)
 
     /**
      * Deletes the images of every login but those [savedLogins] names, such as those a removal left

@@ -55,7 +55,7 @@ internal class ListStates(
     private val edits: MailEdits,
     private val folders: FolderStates,
     private val dates: () -> DateFormatter,
-    mailScope: () -> MailScopeChoice,
+    private val mailScope: () -> MailScopeChoice,
 ) {
     /** The lists shown last, on any page, so opening a page again shows its mail at once. */
     private val recent = RecentLists()
@@ -206,7 +206,7 @@ internal class ListStates(
     suspend fun email(mail: MessageKey): MailMessage? =
         listOf(true, false).firstNotNullOfOrNull { cached ->
             services.folderMail
-                .rowsOf(setOf(mail), cached)
+                .rowsOf(setOf(mail), cached, apart = true)
                 .messages
                 .firstOrNull { it.emailId == mail.emailId }
         }
@@ -240,7 +240,7 @@ internal class ListStates(
             },
             saved = { behavior.behavior.actions },
             markReadOnOpen = { behavior.behavior.read.markReadOnOpen },
-            cleanup = folders.cleaning.cleanup(feed),
+            cleanup = folders.cleaning.cleanup(feed, mailScope),
             reminders = reminders.actions { feed.messages },
             putAway = { putAway.archive(feed, it) },
         )

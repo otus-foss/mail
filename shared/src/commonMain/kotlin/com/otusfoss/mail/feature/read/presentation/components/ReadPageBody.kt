@@ -42,6 +42,7 @@ import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.typography.TypeScale
+import com.otusfoss.core.jmap.leadsIntoLocalNetwork
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.quotes.QuoteLevelText
@@ -150,7 +151,7 @@ internal fun MessageText(
         val note =
             when {
                 body is PageBody.Failed -> "Couldn't load the full message."
-                plain?.truncated == true -> "Only the start of this message was loaded."
+                plain?.truncated == true -> CUT_NOTE
                 else -> null
             }
         PlainBody(text, note, quotes, room.insets, scroll.list, preview)
@@ -193,6 +194,7 @@ private fun HtmlBody(
         maxTop = room.maxTop,
         scroll = scroll,
         preview = preview,
+        refusesRemote = ::leadsIntoLocalNetwork,
         onShown = onShown,
     )
     links.Sheet()
@@ -239,7 +241,7 @@ private fun PlainBody(
             ) {
                 // An item, not padding, so the lines above the text know how far it scrolled under them.
                 item { Spacer(Modifier.height(room.calculateTopPadding())) }
-                items(page.chunks) { PlainText(it) }
+                items(page.chunks) { PlainText(it, opens = !preview) }
                 if (levels.isNotEmpty()) {
                     item {
                         QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1))
@@ -259,12 +261,15 @@ private fun bodySize(preview: Boolean): Modifier = if (preview) Modifier.fillMax
  * Arabic or Hebrew reads right to left; the full width lets it start at the right edge.
  */
 @Composable
-private fun PlainText(text: String) =
-    LinkedText(
-        text,
-        Modifier.fillMaxWidth(),
-        LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
-    )
+private fun PlainText(
+    text: String,
+    opens: Boolean,
+) = LinkedText(
+    text,
+    Modifier.fillMaxWidth(),
+    LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
+    opens,
+)
 
 /** This level as the fold shows it: the person's pill, when the quote names them, runs [showPerson]. */
 private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?): QuotedLevel =
@@ -276,7 +281,10 @@ private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?)
         header?.fullDate.orEmpty(),
     )
 
-private val textSide = PageTokens.pageInset + PageTokens.textInset
+internal val textSide = PageTokens.pageInset + PageTokens.textInset
+
+/** Says that the server sent only the start of the message. */
+internal const val CUT_NOTE = "Only the start of this message was loaded."
 
 private const val LINES = "lines"
 private const val BODY = "body"

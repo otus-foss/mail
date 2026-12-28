@@ -76,6 +76,15 @@ data class PreviewChoices(
         address: String,
     ): NotificationPreviews? = addresses[loginId]?.get(EmailAddressKey(address).value)
 
+    /** The wildcard whose choice [address] of [loginId] follows while it has none of its own, if any. */
+    fun wildcardFor(
+        loginId: String,
+        address: String,
+    ): String? {
+        val key = EmailAddressKey(address).value
+        return wildcardOf(key)?.takeIf { it != key && it in addresses[loginId].orEmpty() }
+    }
+
     fun withLogin(
         loginId: String,
         choice: NotificationPreviews?,
@@ -158,7 +167,11 @@ data class PreviewChoices(
 
 /** The choice for [address] in these choices keyed by lower-case address, else its domain's wildcard. */
 private fun Map<String, NotificationPreviews>.choiceFor(address: String): NotificationPreviews? =
-    this[address] ?: address.substringAfterLast('@', "").takeIf { it.isNotEmpty() }?.let { this["*@$it"] }
+    this[address] ?: wildcardOf(address)?.let { this[it] }
+
+/** The wildcard of [address]'s domain, such as `*@example.org`. */
+private fun wildcardOf(address: String): String? =
+    address.substringAfterLast('@', "").takeIf { it.isNotEmpty() }?.let { "*@$it" }
 
 /** App-private storage for the [PreviewChoices]. */
 interface NotificationPreviewStore {

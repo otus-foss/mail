@@ -91,7 +91,7 @@ class ReadEdits(
                 moved = edits.writer.move(email, target.folderId, leaving)
                 moved
             }
-        edits.toasts.moved(target) {
+        edits.toasts.moved(target, email.location.accountId) {
             move.join()
             if (!moved) return@moved
             val done = edits.writer.moveBack(email, target.folderId, leaving)
@@ -168,3 +168,31 @@ private fun MailMessage.without(emailId: String): MailMessage =
                 )
             },
     )
+
+/** Whether [edit] changes this email. Servers that count ids per account give two accounts the same ones. */
+internal fun MailMessage.isReachedBy(edit: MailEdit): Boolean =
+    emailId in edit.emailIds && location.accountId == edit.message.location.accountId
+
+/**
+ * This page with the step from [was] to [made] taken back, keeping what other edits changed since,
+ * such as an unread mark set while the server still answered a flag it then refused.
+ */
+internal fun MailMessage.takingBack(
+    was: MailMessage,
+    made: MailMessage,
+): MailMessage =
+    copy(
+        attributes =
+            attributes.copy(
+                unread = attributes.unread.reverting(was.attributes.unread, made.attributes.unread),
+                flagged = attributes.flagged.reverting(was.attributes.flagged, made.attributes.flagged),
+            ),
+        location = location.reverting(was.location, made.location),
+        conversation = conversation.reverting(was.conversation, made.conversation),
+    )
+
+/** This value, or [was] where the step from [was] to [made] changed it. */
+private fun <T> T.reverting(
+    was: T,
+    made: T,
+): T = if (was == made) this else was

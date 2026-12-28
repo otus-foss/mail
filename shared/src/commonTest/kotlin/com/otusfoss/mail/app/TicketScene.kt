@@ -23,7 +23,9 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.inbox.domain.upcomingFirst
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
+import com.otusfoss.mail.feature.notifications.domain.MailAlerts
 import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.stalwartLike
@@ -46,6 +48,7 @@ internal class TicketScene(
     private val scope: CoroutineScope,
     private val device: TicketDevice = TicketDevice(),
     behavior: MailBehaviorState = MailBehaviorState(),
+    alerts: MailAlerts? = null,
 ) {
     val server = device.server
     val services =
@@ -57,15 +60,22 @@ internal class TicketScene(
                     dates = DeviceStore(device.decisions, MailDateStore),
                     waiting = WaitingStores(changes = DeviceStore(device.changes, EmailChangeStore)),
                 ),
+            host = MailPlatform(alerts = alerts),
             // A JVM test has no main thread.
             main = Dispatchers.Unconfined,
             domains = testSuffixes(),
             createClient = {
+                // The fake server takes one request at a time.
                 JmapClient(
-                    stalwartLike {
-                        device.held(it)
-                        server.answer(it)
-                    },
+                    stalwartLike(
+                        STALWART_SESSION,
+                        emptyMap(),
+                        {
+                            device.held(it)
+                            server.answer(it)
+                        },
+                        Dispatchers.Default.limitedParallelism(1),
+                    ),
                 )
             },
         )

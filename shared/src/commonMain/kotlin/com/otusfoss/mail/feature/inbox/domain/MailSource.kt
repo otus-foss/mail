@@ -85,12 +85,14 @@ interface MailSource {
      * the device has while [cached]. A load from the server brings the device's mail up to date
      * first. A caller whose own list has just done so sets [listed], which asks only for the mail
      * the device lacks. Mail in Trash or Spam alone gives no row. A failed request says nothing
-     * about the mail it asked for, and its account is named as unavailable.
+     * about the mail it asked for, and its account is named as unavailable. With [apart], each mail
+     * gives its own row, even where a list shows its conversation by a newer mail.
      */
     suspend fun rowsOf(
         mails: Set<MessageKey>,
         cached: Boolean,
         listed: Boolean = false,
+        apart: Boolean = false,
     ): InboxSnapshot = InboxSnapshot(emptyList())
 
     /** How many messages of [scope] [query] keeps; null when the source cannot count them. */

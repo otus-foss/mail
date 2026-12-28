@@ -25,11 +25,11 @@ private fun slashedDate(written: String): LocalDate? {
 
 /** A date with the month's name, such as "Thu, Oct 10, 2026" or "10 Oct 2026". */
 private fun namedMonthDate(written: String): LocalDate? {
+    val named = MONTH.findAll(written).toList()
+    // French and Italian shorten Tuesday to "mar", as March, so the month that follows a day wins.
     val month =
-        MONTH.find(written)?.let { found ->
-            MESSAGE_MONTHS.indexOfFirst { found.groupValues[1].lowercase() in it } +
-                1
-        }
+        (named.firstOrNull { AFTER_DAY.containsMatchIn(written.take(it.range.first)) } ?: named.firstOrNull())
+            ?.let { found -> MESSAGE_MONTHS.indexOfFirst { found.groupValues[1].lowercase() in it } + 1 }
     val year = YEAR.find(written)?.value
     val day = DAY.findAll(written).map { it.value }.firstOrNull { it != year }
     return if (month == null || year == null || day == null) null else date(year, month.toString(), day)
@@ -67,3 +67,4 @@ internal val MESSAGE_MONTH_NAMES = MESSAGE_MONTHS.flatten().joinToString("|")
 private val MONTH = Regex("""\b($MESSAGE_MONTH_NAMES)\b""", RegexOption.IGNORE_CASE)
 private val YEAR = Regex("""\b\d{4}\b""")
 private val DAY = Regex("""(?<![:\d])\b\d{1,2}\b(?![:\d])""")
+private val AFTER_DAY = Regex("""(?<![:\d])\b\d{1,2}(?:er|\.)?\s+(?:de\s+)?$""")

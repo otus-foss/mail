@@ -53,6 +53,9 @@ internal object BlockWords {
     val leaving = foldedRegex(LEAVING)
     val tripEnd = foldedRegex("""(?:$TRIP_ENDS):?""")
     val doors = foldedRegex("""^(?:$DOOR_TIMES)""")
+
+    /** An arrival's own time, which on a journey is not the start. A home visit's arrival window is. */
+    val arrivalHour = foldedRegex("""arrival(?: time)?|ankunftszeit""")
     val arrivalTime = foldedRegex("""^(?:an|arr\.?|arrival|arrivee|arrivo) """)
 
     /** A leaving and an arriving label over their times, in one run of rows. */
@@ -105,8 +108,8 @@ internal object BlockWords {
 
     val visit =
         wholeWords(
-            listOf("appointment", "reservation", "booking", "booked", "visit", "table", "trip", "class", "lesson") +
-                listOf("\\p{L}{0,14}termin", "\\p{L}{0,14}buchung", "reservierung", "besuch", "tisch", "reise") +
+            listOf("appointments?", "reservation", "booking", "booked", "visit", "table", "trip", "class", "lesson") +
+                listOf(TERMIN, PICK_UP_TERMIN, GERMAN_BOOKING, "besuch", "tisch", "reise") +
                 listOf("kurs", "rendez-vous", "réservation", "visite", "voyage", "cours", "séjour") +
                 listOf("terminbestätigung", "terminerinnerung", "spitaleintritt", "eintritt ins") +
                 listOf("appuntamento", "prenotazione", "visita", "viaggio", "corso", "soggiorno", "tavolo") +
@@ -127,6 +130,10 @@ internal object BlockWords {
                 // A numbered ticket is a support case.
                 listOf("ticket ?#?[0-9]{2,}", "support", "incident", "helpdesk"),
         )
+
+    /** What a mail opens with about a support case or a sign-in. "Sign in to see your booking" is neither. */
+    val alertOpening =
+        wholeWords(listOf("ticket ?#[0-9]{2,}", "new (?:sign|log)-?in", "(?:sign|log)-?in (?:alert|attempt)"))
 
     val orderOrSum =
         wholeWords(

@@ -1,15 +1,20 @@
 package com.otusfoss.mail.feature.read.domain
 
 import com.otusfoss.mail.core.calendars.domain.CalendarChoice
+import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 
-/** The calendar [file] that came with [message]. */
+/**
+ * The calendar [file] that came with [message]. [bookings] are the mail's dates that booking data
+ * names too, whose event an earlier mail of the booking may have added.
+ */
 data class InviteFile(
     val message: MailMessage,
     val file: MailAttachment,
+    val bookings: List<CalendarDate> = emptyList(),
 )
 
 /**
@@ -25,13 +30,16 @@ interface Invites {
     suspend fun find(source: InviteFile): Invite?
 
     /**
-     * Puts the event in the calendar [calendarId]. With an [answer] the server also sends it to
-     * the organizer; without one, as for an event file, it sends nothing.
+     * Puts the event in the calendar [calendarId]; without one, as when the user picked none, it
+     * stays where it is, or goes to the default calendar. With an [answer] the server also sends it
+     * to the organizer; without one, as for an event file, it sends nothing. Nothing is saved when
+     * the event is no longer at the time of [seen], the invite as the user saw it.
      */
     suspend fun save(
         source: InviteFile,
-        calendarId: String,
+        calendarId: String?,
         answer: InviteAnswer?,
+        seen: Invite? = null,
     ): Boolean
 
     /** Moves the event, already in a calendar, to [calendarId]. Its answer stays, and nobody hears of it. */
@@ -40,8 +48,15 @@ interface Invites {
         calendarId: String,
     ): Boolean
 
-    /** Takes the event out of the user's calendar and tells nobody. */
-    suspend fun remove(source: InviteFile): Boolean
+    /**
+     * Takes the event out of the user's calendar and tells nobody. An event with others in it, or
+     * that repeats, stays unless it was called off, and so does one that [seen] showed as called
+     * off and no longer is.
+     */
+    suspend fun remove(
+        source: InviteFile,
+        seen: Invite? = null,
+    ): Boolean
 }
 
 /** What a calendar file asks of the user. */
@@ -90,6 +105,10 @@ data class Invite(
     val day: List<DayEvent>?,
     /** The time zone the event is in; null for a whole day, or a time that names none. */
     val zone: String? = null,
+    /** Whether nobody else is in it and it does not repeat, so its card may take it out. */
+    val removable: Boolean = true,
+    /** The organizer's address, which an answer goes to, when the mail came from somebody else. */
+    val replyTo: String? = null,
 )
 
 /** From [start] to [end] on the device's clock. An [allDay] event ends at the midnight after its last day. */

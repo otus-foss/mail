@@ -1,6 +1,5 @@
 package com.otusfoss.mail.core.dates.domain
 
-import kotlinx.datetime.LocalDate
 import kotlin.math.abs
 
 /*
@@ -26,48 +25,49 @@ private fun labelledDays(
     lines: List<DateLine>,
     context: SourceContext,
 ): List<Mention> {
-    val hours = lines.indices.flatMap(lines::hoursAt) + lines.indices.mapNotNull(lines::timetableHour)
+    val journey = lines.tellOfAJourney(context)
+    val hours = lines.indices.flatMap { lines.hoursAt(it, journey) } + lines.indices.mapNotNull(lines::timetableHour)
+    val back = lines.wayBack()
     val days =
         lines.indices.flatMap { lines.daysAt(it) }.ifEmpty {
             // "Departure: 07.00" under a sentence that names the day.
             listOfNotNull(lines.onlyDay(context).takeIf { hours.any { it.rank == Rank.Start } })
         }
-    return days.mapNotNull { day ->
+    return days.filterNot { lines[it.at].marksTheDayOff(it.date) }.mapNotNull { day ->
         // "Sailing: Friday, 14:20" states its start, "Date: Friday, 14:20" only a time beside it.
         val beside = day.beside?.let { Hour(day.at, it, if (rank(day.said) == Rank.Start) Rank.Start else Rank.Beside) }
         val hour =
-            (hours.filter { abs(it.at - day.at) <= REACH_LINES } + listOfNotNull(beside))
-                .maxWithOrNull(compareBy<Hour> { it.rank }.thenBy { -abs(it.at - day.at) }.thenBy { it.at >= day.at })
+            (
+                hours.filter { abs(it.at - day.at) <= REACH_LINES && (it.at < back) == (day.at < back) } +
+                    listOfNotNull(beside)
+            ).maxWithOrNull(compareBy<Hour> { it.rank }.thenBy { -abs(it.at - day.at) }.thenBy { it.at >= day.at })
                 ?: return@mapNotNull null
         val block = minOf(day.at, hour.at)..maxOf(day.at, hour.at)
         // A time that only stands beside a date is a show's or a journey's.
-        val mention = lines.visit(day, hour.time, block, context, showsOnly = hour.rank == Rank.Beside)
+        val time = hour.time.takeUnless { hour.rank == Rank.Arrival }
+        val mention = lines.visit(day, time, block, context, showsOnly = hour.rank == Rank.Beside)
         // A receipt is dated the day it arrives, and names that day with no label or only beside its time.
         val receipt = hour.rank == Rank.Beside || day.said.isEmpty()
         mention
             ?.takeUnless { receipt && context.arrived in it.days }
-            ?.let { if (BlockWords.leaving.matches(day.said)) it.asDeparture() else it }
+            ?.let { if (back < lines.size || BlockWords.leaving.matches(day.said)) it.asDeparture() else it }
             ?.markedIfMovedTo(lines, day.at, context)
     }
 }
 
-/**
- * The time a label puts right under a day, for each day so written. "Date", the day, "Heure",
- * "15h00" says when, also where another rule found the day and the rows name no gathering.
- */
-internal fun timesUnderDays(
-    lines: List<DateLine>,
-    context: SourceContext,
-): Map<Set<LocalDate>, EventTime> =
-    lines.indices
-        .flatMap { lines.daysAt(it) + lines.daysAt(it, BlockWords.departingLabel) }
-        .mapNotNull { day ->
-            val hour =
-                (day.at + 1..minOf(day.at + 2, lines.lastIndex))
-                    .flatMap(lines::hoursAt)
-                    .firstOrNull { it.rank >= Rank.Time }
-            possibleDays(day.date, context.arrived, DateKind.Event)?.let { days -> hour?.let { days to it.time } }
-        }.toMap()
+/** Where the way back starts, under its own heading after the way out's, or else past the last line. */
+private fun List<DateLine>.wayBack(): Int {
+    val out = indexOfFirst { BlockWords.departing.matches(it.folded) }
+    val back = indexOfFirst { BlockWords.homeward.matches(it.folded) }
+    return back.takeIf { out in 0..<back } ?: size
+}
+
+/** A show's or a journey's words, or a label for setting off. There an arrival is not the start. */
+internal fun List<DateLine>.tellOfAJourney(context: SourceContext): Boolean =
+    BlockWords.showOrTrip.containsMatchIn(context.subject) ||
+        any {
+            BlockWords.showOrTrip.containsMatchIn(it.folded) || BlockWords.departingLabel.containsMatchIn(it.folded)
+        }
 
 /** Of the days a trip leaves on the earliest is the one, and its time is when to be there. */
 internal fun Mention.asDeparture(): Mention =
@@ -79,7 +79,7 @@ internal fun Mention.asDeparture(): Mention =
  */
 internal fun List<DateLine>.visit(
     day: Day,
-    time: EventTime,
+    time: EventTime?,
     block: IntRange,
     context: SourceContext,
     showsOnly: Boolean = false,
@@ -93,7 +93,7 @@ internal fun List<DateLine>.visit(
 /** An event on [day] at [time], quoted from its line, when the day can be one. */
 internal fun List<DateLine>.outing(
     day: Day,
-    time: EventTime,
+    time: EventTime?,
     context: SourceContext,
 ): Mention? {
     val days = possibleDays(day.date, context.arrived, DateKind.Event) ?: return null
@@ -113,7 +113,9 @@ private fun SourceContext.speaksOfAGathering(
 ): Boolean {
     val said = "$subject ${words.opening} $rows"
     return when {
-        words.advert || listOf(subject, rows).any(BlockWords.anotherMatter::containsMatchIn) -> {
+        words.advert ||
+            listOf(subject, rows).any(BlockWords.anotherMatter::containsMatchIn) ||
+            BlockWords.alertOpening.containsMatchIn(words.opening) -> {
             false
         }
 

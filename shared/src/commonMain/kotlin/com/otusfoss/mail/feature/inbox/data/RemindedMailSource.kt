@@ -4,7 +4,7 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.isDated
-import com.otusfoss.mail.core.messages.domain.listedAt
+import com.otusfoss.mail.core.messages.domain.listedMoment
 import com.otusfoss.mail.core.reminders.domain.Reminder
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.reminders.domain.drop
@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.reminders.domain.hides
 import com.otusfoss.mail.core.reminders.domain.isAbout
 import com.otusfoss.mail.core.reminders.domain.isSentIn
 import com.otusfoss.mail.core.reminders.domain.returnedBy
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
@@ -53,40 +54,63 @@ class RemindedMailSource(
         val all = if (ownList) reminders.load().values else emptyList()
         if (all.isEmpty()) return this
         val here = zone()
-        val returned = all.filterNot { it.waits }.sortedByDescending { it.back?.atMillis }
-        val beyond = beyondList(returned.filter { messages.none(it::isAbout) }, cached)
+        val (waiting, back) = all.partition { it.waits }
+        val returned = stillBack(back.sortedByDescending { it.back?.atMillis }, cached)
+        val beyond = rowsBeyond(returned.filter { messages.none(it::isAbout) }, cached)
+        val shown =
+            messages.filterNot { row ->
+                // A mail that came back after the conversation was put away shows, and that reminder waits on.
+                waiting.any { later ->
+                    later.hides(row, here) && returned.none { it.isAbout(row) && it.cameBackAfter(later) }
+                }
+            }
         val rows =
-            (messages.filterNot { row -> all.any { it.hides(row, here) } } + beyond)
+            (shown + beyond)
                 .map { row -> returned.firstOrNull { it.isAbout(row) }?.let { row.returnedBy(it, here) } ?: row }
         return copy(messages = rows.withinLoaded(this).upcomingFirst())
     }
 
     /**
-     * The rows of [returned] mail that the list does not hold. Mail that was in the inbox when it
-     * came back and has left it since was filed elsewhere, so it stays away, as does a sent draft.
-     * A load from the server, not one from the device's copy ([cached]), also drops the reminders
-     * with no row left.
+     * The [returned] reminders whose own mail is still where it came back. Mail that was in the inbox
+     * then and has left it since was filed elsewhere, so it stays away, as does a sent draft. A load
+     * from the server, not one from the device's copy ([cached]), also drops those and the reminders
+     * of deleted mail, and leaves out the ones whose mail it cannot find.
      */
-    private suspend fun beyondList(
+    private suspend fun stillBack(
         returned: List<Reminder>,
         cached: Boolean,
-    ): List<MailMessage> {
-        if (returned.isEmpty()) return emptyList()
+    ): List<Reminder> {
+        if (returned.isEmpty()) return returned
         // The Inbox's own load has just brought every login's mail up to date.
-        val found = source.rowsOf(returned.map { it.mail }.toSet(), cached, listed = true)
-        val filed = returned.filter { found.messages.any(it::hasLeft) }
-        if (!cached) (found.gone + filed.map { it.mail }).forEach { reminders.drop(it) }
-        return found.messages.filterNot { row -> filed.any { it.isAbout(row) } }
+        val found = source.rowsOf(returned.map { it.mail }.toSet(), cached, listed = true, apart = true)
+        val own = found.messages.associateBy { MessageKey(it.location.accountId, it.emailId) }
+        val ended = returned.filter { it.mail in found.gone || own[it.mail]?.let(it::hasLeft) == true }
+        if (!cached) ended.forEach { reminders.drop(it) }
+        return returned.filter { it !in ended && (cached || it.mail in own) }
     }
+
+    /** The rows of [returned] mail that the list does not hold. */
+    private suspend fun rowsBeyond(
+        returned: List<Reminder>,
+        cached: Boolean,
+    ): List<MailMessage> =
+        if (returned.isEmpty()) {
+            emptyList()
+        } else {
+            source.rowsOf(returned.map { it.mail }.toSet(), cached, listed = true).messages
+        }
 }
 
-private fun Reminder.hasLeft(row: MailMessage): Boolean =
-    isSentIn(row) || (back?.inInbox == true && isAbout(row) && row.location.mailboxRole != MailboxRole.Inbox)
+private fun Reminder.cameBackAfter(later: Reminder): Boolean = back?.let { it.atMillis > later.setMillis } == true
+
+/** Whether [own], the row of the reminder's mail, is no longer where that mail came back. */
+private fun Reminder.hasLeft(own: MailMessage): Boolean =
+    isSentIn(own) || (back?.inInbox == true && own.location.mailboxRole != MailboxRole.Inbox)
 
 /** These rows without the ones placed below the last row [loaded] has while more remain, which a later page brings. */
 private fun List<MailMessage>.withinLoaded(loaded: InboxSnapshot): List<MailMessage> {
     // A row on top for its date can be far older than the loaded pages, and says nothing about them.
     val rows = loaded.messages.filterNot { it.isDated }
-    val end = rows.minOfOrNull { it.listedAt }.takeIf { loaded.hasMore } ?: return this
-    return filter { it.isDated || it.listedAt >= end }
+    val end = rows.minOfOrNull { it.listedMoment }.takeIf { loaded.hasMore } ?: return this
+    return filter { it.isDated || it.listedMoment >= end }
 }

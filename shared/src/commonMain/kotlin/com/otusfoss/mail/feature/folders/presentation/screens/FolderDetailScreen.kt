@@ -133,7 +133,12 @@ private fun FolderDetailDialogs(
 ) {
     dialog?.let { open ->
         val scope = states.folders.account(open.accountId)?.scopeOf(folder)
-        FolderDialogs(open, scope, folderActions(states.folders, states.colors, states.rules) { known }, onDialog)
+        FolderDialogs(
+            open,
+            scope,
+            folderActions(states.folders, states.colors, states.rules) { known },
+            onDialog = onDialog,
+        )
     }
     RulesReplaceDialog(states.rules)
 }

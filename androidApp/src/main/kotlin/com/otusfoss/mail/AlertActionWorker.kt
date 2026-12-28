@@ -28,7 +28,7 @@ class AlertActionWorker(
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val action = alertButton(inputData.getString(ACTION))
-        val mail = inputData.mail()
+        val mail = inputData.mail((applicationContext as OtusMailApplication).storageCipher)
         if (action == null || mail == null) return Result.failure()
         val services = (applicationContext as OtusMailApplication).services
         return when {
@@ -63,7 +63,7 @@ class AlertActionWorker(
                 Data
                     .Builder()
                     .putString(ACTION, action.name)
-                    .putMail(mail)
+                    .putMail(mail, (context.applicationContext as OtusMailApplication).storageCipher)
                     .build()
             return WorkManager
                 .getInstance(context)

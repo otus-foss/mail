@@ -9,10 +9,8 @@ import com.otusfoss.mail.core.messages.domain.DraftFailure
 import com.otusfoss.mail.core.messages.domain.DraftRepository
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.OriginalEmail
-import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.testing.CONTACTS_ONLY_SESSION
 import com.otusfoss.mail.testing.STALWART_SESSION
-import com.otusfoss.mail.testing.SUBMISSION_SESSION
 import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.ids
 import com.otusfoss.mail.testing.onlyCall
@@ -55,11 +53,16 @@ class JmapDraftRepositoryTest {
     ) = repository { body ->
         when {
             "Mailbox/get" in body -> DRAFTS
+            "Email/get" in body -> oldDraft()
             "\"create\"" in body -> emailSet(created)
             "Email/set" in body -> destroyed
             else -> error("Unexpected call: $body")
         }
     }
+
+    private fun oldDraft() =
+        """{"methodResponses": [["Email/get", {"state": "e1", "list": [{"id": "old",
+            "receivedAt": "2026-10-31T12:00:00Z", "keywords": {"${'$'}draft": true}}]}, "c0"]]}"""
 
     private fun emailSet(outcome: String) =
         """{"methodResponses": [["Email/set", {"newState": "e2", $outcome}, "c0"]]}"""
@@ -82,9 +85,9 @@ class JmapDraftRepositoryTest {
             val saved = server().save(reply)
             assertEquals("e9", saved.getOrThrow())
             assertTrue("Mailbox/get" in calls.first(), "The Drafts folder comes from the account's mailboxes")
-            val (set, destroy) = calls.drop(1).map(::onlyCall)
+            val (set, _, destroy) = calls.drop(1).map(::onlyCall)
             assertTrue("destroy" !in set, "The old copy stays until the new one is stored")
-            assertEquals(setOf("accountId", "destroy"), destroy.keys)
+            assertEquals(setOf("accountId", "destroy", "ifInState"), destroy.keys)
             assertEquals(listOf("old"), destroy.getValue("destroy").jsonArray.map { it.toString().trim('"') })
             val expected =
                 """{"mailboxIds": {"dr": true}, "keywords": {"${'$'}draft": true, "${'$'}seen": true},
@@ -224,34 +227,27 @@ class JmapDraftRepositoryTest {
         }
 
     @Test
-    fun identitiesComeFromIdentityGetWhenTheAccountCanSubmit() =
+    fun aLostCopyNoHeaderSearchFindsIsFoundAmongTheNewestDrafts() =
         runTest {
-            val identities =
-                repository(SUBMISSION_SESSION) { body ->
-                    check("Identity/get" in body && "urn:ietf:params:jmap:submission" in body)
-                    """{"methodResponses": [["Identity/get", {"state": "i", "list": [
-                        {"id": "i1", "name": "Ada Lovelace", "email": "ada@example.org"},
-                        {"id": "i2", "name": "", "email": "team@example.org"}]}, "c0"]]}"""
-                }.identities("ada")
-            assertEquals(
-                listOf(
-                    SendIdentity("i1", MailSender("Ada Lovelace", "ada@example.org", "ada")),
-                    SendIdentity("i2", MailSender("team@example.org", "team@example.org", "ada")),
-                ),
-                identities,
-            )
-        }
-
-    @Test
-    fun identitiesAreEmptyWithoutSubmissionOrWhenTheServerFails() =
-        runTest {
-            assertEquals(emptyList(), repository { error("No call without submission") }.identities("ada"))
-            val failing =
-                repository(SUBMISSION_SESSION) {
-                    """{"methodResponses": [["error", {"type": "serverFail"}, "c0"]]}"""
+            var lost = true
+            val drafts =
+                repository { body ->
+                    when {
+                        "Mailbox/get" in body -> DRAFTS
+                        lost && "\"create\"" in body -> throw IOException("The answer was lost")
+                        "\"create\"" in body -> emailSet(""""created": {"draft": {"id": "e2"}}""")
+                        "Email/get" in body -> NEWEST
+                        "Email/query" in body -> """{"methodResponses": [["Email/query", $NOTHING, "c0"]]}"""
+                        else -> emailSet(""""destroyed": ["e1"]""")
+                    }
                 }
-            assertEquals(emptyList(), failing.identities("ada"))
-            assertEquals(emptyList(), failing.identities("nobody"))
+            drafts.save(reply.copy(emailId = null))
+            lost = false
+            drafts.save(reply.copy(emailId = null)).getOrThrow()
+            assertEquals(
+                listOf("e1"),
+                onlyCall(calls.last()).getValue("destroy").jsonArray.map { it.jsonPrimitive.content },
+            )
         }
 
     @Test
@@ -273,5 +269,12 @@ class JmapDraftRepositoryTest {
             {"id": "o1", "receivedAt": "2026-10-31T12:00:00Z", "messageId": ["m1@example.org"],
             "references": ["m0@example.org"]}]}, "c0"]]}"""
         const val FOUND = """{"queryState": "q", "ids": ["e1", "e2"], "position": 0}"""
+        const val NOTHING = """{"queryState": "q", "ids": [], "position": 0}"""
+
+        /** The newest drafts: the lost copy `e1`, and one someone else wrote. */
+        const val NEWEST = """{"methodResponses": [["Email/query", $NOTHING, "c0"], ["Email/get", {"state": "e",
+            "list": [{"id": "e1", "messageId": ["m1@otus.mail"], "keywords": {"${'$'}draft": true},
+            "receivedAt": "2026-10-31T12:00:00Z"}, {"id": "x", "messageId": ["other@example.org"],
+            "keywords": {"${'$'}draft": true}, "receivedAt": "2026-10-31T12:00:00Z"}]}, "c1"]]}"""
     }
 }

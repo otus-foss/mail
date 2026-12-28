@@ -22,7 +22,7 @@ internal fun OutOfOfficePages(
 ) {
     LaunchedEffect(states.outOfOffice) { states.outOfOffice.refresh() }
     if (page is MailPage.OutOfOfficeReply) {
-        OutOfOfficeReplyPage(page, states, onBack)
+        OutOfOfficeReplyPage(page, states, navigation, onBack)
     } else {
         OutOfOfficePage(states, navigation, onBack)
     }
@@ -49,16 +49,22 @@ private fun OutOfOfficePage(
     }
 }
 
-/** One of several accounts' replies, once the replies have loaded. */
+/** One of several accounts' replies; the accounts, with their Back, while it cannot be read. */
 @Composable
 private fun OutOfOfficeReplyPage(
     page: MailPage.OutOfOfficeReply,
     states: MailStates,
+    navigation: MailNavigation,
     onBack: () -> Unit,
 ) {
     val replies = states.outOfOffice
-    val account = replies.accounts.firstOrNull { it.id == page.accountId } ?: return
-    OutOfOfficeReplyScreen(replies, account, LocalDateFormatter.current, onBack)
+    val dates = LocalDateFormatter.current
+    val account = replies.accounts.firstOrNull { it.id == page.accountId }
+    if (account == null) {
+        OutOfOfficeScreen(replies, dates, onBack) { navigation.go(MailPage.OutOfOfficeReply(it.id)) }
+    } else {
+        OutOfOfficeReplyScreen(replies, account, dates, onBack)
+    }
 }
 
 /** What the Out of office row says; null while no account can reply, which hides the row. */

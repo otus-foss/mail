@@ -145,13 +145,24 @@ private val INSTEAD =
             """finalement|désormais|ora)(?![\p{L}])""",
     )
 
-/** "Your lesson now takes place on": where it went, without a word for moving. */
+/**
+ * "Your lesson now takes place on": where it went, without a word for moving. So does "It is now on"
+ * after the day it was.
+ */
 private val NOW_ON =
     Regex(
-        """(?<![\p{L}])(?:(?:now|will now) (?:takes? place|be held)|takes? place instead|""" +
+        """(?<![\p{L}])(?:(?:(?:now|will now) (?:takes? place|be held)|takes? place instead|""" +
             """findet (?:nun|neu|jetzt|stattdessen)|aura (?:desormais|finalement) lieu|""" +
-            """si terra (?:invece|ora))(?: \p{L}{2,8})? (?:on|am|le|il),? (?:\p{L}{2,12},? )?$""",
+            """si terra (?:invece|ora))(?: \p{L}{2,8})? (?:on|am|le|il)|""" +
+            """(?:(?:it|and) is|it's) now(?: (?:booked|scheduled))? (?:on|for)|""" +
+            """(?:is|are) now (?:booked|scheduled) (?:on|for)|""" +
+            """(?:und|er|sie|es) ist (?:nun|jetzt|neu) am|(?:et|il) est (?:desormais|maintenant) le|""" +
+            """(?:e ora|ora e|ed e ora) il),? (?:\p{L}{2,12},? )?$""",
     )
+
+/** "New date:" under "Delivery postponed" is the parcel's, unless the words name a visit. */
+internal fun movesNoVisit(about: String): Boolean =
+    NO_VISIT.containsMatchIn(about) && !VISIT_NOUN.containsMatchIn(about)
 
 /** A deadline, a payment or a parcel that moves is no visit. */
 internal val NO_VISIT =

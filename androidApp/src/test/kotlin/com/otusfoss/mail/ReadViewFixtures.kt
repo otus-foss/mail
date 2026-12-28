@@ -231,6 +231,7 @@ internal object ReadViewFixtures {
         targets: List<MoveTarget> = emptyList(),
         reminders: MessageReminders? = null,
         cleanup: FolderCleanup? = null,
+        saved: ActionBehavior = ActionBehavior(),
         onMove: (MailMessage, MoveTarget) -> Unit = { _, _ -> },
     ) = MessageActions(
         moves =
@@ -238,7 +239,7 @@ internal object ReadViewFixtures {
         marks = MessageMarks(can = { _, _ -> true }, set = { _, _, _ -> }),
         ruleForSender = { null },
         readLater = { null },
-        saved = { ActionBehavior() },
+        saved = { saved },
         markReadOnOpen = { true },
         cleanup = cleanup,
         reminders = reminders,

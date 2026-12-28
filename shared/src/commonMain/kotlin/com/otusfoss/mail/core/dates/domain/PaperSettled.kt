@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.folded
 import com.otusfoss.mail.core.text.foldedRegex
 
 /*
@@ -14,8 +15,17 @@ import com.otusfoss.mail.core.text.foldedRegex
 internal fun saysThePaperIsSettled(sentences: List<String>): Boolean {
     // "Es fehlt keines mehr" says that all are there.
     val said = sentences.map { NONE_MISSING.replace(it, "") }
-    return said.any(::settlesThePaper) && said.none(STILL_WANTED::containsMatchIn)
+    return said.any(::settlesThePaper) &&
+        said.none(STILL_WANTED::containsMatchIn) &&
+        said.none(ASKED_AGAIN::containsMatchIn)
 }
+
+/** Whether nothing in the settled [sentences] says more than that a paper came in. */
+internal fun saysOnlyThatAPaperCame(sentences: List<String>): Boolean =
+    sentences.none { saysItIsNotNeeded(it) || saysTheMessageIsVoid(it) }
+
+/** Whether [text] names a form or another document that is handed in. */
+internal fun namesAPaper(text: String): Boolean = A_PAPER.containsMatchIn(text.folded())
 
 private val NONE_MISSING =
     foldedRegex("""(?<![\p{L}])(?:es )?(?:fehlt|fehlen)(?: uns)? (?:keine?[rs]?|nichts)(?: mehr)?(?![\p{L}])""")
@@ -30,7 +40,8 @@ private fun settlesThePaper(sentence: String): Boolean =
 
 /** "We've received your form". A form for money is a bill, and one still on its way has not come. */
 private fun saysThePaperCame(sentence: String): Boolean =
-    PAPER_CAME.containsMatchIn(sentence) &&
+    PAPER_CAME.findAll(sentence).any { !sentence.dependsOrIsWished(it.range) } &&
+        !ASKED_ABOUT.containsMatchIn(sentence) &&
         // "We've received lots of forms" does not say that the reader's is among them.
         (!SOME_FORMS.containsMatchIn(sentence) || THE_READERS_PAPER.containsMatchIn(sentence)) &&
         !NOT_YET_HERE.containsMatchIn(sentence) &&
@@ -113,7 +124,8 @@ private val SOMETHING_ELSE =
 private val NOT_YET_HERE =
     foldedRegex(
         """(?<![\p{L}])(?:not|never|nicht|nie|kein\p{L}{0,2}|pas|aucune?|non|nessun\p{L}?|yet|by|until|before|bis|""" +
-            """avant|entro|will|wird|werden|sera|sarà|once|sobald|dès|appena|as soon as)(?![\p{L}])|n't(?![\p{L}])""",
+            """avant|entro|will|wird|werden|sera|sarà|once|sobald|dès|appena|as soon as|no (?:\p{L}{1,14} )?$PAPER|""" +
+            """in advance|im voraus|d'avance|par avance|in anticipo)(?![\p{L}])|n't(?![\p{L}])""",
     )
 
 private const val GIVE =
@@ -162,12 +174,15 @@ private val NOT_NEEDED =
 internal fun String.saysToIgnore(toIgnore: Regex): Boolean =
     !isSupposed() && toIgnore.findAll(this).any { !DO_NOT.containsMatchIn(take(it.range.last + 1)) }
 
+private const val DISCARDS = """(?:ignore|disregard|bin|delete|discard|shred|throw)"""
+
 /** A "not" before the ignoring or inside it. French and Italian also ask to "take no account" of something. */
 private val DO_NOT =
     foldedRegex(
-        """(?<![\p{L}])(?:(?:not|never)(?: \p{L}{1,10})? (?:ignore|disregard|bin|delete|discard|shred|throw)|""" +
-            """n't(?: \p{L}{1,10})? (?:ignore|disregard)|nicht(?: \p{L}{1,14})? (?:zu )?ignorieren|""" +
-            """n'ignore[rz]|ignorez pas|ne pas ignorer|non ignor(?:i|are|ate))(?![\p{L}])""",
+        """(?<![\p{L}])(?:(?:not|never)(?: \p{L}{1,10})? $DISCARDS|nicht(?: \p{L}{1,14})? (?:zu )?ignorieren|""" +
+            """n'ignore[rz]|ignorez pas|ne pas ignorer|non ignor(?:i|are|ate))(?![\p{L}])""" +
+            // "Don't" holds its "not" inside the word.
+            """|n't(?: \p{L}{1,10})? $DISCARDS(?![\p{L}])""",
     )
 
 private val MESSAGE_VOID =
@@ -188,12 +203,33 @@ private val MESSAGE_VOID =
             """(?: [^ .!?]{1,14}){0,5}? (?:superat[oa]|non (?:è|vale) più)""",
     ).joinedAsWords()
 
+private const val ACT = """(?:sign|upload|send|return|submit|scan|complete|fill|hand|bring|email)"""
+
+/** "Please upload it instead", "please sign it and send it back": the paper is wanted after all. */
+private val ASKED_AGAIN =
+    listOf(
+        """(?:please|kindly)(?: \p{L}{1,10})? $ACT""" +
+            """(?: (?:it|them)| (?:back )?(?:the|your)(?: \p{L}{1,14})? $PAPER)""",
+        """bitte(?: \p{L}{1,14}){0,2} (?:unterschreiben|ausfüllen|hochladen|einreichen|zurückschicken|zurücksenden)""",
+        """bitte (?:unterschreib|lad|füll|reich|schick|send)e?n? sie (?:es|ihn|sie|das|die|den)""",
+        """(?:veuillez|merci de) (?:le|la|les) (?:signer|remplir|renvoyer|retourner|envoyer|déposer|télécharger)""",
+        """(?:si prega di|la preghiamo di) """ +
+            """(?:firmar|compilar|caricar|inviar|rispedir|restituir|consegnar)(?:lo|la|li)""",
+    ).joinedAsWords()
+
 private fun List<String>.joinedAsWords(): Regex = foldedRegex("""(?<![\p{L}])(?:${joinToString("|")})(?![\p{L}])""")
 
-private val TOPIC =
+private const val ABOUT =
+    """(?:about|regarding|concerning|wegen|über|zum|zur|au sujet|concernant|à propos|sur|""" +
+        """riguardo|a proposito|sull|sul|sulla|sulle|sugli)"""
+
+private val TOPIC = foldedRegex("""(?<![\p{L}])$ABOUT(?![\p{L}])""")
+
+/** What came is a question or a mail about the paper, and not the paper. */
+private val ASKED_ABOUT =
     foldedRegex(
-        """(?<![\p{L}])(?:about|regarding|concerning|wegen|über|zum|zur|au sujet|concernant|à propos|sur|""" +
-            """riguardo|a proposito|sull|sul|sulla|sulle|sugli)(?![\p{L}])""",
+        """(?<![\p{L}])(?:question|query|enquiry|inquiry|e-?mail|mail|message|frage|anfrage|rückfrage|nachricht|""" +
+            """courriel|demande|messaggio|richiesta)(?: \p{L}{1,10})? $ABOUT(?![\p{L}])""",
     )
 
 private val ANOTHER_WAY =
@@ -204,7 +240,7 @@ private val ANOTHER_WAY =
     )
 
 /** A page or a signature that is missing, or a paper that is still to come. */
-private val STILL_WANTED =
+internal val STILL_WANTED =
     foldedRegex(
         """(?<![\p{L}])(?:missing|fehlt|fehlen|fehlende[rsnm]?|manquant\p{L}{0,2}|il (?:nous )?(?:manque|reste)|""" +
             """manque(?:nt)?|manca(?:no|nte)?|still (?:need|needs|needed|due|required|have to|must)|still to |""" +

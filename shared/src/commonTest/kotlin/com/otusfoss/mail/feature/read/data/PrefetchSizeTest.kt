@@ -66,6 +66,23 @@ class PrefetchSizeTest {
         }
 
     @Test
+    fun sizesAreAskedForNoMoreMailAtOnceThanTheServerTakes() =
+        runTest {
+            val core = "urn:ietf:params:jmap:core"
+            val session = DOWNLOAD_SESSION.replace("\"$core\": {}", "\"$core\": {\"maxObjectsInGet\": 2}")
+            val connections =
+                adaConnections(session) { request ->
+                    requests += request
+                    """{"methodResponses":[["Email/get",{"state":"e","list":[]},"c0"]]}"""
+                }
+
+            JmapMessageBodies(connections, InMemoryMailCache())
+                .prefetch((1..5).map { OPENED_MESSAGE.copy(emailId = "e$it") })
+
+            assertEquals(3, requests.size)
+        }
+
+    @Test
     fun mailWithoutTextDoesNotCome() =
         runTest {
             assertEquals(false, comesAhead(""""textBody":[],"htmlBody":[]"""))

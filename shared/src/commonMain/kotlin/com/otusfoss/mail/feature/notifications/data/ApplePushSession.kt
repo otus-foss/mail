@@ -25,10 +25,11 @@ internal class ApplePushSession<S : PushServices>(
     val bridge = baseUrl.takeIf { it.isNotBlank() }?.let { ApplePushBridge(it, http) }
     val services: S by lazy(createServices)
     private val subscriptions: PushSubscriptions by lazy {
-        val saved = host.read("device")
-        val deviceId = saved ?: host.createIdentifier()
-        if (saved == null) check(host.write("device", deviceId))
-        services.pushSubscriptions(storage, "ios-$deviceId", MailPush.Deliveries) { login ->
+        val saved = host.read("install")
+        val secret = saved ?: host.createIdentifier()
+        if (saved == null) check(host.write("install", secret))
+        val deviceIds = { login: String -> deviceClientId("ios-", secret, login) }
+        services.pushSubscriptions(storage, deviceIds, MailPush.Deliveries) { login ->
             val registration = storage.registrations()[login]
             if (registration != null) checkNotNull(bridge).active(registration.route, value = false)
         }
@@ -66,7 +67,22 @@ internal class ApplePushSession<S : PushServices>(
         results = results - loginId
     }
 
-    suspend fun syncSafely(): Boolean = guarded { sync() }
+    /** [replaceUnconfirmed] registers again where the bridge's push was late or lost. */
+    suspend fun syncSafely(replaceUnconfirmed: Boolean = false): Boolean = guarded { sync(replaceUnconfirmed) }
+
+    /** Answers the bridge's silent push. A route this device did not register is left alone. */
+    suspend fun confirm(
+        routeId: String,
+        confirmation: String,
+    ): Boolean =
+        guarded {
+            val (login, registration) =
+                storage.registrations().entries.find { it.value.route.id == routeId && !it.value.confirmed }
+                    ?: return@guarded
+            checkNotNull(bridge).confirm(registration.route, confirmation)
+            storage.save(storage.registrations() + (login to registration.copy(confirmed = true)))
+            sync()
+        }
 
     /**
      * The foreground check: syncs only while a login waits for verification, after a failed sync, or
@@ -91,7 +107,7 @@ internal class ApplePushSession<S : PushServices>(
             }
         }
 
-    private suspend fun sync() {
+    private suspend fun sync(replaceUnconfirmed: Boolean = false) {
         settledLogins = null
         val push = subscriptions
         val client = bridge ?: return
@@ -102,7 +118,10 @@ internal class ApplePushSession<S : PushServices>(
             .filter { !enabled || it !in logins }
             .forEach { remove(it) }
         val deviceToken = (token ?: host.read("token")).takeIf { enabled && !registrationError }
-        if (deviceToken != null) syncLogins(logins, deviceToken, client, push)
+        if (deviceToken != null) {
+            if (replaceUnconfirmed) storage.unconfirmed().forEach { succeeds { remove(it) } }
+            syncLogins(logins, deviceToken, client, push)
+        }
         // Turning pushes on, a new device token, or the next foreground activation syncs again.
         val waiting = deviceToken != null && results.values.any { it in RETRIED }
         settledLogins = logins.takeUnless { waiting }
@@ -119,7 +138,7 @@ internal class ApplePushSession<S : PushServices>(
         val unreceived =
             storage
                 .registrations()
-                .filterNot { (login, registration) -> succeeds { receive(login, registration, client, push) } }
+                .filterNot { (login, registration) -> succeeds { host.receive(login, registration, client, push) } }
                 .keys
         push.sync()
         val statuses = push.status()
@@ -130,9 +149,15 @@ internal class ApplePushSession<S : PushServices>(
                     succeeds { client.active(registration.route, statuses[login] == PushStatus.Active) }
                 }.keys
         val failed = unconnected + unreceived + unrenewed
+        val unconfirmed = storage.unconfirmed()
         results =
             logins.associateWith { login ->
-                if (login in failed) PushDeliveryStatus.Unavailable else statuses[login].delivery
+                val delivery = statuses[login].delivery
+                when {
+                    login in failed -> PushDeliveryStatus.Unavailable
+                    login in unconfirmed && delivery == PushDeliveryStatus.Active -> PushDeliveryStatus.Connecting
+                    else -> delivery
+                }
             }
     }
 
@@ -179,24 +204,6 @@ internal class ApplePushSession<S : PushServices>(
             if (!saved) host.removeKey(keyId)
         }
     }
-
-    private suspend fun receive(
-        login: String,
-        registration: AppleRegistration,
-        client: ApplePushBridge,
-        push: PushSubscriptions,
-    ) {
-        client.pending(registration.route).forEach { messageId ->
-            val payload = client.message(messageId) ?: return@forEach
-            val text = host.decrypt(registration.keyId, Base64.encode(payload))
-            when (val message = text?.let(::readPush)) {
-                is PushMessage.Verification -> push.receive(login, message)
-                is PushMessage.StateChange -> host.showDelivery(message)
-                else -> Unit
-            }
-            client.acknowledge(registration.route, messageId)
-        }
-    }
 }
 
 /** Runs one login's step. A failure marks only that login, so the others still sync and renew their routes. */
@@ -209,6 +216,25 @@ private suspend fun succeeds(step: suspend () -> Unit): Boolean =
     } catch (_: Exception) {
         false
     }
+
+/** Takes what waits for [login] on the bridge: its verification, or word of new mail. */
+private suspend fun ApplePushPlatform.receive(
+    login: String,
+    registration: AppleRegistration,
+    client: ApplePushBridge,
+    push: PushSubscriptions,
+) {
+    client.pending(registration.route).forEach { messageId ->
+        val payload = client.message(messageId) ?: return@forEach
+        val text = decrypt(registration.keyId, Base64.encode(payload))
+        when (val message = text?.let(::readPush)) {
+            is PushMessage.Verification -> push.receive(login, message)
+            is PushMessage.StateChange -> showDelivery(message)
+            else -> Unit
+        }
+        client.acknowledge(registration.route, messageId)
+    }
+}
 
 /** Text that is not a push object is acknowledged like an unknown type, or it would block the queue forever. */
 private fun readPush(text: String): PushMessage? =

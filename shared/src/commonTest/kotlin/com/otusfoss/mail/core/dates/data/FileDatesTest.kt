@@ -211,4 +211,16 @@ class FileDatesTest {
         val many = Array(5_000) { fileEvent(uid = "e$it") }
         assertEquals(NOTHING, read(*many))
     }
+
+    @Test
+    fun aLengthIsRealTimeOverTheHourThatComesTwice() {
+        fun lasts(
+            start: String,
+            duration: String,
+        ) = only(fileEvent(start = start, duration = duration)).minutes
+
+        // Zurich passes 2:00 to 3:00 twice on 31 October 2027, and the first pass is meant.
+        assertEquals(90, lasts("2027-10-31T02:15:00", "PT1H30M"))
+        assertEquals(120, lasts("2027-10-31T01:30:00", "PT2H"))
+    }
 }

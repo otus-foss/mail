@@ -3,19 +3,47 @@ package com.otusfoss.mail.feature.compose.presentation
 import com.otusfoss.mail.core.messages.domain.AnsweredMessage
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
+import com.otusfoss.mail.core.messages.domain.MailSender
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDateTime
 
 /**
  * A draft the compose page handed over for sending. [ready] gives it as it goes, once any save in
- * progress has ended, so it knows its saved copy. [answered] is the message it replies to or
+ * progress has ended, so it knows its saved copy. [atSend] is the draft before that save ends, for
+ * keeping it at once; null when no save can be running. [answered] is the message it replies to or
  * forwards. [sent] tidies up once it went, while the app still runs.
  */
 class OutgoingDraft(
     val ready: suspend () -> Draft,
     val answered: AnsweredMessage?,
     val sent: suspend () -> Unit,
+    val atSend: Draft? = null,
 )
+
+/**
+ * [draft] handed over while [saving] guards these copies: it goes with the copy its account has
+ * then, and the copies in other accounts go once it was sent, when [onSent] hears its address.
+ */
+internal fun StoredCopies.handOver(
+    draft: Draft,
+    answered: AnsweredMessage?,
+    saving: Mutex,
+    onSent: (MailSender) -> Unit,
+): OutgoingDraft {
+    fun named() = draft.copy(emailId = idIn(draft.accountId))
+    return OutgoingDraft(
+        atSend = named(),
+        ready = { saving.withLock { named() } },
+        answered = answered,
+        sent = {
+            // A copy saved in another account before the From address changed has no use now.
+            saving.withLock { discard(except = draft.accountId) }
+            val from = draft.from
+            if (from != null) onSent(from)
+        },
+    )
+}
 
 /**
  * A draft handed over for sending, and [open], which shows [reopen] for Undo. [open] returns once a
@@ -46,14 +74,29 @@ internal suspend fun Outgoing.reopenSaved(): ComposeRequest.Resume =
 fun ComposeState.reopening(): ComposeRequest.Resume {
     val resumed = request as? ComposeRequest.Resume
     return ComposeRequest.Resume(
-        draft.copy(signature = signature),
+        draft.withTyped(recipients).copy(signature = signature),
         resumed?.from ?: request,
         attachments.sourceFiles,
         sendAt,
         held = resumed?.held,
         replyWait = reminder.wait,
+        fromChosen = fromChosen,
+        typed = recipients.leftoverText(),
     )
 }
 
-/** [reopening] once any save in progress has ended, so it opens the copy saved last. */
-suspend fun ComposeState.reopeningSaved(): ComposeRequest.Resume = saving.withLock { reopening() }
+/**
+ * Whether this editor still brings files to the stored copy [request] opens. That copy then opens
+ * in this editor, since a second one would save without the file, and this one with its older text.
+ */
+internal fun ComposeState.stillAttachesTo(request: ComposeRequest): Boolean {
+    val opened = (request as? ComposeRequest.Resume)?.takeIf { it.asSaved }?.draft?.key
+    return opened != null && attachments.busy && stored?.key == opened
+}
+
+/**
+ * [reopening] once any save in progress has ended, so it opens the copy saved last and knows the
+ * copies left in other accounts.
+ */
+suspend fun ComposeState.reopeningSaved(): ComposeRequest.Resume =
+    saving.withLock { reopening().copy(copies = copies.all) }

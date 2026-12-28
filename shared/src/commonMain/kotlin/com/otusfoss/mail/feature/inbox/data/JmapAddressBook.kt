@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.QueryMethod
+import com.otusfoss.core.jmap.filterCondition
 import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.mail.core.mail.EmailAddressKey
@@ -9,7 +10,10 @@ import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
 import com.otusfoss.mail.core.mail.withMailAccount
+import com.otusfoss.mail.core.mailbox.FolderAncestry
+import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.KeptLoads
+import com.otusfoss.mail.core.messages.data.cleanSender
 import com.otusfoss.mail.core.messages.data.contactCards
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.AddressBook
@@ -17,17 +21,20 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.matching
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /**
  * Suggests the account's contact cards (RFC 9610, section 3), then the people of its newest mail
- * (RFC 8621, section 4.4), most frequent first. Server search matches whole words only, so it
+ * (RFC 8621, section 4.4) outside Trash and Spam, most frequent first. Server search matches whole words only, so it
  * loads both lists and matches the typed text on the device. Lists older than [maxAge] still
  * answer while the next ones load.
  */
 class JmapAddressBook(
     private val connections: JmapConnections,
+    private val mailboxes: Mailboxes,
     private val limit: Int = DEFAULT_LIMIT,
     maxAge: Duration = 5.minutes,
 ) : AddressBook {
@@ -58,9 +65,14 @@ class JmapAddressBook(
         }
 
     private suspend fun correspondents(account: MailAccount): List<MailSender> {
+        val folders = mailboxes.of(account)
+        // Anyone can send mail into Spam, so neither its people nor the Trash's are suggested.
+        val bins = folders.filter(FolderAncestry(folders)::inBin).map { JsonPrimitive(it.id) }
+        val kept =
+            bins.takeIf { it.isNotEmpty() }?.let { filterCondition("inMailboxOtherThan", JsonArray(it)) }
         val emails =
             account.connection.request {
-                val query = call(QueryMethod(EmailType, account.id, sort = NEWEST_FIRST, limit = MAIL_SCAN))
+                val query = call(QueryMethod(EmailType, account.id, kept, NEWEST_FIRST, MAIL_SCAN))
                 getFound(query, EmailType, EMAIL_PROPERTIES)
             }
         return jmapDecoding {
@@ -71,7 +83,7 @@ class JmapAddressBook(
                 .values
                 .sortedByDescending { it.size }
                 .map { seen ->
-                    MailSender(seen.firstNotNullOfOrNull { it.name?.ifBlank { null } }.orEmpty(), seen.first().email)
+                    cleanSender(seen.firstNotNullOfOrNull { it.name?.ifBlank { null } }, seen.first().email)
                 }
         }
     }

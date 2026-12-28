@@ -29,8 +29,10 @@ Switching modes keeps every saved bar, so switching back restores each screen's 
 ### Message list
 
 With nothing selected, the inbox and folder pages show the **Message list** bar
-(`InboxBar`). The selection bar replaces it while rows are selected, and it hides while the
-search field is open.
+(`InboxBar`). The selection bar replaces it while rows are selected, also among search results,
+and it hides while searching without a selection. When the list's bar comes back after the
+selection's or the filters', it takes no taps for a moment, so a double tap on **Mark read** does not
+run **Mark all read**.
 
 - **New mail** starts a blank draft. When the list is filtered to one account, the draft sends
   from it.
@@ -54,8 +56,10 @@ Tapping a row opens the message as a page over the list (`MessageScreen`), and t
 system Back close it. See [Read view](read-view.md) for the header and what is above the text. The
 text body shows at once. Its text can be selected, and web and mail addresses in it are links
 (`LinkedText`), which open at once. When the message has an HTML body, it replaces the text in the
-shared `HtmlView`, which scrolls on its own. Remote images stay hidden until the user taps
-**Show images** above the text. A tap on a blocked image's placeholder only asks, with an "Images blocked" toast
+shared `HtmlView`, which scrolls on its own. Remote images that the [image
+rules](network.md#remote-content-in-messages) block stay hidden until the user taps **Show images**
+above the text; the others load when the message opens. A tap on a blocked image's placeholder only
+asks, with an "Images blocked" toast
 whose **Show** loads them, since the placeholder sits inside the message's own HTML. While the page is
 open, accessibility services skip the list under it.
 
@@ -75,11 +79,18 @@ than the link opens, a tap or a hold shows "This link opens another site" with b
   clicks through another domain. A provider where anyone can get an address, such as gmail.com, is
   no sender's own site (`SHARED_MAIL_PROVIDERS`). Holding such a link still shows the address it
   opens.
-- A web link that the message's markup hides from `HtmlView`, so its text is unknown, shows the
-  **Link** sheet on a tap too.
+- The text is only what the reader sees, by Core's
+  [rule for hidden text](https://github.com/otus-foss/core/blob/main/docs/designsystem.md#what-a-reader-does-not-see).
+- A web link whose text cannot be known for sure shows the **Link** sheet on a tap too: its parts may
+  show after all, a style sheet writes into it, or it has neither text nor a picture. So does a link
+  whose text has a web address of another site among other words, as in "Sign in at
+  companya.example now".
 
-Email and phone links open at once. The check does not see text that a style sheet hides, letters of
-other scripts that look like Latin ones, or text that the markup shows in reverse.
+A tapped email address or phone number opens at once. A page that goes to one without a tapped link
+shows the **Link** sheet first, as does a tapped one with neither text nor a picture. On an iPhone,
+which reports only tapped links, such a page opens nothing, and every tapped mail or phone link
+opens at once. The check does not see letters of other scripts that look like Latin ones, text that
+the markup shows in reverse, or text hidden in a way that Core's rule does not read.
 
 The bar shows the **Open message** layout. **More actions** opens a menu in sections: what acts on
 the page's own message (the other reply, Forward, Mark read or unread, Flag, View details, Print),
@@ -103,6 +114,11 @@ is a reply, its shell names who the reply goes to:
 - **Reply all** shows the avatars of the first two people (`BarToken.People`), and
   "3 people" beside them. The count covers the sender, To, and Cc, each address once, without the
   account's own address. With one person, it shows that person as Reply does.
+
+A reply can go somewhere else than the sender's address, such as to a Reply-To. The shell then
+shows the first such address instead of a name or photo, because the mail chooses both. It shows
+the address's initials, and a "+" count of the draft's further recipients. Accessibility services
+read "Reply, to billing@example.net and 1 more". The draft asks the same rule for its recipients.
 
 Mail from a discussion list offers **Reply** to the sender in **More actions** when the bar's reply
 goes to the list. A newsletter, whose only reply goes to the sender, offers none.
@@ -286,8 +302,8 @@ it is. While the bar has room, its group ends in a plus, whose screen reader lab
   account has a button's folder any more, the row says "Folder not found. Pick another."
 - Each change is saved at once.
 
-The editor's copy button opens **Copy to** (`ActionBarCopySheet`), which lists the other places to
-tick. Each row says what that place would get: only the actions it can offer, in the same order.
+The editor's copy button opens `ActionBarCopySheet`, whose title names the bar it copies, such as
+**Copy writing bar to**. It lists the other places to tick. Each row says what that place would get: only the actions it can offer, in the same order.
 When it cannot offer the main button, it keeps its own. A place that would get none of the buttons
 is named in a note instead. **Replace** changes the ticked places' bars; closing any other way changes
 nothing.
@@ -307,8 +323,8 @@ already elsewhere in the bar. `withSlot` and `without` also return changed copie
 gives a place.
 
 `MailBehavior.actionBar` holds a layout per place, and `MailBehaviorStore` saves each under its
-own key, `action_bar_<place>` in `SharedPreferences` on Android and `otus.mail.action_bar_<place>`
-in `NSUserDefaults` on iOS, where the place is `inbox`, `selection`, `message`, `compose`, or
+own key, `action_bar_<place>`, in `SharedPreferences` on Android and in the behavior
+[file](storage.md) on iOS, where the place is `inbox`, `selection`, `message`, `compose`, or
 `everywhere`. The value lists the buttons, a `|`, and the main action, using each action's storage
 value:
 
@@ -379,7 +395,11 @@ place's saved bar is still the place's default and the mode is **Per screen**. A
 changed, and the **Same everywhere** bar, look the same in every folder. Settings has no
 per-folder bars: the slot picker lists the folder actions in their groups like any other, and
 outside their folders they stay in their slots, disabled. This keeps one saved bar per place.
-Drafts has no bar of its own, because reopening a draft is not built yet.
+Drafts has no bar of its own: tapping a draft [opens it in Write](compose.md#opening-a-saved-draft).
+
+While "Show mail from" shows one address, a Spam or Trash list cannot be emptied, because a folder
+has no address and emptying it would delete mail the page does not show. The list offers no Empty
+and takes the usual message list bar. Selected and open messages keep the folder's bars.
 
 - **Not spam** moves a message from Spam to its account's inbox. Where the Spam folder allows
   marks (`maySetKeywords`), the same `Email/set` patch sets `$notjunk` and clears `$junk`.
@@ -392,7 +412,8 @@ Drafts has no bar of its own, because reopening a draft is not built yet.
 - **Empty spam** and **Empty trash** delete every message in the list's Spam or Trash folders,
   after a confirm dialog that gives the folders' message count. They need `mayRemoveItems`.
 - **Follow up** opens a reply to a message the account sent, to its original To and Cc, from the
-  identity that sent it (`ComposeRequest.FollowUp`). Sending stays disabled.
+  identity that sent it (`ComposeRequest.FollowUp`); see [starting a
+  draft](compose.md#starting-a-draft).
 
 An empty Spam or Trash folder keeps **Empty spam** or **Empty trash** as its main button,
 disabled. A minimized list bar lists the other actions, such as New mail, in its menu.
@@ -400,14 +421,14 @@ disabled. A minimized list bar lists the other actions, such as New mail, in its
 Each change takes the messages off the list at once. Messages the server keeps come back, and the
 list shows a notice. Deleting runs `Email/set` calls of at most `maxObjectsInSet` objects, capped
 at 256. Emptying first pages through the folder with `Email/query` and `Email/get` (ids and
-`mailboxIds` only), then deletes, so the pages do not shift while it reads them.
+`mailboxIds` only), then deletes, so the pages do not shift while it reads them. It deletes nothing
+while a move or mark still waits to be sent or the server refuses one now, nor from a folder the
+server no longer calls Spam or Trash.
 
 ## Deferred
 
-- The reply, reply all, forward, share, and today symbols the spec lists. Core does not bundle
-  them yet, so Reply, Reply all, Forward, and Follow up show the send symbol. Not spam and
-  Restore show the inbox symbol, and Delete forever and emptying the delete symbol, until Core
-  bundles `report_off`, `restore_from_trash`, and `delete_forever`.
+- The `report_off`, `restore_from_trash`, and `delete_forever` symbols. Until Core bundles them,
+  Not spam and Restore show the inbox symbol, and Delete forever and emptying the delete symbol.
 - **Block sender** in Spam. The rule editor only files mail into folders, so blocking would need a
   new rule action; **Rule for sender** remains the way to sort a sender's mail.
 - Undo for deleting and emptying.

@@ -51,4 +51,42 @@ class GivenUpTest {
             "After ten minutes we may have to give your place to someone else.",
             "If you are late we have to give your place to someone else.",
         )
+
+    @Test
+    fun aNewSeatOrGateLeavesTheFlight() =
+        visitStays(
+            "Your seat has been moved to 14C.",
+            "Your departure gate has been moved from B12 to B14.",
+            "Ihr Sitzplatz wurde auf 14C verlegt.",
+        )
+
+    @Test
+    fun aDenialKeepsThePlace() =
+        visitStays(
+            "We have not removed you from the list.",
+            "We have not given your place to someone else.",
+            "Wir haben Ihren Platz nicht anderweitig vergeben.",
+            "Nous n'avons pas libéré votre place.",
+            "Non abbiamo disdetto il tavolo.",
+            "We have not changed our plans.",
+        )
+
+    @Test
+    fun aBookingOrItsFeeThatWasAcceptedStays() =
+        visitStays(
+            "We've taken your reservation.",
+            "We have taken your booking fee.",
+            "J'ai libéré la salle.",
+            "La ringrazio, ho liberato il parcheggio.",
+        )
+
+    @Test
+    fun aDateThatMayNotHoldIsGivenUp() = visitTakenBack("We may need a new date.")
+
+    @Test
+    fun aDenialFurtherOffTakesNothingBack() =
+        visitTakenBack(
+            "As we have not heard from you we have given your place to someone else.",
+            "We've taken your booking out of the diary.",
+        )
 }

@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.testing.FakeDrafts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -76,6 +77,38 @@ class ComposeUndoPersistenceTest {
             assertNull(resumed.notice)
             assertEquals("Unsaved body", drafts.saved.single().body)
             assertEquals("existing", drafts.saved.single().emailId)
+        }
+
+    @Test
+    fun undoDiscardKeepsTheAddressStillBeingCorrected() =
+        runTest {
+            val state = state(FakeDrafts())
+            state.recipients.edit(RecipientField.To, 0)
+            state.recipients.type(RecipientField.To, "ada@")
+            state.recipients.commit(RecipientField.To)
+            state.discard()
+
+            val resumed = state(FakeDrafts(), state.reopeningSaved())
+
+            assertEquals("ada@", resumed.recipients.typed.getValue(RecipientField.To))
+            assertEquals(setOf(RecipientField.To), resumed.recipients.unfinished)
+        }
+
+    @Test
+    fun anAddressStillInItsLineSavesAfterThePause() =
+        runTest {
+            val drafts = FakeDrafts()
+            val state = state(drafts)
+            state.recipients.type(RecipientField.Cc, "jules@example.org")
+            advanceTimeBy(5_000)
+
+            assertEquals(
+                listOf("jules@example.org"),
+                drafts.saved
+                    .single()
+                    .cc
+                    .map { it.address },
+            )
         }
 
     private fun TestScope.state(

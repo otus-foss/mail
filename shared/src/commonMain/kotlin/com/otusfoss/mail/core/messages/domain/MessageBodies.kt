@@ -16,11 +16,12 @@ data class MessageHtml(
 )
 
 /**
- * An open message's full body. [text] is the plain body, HTML read as text when the message has
- * no plain part; [truncated] when the server sent only its start. [html] is null for plain mail.
+ * An open message's full body. [text] is what the reader sees, so HTML read as text when the message
+ * has a page; [truncated] when the server sent only its start. [html] is null for plain mail.
  * [attachments] are its files, without the images its HTML shows inline, and [forwardFiles] is what
  * a forward attaches. [unsubscribe] is set for mail from a list that can be left, and [listName]
  * names that list when its header does. [signInCode] is the one-time code the message gives, if any.
+ * [deliveredTo] holds the addresses the mail was delivered to, from `Delivered-To` and `X-Original-To`.
  */
 data class MessageContent(
     val text: String,
@@ -32,6 +33,7 @@ data class MessageContent(
     val listName: String? = null,
     val signInCode: SignInCode? = null,
     val shipment: Shipment? = null,
+    val deliveredTo: List<String> = emptyList(),
 )
 
 /** Loads the full body of an open message, since the list loads only previews. */
@@ -58,11 +60,13 @@ interface MessageBodies {
 
 /**
  * This message with its full text from [content], so a reply or forward quotes all of it. Without
- * content, or with an empty text, it keeps the preview it has.
+ * content it keeps the preview it has, still marked as cut short. With an empty text and no page it
+ * keeps the preview too, as all there is to read. A page without words quotes nothing, since a
+ * preview may hold text that the page does not show.
  */
 fun MailMessage.withContent(content: MessageContent?): MailMessage =
-    if (content == null || content.text.isBlank()) {
-        this
-    } else {
-        copy(body = content.text, bodyTruncated = content.truncated)
+    when {
+        content == null -> this
+        content.text.isBlank() && content.html == null -> copy(bodyTruncated = content.truncated)
+        else -> copy(body = content.text, bodyTruncated = content.truncated)
     }

@@ -32,7 +32,7 @@ private fun isAboutTheReader(
 internal fun speaksToTheReader(
     said: String,
     written: String,
-): Boolean = READER.containsMatchIn(said) || FORMAL.containsMatchIn(written)
+): Boolean = READER.containsMatchIn(OWN_BOOKING.replace(said, " ")) || FORMAL.containsMatchIn(written)
 
 /**
  * A pet or a child is named where the reader would be: "Biscuit's appointment" in the subject, and
@@ -93,6 +93,10 @@ private val READER =
             listOf("tuo", "tua", "tuoi", "tue", "suo", "sua", "vostr\\p{L}", "ti", "vi", "da te", "da voi"),
     )
 
+/** "J'ai rendez-vous chez le dentiste": the "vous" of the word is no address. */
+private val OWN_BOOKING =
+    foldedRegex("""(?<![\p{L}])j'(?:ai|avais)(?: (?:pris|un|mon|aussi|déjà)){0,3} rendez-vous(?![\p{L}])""")
+
 /** German and Italian address a reader with a capital. */
 private val FORMAL = Regex("""(?<![\p{L}])(?:Sie|Ihr|Ihre[mnrs]?|Ihnen|Lei|La (?:aspettiamo|informiamo))(?![\p{L}])""")
 
@@ -142,7 +146,10 @@ private val ANOTHER_PERSON =
             listOf("(?:ihre?[mnrs]?|deine?[mnrs]?|eure?[mnrs]?) (?:gross(?:mutter|vaters?)|schwieger\\p{L}{4,8})") +
             listOf("(?:votre|ton|ta) (?:frère|soeur|sœur|tante|oncle|cousine?|grand-(?:mère|père)|beau-\\p{L}{4,5})") +
             listOf("(?:vostro|vostra|suo|sua|tuo|tua) (?:fratello|sorella|zi[oa]|cugin[oa]|nonn[oa]|cognat[oa])") +
-            listOf("your (?:parents|flatmate|friend)", "(?:ihre?[mnr]?|deine?[mnr]?|eure?[mnr]?) nachbar\\p{L}{0,3}") +
+            listOf(
+                "your (?:parents(?!'? evening)|flatmate|friend)",
+                "(?:ihre?[mnr]?|deine?[mnr]?|eure?[mnr]?) nachbar\\p{L}{0,3}",
+            ) +
             listOf("(?:ihre?[mnr]?|deine?[mnr]?|eure?[mnr]?) (?:mieter|kolleg|eltern|mutter|vater|chef)\\p{L}{0,3}") +
             listOf("(?:votre|ton|ta|vos|tes) (?:voisine?s?|locataires?|collègues?|parents|mère|père)") +
             listOf("(?:vostro|vostra|suo|sua|tuo|tua) (?:vicin[oa]|inquilin[oa]|collega|madre|padre)") +

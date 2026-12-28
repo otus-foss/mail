@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.dates.domain
 
+import com.otusfoss.mail.core.text.foldedRegex
 import com.otusfoss.mail.core.text.wholeWords
 
 /**
@@ -21,9 +22,10 @@ internal fun saysNotBooked(
             .orEmpty()
     val headings = listOf(title, opening)
     val sentences = lines.distinctSentences()
+    val appointed = sentences.any(::statesTheAppointment)
     val pending =
         headings.any(::headsSomethingOpen) ||
-            sentences.any { saysStillOpen(it, title) && !it.isSupposed() }
+            sentences.any { saysStillOpen(it, title, appointed) && !it.isSupposed() }
     return waitsForWhoeverComes(sentences, title) ||
         (pending && (headings + sentences).none(::saysConfirmed) && sentences.none(::isInvitedAtATime))
 }
@@ -40,10 +42,52 @@ private fun headsSomethingOpen(heading: String): Boolean =
 private fun saysStillOpen(
     sentence: String,
     title: String,
+    appointed: Boolean,
 ): Boolean =
-    PENDING.containsMatchIn(sentence) ||
+    PENDING.containsMatchIn(sentence.withoutOtherNews(appointed)) ||
         (UNCONFIRMED_YET.containsMatchIn(sentence) && namesABooking(sentence)) ||
         (PAYMENT_FAILED.containsMatchIn(sentence) && (namesABooking(sentence) || namesABooking(title)))
+
+/** "Your appointment is on Monday" says that there is one. */
+private fun statesTheAppointment(sentence: String): Boolean =
+    APPOINTED.containsMatchIn(sentence) && !sentence.endsWith('?') && !sentence.isSupposed()
+
+/**
+ * A promise to be in touch about the results holds nothing open, and beside an [appointed] day
+ * neither does a thank-you for the request.
+ */
+private fun String.withoutOtherNews(appointed: Boolean): String {
+    val said = NEWS_OF_OTHERS.replace(this, " ")
+    return if (appointed) THANKS_FOR_ASKING.replace(said, " ") else said
+}
+
+private val APPOINTED =
+    wholeWords(
+        WELCOMES +
+            listOf("your (?:appointment|booking|reservation) is (?:on|at|booked for)", "made you an appointment") +
+            listOf(
+                "ihr termin (?:ist|findet) am",
+                "einen termin (?:[^.!?]|(?<=\\d)\\.){0,60}? (?:eingetragen|vorgemerkt|reserviert)",
+            ) +
+            listOf("votre rendez-vous est (?:(?:fixé|prévu) )?(?:le|au)", "il (?:suo|tuo) appuntamento è"),
+    )
+
+private val THANKS_FOR_ASKING =
+    wholeWords(
+        listOf("thank you for your (?:booking |reservation )?(?:request|enquiry|inquiry)") +
+            listOf("(?:vielen dank|danke) für (?:ihre|deine) \\p{L}{0,20}anfrage", "merci (?:pour|de) votre demande") +
+            listOf("grazie per (?:la )?(?:tua |sua )?richiesta"),
+    )
+
+/** A promise of news that says it is about something other than the booking. */
+private val NEWS_OF_OTHERS =
+    foldedRegex(
+        """(?<![\p{L}])(?:be in touch|get back to you|melden uns|reviendrons vers vous|revenons vers vous)""" +
+            """(?=(?: \p{L}{1,12}){0,2}? (?:about|with|regarding|mit|wegen|avec|concernant) """ +
+            """(?![^.!?]{0,40}?(?:confirm|book|reserv|appointment|request|enquir|inquir|availab|date|time|slot|""" +
+            """offer|quote|proposal|termin|buchung|anfrage|bestätig|angebot|offerte|vorschlag|verfügbar|""" +
+            """rendez-vous|demande|devis|proposition|disponib|créneau)))""",
+    )
 
 /** "We will confirm it" and "your request was received" confirm no booking. */
 internal fun saysConfirmed(sentence: String): Boolean =

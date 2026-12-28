@@ -23,14 +23,14 @@ data class SharedPlacement(
 /**
  * Lists every shared mailbox once in All accounts. A mailbox whose owner is another connected
  * account, with the same mailbox id there, shows under that owner's own folder; others show under
- * the login that sees them. Owners match by the account name the server gives, or the login's name.
+ * the login that sees them. The owner is the login on the same server whose mail account is the one shared.
  * Under its owner it can edit when any login it is shared with can.
  */
 fun sharedPlacements(accounts: List<AccountFolders>): List<SharedPlacement> {
     val placed =
         accounts.flatMap { viewer ->
             viewer.shared.flatMap { group ->
-                val owner = accounts.firstOrNull { it.accountId != viewer.accountId && it.owns(group) }
+                val owner = accounts.firstOrNull { it.accountId != viewer.accountId && it.owns(group, viewer.server) }
                 group.folders.map { folder ->
                     val sharedBy = SharedBy(group.owner, folder.rights.mayAddItems)
                     val ownFolder = owner?.folder(folder.id)
@@ -49,6 +49,7 @@ fun sharedPlacements(accounts: List<AccountFolders>): List<SharedPlacement> {
         }
 }
 
-private fun AccountFolders.owns(group: SharedMailboxes): Boolean =
-    failure == null &&
-        listOf(mailboxOwner, accountName).any { it.isNotBlank() && it.equals(group.owner, ignoreCase = true) }
+private fun AccountFolders.owns(
+    group: SharedMailboxes,
+    viewerServer: String,
+): Boolean = failure == null && server == viewerServer && mailboxAccountId == group.jmapAccountId

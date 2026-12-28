@@ -76,8 +76,10 @@ internal enum class AwayBy {
  * The event [uid] that holds a mail's [date], which is as it was when the two last agreed. [zone]
  * is the event's time zone, which a time without an offset is of, also on a device that has since
  * left it. [written] tells that this device added the event, from the sheet or the card, and did not
- * only find it. An event that is [apart] is known to start elsewhere than the mail's date, which
- * then does not count as in the calendar.
+ * only find it, and [eventId] the server's id of the event it added, where known. An event that is
+ * [apart] is known to start elsewhere than the mail's date, which then does not count as in the
+ * calendar. [date] has the uid of the calendar file that named the event, also one of another mail,
+ * so that it is still known as a file's once that mail is gone.
  */
 @Serializable
 data class SavedDate(
@@ -86,6 +88,7 @@ data class SavedDate(
     val zone: String? = null,
     val written: Boolean = false,
     val apart: Boolean = false,
+    val eventId: String? = null,
 )
 
 /** Each mail's [DateDecision], written at once, since a lost correction brings a wrong date back. */

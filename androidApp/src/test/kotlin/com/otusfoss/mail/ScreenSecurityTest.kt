@@ -1,5 +1,7 @@
 package com.otusfoss.mail
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.view.WindowManager
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import org.junit.Assert.assertFalse
@@ -17,6 +19,13 @@ class ScreenSecurityTest {
 
     private fun secure(): Boolean =
         compose.runOnIdle { compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0 }
+
+    @Test
+    fun theAppMayHideOtherAppsWindowsOverItsSignInFields() {
+        val app = compose.activity
+        val info = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+        assertTrue(Manifest.permission.HIDE_OVERLAY_WINDOWS in info.requestedPermissions.orEmpty())
+    }
 
     @Test
     fun theScreenStaysCapturableUntilScreenSecurityIsOn() {

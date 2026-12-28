@@ -76,6 +76,33 @@ class SavedDraftEmailTest {
     }
 
     @Test
+    fun aBodySplitAroundAFileKeepsBothParts() {
+        val second = EmailBodyPart(partId = "h2", type = "text/html")
+        val split = email("Dear Ruby\nPrices exclude VAT", "<p>Dear Ruby</p>")
+        val saved =
+            split
+                .copy(
+                    htmlBody = listOf(html, second),
+                    bodyValues = split.bodyValues + ("h2" to EmailBodyValue("<p>Prices exclude VAT</p>")),
+                ).toDraft("ada", whole = false)
+        assertEquals("<p>Dear Ruby</p>\n<p>Prices exclude VAT</p>", saved.html)
+    }
+
+    @Test
+    fun twoFilesWithTheSameBytesStayTwo() {
+        val twice = listOf(file.copy(name = "english.pdf"), file.copy(name = "french.pdf"))
+        val files = email("Hi", "Hi").copy(htmlBody = listOf(html), attachments = twice).toDraft("ada", false)
+        assertEquals(listOf("english.pdf", "french.pdf"), files.attachments.map { it.name })
+        assertEquals(
+            2,
+            files.attachments
+                .map { it.id }
+                .distinct()
+                .size,
+        )
+    }
+
+    @Test
     fun anotherAppsHtmlOnlyDraftKeepsItsHtmlAndReadsItAsText() {
         val saved = email(null, "<p>Hello <b>Ada</b></p><br><div>Grace</div>").toDraft("ada", whole = false)
         assertEquals("Hello Ada\n\nGrace", saved.body)

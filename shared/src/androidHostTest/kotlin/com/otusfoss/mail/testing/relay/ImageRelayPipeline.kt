@@ -212,10 +212,9 @@ internal class ImageRelayPipeline(
     fun assertNothingWentDirect() {
         assertTrue(relaySockets.ports.all { it == relay.port }, "relay connector: ${relaySockets.connects}")
         assertTrue(bridgeSockets.connects.all { it.address.isLoopbackAddress }, "client: ${bridgeSockets.connects}")
-        assertTrue(
-            bridgeSockets.ports.none { it == host.port || it == relay.port },
-            "client: ${bridgeSockets.connects}",
-        )
+        // The system can give the port of a closed relay to a bridge.
+        val servers = listOfNotNull(host.port, relay.port.takeIf { relay.isOpen })
+        assertTrue(bridgeSockets.ports.none { it in servers }, "client: ${bridgeSockets.connects}")
         assertEquals(relay.tunnels.get(), host.connections.get())
     }
 

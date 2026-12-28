@@ -90,6 +90,38 @@ class TimetableDatesTest {
             ),
         )
 
+    @Test
+    fun aRowWithACellTooManyGivesNoTime() =
+        check(mail("Your tickets", timetable("Date|Time|Seats", "12 March 2027|14:00|18:00|B2")))
+
+    @Test
+    fun severalAppointmentsAreAVisitToo() =
+        check(
+            mail(
+                "Your appointments",
+                timetable("Date|Time|Status", "18 March 2027|10:00|Cancelled", "25 March 2027|10:00|Confirmed"),
+                "Event 2027-03-25 10:00",
+            ),
+        )
+
+    @Test
+    fun aDayTheCardMarksOffIsNoDate() =
+        check(
+            *listOf("(cancelled)", "(to be confirmed)", "(provisional)", "(abgesagt)")
+                .map { DateCase(it, "Date: 12 March 2027 $it\nTime: 10:30", subject = "Your appointment") }
+                .toTypedArray(),
+            mail("Your booking", "Date: tentative 12 March 2027\nTime: 10:30"),
+            mail("Your appointment", "Date: 12 March 2027 (confirmed)\nTime: 10:30", "Event 2027-03-12 10:30"),
+        )
+
+    @Test
+    fun aDeliveryOrADebitIsNoAppointment() =
+        check(
+            mail("Ihr Liefertermin", "Datum: 12.03.2027\nUhrzeit: 10:30"),
+            mail("Ihre Abbuchung", "Datum: 12.03.2027\nUhrzeit: 10:30"),
+            mail("Ihr Zahnarzttermin", "Datum: 12.03.2027\nUhrzeit: 10:30", "Event 2027-03-12 10:30"),
+        )
+
     private fun timetable(vararg rows: String): String =
         rows
             .joinToString("", "<table>", "</table>") { row ->

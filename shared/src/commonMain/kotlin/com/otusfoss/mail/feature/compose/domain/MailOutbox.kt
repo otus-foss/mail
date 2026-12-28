@@ -37,7 +37,8 @@ import kotlin.uuid.Uuid
  * store, messages last as long as the process.
  * A draft that waited on the device leaves [drafts] only once its entry is saved, and an Undo
  * that stops it before any try gives it back, so it is never in neither. A message that should come
- * back without a reply gets its reminder from [reminders] once the server has it.
+ * back without a reply gets its reminder from [reminders] once the server has it. A message handed
+ * over after its account was [removed] is dropped like the ones that waited then.
  */
 class MailOutbox(
     store: DeviceStore<String, String>?,
@@ -45,26 +46,36 @@ class MailOutbox(
     private val wake: (Instant) -> Unit = {},
     private val now: () -> Instant = { Clock.System.now() },
     io: CoroutineContext = Dispatchers.IO,
-    private val drafts: HandedDrafts = HandedDrafts.None,
+    internal val drafts: HandedDrafts = HandedDrafts.None,
     reminders: Reminders? = null,
+    private val removed: suspend (accountId: String) -> Boolean = { false },
 ) {
     // One send at a time, so Undo, a retry, and a background run never send the same message twice.
     internal val lock = Mutex()
     private val entries = OutboxEntries(store, io)
     private val reminding = OutboxReminders(entries, reminders)
-    private val sends = OutboxSends(entries, reminding, server.sender, server.checker, wake, now)
-    private val holds = OutboxHolds(entries, reminding, server.scheduled, server.checker, wake, now)
     private val dropped = MutableStateFlow<Set<String>>(emptySet())
+    private val sends =
+        OutboxSends(entries, reminding, server.sender, server.checker, wake, now) { id -> dropped.update { it + id } }
+    private val holds = OutboxHolds(entries, reminding, server.scheduled, server.checker, wake, now)
+
+    /** Keeps each Undo the moment it is tapped, before the server hears of it. */
+    val undos = OutboxUndos(entries, wake, now)
 
     /** The reminders of the messages it sent. */
     val reminders = SentReminders(lock, entries, reminding)
 
-    /** The ids of the messages this process dropped with their account before they went. */
+    /**
+     * The ids of the messages this process dropped before they went, with their account or because
+     * another client canceled them.
+     */
     val droppedUnsent: StateFlow<Set<String>> = dropped
 
     /**
      * Keeps [draft] under [id] to go at [due], or at [sendAt] when the user chose a time, and
-     * returns the id. With a [replyWait] it comes back when nobody replies by then.
+     * returns the id. With a [replyWait] it comes back when nobody replies by then. While a save
+     * of the draft still runs, [saved] gives the draft once that ended, naming the copy it stored.
+     * The message is kept before that, so closing the app meanwhile loses none.
      */
     suspend fun add(
         draft: Draft,
@@ -73,21 +84,29 @@ class MailOutbox(
         sendAt: Instant? = null,
         id: String = newOutboxId(),
         replyWait: ReplyWait? = null,
+        saved: suspend () -> Draft = { draft },
     ): String {
         val entry =
             OutboxEntry(
                 id,
-                drafts.forSending(draft).copy(messageId = "$id@otus.mail"),
+                draft.copy(emailId = draft.emailId?.takeUnless(::isDeviceDraftId), messageId = "$id@otus.mail"),
                 answered,
                 due.toEpochMilliseconds(),
                 sendAt?.toEpochMilliseconds(),
                 deviceDraftId = draft.emailId?.takeIf(::isDeviceDraftId),
                 replyWait = replyWait,
             )
-        lock.withLock { entries.add(entry) }
-        drafts.handedOver(draft)
+        lock.withLock {
+            // A removal that ended meanwhile has dropped its messages already, and would not drop this one.
+            val gone = removed(draft.accountId)
+            if (gone) dropped.update { it + id } else entries.add(entry.copy(withdrawn = id in undos))
+        }
         // Later than the app itself sends it, so a background run only takes over from a closed app.
         wake(due + BACKGROUND_DELAY)
+        val latest = saved()
+        val sending = drafts.forSending(latest)
+        lock.withLock { entries.replaceCopy(id, sending.emailId, latest.emailId?.takeIf(::isDeviceDraftId)) }
+        drafts.handedOver(latest)
         return id
     }
 
@@ -122,7 +141,7 @@ class MailOutbox(
     /**
      * Sends message [id] now, or for the server to hold until [holdUntil]. A message an earlier try
      * may have sent is looked for first. The result holds the server's copy, or null when it went
-     * before. A missing message counts as sent, unless it was dropped with its account, and so does
+     * before. A missing message counts as sent, unless it was dropped before it went, and so does
      * one the server holds or the user took back, which this call leaves alone. A message stays
      * after a failure: on a dropped connection to go again by itself, otherwise with a
      * [OutboxProblem] until the user acts. The caller shows that failure, so [offers] leaves the
@@ -157,7 +176,13 @@ class MailOutbox(
      */
     suspend fun resume() {
         entries.all().forEach { listed ->
-            lock.withLock { entries.find(listed.id)?.let { step(it, it.due <= now(), sends, holds, reminding) } }
+            lock.withLock {
+                val entry = entries.find(listed.id) ?: return@withLock
+                step(entry, entry.due <= now(), sends, holds, reminding)
+                // The app ended before Undo could open the draft, so the device keeps what the server never got.
+                val stopped = entry.held == null && holds.takenBack(entry.id) == SendCancel.Stopped
+                if (stopped && entry.id !in undos) drafts.keep(entry.draft)
+            }
         }
     }
 
@@ -202,13 +227,13 @@ private suspend fun step(
         entry.onlyReminds -> reminding.leave(entry)
         entry.mayHaveGone -> sends.confirm(entry)
         entry.problem != null -> Unit
-        entry.withdrawn -> if (due) holds.withdraw(entry)
+        entry.withdrawn -> holds.withdraw(entry)
         entry.held != null -> holds.resume(entry)
         due -> sends.deliver(entry, holdUntil = null)
     }
 }
 
-/** What sending the missing message [id] gives: it [went], unless it is one of these, dropped with their account. */
+/** What sending the missing message [id] gives: it [went], unless it is one of these, which never did. */
 private fun <T> Set<String>.missing(
     id: String,
     went: T,

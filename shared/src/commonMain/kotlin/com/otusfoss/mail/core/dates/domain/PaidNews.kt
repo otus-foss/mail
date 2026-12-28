@@ -37,3 +37,17 @@ private fun subjectSaysPaid(title: String): Boolean =
     !ASKS_STILL.containsMatchIn(title) &&
         sequenceOf(PAID_ALONE, RECEIPT, PAYMENT_ARRIVED, DONE_PAYMENT, THANKS_FOR_PAYMENT)
             .any { says(title, it) && !namesAnEarlierBill(title) }
+
+/**
+ * "Your payment of £20 for this invoice" beside "Balance due: £80" pays a part of it: the sum it
+ * names is none that is asked for, or it names none and more is asked for below.
+ */
+internal fun paysOnlyAPart(
+    sentence: Placed,
+    body: Money,
+): Boolean =
+    if (SUM_NAMED.containsMatchIn(sentence.words)) {
+        body.asksForASum && !body.namesTheSumOwed(Placed(sentence.words, Int.MAX_VALUE))
+    } else {
+        body.owedAfter(sentence.end)
+    }

@@ -9,6 +9,8 @@ import com.otusfoss.core.avatar.generatedAvatar
 import com.otusfoss.core.jscontact.Media
 import com.otusfoss.mail.feature.contacts.domain.ContactDraft
 import com.otusfoss.mail.feature.contacts.domain.photo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.updateAndGet
 import kotlin.io.encoding.Base64
 
 /**
@@ -44,11 +46,23 @@ internal val ResolvedAvatar.isLooked: Boolean get() = origin == AvatarOrigin.Con
  * new bytes on each redraw, such as when a sheet opens, would flash the initials.
  */
 internal fun Media.inlineBytes(): ByteArray? {
-    if (uri !in decodedPhotos && decodedPhotos.size >= DECODED_PHOTOS) decodedPhotos.clear()
-    return decodedPhotos.getOrPut(uri) { dataBytes(uri) ?: NO_PHOTO }.takeIf { it !== NO_PHOTO }
+    val bytes = decodedPhotos.value[uri] ?: keep(uri, dataBytes(uri) ?: NO_PHOTO)
+    return bytes.takeIf { it !== NO_PHOTO }
 }
 
-private val decodedPhotos = mutableMapOf<String, ByteArray>()
+/** Keeps [bytes] for [uri] and returns them, or the ones another thread kept while these were decoded. */
+private fun keep(
+    uri: String,
+    bytes: ByteArray,
+): ByteArray =
+    decodedPhotos
+        .updateAndGet { kept ->
+            val room = if (kept.size < DECODED_PHOTOS) kept else emptyMap()
+            if (uri in kept) kept else room + (uri to bytes)
+        }.getValue(uri)
+
+// The list and the avatar updates read photos on different threads, so the map is only ever replaced.
+private val decodedPhotos = MutableStateFlow(emptyMap<String, ByteArray>())
 private val NO_PHOTO = ByteArray(0)
 private const val DECODED_PHOTOS = 200
 

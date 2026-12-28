@@ -36,7 +36,8 @@ import kotlin.time.Instant
  * [ReminderServices.check] at a time, even with the app closed, where the platform can. [calendar]
  * opens the phone's calendar app; null where the platform offers none. [savedBehavior] is the
  * settings the process keeps, which say how long each account's mail stays and drop a removed
- * account's choice. [signIn] lets accounts sign in with a provider in the device's browser; null
+ * account's choice. [clearWebCache] drops what the platform's web view cached from mail, when an
+ * account is removed. [signIn] lets accounts sign in with a provider in the device's browser; null
  * offers a server and a password only. [calendarLogins] are Calendar's logins, which the first run
  * offers to copy; null where apps can't ask each other, such as on iOS. [contributors] makes the
  * source of the people on the Contributors page, once that page opens. [networkReturns] counts up each
@@ -59,6 +60,7 @@ class MailPlatform(
     internal val wakeReminders: (Instant) -> Unit = {},
     internal val calendar: PhoneCalendar? = null,
     internal val savedBehavior: () -> MailBehaviorState? = { null },
+    internal val clearWebCache: suspend () -> Unit = {},
     internal val signIn: BrowserSignIn? = null,
     internal val calendarLogins: LoginOffers? = null,
     internal val networkReturns: StateFlow<Int>? = null,

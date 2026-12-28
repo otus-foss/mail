@@ -20,6 +20,7 @@ import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_add
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
 import com.otusfoss.core.designsystem.resources.symbol_folder
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.IconPill
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
@@ -66,11 +67,18 @@ fun FoldersSheet(
     onDismiss: () -> Unit,
 ) {
     val start = mailboxes.values.flatten().toSet()
-    var checked by remember(message.id) { mutableStateOf(start) }
+    // Only the taps are remembered, so folders learned while the sheet is open stay as they are.
+    var picks by remember(message.id) { mutableStateOf(emptyMap<String, Boolean>()) }
+    val added = picks.filterValues { it }.keys
+    val removed = picks.filterValues { !it }.keys
+    val checked = start - removed + added
     var query by rememberSaveable { mutableStateOf("") }
     val choices = remember(folders) { folderSheetChoices(folders) }
-    val toggle = { id: String -> checked = if (id in checked) checked - id else checked + id }
-    val change = FolderChange(message, mailboxes, added = checked - start, removed = start - checked)
+    val toggle = { id: String ->
+        val ticked = id !in checked
+        picks = if (ticked == (id in start)) picks - id else picks + (id to ticked)
+    }
+    val change = FolderChange(message, mailboxes, added, removed)
     SheetFrame(
         "Folders",
         onDismiss,
@@ -139,7 +147,7 @@ private fun SystemFolderPills(
             )
         }
         if (onNewFolder != null) {
-            IconPill(NEW_FOLDER, Res.drawable.symbol_add, selected = false, onNewFolder)
+            IconPill(NEW_FOLDER, Res.drawable.symbol_add, selected = false, onNewFolder, role = ChipRole.Button)
         }
     }
 }

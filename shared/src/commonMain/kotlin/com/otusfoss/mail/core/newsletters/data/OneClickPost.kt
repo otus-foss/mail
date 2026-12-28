@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.newsletters.data
 
 import com.otusfoss.core.avatar.isPublicHttpsUrl
+import com.otusfoss.core.jmap.externalHttpClient
 import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -17,15 +18,15 @@ import kotlinx.io.IOException
  * The one-click unsubscribe request of RFC 8058: an HTTPS POST of [ONE_CLICK] to the address in the
  * list's `List-Unsubscribe` header. The sender wrote that address, and a forged message can name
  * any, so only an address that passes [isPublicHttpsUrl] gets a request: a device in the user's
- * network with a trusted certificate on another port gets none. The request carries no cookies or
- * credentials (section 3.1) and never reads the answer's body. The user's tap on Unsubscribe is the
- * consent section 3.2 asks for.
+ * network with a trusted certificate on another port gets none, and on Android neither does a name
+ * that resolves into that network. The request carries no cookies or credentials (section 3.1) and
+ * never reads the answer's body. The user's tap on Unsubscribe is the consent section 3.2 asks for.
  */
 internal class OneClickPost(
     engine: HttpClientEngine? = null,
 ) {
     private val http by lazy {
-        if (engine == null) HttpClient { configure() } else HttpClient(engine) { configure() }
+        engine?.let { HttpClient(it) { configure() } } ?: externalHttpClient(publicOnly = true) { configure() }
     }
 
     /**

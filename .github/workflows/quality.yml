@@ -16,11 +16,11 @@ on:
 permissions:
   contents: read
 
-# Each kind of event gets its own group. Most events start a run that skips every job, such as an
-# unlabeled push, and that run must not cancel a real one started by another kind of event. Runs on
-# main never cancel each other, so every merge gets its own result.
+# Each kind of event and each label gets its own group. Many events start a run that skips every job,
+# such as an unrelated label, and that run must not cancel a real one. Each push to main has its own
+# group too, because a group keeps only one waiting run.
 concurrency:
-  group: quality-${{ github.workflow }}-${{ github.ref }}-${{ github.event.action }}
+  group: quality-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || github.event.action }}-${{ github.event.label.name }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
@@ -43,10 +43,11 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           for name in "$BRANCH" "$BASE_BRANCH"; do
@@ -81,7 +82,7 @@ jobs:
             tasks: checkTests -Potus.testShard=1/2
           - part: tests 2 of 2
             tasks: checkTests -Potus.testShard=2/2
-          # Not part of checkAll: builds the release APK so the apk-size job can compare it.
+          # Not part of checkAll: builds the unsigned nightly APK so the apk-size job can compare it.
           - part: apk size
             tasks: :androidApp:assembleNightly
     # Mail and core sit side by side, as on a development machine, so Gradle finds Core at
@@ -102,10 +103,11 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           for name in "$BRANCH" "$BASE_BRANCH"; do
@@ -121,16 +123,19 @@ jobs:
       - run: ./gradlew ${{ matrix.tasks }} --console=plain
       - name: Record the APK size
         if: matrix.part == 'apk size'
+        # The packaged files without the signature, which only a published nightly has, and without
+        # the changelog, which only the nightly workflow writes. An APK without a changelog adds a
+        # line after the total.
         run: |
           set -- androidApp/build/outputs/apk/nightly/*.apk
-          stat -c %s "$1" > apk-size.txt
+          unzip -Zt "$1" -x '*/changelog.txt' | awk '/ bytes compressed/ { print $6 }' > apk-size.txt
       - if: matrix.part == 'apk size'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apk-size
           path: mail/apk-size.txt
 
-  # Comments the release APK's size next to the latest nightly's. Only this job can write to the
+  # Comments the size of the nightly APK's files next to the latest nightly's. Only this job can write to the
   # pull request, so no build step gets that token.
   apk-size:
     # A fork's pull request gets a read-only token, so it skips this job, which writes to the pull request.
@@ -156,13 +161,13 @@ jobs:
           # Nightlies are prereleases of this repository, so `release view` alone would skip them.
           tag=$(gh release list -R "$GITHUB_REPOSITORY" --json tagName \
             --jq '[.[].tagName | select(startswith("nightly-"))][0]')
-          nightly=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets \
-            --jq '.assets[] | select(.name | endswith(".apk")) | .size')
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p '*.apk' -O nightly.apk
+          nightly=$(unzip -Zt nightly.apk -x '*/changelog.txt' | awk '/ bytes compressed/ { print $6 }')
           marker="<!-- otus-apk-size -->"
           {
             echo "$marker"
             awk -v s="$size" -v n="$nightly" 'BEGIN {
-              printf "Release APK: %.2f MB, %+.1f kB against the latest nightly (%.2f MB).\n",
+              printf "Nightly APK files: %.2f MB, %+.1f kB against the latest nightly (%.2f MB), without signature and changelog.\n",
                 s / 1e6, (s - n) / 1e3, n / 1e6 }'
           } > comment.md
           tail -n 1 comment.md >> "$GITHUB_STEP_SUMMARY"
@@ -197,10 +202,11 @@ jobs:
           persist-credentials: false
       # Core's branch with this branch's name, else with the name of the pull request's base, else
       # main, so every Core action and the build come from the Core that lands with this change.
+      # A fork's branch names are its own, so its pull request starts at the base's name.
       - name: Use the Core partner branch
         working-directory: core
         env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
+          BRANCH: ${{ github.event.pull_request && github.event.pull_request.head.repo.full_name != github.repository && github.base_ref || github.head_ref || github.ref_name }}
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           for name in "$BRANCH" "$BASE_BRANCH"; do

@@ -15,6 +15,7 @@ internal fun MailScope.reads(loginId: String): Boolean =
         is MailScope.Mailboxes -> includesLogin(loginId)
         is MailScope.Folder -> accountId == loginId
         is MailScope.Folders -> folders.any { it.accountId == loginId }
+        MailScope.Reminders -> false
     }
 
 private fun MailScope.Mailboxes.includesLogin(loginId: String): Boolean =
@@ -54,7 +55,7 @@ private fun MailScope.scoped(
         is MailScope.Roles -> mailboxes.filter { it.role in roles || (ownFolders && it.isCustom) }
         MailScope.AllMail -> mailboxes.outsideBins()
         MailScope.AllMailboxes -> mailboxes
-        MailScope.Upcoming -> emptyList()
+        MailScope.Upcoming, MailScope.Reminders -> emptyList()
         is MailScope.Mailboxes -> includedIn(mailboxes, loginId)
         is MailScope.Folder -> mailboxes.filter { it.id == folderId }
         is MailScope.Folders -> mailboxes.filter { MailScope.Folder(loginId, it.id) in folders }

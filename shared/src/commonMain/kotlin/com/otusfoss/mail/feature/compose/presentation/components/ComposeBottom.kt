@@ -30,7 +30,7 @@ import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.components.presetTimeLabel
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
-import com.otusfoss.mail.feature.compose.presentation.recipients
+import com.otusfoss.mail.feature.compose.presentation.sendsTo
 import kotlinx.datetime.atTime
 
 /**
@@ -51,7 +51,6 @@ internal fun ComposeBottom(
     onSchedule: () -> Unit,
     room: ComposeRoom,
 ) {
-    var linking by remember { mutableStateOf(false) }
     val now = mailToday().atTime(0, 0)
     val at = state.sendAt?.let { LocalDateFormatter.current.presetTimeLabel(it, now) }
     var showingThread by remember { mutableStateOf(false) }
@@ -66,16 +65,16 @@ internal fun ComposeBottom(
         )
     Column {
         Column(Modifier.dimmedWith(room.expansion)) {
-            ComposeBarLines(state, room, shown = !keyboardUp)
+            ComposeBarLines(state, room, shown = !keyboardUp, onSchedule)
             if (thread != null && !keyboardUp) {
                 Box(Modifier.padding(bottom = ActionBarTokens.gap)) {
                     ReplyThreadStrip(thread) { showingThread = true }
                 }
             }
         }
-        Bottom(state, actions, keyboardUp, subject, at) { linking = true }
+        Bottom(state, actions, keyboardUp, subject, at) { room.linking = true }
     }
-    if (linking) LinkSheet(state.body.selectedText, state.body::addLink) { linking = false }
+    if (room.linking) LinkSheet(state.body.selectedText, state.body::addLink) { room.linking = false }
     if (showingThread && thread != null) ThreadSheet(thread) { showingThread = false }
     val question = state.attachments.cleaning.question
     if (question != null) PhotoCleaningSheet(question, state.attachments.cleaning::answer)
@@ -145,7 +144,7 @@ private fun sendDescription(
     state: ComposeState,
     at: String?,
 ): String {
-    val people = state.draft.recipients
+    val people = state.sendsTo
     val send = at?.let { "Send $it," } ?: "Send"
     val first = people.firstOrNull() ?: return send
     return if (people.size == 1) "$send to ${first.shownName}" else "$send to ${people.size} people"
@@ -166,6 +165,6 @@ private fun ComposeBar(
     MailActionBar(
         actions.barFor(ActionBarPlace.Compose, role = null, ActionSubject(actions = null, draft = subject)::offer),
         onAction = { it.run() },
-        context = sendContext(state.draft.recipients, state.sendAt, LocalDateFormatter.current),
+        context = sendContext(state.sendsTo, state.sendAt, LocalDateFormatter.current),
     )
 }

@@ -65,4 +65,30 @@ class TimeBesideDayDatesTest {
             mail("a guest", "Appointment: 29 January 2027 at 14:00 +1 guest", "Event 2027-01-29 14:00"),
             mail("an end", "Appointment: 29 January 2027 at 14:00-15:30", "Event 2027-01-29 14:00 90m"),
         )
+
+    @Test
+    fun aLaterTimeInTheSentenceReplacesTheFirstOrLeavesItOpen() =
+        check(
+            mail("Train", "Your train on 5 March 2027 at 09:40 now leaves at 07:05.", "Event 2027-03-05 07:05"),
+            mail("Flug", "Ihr Flug am 5. März 2027 um 07:05 Uhr startet neu um 09:40 Uhr.", "Event 2027-03-05 09:40"),
+            mail("Train", "Votre train du 5 mars 2027 à 07h05 partira désormais à 09h40.", "Event 2027-03-05 09:40"),
+            mail("Volo", "Il suo volo del 5 marzo 2027 alle 07:05 partirà ora alle 09:40.", "Event 2027-03-05 09:40"),
+            mail("Appointment", "Your appointment on 4 February at 10:30 is now at 11:00.", "Event 2027-02-04 11:00"),
+            mail("Appointment", "Your appointment is on 12 March 2027 at 09:00 or 11:00.", "Event 2027-03-12"),
+            mail("Flight", "Your flight is on 5 March at 09:40 instead of 07:05.", "Event 2027-03-05 09:40"),
+            mail(
+                "Appointment",
+                "Your appointment is on 12 March at 09:00, you can now check in from 08:00.",
+                "Event 2027-03-12 09:00",
+            ),
+        )
+
+    @Test
+    fun midnightBeforeAPlaceAndAZoneInSmallLetters() =
+        check(
+            mail("Flight", "Appointment: 28 January 2027 at 12:00 AM New York", "Event 2027-01-28 00:00"),
+            mail("small letters", "Appointment: 29 January 2027 at 10:00 pst", "Event 2027-01-29"),
+            mail("mountain", "Appointment: 28 July 2027 at 10:00 MDT", "Event 2027-07-28"),
+            mail("Termin", "Ihr Termin ist am 29. Januar 2027 um 10:00 ist gebucht.", "Event 2027-01-29 10:00"),
+        )
 }

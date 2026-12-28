@@ -126,10 +126,11 @@ class HtmlTextTest {
     fun hiddenElementsLeftOpenAreNotSearchedAgainFromEachOne() {
         // Searching to the end from each of them takes minutes.
         val open = "<p hidden>x".repeat(100_000)
-        withinTime(5.seconds) { assertTrue(open.htmlToText().startsWith("x")) }
-        // One that is closed still goes, after and inside one left open.
+        val nested = "<div hidden>".repeat(100_000) + "</span>".repeat(100_000)
+        withinTime(5.seconds) { listOf(open, nested).forEach { assertTrue(it.htmlToText().isEmpty()) } }
+        // As in a browser, one left open holds all that follows it, and a closed one ends at its end tag.
         assertEquals("ac", "a<div hidden>b<div></div></div>c".htmlToText())
-        assertEquals("a\nb\nd", "a<div hidden><div>b</div><div hidden>c</div><div>d</div>".htmlToText())
+        assertEquals("a", "a<div hidden><div>b</div><div hidden>c</div><div>d</div>".htmlToText())
     }
 
     @Test
@@ -149,14 +150,16 @@ class HtmlTextTest {
     }
 
     @Test
-    fun aHiddenElementLeftOpenKeepsWhatFollows() {
-        assertEquals("Preview\n\nYour code\n\nEnd", "<p hidden>Preview<p>Your code</p>End".htmlToText())
+    fun aHiddenElementLeftOpenEndsWhereABrowserEndsIt() {
+        assertEquals("Your code\n\nEnd", "<p hidden>Preview<p>Your code</p>End".htmlToText())
+        assertEquals("A\nC", "<ul><li>A<li hidden>B<li>C</ul>".htmlToText())
+        assertEquals("Shown", "<table><tr><td><span hidden>Secret</td><td>Shown</td></tr></table>".htmlToText())
     }
 
     @Test
     fun commentsAndEmptyElementsInsideAHiddenOneDoNotKeepItOpen() {
         assertEquals("Body", "<div style=\"display:none\"><!--[if mso]><div><![endif]-->x</div>Body".htmlToText())
-        assertEquals("Body", "<div style=\"display:none\"><div/></div>Body".htmlToText())
+        assertEquals("Body", "<div style=\"display:none\"><br/><img/></div>Body".htmlToText())
     }
 
     @Test
@@ -167,7 +170,9 @@ class HtmlTextTest {
     @Test
     fun hidingAnEmptyElementHidesNothingAfterIt() {
         assertEquals("Shown", "<img style=\"display:none\" src=\"x\">Shown".htmlToText())
-        assertEquals("Shown", "<div style=\"display:none\"/>Shown".htmlToText())
+        assertEquals("Shown", "<svg><path style=\"display:none\"/></svg>Shown".htmlToText())
+        // HTML elements have no `/>` form, so a browser leaves this one open.
+        assertEquals("", "<div style=\"display:none\"/>Gone".htmlToText())
     }
 
     @Test
@@ -178,8 +183,16 @@ class HtmlTextTest {
             "max-height:0",
             "max-height:0px; overflow:hidden",
             "mso-hide:all; font-size:0; max-height:0",
+            "opacity:0",
         ).forEach { assertEquals("Body", "<div style=\"$it\">Preview</div>Body".htmlToText(), it) }
-        listOf("font-size:0.9em", "font-size:10px", "max-height:0.5em", "max-height:100px", "mso-hide:all").forEach {
+        listOf(
+            "font-size:0.9em",
+            "font-size:10px",
+            "max-height:0.5em",
+            "max-height:100px",
+            "mso-hide:all",
+            "opacity:0.5",
+        ).forEach {
             assertEquals("Shown\nBody", "<div style=\"$it\">Shown</div>Body".htmlToText(), it)
         }
     }

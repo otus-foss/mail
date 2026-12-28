@@ -201,14 +201,18 @@ private class AvatarBatch(
 /** How long avatar results gather before the list changes once for all of them. */
 private val AVATAR_BATCH_WINDOW = 200.milliseconds
 
-/** A brand logo shows only for mail that passed DMARC, so a sender's other mail looks up apart. */
+/**
+ * A brand logo shows only for mail that passed DMARC, and no photo for mail that failed it, so a
+ * sender's other mail looks up apart.
+ */
 private data class SenderKey(
     val accountKey: String,
     val email: String,
     val brandDomain: String?,
+    val failedCheck: Boolean,
 )
 
-private fun MailSender.key() = SenderKey(accountKey, avatarEmailKey(address), brandDomain)
+private fun MailSender.key() = SenderKey(accountKey, avatarEmailKey(address), brandDomain, failedCheck)
 
 /** Disk restoration may allocate new bytes. Keep a displayed image's identity when its content matches. */
 private fun keepIdenticalImage(

@@ -34,6 +34,15 @@ class NewDayTest {
         gives(null, "Neue Anmeldung am 05.02.2027 um 06:52.")
     }
 
+    @Test
+    fun aChangeToAnAccountGivesNoDay() {
+        gives(
+            null,
+            "We have made a change to your privacy settings. This change takes effect on 29 January 2027 at 10:00.",
+        )
+        gives(null, "We have made a change to your password. You signed in on 4 January 2027 at 10:00.")
+    }
+
     private fun gives(
         expected: String?,
         text: String,

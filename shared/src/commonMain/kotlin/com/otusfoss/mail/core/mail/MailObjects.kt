@@ -5,7 +5,6 @@ import com.otusfoss.core.jmap.JmapType
 import com.otusfoss.core.json.types.toUtcDateOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Instant
 
@@ -54,6 +53,7 @@ val EMAIL_PROPERTIES =
         LIST_ID_PROPERTY,
         LIST_UNSUBSCRIBE_PROPERTY,
         AUTHENTICATION_RESULTS_PROPERTY,
+        RECEIVED_PROPERTY,
     ) + CATEGORY_HEADER_PROPERTIES
 
 /**
@@ -61,7 +61,7 @@ val EMAIL_PROPERTIES =
  * background reads before it asks for any body.
  */
 val ENVELOPE_PROPERTIES =
-    listOf("id", "mailboxIds", "keywords", "from", "receivedAt", AUTHENTICATION_RESULTS_PROPERTY)
+    listOf("id", "mailboxIds", "keywords", "from", "receivedAt", AUTHENTICATION_RESULTS_PROPERTY, RECEIVED_PROPERTY)
 
 /** Mailbox properties folders request (RFC 8621, section 2). */
 val MAILBOX_PROPERTIES =
@@ -89,25 +89,6 @@ data class MailboxRights(
     val mayCreateChild: Boolean = true,
     val mayRename: Boolean = true,
     val mayDelete: Boolean = true,
-)
-
-/** The mail account capability's limits (RFC 8621, section 1.3.1). */
-@Serializable
-data class MailCapability(
-    val mayCreateTopLevelMailbox: Boolean = true,
-    val maxMailboxDepth: Long? = null,
-    val maxSizeMailboxName: Long? = null,
-    val maxMailboxesPerEmail: Long? = null,
-)
-
-/**
- * The submission account capability (RFC 8621, section 1.3.2): how many seconds ahead a send may
- * be held, and the SMTP extensions the server offers, by name.
- */
-@Serializable
-data class SubmissionCapability(
-    val maxDelayedSend: Long = 0,
-    val submissionExtensions: Map<String, JsonElement> = emptyMap(),
 )
 
 @Serializable
@@ -154,6 +135,9 @@ data class EmailObject(
     /** Every `Authentication-Results` field (RFC 8601), raw and topmost first, which tell a DMARC pass. */
     @SerialName(AUTHENTICATION_RESULTS_PROPERTY)
     val authenticationResults: List<String>? = null,
+    /** Every `Received` line, raw and topmost first, which tell a mail a signed-in user sent. */
+    @SerialName(RECEIVED_PROPERTY)
+    val receivedFields: List<String>? = null,
     /** The automation and bulk headers the Inbox's categories read. */
     @SerialName(LIST_POST_PROPERTY)
     val listPost: String? = null,
@@ -230,6 +214,7 @@ data class EmailObject(
 /** The `Email/get` properties that read a mailing list's headers, which mark newsletters. */
 const val LIST_ID_PROPERTY = "header:List-Id:asText"
 const val AUTHENTICATION_RESULTS_PROPERTY = "header:Authentication-Results:asRaw:all"
+const val RECEIVED_PROPERTY = "header:Received:asRaw:all"
 const val LIST_UNSUBSCRIBE_PROPERTY = "header:List-Unsubscribe:asURLs"
 const val LIST_UNSUBSCRIBE_POST_PROPERTY = "header:List-Unsubscribe-Post:asText"
 
@@ -284,6 +269,8 @@ data class IdentityObject(
     val email: String = "",
     val textSignature: String = "",
     val htmlSignature: String = "",
+    val replyTo: List<EmailAddress>? = null,
+    val bcc: List<EmailAddress>? = null,
 )
 
 /** The dates are UTC and the server replies from [fromDate] until just before [toDate]; null leaves a side open. */

@@ -16,7 +16,7 @@ final class ApplePushHost: NSObject, ApplePushPlatform {
                 if granted {
                     UIApplication.shared.registerForRemoteNotifications()
                 } else {
-                    ApplePushDelegate.shared.runtime.registrationFailed()
+                    ApplePushDelegate.shared.runtime.registered(deviceToken: nil)
                 }
             }
         }

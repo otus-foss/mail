@@ -41,6 +41,10 @@ Choosing a service registers each account as its own instance, keyed by login id
 2. `PushSyncWorker` saves them and asks the account's server to push `EmailDelivery` and `Email`
    changes there, through `PushSubscriptions` from `com.otusfoss.core:jmap-push`. A subscription made with
    other types is replaced, which needs a new verification.
+   Each account's server knows the device by an id of its own, made from the account's login id and a
+   random secret that stays on the device, so two servers cannot tell that their accounts share a phone.
+   Releases that gave every account the same id have their subscriptions replaced at the first start
+   after the update, or at a later check for a server that cannot be reached then.
 3. The server sends a verification push; the worker sends its code back, and the account shows
    "Instant".
 4. Each push tells the open app, through `MailServices.serverChanges`, to reload the folders and,
@@ -77,9 +81,9 @@ Each run calls `JmapNewMailChecker`:
 - The first run for a login only saves its current Email state, so old mail never notifies.
 - Later runs read `Email/changes` since the saved state (RFC 8620, section 5.2), in pages
   of 5,000 changes, and fetch at most the 50 newest created messages. A server that refuses such a
-  page is asked for 100 at a time. A login more than 50,000 changes behind starts again from now,
-  like one whose state the server forgot. A page counts as at least 100 changes, so a server that
-  sends fewer is asked at most 500 times.
+  page is asked for 100 at a time. A login more than 50,000 changes behind, or whose pages take more
+  than a minute, starts again from now, like one whose state the server forgot. A page counts as at
+  least 100 changes, so a server that sends fewer is asked at most 500 times.
 - Phone rules (Settings › Rules › On this phone) decide each unread message's alert first: the
   first matching Notify rule sets its level, Never drops it, and Quietly and With priority post
   on the `new_mail_quiet` and `new_mail_priority` channels. Mail in Sent, Drafts, Scheduled,
@@ -89,6 +93,8 @@ Each run calls `JmapNewMailChecker`:
   `$draft`.
 - A message whose alert is still showing and that `Email/changes` lists is fetched again, and its
   alert [removed](#removing-alerts) once the message is handled.
+- Each login posts and saves as soon as it is read, so a slow server holds back only its own
+  alerts.
 - The new state is saved after the notifications are posted. A login that fails keeps its old
   state, so the next run reports its mail. When the server answers `cannotCalculateChanges`, or no
   state is saved, the login starts again from the current state without notifying, and every
@@ -105,7 +111,9 @@ Mail. A message that a phone rule alerted from another folder keeps its alert wh
 the rule still speaks for it. The account's summary goes with its last alert. The summary says only
 "New mail", so it never needs correcting. Removing posts nothing, so nothing sounds, and Mail never
 posts an alert again because its message changed, such as one marked unread again.
-Past Android's 50 per app, the oldest mail alerts go, except those of reminders and codes.
+At most 20 mail alerts show, since Android drops without a word what an app posts past its own
+limit. To make room, the oldest alert of the account with the most goes, and one of a reminder or a
+code only when no other is left.
 
 The alert of a [reminder](reminders.md#notifications) stays when its mail is only read, since that mail
 was often read long ago. It goes once the user opens the mail here, the mail is deleted, or it leaves
@@ -154,13 +162,21 @@ what they show, in a `ChoiceSheet` that applies a choice at once, saved by
 - **New mail only** shows only "New mail", locked or unlocked, without the sender, subject,
   or preview.
 
+An alert posted while the device is locked writes a [one-time code](codes.md) as dots, one for each
+letter or digit, wherever the alert shows it: title, subject and preview, and so the lines of a group
+too. **Copy code** stays and asks for the unlock. Unlocked, or without a lock, the alert shows the
+code. Mail decides when it posts the alert, so one posted before the lock keeps the code visible as
+far as Android's setting shows the alert, and one posted while locked keeps its dots after the
+unlock until Mail posts it again.
+
 **Accounts and addresses** opens a page that overrides the choice for one login's mail, or for
 that login's mail sent to one of its addresses. Mail counts as sent to an address when To or Cc
 names it, or when the topmost `Delivered-To` or `X-Original-To` header does, which covers Bcc and
 list mail. A [reminder's](reminders.md#notifications) alert reads the same headers. Offline it
 reads the device's copy, which lacks them, and then counts as sent to any address, so every choice
 that hides applies. A wildcard identity such as `*@example.org` covers every address of its domain that has
-no choice of its own. Its row on the Notifications page says how many have a setting of their own,
+no choice of its own. The sheet of such an address says **Same as \*@example.org** while the
+wildcard has a choice, and **Same as account** otherwise. Its row on the Notifications page says how many have a setting of their own,
 and says nothing while none do.
 
 `PreviewChoices` keys an address's choice by login id and address, and only that login's mail
@@ -258,8 +274,10 @@ preview to 400, and a list of more than 500 characters of addresses is left out.
 so an alert that comes back is never more open than the first one.
 
 Reply opens Mail as tapping the alert does, with `MailRequests.reply` instead of `openMessage`.
-The Inbox finds the message's row, loads its full body, and opens a reply to it on the compose
-page. The alert goes once Mail takes the request, since Android keeps an alert after a button that
+The Inbox finds the message's row, loads the named mail with its full body, and opens a reply to it
+on the compose page, also where the row stands for a newer mail of the conversation. When that mail
+cannot be loaded, the conversation opens instead. The alert goes once Mail takes the request, since
+Android keeps an alert after a button that
 opens an app.
 
 An alert about mail with a one-time code offers **Copy code**, as the setting's description says;

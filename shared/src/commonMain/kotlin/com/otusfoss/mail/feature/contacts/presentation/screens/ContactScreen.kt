@@ -17,13 +17,14 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_call_merge
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelTitle
 import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
-import com.otusfoss.mail.core.text.presentation.plainTextClip
+import com.otusfoss.mail.core.text.presentation.setPlainText
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.CardSync
 import com.otusfoss.mail.feature.contacts.domain.ContactAddress
@@ -33,6 +34,7 @@ import com.otusfoss.mail.feature.contacts.presentation.ContactNavigation
 import com.otusfoss.mail.feature.contacts.presentation.ContactPage
 import com.otusfoss.mail.feature.contacts.presentation.ContactsState
 import com.otusfoss.mail.feature.contacts.presentation.book
+import com.otusfoss.mail.feature.contacts.presentation.canDiscard
 import com.otusfoss.mail.feature.contacts.presentation.canWrite
 import com.otusfoss.mail.feature.contacts.presentation.card
 import com.otusfoss.mail.feature.contacts.presentation.components.ContactAvatarSheet
@@ -74,7 +76,7 @@ internal fun ContactScreen(
     ContactPageFrame(
         bar = { ContactPageBar(page, state, navigation) { overlay = it } },
         panel = { ContactPanel(page, state, navigation.onBack) { overlay = ContactOverlay.Merge(it) } },
-    ) { Box(it) { ContactBody(page, state, navigation) } }
+    ) { Box(it) { ContactBody(page, state, navigation) { key -> overlay = ContactOverlay.Discard(key) } } }
     overlay?.let { ContactOverlaySheet(it, page, state, navigation.onBack) { next -> overlay = next } }
 }
 
@@ -90,17 +92,15 @@ private fun ContactPanel(
     onMerge: (MergePlan) -> Unit,
 ) {
     val cards = page.person?.cards.orEmpty()
-    val mergeCards = {
-        val plan = MergePlan.of(cards, state.writableBooks)
-        if (plan != null) onMerge(plan)
-    }
+    // No plan without a book the merged card could be saved in.
+    val plan = cards.takeIf { it.size > 1 }?.let { MergePlan.of(it, state.writableBooks) }
     ContextPanel(
-        placement = if (cards.size > 1) ChipPlacement.Overlapping else ChipPlacement.None,
+        placement = if (plan != null) ChipPlacement.Overlapping else ChipPlacement.None,
         navigation = { PanelNavigation("Back", onBack) },
         chips = {
-            if (cards.size > 1) {
+            if (plan != null) {
                 item("cards") {
-                    Chip("Merge ${cards.size} cards", mergeCards) {
+                    Chip("Merge ${cards.size} cards", { onMerge(plan) }, role = ChipRole.Button) {
                         Symbol(Res.drawable.symbol_call_merge)
                     }
                 }
@@ -115,11 +115,12 @@ private fun ContactBody(
     page: ContactPage,
     state: ContactsState,
     navigation: ContactNavigation,
+    onDiscard: (CardKey) -> Unit,
 ) {
     val person = page.person
     when {
         page.card.isGroup -> GroupBody(page, state, navigation.onOpen)
-        person != null -> PersonBody(person, page.name, state, navigation)
+        person != null -> PersonBody(person, page.name, state, navigation, onDiscard)
     }
 }
 
@@ -148,7 +149,7 @@ private fun GroupBody(
 
 /**
  * A person's details. A change the server refused offers to save the card to another writable
- * book, one the refused card is not in.
+ * book, one the refused card is not in, and a refused edit to discard it through [onDiscard].
  */
 @Composable
 private fun PersonBody(
@@ -156,6 +157,7 @@ private fun PersonBody(
     name: String,
     state: ContactsState,
     navigation: ContactNavigation,
+    onDiscard: (CardKey) -> Unit,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -180,14 +182,16 @@ private fun PersonBody(
             groups = person.cards.flatMap(state::groupsOf).distinctBy { it.key },
             saveElsewhere = saveTo,
             ownAvatar = person.isOwnAvatar(state.ownAddresses()),
+            discardable = refusedIn != null && state.canDiscard(refusedIn.key),
         ),
         onEditAvatar = { editing = true }.takeIf { writable },
         onWriteTo = { address -> navigation.onWrite(listOf(ContactAddress(name, address))) },
         onCopyNumber = { number ->
-            scope.launch { clipboard.setClipEntry(plainTextClip("Phone number", number)) }
+            scope.launch { clipboard.setPlainText("Phone number", number) }
             state.notice = "Copied phone number"
         },
         onOpen = navigation.onOpen,
         onSaveElsewhere = { if (refusedIn != null && saveTo != null) state.saveElsewhere(refusedIn.key, saveTo.key) },
+        onDiscard = { refusedIn?.let { onDiscard(it.key) } },
     )
 }

@@ -153,7 +153,7 @@ class AlertActionsTest {
             Data
                 .Builder()
                 .putString("action", MailAction.Archive.name)
-                .putMail(mail("m1"))
+                .putMail(mail("m1"), app.storageCipher)
                 .build()
         val worker = TestListenableWorkerBuilder<AlertActionWorker>(app).setInputData(input).build()
         assertEquals(ListenableWorker.Result.failure(), runBlocking { worker.doWork() })
@@ -189,6 +189,14 @@ class AlertActionsTest {
         val back = posted().getValue("ada/m1")
         assertEquals("Archive didn't work", back.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
         assertEquals(setOf("ada/m1", "ada"), posted().keys)
+    }
+
+    @Test
+    fun namesAnotherAppChoseStayOffTheRecipients() {
+        val intent =
+            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                .putExtra(Intent.EXTRA_EMAIL, arrayOf("Ruby Stein <x@stranger.example>"))
+        assertEquals(listOf(MailSender("", "x@stranger.example")), intent.mailtoDraft()?.to)
     }
 
     @Test

@@ -50,8 +50,10 @@ private fun namesCode(
         word in LABELS -> true
         word == "password" || word == "passwort" -> near.before == "time" || near.before == "einmal"
         codePrefix(word) == null || word in NOT_CODE_WORDS -> false
-        else -> codePrefix(word) !in NOT_CODES && near.before !in NOT_CODES && !qualifiedAfter(near, NOT_CODES)
+        else -> listOf(codePrefix(word), near.before).none(::namesAnotherCode) && !qualifiedAfter(near, NOT_CODES)
     }
+
+private fun namesAnotherCode(word: String?): Boolean = word in NOT_CODES || word in NOT_CODES_BEFORE
 
 /** Whether a code [word] names may be a booking's or a confirmation's reference, when it has letters. */
 private fun doubtsLetters(

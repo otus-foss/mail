@@ -33,6 +33,8 @@ internal fun rememberScheduledActions(
 ): ScheduledActions {
     val scope = rememberCoroutineScope()
     val open: suspend (ComposeRequest) -> Unit = { navigation.go(MailPage.Compose(it, parent = page)) }
+    // Undo and Open act later, when this screen may be gone, so the screen then on top takes them.
+    val reopen: suspend (ComposeRequest) -> Unit = { states.requests.pages.show(MailPage.Compose(it, parent = page)) }
     return remember(states, navigation, page) {
         ScheduledActions(
             edit = { message ->
@@ -49,8 +51,8 @@ internal fun rememberScheduledActions(
                     )
                 }
             },
-            sendNow = { message -> states.sendNow(message, open) },
-            cancel = { message -> states.cancelSend(message, open) },
+            sendNow = { message -> states.sendNow(message, reopen) },
+            cancel = { message -> states.cancelSend(message, reopen) },
         )
     }
 }

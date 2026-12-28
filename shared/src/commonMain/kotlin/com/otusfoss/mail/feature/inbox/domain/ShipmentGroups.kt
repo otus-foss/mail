@@ -8,8 +8,9 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
-import com.otusfoss.mail.core.messages.domain.hasFlag
 import com.otusfoss.mail.core.messages.domain.isVerified
+import com.otusfoss.mail.core.messages.domain.listedHasFlag
+import com.otusfoss.mail.core.messages.domain.moment
 import com.otusfoss.mail.core.tracking.domain.Shipment
 
 private data class ParcelKey(
@@ -41,13 +42,13 @@ internal fun List<MailMessage>.groupShipments(shipments: Map<String, Shipment?>)
 }
 
 private fun List<MailMessage>.parcelRow(): MailMessage {
-    val rows = sortedByDescending { it.received.date + it.received.time }
+    val rows = sortedByDescending { it.moment }
     val newest = rows.first()
     val thread =
         MailConversation(
             threadId = newest.conversation?.threadId ?: newest.emailId,
             messageCount = rows.size,
-            last = ThreadEmail(newest.sender, newest.to, newest.received),
+            last = ThreadEmail(newest.sender, newest.to, newest.received, newest.arrived),
             senders = rows.map { it.sender }.distinctBy { EmailAddressKey(it.address) },
             answered = rows.any { it.attributes.answered },
             members = rows.map { it.member() },
@@ -72,6 +73,6 @@ private fun MailMessage.member(): ThreadMember =
         emailId,
         location.mailboxIds,
         location.mailboxId,
-        MessageFlag.entries.filterTo(mutableSetOf(), ::hasFlag),
+        MessageFlag.entries.filterTo(mutableSetOf(), ::listedHasFlag),
         location.mailboxRole,
     )

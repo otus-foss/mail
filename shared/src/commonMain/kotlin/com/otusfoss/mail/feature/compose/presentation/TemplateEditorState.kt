@@ -100,6 +100,8 @@ class TemplateEditorState(
 
     /** Deletes the template; what puts it back, or null when it stayed. */
     fun delete(): (() -> Boolean)? {
+        // So Undo brings back what the page shows, not what the last pause saved.
+        save()
         val undo = templates.delete(id)
         deleted = undo != null
         failed = undo == null

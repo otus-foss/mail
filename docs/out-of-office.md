@@ -13,7 +13,7 @@ Each account has one reply. The server sends it, so it also works while the phon
 - A reply has a switch, **Dates**, and a message. The switch waits for a message, and for rules that
   can run beside the reply; the line under it says which.
 - **Dates** opens a calendar from today on, with a year ahead. One tapped day is that day alone.
-  **Clear** and **Done** make it "Until I turn it off".
+  **Clear** and **Done** make it "Until I turn it off". **Done** without a tap keeps the saved days.
 - While replies go out, the Inbox shows a strip with **Turn off**; see
   [Inbox](inbox.md#strips-above-the-list).
 
@@ -21,7 +21,8 @@ Each account has one reply. The server sends it, so it also works while the phon
 
 `OutOfOfficeState` shows each change at once and saves it. A message saves one second after the last
 letter, or when its page closes. Saves of one account run one after the other, and each sends
-only the properties that changed. The state lives as long as the process, so an edit still saves
+only the properties that changed. When a save gets no answer and the reply cannot be read after it,
+the next save also sends what may differ on the server. The state lives as long as the process, so an edit still saves
 after its page closed.
 
 A failed save shows what the server has, keeps the typed message, and stays in a toast with
@@ -29,12 +30,14 @@ A failed save shows what the server has, keeps the typed message, and stays in a
 
 - An emptied message is not saved while the reply is on. Leaving the page without a message turns
   the reply off; a rotation does not count as leaving.
-- A reply whose last day has passed counts as off. Turning it on again removes its dates. Picking
-  new dates does not turn it on.
+- A reply whose last day or `toDate` has passed counts as off, and one whose `fromDate` lies ahead
+  has not started. Turning an ended one on again removes its dates. Picking new dates does not turn
+  it on.
 
 The replies load when the Inbox or a settings page that shows them opens, when accounts change, and
 after the server changes Mail follows (`ServerChangeEffects`). An account whose reply can't be read
-keeps what it showed, or stays hidden until it can.
+keeps what it showed, or stays hidden until it can. A newer read replaces one still under way. A page for a hidden reply shows the list of
+accounts, with Back.
 
 ## On the server
 
@@ -57,6 +60,9 @@ the folders feature implements; [folders](folders.md#the-vacation-reply) describ
 server that has rules running and can't run both, because it lacks `include` or names the reply's
 script `vacation`, keeps the switch off with "Your folder rules would stop". Accounts without Sieve
 or without a running script only need the reply itself.
+
+Another app may start a script of its own while the reply is being saved. Mail then leaves that
+script running, turns the reply off again, and reports that it could not save.
 
 ## Checks
 

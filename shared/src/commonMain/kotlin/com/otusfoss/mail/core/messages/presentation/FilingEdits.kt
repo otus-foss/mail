@@ -15,11 +15,12 @@ internal fun leaveEdit(
     feed: EditedList,
     message: MailMessage,
     discards: Boolean = false,
+    emailIds: Set<String> = message.memberMailboxes.keys,
     filed: ((MailMessage) -> MailMessage)? = null,
 ): MailEdit =
     MailEdit(
         message,
-        message.memberMailboxes.keys,
+        emailIds,
         leaves = feed.mailScope,
         row = filed,
         undo = filed?.let { takingBack(message, it(message)) } ?: { it },
@@ -101,7 +102,7 @@ internal fun MailEdits.moveWithUndo(
     // Made now: the list may show another scope by the time Undo is tapped.
     val edit = moveEdit(feed, message, target, leaving)
     val move = move(feed, message, target, leaving, edit)
-    toasts.moved(target) { moveBack(feed, message, target, leaving, edit, after = move) }
+    toasts.moved(target, message.location.accountId) { moveBack(feed, message, target, leaving, edit, after = move) }
 }
 
 /**
@@ -139,16 +140,12 @@ internal fun MailEdits.setInFolder(
     saved: Boolean,
     leaves: Boolean,
 ) {
+    val filed = { row: MailMessage -> row.inFolder(folderId, saved) }
     val edit =
         if (leaves) {
-            leaveEdit(feed, message) { it.inFolder(folderId, saved) }
+            leaveEdit(feed, message, filed = filed)
         } else {
-            MailEdit(
-                message,
-                message.memberMailboxes.keys,
-                row = { it.inFolder(folderId, saved) },
-                undo = { it.inFolder(folderId, !saved) },
-            )
+            MailEdit(message, message.memberMailboxes.keys, row = filed, undo = takingBack(message, filed(message)))
         }
     save(edit, feed, "Couldn't change $folderName. Try again.") { writer.setInFolder(message, folderId, saved) }
 }

@@ -102,6 +102,7 @@ internal class FakeFolderMail(
         server.newsletters.email(id) ?: when {
             id.startsWith(HISTORY) -> historyEmail(id)
             id in server.replies -> graceEmail(id, INBOX)
+            id.startsWith(DRAFT) && id in keywords -> graceEmail(id, server.draftsFolder.orEmpty())
             id == INBOX_EMAIL || id.startsWith(FOLDER_EMAIL) -> graceEmail(id, mailboxOf(id))
             else -> null
         }
@@ -164,7 +165,9 @@ internal class FakeFolderMail(
         buildJsonObject {
             put("newState", "e2")
             (arguments["create"] as? JsonObject)?.let { creates ->
-                put("created", JsonObject(creates.mapValues { buildJsonObject { put("id", "draft${++draftCount}") } }))
+                val ids = creates.mapValues { "$DRAFT${++draftCount}" }
+                keywords += ids.entries.associate { (name, id) -> id to creates.keywordsOf(name) }
+                put("created", JsonObject(ids.mapValues { (_, id) -> buildJsonObject { put("id", id) } }))
             }
             (arguments["update"] as? JsonObject)?.let { updates ->
                 if (server.refuseUpdates) {
@@ -184,7 +187,10 @@ internal class FakeFolderMail(
                     put("updated", JsonObject(updates.mapValues { JsonNull }))
                 }
             }
-            (arguments["destroy"] as? JsonArray)?.let { put("destroyed", it) }
+            (arguments["destroy"] as? JsonArray)?.let {
+                keywords -= it.strings().toSet()
+                put("destroyed", it)
+            }
         }
 
     private companion object {
@@ -192,6 +198,7 @@ internal class FakeFolderMail(
         const val INBOX_EMAIL = "m1"
         const val FOLDER_EMAIL = "m1-"
         const val HISTORY = "h"
+        const val DRAFT = "draft"
         const val WITH_FILES = "\"hasAttachment\":true"
         val TRUE = JsonPrimitive(true)
         val AND = JsonPrimitive("AND")
@@ -202,6 +209,14 @@ internal class FakeFolderMail(
         fun mailboxOf(emailId: String) = if (emailId == INBOX_EMAIL) INBOX else emailId.removePrefix(FOLDER_EMAIL)
     }
 }
+
+/** The keywords of the email an `Email/set` creates as [name]. */
+private fun JsonObject.keywordsOf(name: String): Set<String> =
+    getValue(name)
+        .jsonObject["keywords"]
+        ?.jsonObject
+        ?.keys
+        .orEmpty()
 
 /** [names] after an `Email/set` [patch]: `<path><name>` set to true adds the name, null removes it. */
 private fun patched(

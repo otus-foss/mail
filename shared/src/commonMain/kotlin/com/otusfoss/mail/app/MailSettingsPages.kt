@@ -46,6 +46,8 @@ private fun SettingsIndex(
     settings: SharedSettings,
     navigation: MailNavigation,
 ) {
+    // Search lists Out of office only once the replies are read, which starting on Contacts skips.
+    LaunchedEffect(states) { states.outOfOffice.refresh() }
     SettingsScreen(
         mailSettingsIndex(states, settings, navigation),
         onOpenNavigation = navigation.openSidebar,

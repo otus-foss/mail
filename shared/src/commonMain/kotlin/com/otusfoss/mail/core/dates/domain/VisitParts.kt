@@ -8,6 +8,7 @@ private const val APPOINTMENT_PARTS =
     "\\p{L}{0,10}arzt|arztbesuch|behandlung|untersuchung|vorsorge|kontroll|impf|operation|therapie|physio|massage|" +
         "friseur|coiffeur|kosmetik|service|werkstatt|wartung|montage|installation|techniker|besichtigung|" +
         "beratung|besprechung|gespräch|vorstellung|besuch|übergabe|prüfung|prüf|kurs|trau|notar|folge|ersatz|haupt|" +
+        "reparatur|abnahme|" +
         "blutentnahme|reifenwechsel|radwechsel|räderwechsel"
 
 private const val BOOKING_PARTS = "hotel|flug|bahn|zimmer|tisch|kurs|reise|ticket|platz|mietwagen|online"

@@ -25,6 +25,7 @@ import com.otusfoss.core.designsystem.shared.pages.elements.EdgeFade
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
+import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageLine
 import com.otusfoss.mail.feature.read.presentation.PageScroll
@@ -33,7 +34,7 @@ import kotlin.math.roundToInt
 /**
  * What the page at [index], scrolled to [scroll], runs under: its text fades out before the header,
  * which ends at [headerBottom], and before the bar, [bottom] tall. While [pinned], the words for the
- * page's files and messages stay under the header, so both are one tap away in the middle of a long mail.
+ * page's files and messages stay under the header, so they are one tap away in the middle of a long mail.
  */
 @Composable
 internal fun BoxScope.ReadEdges(
@@ -91,7 +92,7 @@ private fun PinnedWords(
         MailWords(
             listOfNotNull(
                 files?.let { filesWord(lines, page, it, PageLine.PinnedFiles) },
-                messagesWord(lines, index, grow),
+                messagesWord(lines, index, grow, LocalDateFormatter.current),
             ),
             rowModifier.then(grow.modifier),
         )

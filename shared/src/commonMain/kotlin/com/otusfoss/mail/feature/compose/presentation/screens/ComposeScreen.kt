@@ -51,6 +51,7 @@ import com.otusfoss.mail.feature.compose.presentation.HeaderField
 import com.otusfoss.mail.feature.compose.presentation.RecipientField
 import com.otusfoss.mail.feature.compose.presentation.SendQuestion
 import com.otusfoss.mail.feature.compose.presentation.canRemind
+import com.otusfoss.mail.feature.compose.presentation.canSend
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeBottom
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeContent
 import com.otusfoss.mail.feature.compose.presentation.components.ComposeDetails
@@ -88,6 +89,7 @@ fun ComposeScreen(
     ComposeEffects(state)
     val room = rememberComposeRoom()
     val copies = retain(state) { CopyLines(state) }
+    LaunchedEffect(state.draft.bcc, state.draft.from) { copies.followBcc() }
     var asking by remember { mutableStateOf(emptyList<SendQuestion>()) }
     var sheet by remember { mutableStateOf<ComposeSheet?>(null) }
     val discard = { exits.discarded(state.discard()) }

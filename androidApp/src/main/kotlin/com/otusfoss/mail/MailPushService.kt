@@ -18,7 +18,9 @@ class MailPushService : PushService() {
         instance: String,
     ) {
         val keys = endpoint.pubKeySet
-        PushSyncWorker.enqueue(this, PushSyncWorker.endpoint(instance, endpoint.url, keys?.pubKey, keys?.auth))
+        val cipher = (application as OtusMailApplication).storageCipher
+        val change = PushSyncWorker.endpoint(instance, endpoint.url, keys?.pubKey, keys?.auth, cipher)
+        PushSyncWorker.enqueue(this, change)
     }
 
     override fun onMessage(

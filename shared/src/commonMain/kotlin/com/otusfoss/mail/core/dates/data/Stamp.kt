@@ -79,11 +79,18 @@ private fun wholeDays(
 
 /** The basic form `20270312T2000` and a day first `12.03.2027 20:00` written as `2027-03-12`. */
 private fun String.extended(): String =
-    replace(BASIC, "$1-$2-$3T$4:$5")
-        .replace(DAY_FIRST) { match ->
-            val (day, month, year) = match.destructured
-            "$year-${month.padStart(2, '0')}-${day.padStart(2, '0')}"
-        }
+    replace(BASIC) { match ->
+        val (year, month, day) = match.destructured
+        val clock =
+            match.groupValues
+                .drop(FIRST_CLOCK_GROUP)
+                .filter(String::isNotEmpty)
+                .joinToString(":")
+        "$year-$month-${day}T$clock"
+    }.replace(DAY_FIRST) { match ->
+        val (day, month, year) = match.destructured
+        "$year-${month.padStart(2, '0')}-${day.padStart(2, '0')}"
+    }
 
 private fun wholeSeconds(written: String): LocalTime =
     LocalTime.parse(if (written.indexOf(':') == 1) "0$written" else written).let {
@@ -100,8 +107,11 @@ private fun offsetOf(written: String): UtcOffset {
 internal val MIDNIGHT = LocalTime(0, 0)
 private val STAMP =
     Regex("""(\d{4}-\d{2}-\d{2})(?:[T ](\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?)(Z|[+-]\d{2}(?::?\d{2})?)?)?""")
-private val BASIC = Regex("""^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(?:\d{2})?""")
+private val BASIC = Regex("""^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?""")
 private val DAY_FIRST = Regex("""^(\d{1,2})\.(\d{1,2})\.(\d{4})(?= \d{1,2}:\d{2})""")
+
+/** Where [BASIC] captures the hour, after the year, the month and the day. */
+private const val FIRST_CLOCK_GROUP = 4
 
 /** The sign and the two digits of the hours. */
 private const val HOURS_END = 3

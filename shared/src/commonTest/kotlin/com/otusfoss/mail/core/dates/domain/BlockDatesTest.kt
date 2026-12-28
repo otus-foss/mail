@@ -141,6 +141,20 @@ class BlockDatesTest {
         )
 
     @Test
+    fun aSupportCaseOrASignInNamedAtTheTopIsNoVisit() =
+        check(
+            mail(
+                "Update",
+                "Ticket #34710\nHello Ruby\nTech team\nSystem event\nDiagnostics\nDate: 12 March 2027\nTime: 10:30",
+            ),
+            mail(
+                "Update",
+                "New sign-in to your booking portal\nHello Ruby\nThis is an alert.\nWe noticed activity.\n" +
+                    "Details below\nDate: 12 March 2027\nTime: 09:30",
+            ),
+        )
+
+    @Test
     fun ofTwoTripEndsSideBySideTheFirstCellSpeaks() =
         check(
             DateCase(
@@ -167,5 +181,39 @@ class BlockDatesTest {
                 "headings of something else",
                 table("Ordered|Updated", "Fri, Jul 2, 2027<br>9:30 AM|Fri, Jul 9, 2027<br>5:00 PM"),
             ),
+        )
+
+    @Test
+    fun aDepartureIsReadPastItsPlatformOrTerminal() =
+        check(
+            mail(
+                "Your train booking",
+                "Date: 12 March 2027\nDeparture: London Euston, platform 8, 09:32\nArrival: Glasgow Central, 14:02",
+                "Event 2027-03-12 09:32",
+            ),
+            mail(
+                "Your flight",
+                "Date: 12 March 2027\nDeparture: Zurich (ZRH), Terminal 2, 09:20\nArrival: London, Terminal 5, 10:05",
+                "Event 2027-03-12 09:20",
+            ),
+            mail(
+                "Ihre Reise",
+                "Datum: 12.03.2027\nAbfahrt: Zürich HB, Gleis 8, 09:32\nAnkunft: Bern, Gleis 3, 10:28",
+                "Event 2027-03-12 09:32",
+            ),
+        )
+
+    @Test
+    fun aJourneysArrivalIsNoStartAndAVisitsIs() =
+        check(
+            mail("Your flight", "Date: 12 March 2027\nDeparture: TBA\nArrival: 17:40", "Event 2027-03-12"),
+            mail("Your flight", "Date: 12 March 2027\nFrom: Zurich\nArrival: 17:40", "Event 2027-03-12"),
+            mail("Your appointment", "Date: 12 March 2027\nArrival: 10:00 - 12:00", "Event 2027-03-12 10:00 120m"),
+            mail(
+                "Your flight",
+                "Departure date: 12 March 2027\nArrival date: 12 March 2027, 17:40",
+                "Event 2027-03-12",
+            ),
+            mail("Ihre Reise", "Abfahrt: 12.03.2027\nAnkunft: 12.03.2027, 17:40", "Event 2027-03-12"),
         )
 }

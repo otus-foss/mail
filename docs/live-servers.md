@@ -27,10 +27,12 @@ and `--serve` starts the server and waits, without tests.
 | `james` | Apache James in memory, as a Docker container. | 127.0.0.1:38180 |
 | `cyrus` | The Cyrus IMAP test server, as a Docker container. | 127.0.0.1:38280 |
 
-Each run starts from an empty server with made-up `example.org` accounts, and removes its server
-or container at the end. The script writes one line per test to
-`build/live-servers/<server>/results.txt`, next to the server's log. It exits with 1 when a test
-failed. A test that fails because of a server or app bug stays failing.
+Each run starts from an empty server with made-up `example.org` accounts, and removes its server or
+container at the end. A container's name is shared by every checkout on the machine, so a second run
+of the same server stops with Docker's "name is already in use". After a run that was killed, remove
+its container with `docker rm -f otus-live-james` or `otus-live-cyrus`. The script writes one line
+per test to `build/live-servers/<server>/results.txt`, next to the server's log. It exits with 1
+when a test failed. A test that fails because of a server or app bug stays failing.
 
 No mail leaves the machine. Stalwart sends mail for any other domain to a closed local port. The
 containers run on a Docker network without masquerading and publish on 127.0.0.1 only. Cyrus
@@ -42,7 +44,8 @@ Start it with `live { server -> ... }`, which skips it when no server is named. 
 `LiveMail.signedIn(server)` and seed mail through `OtherClient`, into a folder of its own, so
 tests do not see each other's mail. Stalwart indexes new mail a moment after it arrives, so wait
 with `eventually` before a search. When a server lacks what the test needs, skip it with
-`assumeTrue` and a message that names the server.
+`assumeTrue` and a message that names the server. Read what the server offers through
+`OtherClient`, not through Mail, so a Mail that misreads a server fails instead of skipping.
 
 ## What they do not cover
 
@@ -50,5 +53,5 @@ with `eventually` before a search. When a server lacks what the test needs, skip
 - TLS and certificates. The servers answer over http on the loopback address.
 - Push delivery. A server would have to reach an endpoint outside this machine, so the test only
   checks that a refused subscription is reported and leaves nothing behind.
-- OAuth, which Mail does not offer yet.
+- Sign-in with a provider (OAuth). Mail offers it on Android, and no test signs in that way.
 - Fastmail and other hosted providers.

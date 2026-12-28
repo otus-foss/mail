@@ -2,10 +2,8 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.accounts.domain.AccountRepository
 import com.otusfoss.core.accounts.domain.ProviderSignIns
-import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.avatar.AvatarStore
 import com.otusfoss.core.avatar.EmptyAvatarStore
-import com.otusfoss.core.avatar.JmapOwnAvatars
 import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.jmap.JmapClient
@@ -80,7 +78,6 @@ import com.otusfoss.mail.feature.read.data.JmapConversationMessages
 import com.otusfoss.mail.feature.read.data.JmapDeliveries
 import com.otusfoss.mail.feature.read.data.JmapInvites
 import com.otusfoss.mail.feature.read.data.JmapKnownPeople
-import com.otusfoss.mail.feature.read.data.JmapMessageBodies
 import com.otusfoss.mail.feature.read.data.JmapMessageHeaders
 import com.otusfoss.mail.feature.read.data.JmapNewsletters
 import com.otusfoss.mail.feature.read.data.JmapSenderMails
@@ -109,7 +106,7 @@ class MailServices(
     internal val host: MailPlatform = MailPlatform(),
     /** Where saved logins, waiting changes, and the lists' avatars are read and written, off the main thread. */
     internal val io: CoroutineContext = Dispatchers.IO,
-    /** Where the dates in mail change: the main thread. */
+    /** The main thread, where [work] runs and the dates in mail change. A test has none. */
     internal val main: CoroutineContext = Dispatchers.Main,
     internal val domains: PublicSuffixDomainResolver = PublicSuffixDomainResolver(),
     /** The time the screens read, which moves while Mail is in [visibility]. A test brings its own. */
@@ -142,19 +139,16 @@ class MailServices(
     internal val avatarServices by lazy { AvatarServices(connections, cache, domains, avatarStore) }
     internal val avatars get() = avatarServices.avatars
 
-    /** The avatar of each of the user's own addresses, read with [options] like any sender's. */
-    internal fun ownAvatars(options: () -> AvatarOptions): JmapOwnAvatars =
-        JmapOwnAvatars(connections, avatars, options)
-
     private val accountServices by lazy {
+        val images: suspend (String) -> Unit = { remoteImages.forget(it) }
         val device =
-            DeviceAccountData(stores, outbox, instantPush, host.alerts, io, host.savedBehavior) {
-                remoteImages.forget(it)
+            DeviceAccountData(stores, outbox, instantPush, host.alerts, io, host.savedBehavior, images) {
+                remoteImages.restore(it)
             }
         val followers =
             listOf(changes.syncs, changes, compose.drafts, folderChanges, reminders.kept, device, accountCache) +
                 listOf(dates, retention, avatars, contactPhotos)
-        AccountServices(client, connections, logins, followers, host.signIn)
+        AccountServices(client, connections, logins, followers, host.signIn, stores.removals)
     }
     internal val accounts: AccountRepository get() = accountServices.repository
     internal val signIns: ProviderSignIns? get() = accountServices.signIns
@@ -169,7 +163,8 @@ class MailServices(
     val reminders: ReminderServices by lazy {
         val mails = { JmapRemindedMails(connections, cache, mailboxes, compose.drafts.list) }
         val replies = JmapReplyLookup(connections) { accounts.addressesWith(it) }
-        ReminderServices(mails, replies, cache, stores, host, io)
+        val logins = suspend { connections.savedLogins().map { it.id } }
+        ReminderServices(mails, replies, logins, cache, stores, host, io)
     }
 
     /** The dates found in mail; see docs/dates.md. */
@@ -186,9 +181,7 @@ class MailServices(
         JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites)
     }
     internal val trackForwards: Boolean get() = host.trackForwards
-    internal val bodies: MessageBodies by lazy {
-        JmapMessageBodies(connections, cache, pictures, trackForwards = trackForwards, bodiesSaved = dates::bodiesSaved)
-    }
+    internal val bodies: MessageBodies by lazy { messageBodies(pictures) }
     private val pictures by lazy { stores.cipher?.let { EmbeddedPictures(stores.downloads, retention, it) } }
     private val compose: JmapComposeMail by lazy {
         val waiting = stores.waiting.drafts
@@ -200,11 +193,12 @@ class MailServices(
     internal val scheduled: ScheduledSends get() = outgoing.scheduled
     internal val savedDrafts: SavedDrafts get() = compose.saved
     internal val uploads: AttachmentUploads get() = compose.uploads
-    private val outgoing by lazy { OutgoingServices(compose, stores, host, reminders.kept, io) }
+
+    private val outgoing by lazy { OutgoingServices(compose, stores, host, reminders.kept, io, connections) }
     internal val outbox: MailOutbox get() = outgoing.outbox
     internal val identities: JmapIdentities by lazy { JmapIdentities(connections) }
     internal val threads: ThreadHistory by lazy { JmapThreadHistory(connections) }
-    internal val addressBook: AddressBook by lazy { JmapAddressBook(connections) }
+    internal val addressBook: AddressBook by lazy { JmapAddressBook(connections, mailboxes) }
     private val contactPhotos = ContactPhotoStore(contactPhotoFiles)
     internal val contacts: ContactRepository by lazy { JmapContactRepository(connections, cache, contactPhotos) }
 
@@ -246,7 +240,7 @@ class MailServices(
      * window ends. They belong to the process, so a toast shown before the activity was recreated, as
      * on rotation, still shows and still finishes its work. Pages it opens go through [requests].
      */
-    internal val work: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
+    internal val work: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + main) }
     internal val moveToasts by lazy { MoveToasts(ToastState(), work) }
     val requests by lazy { MailRequests(work) }
 
@@ -262,16 +256,19 @@ class MailServices(
 
     /** Each account's automatic reply, which still saves an edit after its page closed. */
     internal val outOfOffice by lazy { outOfOfficeState(connections, mailboxes, work, moveToasts.toasts) }
+
     internal val contributors by lazy { ContributorsState(host.contributors(), work) }
 
-    /** Create one per process. */
+    internal val kept by lazy { KeptStates(this) }
+
     override fun pushSubscriptions(
         states: StringMapStore,
-        deviceClientId: String,
+        deviceClientId: (loginId: String) -> String,
         push: MailPush,
+        formerId: String?,
         beforeCreate: suspend (String) -> Unit,
     ): PushSubscriptions =
-        PushSubscriptions(connections, states, deviceClientId, push.types, beforeCreate = beforeCreate)
+        PushSubscriptions(connections, states, deviceClientId, push.types, formerId, beforeCreate = beforeCreate)
 
     /**
      * Sends the due messages of the outbox, and the marks, moves, offline drafts, and folder changes that wait, as from

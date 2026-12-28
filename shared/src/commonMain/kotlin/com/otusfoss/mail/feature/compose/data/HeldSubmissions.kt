@@ -68,7 +68,8 @@ internal suspend fun MailAccount.isSubmitted(emailId: String): Boolean? =
  */
 internal suspend fun MailAccount.onlyCanceled(emailId: String): Boolean {
     val state = jmapCallOr(null) { copyState(emailId) } ?: failUnreachable()
-    if (state.statuses.isEmpty()) failSend(SendFailure.Unconfirmed)
+    // Without a live one in sight, one the server left out of its answer may still have gone.
+    if (state.statuses.isEmpty() || (state.cutShort && state.live.isEmpty())) failSend(SendFailure.Unconfirmed)
     return state.live.isEmpty()
 }
 

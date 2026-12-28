@@ -5,9 +5,12 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.MailSender
+import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
+import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -74,6 +77,26 @@ class InboxFeedStateTest {
             runCurrent()
             assertEquals(listOf("inbox"), state.messages.map { it.id })
             assertEquals(listOf(MailScope.Inbox, later, later, MailScope.Inbox), requested)
+        }
+
+    @Test
+    fun aPartialAnswerToANewFilterDropsTheRowsOfTheOldOne() =
+        runTest {
+            val source = GatedSource()
+            val new = feedMessage("new").copy(received = ReceivedAt("2026-10-02", "12:00"))
+            val feed = InboxFeedState(source, this)
+            feed.refresh()
+            runCurrent()
+            source.loads.last().complete(InboxSnapshot(listOf(new, feedMessage("older"))))
+            runCurrent()
+            feed.query = MailQuery(filters = InboxFilters(status = ReadStatus.Unread))
+            runCurrent()
+            source.loads.last().complete(InboxSnapshot(listOf(new), hasMore = true))
+            runCurrent()
+            val shown = feed.messages.map { it.id }
+            // Answered before asserting, so that a failure ends the test instead of leaving it waiting.
+            source.answerRest()
+            assertEquals(listOf("new"), shown)
         }
 
     private fun message(

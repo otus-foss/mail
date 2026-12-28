@@ -14,10 +14,10 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.NEWEST_FIRST
 import com.otusfoss.mail.core.mail.withMailAccount
+import com.otusfoss.mail.core.messages.data.cleanSender
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.FoundPerson
-import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.PeopleField
 import com.otusfoss.mail.core.messages.domain.PeopleSearch
 import kotlinx.coroutines.async
@@ -94,7 +94,7 @@ private fun people(
         .map { seen ->
             val name = seen.firstNotNullOfOrNull { (address) -> address.name?.ifBlank { null } }.orEmpty()
             FoundPerson(
-                MailSender(name, seen.first().first.email),
+                cleanSender(name, seen.first().first.email),
                 conversations = seen.size,
                 lastReceived = seen.maxOf { (_, received) -> received },
             )

@@ -110,9 +110,8 @@ limited, scrollable area on short screens so the calendar and footer stay reacha
 dragging spans months and years. Hold a date to anchor the range, then drag toward the top or bottom
 of the calendar to auto-scroll while holding. The anchor survives week recycling; releasing keeps
 the range and cancellation restores the previous draft. Scrolling stops at January 1970 and today. Tap endpoints across months remains available.
-Calendar arithmetic uses the pinned [kotlinx-datetime 0.7.1](https://github.com/Kotlin/kotlinx-datetime/releases/tag/v0.7.1)
-library in common Kotlin. Source-provided ISO message dates are compared inclusively; JMAP timestamp
-conversion remains part of the future data adapter.
+Calendar arithmetic uses the kotlinx-datetime library pinned in Core's version catalog, in common
+Kotlin. Source-provided ISO message dates are compared inclusively.
 
 ## Date chooser
 
@@ -134,7 +133,7 @@ independent search and multi-selection, single-person and multiple-person pill s
 double-tap Clear, date selection, held/reverse/cancelled range drags, and small-screen/large-text layouts.
 Calendar checks cover unique consecutive dates, mixed-month and mixed-year rows, leap years,
 navigation bounds, month markers, and range selection across a year boundary within one row.
-Picker screenshots are written to `androidApp/build/reports/pickers/` by local Robolectric tests.
+Local Robolectric tests compare picker screenshots with `androidApp/src/test/screenshots/pickers/`.
 Physical-device keyboard, accessibility service, and iOS runtime checks remain separate.
 
 ## Calendar rendering

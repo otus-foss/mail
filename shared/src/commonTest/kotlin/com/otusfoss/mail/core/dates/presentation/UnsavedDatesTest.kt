@@ -9,8 +9,10 @@ import com.otusfoss.mail.core.dates.domain.leg
 import com.otusfoss.mail.core.dates.domain.record
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.feature.inbox.presentation.actions.offerMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -85,6 +87,22 @@ class UnsavedDatesTest {
 
         assertEquals(emptyList(), days())
         assertEquals(DATE_NOT_SAVED, toasts.messages.last().text)
+    }
+
+    @Test
+    fun aTicketThatCannotBePutAwayIsReported() {
+        dates.add("ada", mapOf("ticket" to record(1, leg(12))))
+        val row = offerMessage("ticket").copy(emailId = "ticket")
+        val edits = DateEdits(dates) { LocalDate(2027, 3, 12) }
+        var reports = 0
+        full = true
+
+        edits.putAway(row) { reports++ }
+
+        assertEquals(1, reports)
+        full = false
+        edits.putAway(row) { reports++ }
+        assertEquals(1, reports)
     }
 
     @Test

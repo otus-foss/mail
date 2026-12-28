@@ -20,6 +20,8 @@ import kotlinx.io.readByteArray
  */
 class FileDownloadFolder(
     root: String,
+    /** A write stops once less than this is free, so no file can take the last of the disk. */
+    private val reserveBytes: Long = RESERVE_BYTES,
 ) : DownloadFolder {
     private val root = Path(root)
     private val StoredKey.folder get() = Path(root, group, id)
@@ -46,7 +48,7 @@ class FileDownloadFolder(
                 // What a process that was killed left may lack bytes, so it never continues.
                 SystemFileSystem.delete(partial, mustExist = false)
                 if (SystemFileSystem.exists(interrupted)) moveFile(interrupted, partial)
-                FileOnDisk(partial).use { fill(it) }
+                FileOnDisk(partial) { usableBytes(folder) >= reserveBytes }.use { fill(it) }
                 contentOf(folder)?.let { SystemFileSystem.delete(it) }
                 val file = Path(folder, safeFileName(name))
                 moveFile(partial, file)
@@ -116,6 +118,7 @@ class FileDownloadFolder(
 private const val PARTIAL = ".partial"
 private const val INTERRUPTED = ".interrupted"
 private const val KEPT = ".kept"
+private const val RESERVE_BYTES = 128L * 1024 * 1024
 
 private fun entryOf(
     key: StoredKey,
@@ -164,6 +167,7 @@ private fun sizeOf(file: Path): Long = SystemFileSystem.metadataOrNull(file)?.si
  */
 private class FileOnDisk(
     private val path: Path,
+    private val hasRoom: () -> Boolean,
 ) : GrowingFile,
     AutoCloseable {
     private var output = SystemFileSystem.sink(path, append = true).buffered()
@@ -172,6 +176,7 @@ private class FileOnDisk(
 
     override suspend fun append(piece: ByteArray) =
         writing {
+            if (!hasRoom()) throw DownloadFolderException("The disk is almost full")
             output.write(piece)
             bytes += piece.size
         }

@@ -63,8 +63,9 @@ private fun CodeLine.asksBefore(
 private fun Word.namesCandidate(code: Candidate): Boolean = if (code.reference) namesLetterCode else names
 
 /**
- * Whether [code] stands alone on the line at [index], with the nearest of the two lines above or
- * the line below naming it, as a code set in large type under "Verification code" comes out.
+ * Whether [code] stands alone on the line at [index], with the nearer of the two lines above naming
+ * it, or the line below when neither names it or another kind of number, as a code set in large type
+ * under "Verification code" comes out.
  */
 internal fun List<CodeLine>.aloneUnderLabel(
     index: Int,
@@ -72,8 +73,8 @@ internal fun List<CodeLine>.aloneUnderLabel(
 ): Boolean {
     val line = this[index]
     if (line.text.trim { it in FRAMES } != line.text.substring(code.range)) return false
-    val near = listOfNotNull(getOrNull(index - 1), getOrNull(index - 2)).firstOrNull { it.labels(code) != null }
-    return near?.labels(code) == true || getOrNull(index + 1)?.labels(code) == true
+    val above = listOfNotNull(getOrNull(index - 1), getOrNull(index - 2)).firstNotNullOfOrNull { it.labels(code) }
+    return above ?: (getOrNull(index + 1)?.labels(code) == true)
 }
 
 /**

@@ -34,13 +34,12 @@ private fun List<String>.endsOwnText(index: Int): Boolean {
         (attribution > 0 && nextNonBlank(index + attribution - 1)?.let { this[it].isMarked() } != true)
 }
 
-/** How many lines the attribution at [index] takes, which mail apps wrap over two; 0 when none. */
+/**
+ * How many lines the attribution at [index] takes, 0 when none. A line without an address or a date counts
+ * only over `>` lines, or it would end the text at a sentence of it.
+ */
 private fun List<String>.attributionLines(index: Int): Int {
-    val line = this[index].trim()
-    return when {
-        line.isEmpty() -> 0
-        attributionHeader(line) != null -> 1
-        getOrNull(index + 1)?.let { attributionHeader("$line ${it.trim()}") } != null -> 2
-        else -> 0
-    }
+    val (header, count) = attributionAt(index) ?: return 0
+    val overMarks = nextNonBlank(index + count - 1)?.let { this[it].isMarked() } == true
+    return if (overMarks || header.namesMessage) count else 0
 }

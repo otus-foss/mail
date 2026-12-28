@@ -7,6 +7,7 @@ import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
@@ -63,10 +65,11 @@ class SignatureScreensTest {
     private val otus = identity("otus@rubylabs.design", "a2", Signature("<p>Alex</p>", "Alex\nRubylabs"))
     private val hello = identity("hello@rubylabs.design", "a2")
 
+    private var identities = listOf(alex, sales, support, otus, hello)
+
     private val drafts =
         object : DraftRepository {
-            override suspend fun identities(accountId: String) =
-                listOf(alex, sales, support, otus, hello).filter { it.accountId == accountId }
+            override suspend fun identities(accountId: String) = identities.filter { it.accountId == accountId }
 
             override suspend fun save(draft: Draft) = Result.success("d1")
 
@@ -112,6 +115,20 @@ class SignatureScreensTest {
             compose.onAllNodesWithContentDescription("Signature image").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription("Signature image").performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun theLastOfManyAddressesToCopyToCanBeScrolledToOnASmallPhone() {
+        identities = listOf(alex) + (1..11).map { identity("team$it@companya.example", "a1") }
+        show { state ->
+            androidx.compose.runtime.LaunchedEffect(Unit) { state.load() }
+            val editor = androidx.compose.runtime.remember { SignatureEditorState(state, alex) }
+            SignatureEditorScreen(state, editor, onBack = {}, onCopied = {})
+        }
+        compose.onNodeWithContentDescription("Copy signature").performClick()
+        compose.onNodeWithText("Copy to").performClick()
+        compose.onNodeWithText("team11@companya.example").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -162,6 +179,24 @@ class SignatureScreensTest {
         compose.onNode(hasText("Copy") and hasClickAction()).assertIsEnabled().performClick()
         compose.waitFor { copied }
         assertEquals("this@companya.example" to Signature("<p>Alex</p>", "Alex\nRubylabs"), saved.first())
+    }
+
+    @Test
+    fun copyingToAnotherAddressTakesWhatWasJustWritten() {
+        var copied = false
+        lateinit var editor: SignatureEditorState
+        show { state ->
+            androidx.compose.runtime.LaunchedEffect(Unit) { state.load() }
+            editor = androidx.compose.runtime.remember { SignatureEditorState(state, alex) }
+            SignatureEditorScreen(state, editor, onBack = {}, onCopied = { copied = true })
+        }
+        compose.runOnUiThread { editor.text.setHtml("<p>Back on Monday</p>") }
+        compose.onNodeWithContentDescription("Copy signature").performClick()
+        compose.onNodeWithText("Copy to").performClick()
+        compose.onNodeWithText("support@companya.example").performClick()
+        compose.onNode(hasText("Copy") and hasClickAction()).performClick()
+        compose.waitFor { copied && saved.any { it.first == "support@companya.example" } }
+        assertEquals("Back on Monday", saved.last { it.first == "support@companya.example" }.second.text)
     }
 
     private fun identity(

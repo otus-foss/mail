@@ -49,15 +49,17 @@ internal fun ContactsState.delete(
 }
 
 /**
- * Saves [plan]'s merged card, then removes the others if the plan says so. The removals wait for
- * the merged card, so a refused merge leaves the cards as they were.
+ * Saves [plan]'s merged card, then removes the others if the plan says so, naming the merged card
+ * in their groups first. The removals wait for the merged card and the groups, so a refused change
+ * leaves the cards as they were.
  */
 internal fun ContactsState.merge(plan: MergePlan): CardKey {
-    val merged = plan.merged()
     val target = plan.target
+    // A new card cannot take a uid its account holds already, as that of a card it is made from.
+    val merged = plan.merged().let { if (target == null) it.copy(id = null, uid = freeUid(it.uid, plan.book)) else it }
     val key =
         if (target == null) {
-            val created = ContactEdit.Create(newId(), plan.book, merged.copy(id = null))
+            val created = ContactEdit.Create(newId(), plan.book, merged)
             send(created)
             created.key
         } else {
@@ -65,9 +67,19 @@ internal fun ContactsState.merge(plan: MergePlan): CardKey {
             target.key
         }
     // The queue may fold the merge into a change of the target that was already waiting.
-    delete(plan.removed.map { it.key }, sync.edits.lastOrNull { it.key == key }?.id)
+    val saved = sync.edits.lastOrNull { it.key == key }?.id
+    delete(plan.removed.map { it.key }, merged.uid?.let { replaceInGroups(plan.removed, it, saved) } ?: saved)
     sync.dismiss(plan.cards.map { it.key }.toSet())
     return key
+}
+
+/** [uid], unless the account of [book] holds it already or it is null; then a new one. */
+private fun ContactsState.freeUid(
+    uid: String?,
+    book: BookKey,
+): String {
+    val taken = cards.any { it.key.loginId == book.loginId && it.key.accountId == book.accountId && it.card.uid == uid }
+    return uid?.takeUnless { taken } ?: newUid()
 }
 
 /** Saves [after] over [card], at once on screen and on the server once it is reachable. */

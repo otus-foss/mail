@@ -26,6 +26,12 @@ internal class DateLine(
     /** The folded words of the sentence around [range]. */
     fun sentenceText(range: IntRange): String = folded.substring(sentence(range))
 
+    /** The one of [sentences] that holds [range], however long it is. */
+    fun wholeSentence(range: IntRange): String {
+        val start = ends.getOrElse(ends.firstFrom(range.first + 1) - 1) { 0 }
+        return folded.substring(start, ends.getOrElse(ends.firstFrom(range.last + 1)) { text.length }).trim()
+    }
+
     private val said by lazy {
         (listOf(0) + ends + text.length)
             .zipWithNext { start, end -> folded.substring(start, end).trim() }
@@ -107,8 +113,16 @@ private fun endsSentence(
     val word = folded.substring(start, dot)
     // "Am 28. geht es nicht": the dot of a number, with the sentence going on.
     val counts = dot > 0 && folded[dot - 1].isDigit() && next?.isLowerCase() == true
-    return !counts && word.length != 1 && word !in ABBREVIATIONS
+    return !counts && (word.length != 1 || isAnHour(folded, start, next)) && word !in ABBREVIATIONS
 }
+
+/** "à 10h. Votre": the "h" behind a number is an hour and no initial, so the sentence ends there. */
+private fun isAnHour(
+    folded: String,
+    start: Int,
+    next: Char?,
+): Boolean =
+    folded.startsWith("h.", start) && folded.getOrNull(start - 1)?.isDigit() == true && next?.isUpperCase() == true
 
 private const val MAX_CHARS = 64_000
 private const val MAX_DATES = 100

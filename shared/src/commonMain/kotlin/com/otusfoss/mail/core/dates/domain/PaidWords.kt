@@ -141,11 +141,15 @@ internal val THIS_PAYMENT_ARRIVED =
             listOf("votre paiement a (?:bien )?été reçu"),
     )
 
+private const val FIRST_DIGIT = """(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?)?\d"""
+
+/** In German the verb comes last: "Ihre Zahlung über CHF 84.17" alone does not say that it came. */
 internal val AMOUNT_ARRIVED =
     foldedRegex(
-        """(?<![\p{L}])(?:received your payment of|ihre zahlung (?:von|über)|""" +
-            """recu votre (?:paiement|reglement) de|ricevuto il (?:tuo |suo )?pagamento di)""" +
-            """ (?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?)?\d""",
+        """(?<![\p{L}])(?:(?:received your payment of|recu votre (?:paiement|reglement) de|""" +
+            """ricevuto il (?:tuo |suo )?pagamento di) $FIRST_DIGIT|""" +
+            """ihre zahlung (?:von|über) $FIRST_DIGIT[^ ]{0,14}(?: [^ !?]{1,20}){0,8}? """ +
+            """(?:eingegangen|erhalten|verbucht|gutgeschrieben)(?![\p{L}]))""",
     )
 
 private const val SUM = """(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?\d[\d.,']{0,14}|\d[\d.,']{0,14} ?(?:[$€£]|chf|eur))"""

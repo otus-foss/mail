@@ -151,4 +151,18 @@ class DatesAheadTest {
             assertEquals(listOf(listOf("Email/changes")), asked)
             assertTrue(server.bytes > 0)
         }
+
+    @Test
+    fun theFirstListingStopsOnceTheNetworkIsNoLongerFree() =
+        runTest {
+            (1..5).forEach { server.add(aheadMail("m$it", ago = it.days)) }
+            server.queryCap = 2
+            server.before = { calls ->
+                if (calls.any { it.name == "Email/query" }) harness.reach = AheadReach.NewMail
+            }
+
+            harness.ahead().pass()
+
+            assertEquals(1, server.requests.flatten().count { it.name == "Email/query" })
+        }
 }

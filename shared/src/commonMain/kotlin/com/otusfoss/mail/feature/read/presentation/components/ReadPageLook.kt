@@ -40,9 +40,9 @@ internal class ReadPageLook(
     val links: LinkCheck get() = read.loads.links
 
     /**
-     * How [page]'s images show. On the relay route, given its [relayImages], the page never loads
-     * them itself: it shows them from the device by their states, once known, and every placeholder
-     * asks in a toast.
+     * How [page]'s images show. On the relay route the page never loads anything itself, also when no
+     * remote image was found in it. Given its [relayImages], it shows them from the device by their
+     * states, once known, and every placeholder asks in a toast.
      */
     fun images(
         page: MailMessage,
@@ -50,7 +50,10 @@ internal class ReadPageLook(
         relayImages: RelayImages? = null,
     ): PageImages {
         val load = rule.shows(page)
-        if (relayImages == null) return PageImages(load, { askToShow(page) }.takeIf { !load && body.hasRemoteImages })
+        if (relayImages == null) {
+            val ask = { askToShow(page) }.takeIf { !load && body.hasRemoteImages }
+            return PageImages(load && !relay.on, ask)
+        }
         val states = relayImages.states?.takeIf { load }
         val local = states?.let { relay.localImages(page, it) }
         val waiting = load && body.hasRemoteImages && states == null

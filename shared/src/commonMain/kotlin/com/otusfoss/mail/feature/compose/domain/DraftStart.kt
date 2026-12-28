@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.messages.domain.matching
 import com.otusfoss.mail.core.messages.domain.original
 import com.otusfoss.mail.core.messages.domain.recipientText
+import com.otusfoss.mail.core.messages.domain.replyRecipients
 import com.otusfoss.mail.core.messages.domain.shownName
 
 /**
@@ -63,11 +64,13 @@ private fun OriginalMessage.forward(
     )
 
 /**
- * The identity to send from, among every account's [identities]. A reply or forward comes from the
- * address the original went to, and a follow-up from the one that sent it, preferring the
- * original's account. A new message from one account comes from that account; one from all
- * accounts comes from the first of the [recent] addresses that is still an identity. Otherwise
- * the account's first identity, or the first of all.
+ * The identity to send from, among every account's [identities]. While the account the request
+ * starts in has identities, one of them is picked: for a reply or forward the address the original
+ * went to, for a follow-up the one that sent it, else its first. Another account could otherwise
+ * take a reply, and its quote, to another server by listing that address. Without one, as in a new
+ * message from all accounts, an address picks an account only when no second one lists it: the one
+ * the original went to, or for a new message the first of the [recent] ones. Otherwise the first
+ * identity of all.
  */
 fun ComposeRequest.preferredIdentity(
     identities: List<MailSender>,
@@ -76,20 +79,24 @@ fun ComposeRequest.preferredIdentity(
     if (this is ComposeRequest.Resume) return draft.from ?: from.preferredIdentity(identities, recent)
     val home = accountId
     val addressed = addressedTo().map { EmailAddressKey(it.address) }.toSet()
-    val matching = identities.filter { EmailAddressKey(it.address) in addressed }
-    val lastUsed =
-        recent.firstNotNullOfOrNull { address ->
-            identities.firstOrNull { it.address.equals(address, ignoreCase = true) }
-        }
-    return matching.firstOrNull { it.accountKey == home }
-        ?: matching.firstOrNull()
-        ?: lastUsed.takeIf { this is ComposeRequest.New && home == null }
-        ?: identities.firstOrNull { it.accountKey == home }
+    val own = identities.filter { it.accountKey == home }
+    // An address that two accounts list names neither of them.
+    val named = { addresses: Set<EmailAddressKey> ->
+        identities
+            .filter { EmailAddressKey(it.address) in addresses }
+            .takeIf { found -> found.distinctBy { it.accountKey }.size == 1 }
+            ?.first()
+    }
+    val lastUsed = { recent.firstNotNullOfOrNull { named(setOf(EmailAddressKey(it))) } }
+    return own.firstOrNull { EmailAddressKey(it.address) in addressed }
+        ?: own.firstOrNull()
+        ?: named(addressed)
+        ?: lastUsed().takeIf { this is ComposeRequest.New && home == null }
         ?: identities.firstOrNull()
 }
 
 /** The people the original went to, whose address a reply or forward is sent from. */
-private fun ComposeRequest.addressedTo(): List<MailSender> =
+internal fun ComposeRequest.addressedTo(): List<MailSender> =
     when (this) {
         is ComposeRequest.New -> emptyList()
         is ComposeRequest.Reply -> original.to + original.cc
@@ -108,18 +115,11 @@ private fun OriginalMessage.reply(
     own: Set<EmailAddressKey>,
     fromSelf: Boolean = EmailAddressKey(from.address) in own,
 ): Draft {
-    val primary = if (fromSelf) to else replyTo.ifEmpty { listOf(from) }
-    val recipients = if (all && !fromSelf) primary + to else primary
-    val kept =
-        (recipients + if (all) cc else emptyList())
-            .distinctBy { EmailAddressKey(it.address) }
-            // Mail without a From header still has a sender, with no address.
-            .filterNot { it.address.isBlank() || EmailAddressKey(it.address) in own }
-    val toAddresses = recipients.map { EmailAddressKey(it.address) }.toSet()
+    val recipients = replyRecipients(all, fromSelf) { EmailAddressKey(it.address) in own }
     return Draft(
         accountId,
-        to = kept.filter { EmailAddressKey(it.address) in toAddresses },
-        cc = kept.filterNot { EmailAddressKey(it.address) in toAddresses },
+        to = recipients.to,
+        cc = recipients.cc,
         subject = subject.prefixed(REPLY_PREFIX, replyPattern),
         quote = replyBody(),
         inReplyTo = messageIds,

@@ -5,7 +5,6 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.contacts.data.VCardFiles
 import com.otusfoss.mail.feature.contacts.presentation.ContactAvatarUpdates
 import com.otusfoss.mail.feature.contacts.presentation.ContactPickers
-import com.otusfoss.mail.feature.contacts.presentation.ContactSync
 import com.otusfoss.mail.feature.contacts.presentation.ContactsState
 import com.otusfoss.mail.feature.contacts.presentation.FrequentContacts
 
@@ -33,7 +32,7 @@ internal class ContactStates(
     val cards: ContactsState =
         ContactsState(
             services.contacts,
-            ContactSync(services.contacts, services.stores.contacts, services.work),
+            services.kept.contactSync,
             services.work,
             ContactPickers(
                 services.pickers.attachmentFiles?.let { picker ->
@@ -49,6 +48,6 @@ internal class ContactStates(
     /** Loads the contacts and their waiting changes again, as after the accounts change. */
     fun reload() {
         cards.sync.reload()
-        cards.refresh()
+        cards.refresh(accountsChanged = true)
     }
 }

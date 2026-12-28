@@ -19,6 +19,9 @@ internal expect fun modifiedAtMillis(file: Path): Long
 /** Sets [file]'s modification time to now, which records it as used. */
 internal expect fun markUsed(file: Path)
 
+/** The bytes the app can still write to the disk that holds [folder]. */
+internal expect fun usableBytes(folder: Path): Long
+
 /** Moves [source] over [destination] in the same folder. */
 internal expect fun moveFile(
     source: Path,

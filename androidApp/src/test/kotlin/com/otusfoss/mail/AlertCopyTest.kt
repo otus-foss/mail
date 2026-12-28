@@ -1,6 +1,7 @@
 package com.otusfoss.mail
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ClipboardManager
@@ -81,6 +82,33 @@ class AlertCopyTest {
         assertEquals(DesignR.drawable.otus_mail_alert_copy_code, chip.getIcon().resId)
         assertEquals(app.packageName, chip.getIcon().resPackage)
     }
+
+    @Test
+    fun anAlertOnALockedDeviceShowsTheCodeAsDotsAndKeepsCopyCode() {
+        val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
+        val arriving =
+            mail.copy(sender = "Bank 482913", subject = "482 913 is your code", preview = "Enter 482-913 to sign in")
+        keyguard.setIsDeviceLocked(true)
+        val locked = alert(arriving)
+
+        assertEquals("Bank ••••••", locked.words(Notification.EXTRA_TITLE))
+        assertEquals("•••••• is your code", locked.words(Notification.EXTRA_TEXT))
+        assertEquals("•••••• is your code\nEnter •••••• to sign in", locked.words(Notification.EXTRA_BIG_TEXT))
+        assertEquals(listOf("Copy code"), titles(locked.contextualActions))
+        assertTrue(locked.contextualActions.single().isAuthenticationRequired)
+
+        keyguard.setIsDeviceLocked(false)
+        assertEquals("\u2066482 913\u2069 is your code", alert(arriving).words(Notification.EXTRA_TEXT))
+    }
+
+    @Test
+    fun aLockedDeviceShowsMailWithoutACodeAsItIs() {
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceLocked(true)
+        val shown = alert(plain.copy(subject = "Order 482913 shipped"))
+        assertEquals("Order 482913 shipped", shown.words(Notification.EXTRA_TEXT))
+    }
+
+    private fun Notification.words(extra: String) = extras.getCharSequence(extra).toString()
 
     @Test
     fun mailWithoutACodeAndAlertsThatHideTheMessageHaveNoChip() {

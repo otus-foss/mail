@@ -2,12 +2,15 @@ package com.otusfoss.mail
 
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.otusfoss.core.accounts.data.LoginOfferedAccounts
 import com.otusfoss.core.accounts.domain.AccountRepository
 import com.otusfoss.core.accounts.domain.AccountService
@@ -103,6 +106,54 @@ class OnboardingScreenshotTest {
         compose.screenshot("onboarding/connect_calendar_two")
     }
 
+    @Test
+    fun anotherPresetClosesTheRowsOfTheOneBefore() {
+        showPrivacy()
+        compose.onAllNodesWithText("See settings")[0].performClick()
+        compose.onNodeWithText("Load images").assertExists()
+        compose.onNodeWithText("Convenient").performScrollTo().performClick()
+        compose.onNodeWithText("Load images").assertDoesNotExist()
+    }
+
+    @Test
+    fun comingBackToPrivacyKeepsThePick() {
+        showPrivacy()
+        compose.onNodeWithText("Convenient").performScrollTo().performClick()
+        compose.onNodeWithText("Use Convenient").performClick()
+        compose.waitForText("Get mail as it arrives")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForText("Choose your privacy")
+        compose.onNodeWithText("Use Convenient").assertIsEnabled()
+    }
+
+    @Test
+    fun theAccountAnswerStaysOnTheSignInStep() {
+        // Signing in during this run leaves a finished sign-in behind, unlike an account already there.
+        showOnboarding(CalendarLogins("grace@example.org"), NoAccounts)
+        compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForText("Continue as grace@example.org")
+        compose.onNodeWithText("Continue as grace@example.org").performClick()
+        compose.waitForText("Choose your privacy")
+        compose.onNodeWithText("Convenient").performScrollTo().performClick()
+        compose.onNodeWithText("Use Convenient").performClick()
+        compose.waitForText("Get mail as it arrives")
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForText("Pick a look")
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForNode(hasText("You're set"))
+        compose.onNodeWithText("Account").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Connect your account").assertExists()
+    }
+
+    private fun showPrivacy() {
+        showOnboarding()
+        compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForText("Connect your account")
+        compose.onNodeWithText("Continue").performClick()
+        compose.waitForText("Choose your privacy")
+    }
+
     /** The first run as `app` draws it, with ntfy installed to deliver new mail and Calendar with [calendar]. */
     private fun showOnboarding(
         calendar: CalendarLogins = CalendarLogins(),
@@ -122,6 +173,7 @@ class OnboardingScreenshotTest {
                     behavior,
                     theme,
                     OnboardingSlots(
+                        device = DevicePrivacy(screen = true),
                         privacySettings = { FirstRunPrivacyRows(behavior, DevicePrivacy()) },
                         onPreset = {},
                         delivery = { DeliveryChoices(notifications, private = true) },

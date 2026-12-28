@@ -4,6 +4,7 @@ import com.otusfoss.core.accounts.domain.ownAddresses
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.avatar.ui.presentation.OwnAvatarsState
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.messages.data.AvatarAddressBook
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
@@ -11,16 +12,21 @@ import com.otusfoss.mail.core.messages.domain.HeldSend
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.domain.accountId
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
 import com.otusfoss.mail.feature.compose.presentation.ComposeOrigin
 import com.otusfoss.mail.feature.compose.presentation.ComposeServices
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
 import com.otusfoss.mail.feature.compose.presentation.HeldEdits
+import com.otusfoss.mail.feature.compose.presentation.KeptDraftToast
 import com.otusfoss.mail.feature.compose.presentation.OutgoingMail
 import com.otusfoss.mail.feature.compose.presentation.ScheduledChanges
 import com.otusfoss.mail.feature.compose.presentation.SenderNamesState
-import com.otusfoss.mail.feature.compose.presentation.SignaturesState
+import com.otusfoss.mail.feature.compose.presentation.key
+import com.otusfoss.mail.feature.compose.presentation.reopeningSaved
+import com.otusfoss.mail.feature.compose.presentation.stillAttachesTo
+import com.otusfoss.mail.feature.compose.presentation.unsavedDraftToast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
@@ -37,12 +43,22 @@ internal class ComposeStates(
     private val ownAvatars: OwnAvatarsState,
     dates: () -> DateFormatter,
 ) {
+    // The editors that may still bring a file to their draft, after their page closed too.
+    private var editors = emptyList<ComposeState>()
+
     /**
      * A draft for [request] from the account it names, or else the first one; null without
      * accounts. Every account can send it. Reply all leaves out the account's sign-in and sending
-     * addresses. Sending records the address it went from, which later drafts offer first.
+     * addresses. Sending records the address it went from, which later drafts offer first. A saved
+     * draft whose editor still uploads a file opens in that editor.
      */
     fun draft(request: ComposeRequest): ComposeState? {
+        // The draft it offers may be the one opening, under another id, which must not open twice.
+        if (request is ComposeRequest.Resume) services.moveToasts.toasts.dismiss(KeptDraftToast)
+        return editors.firstOrNull { it.stillAttachesTo(request) } ?: newDraft(request)
+    }
+
+    private fun newDraft(request: ComposeRequest): ComposeState? {
         val all = accounts.accounts
         val account = all.firstOrNull { it.id == request.accountId } ?: all.firstOrNull() ?: return null
         return ComposeState(
@@ -70,14 +86,40 @@ internal class ComposeStates(
                 },
             ),
             onSent = { from -> behavior.updateWrite { it.sentFrom(from.address) } },
-        )
+            onUnsaved = { kept -> offerUnsaved(this, stored?.key.takeIf { kept }) },
+        ).also { editor -> editors = editors.filter { it.attachments.busy } + editor }
+    }
+
+    /**
+     * Says that the closed [editor]'s draft was not saved. One the device [kept] opens as it is by
+     * then, as from Drafts, since it may have changed since; else only the editor still holds it.
+     */
+    private fun offerUnsaved(
+        editor: ComposeState,
+        kept: MessageKey?,
+    ) {
+        val open: () -> Unit = {
+            services.work.launch {
+                val request = if (kept == null) editor.reopeningSaved() else savedRequest(kept)
+                request?.let { services.requests.pages.show(MailPage.Compose(it)) }
+            }
+        }
+        services.moveToasts.toasts.show(unsavedDraftToast(kept != null, open))
+    }
+
+    /**
+     * The request that opens the saved draft [key] names, as its row in Drafts does; null after a
+     * toast when it cannot be loaded, such as once it was sent or discarded.
+     */
+    suspend fun savedRequest(key: MessageKey): ComposeRequest.Resume? {
+        // Rows carry only a preview, and a save of less than the copy has would replace it.
+        val draft = services.savedDrafts.load(key.loginId, key.emailId, whole = false)
+        if (draft == null) services.moveToasts.toasts.show(ToastMessage("Couldn't open draft"))
+        return draft?.let { ComposeRequest.Resume(it, ComposeRequest.New(it.accountId), asSaved = true) }
     }
 
     /** Every address's signature, for Settings › Mail behavior › Signatures. */
-    val signatures =
-        SignaturesState(services.drafts, services.identities, services.pickers.signatureImages, scope) {
-            accounts.accounts.map { ComposeAccount(it.id, it.name) }
-        }
+    val signatures = services.kept.signatures { accounts.accounts.map { ComposeAccount(it.id, it.name) } }
 
     /** Every address's sender name, for Settings › Email accounts. */
     val senderNames =

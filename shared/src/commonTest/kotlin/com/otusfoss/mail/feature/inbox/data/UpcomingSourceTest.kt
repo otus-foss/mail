@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.domain.DateKind
 import com.otusfoss.mail.core.dates.domain.DateRecord
@@ -16,6 +17,7 @@ import com.otusfoss.mail.core.messages.domain.within
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
+import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.SearchableMail
 import com.otusfoss.mail.testing.ADA_LOGIN
@@ -33,6 +35,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** The record of a [kind] on [day] of March 2027, at [hour] when it has one. */
 private fun dated(
@@ -68,6 +71,22 @@ class UpcomingSourceTest {
         box: String,
         hour: Int = 2,
     ) = server.add(emailAt(id, hour, box))
+
+    @Test
+    fun foldersTheCacheCannotReadShowAsAStorageProblem() =
+        runTest {
+            val source = upcoming("m1" to dated(12))
+            val locked =
+                UpcomingSource(
+                    server.source(adaLogins(), cache),
+                    dates,
+                    { throw CacheStorageException(IllegalStateException("busy"), transient = true) },
+                    { today },
+                ) { TimeZone.UTC }
+
+            assertEquals(listOf("m1"), source.ids())
+            assertFailsWith<InboxStorageException> { locked.ids() }
+        }
 
     @Test
     fun everyKindStandsSoonestFirstFromEveryFolderThatCounts() =

@@ -17,6 +17,7 @@ import com.otusfoss.mail.core.mail.EmailFoldersType
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.MailboxObject
+import com.otusfoss.mail.core.mail.MailboxType
 import com.otusfoss.mail.core.mail.allObjects
 import com.otusfoss.mail.core.mail.inMailbox
 import com.otusfoss.mail.core.mail.mailAccount
@@ -38,19 +39,26 @@ internal class EmailRemoval(
     private val connections: JmapConnections,
     private val cache: MailCache,
 ) {
-    /** Removes the emails [find] returns from their folders, batch by batch; complete only when every one left. */
+    /**
+     * Removes the emails [find] returns from their folders, batch by batch; complete only when every one left. A null
+     * from [find] removes nothing.
+     */
     suspend fun remove(
         loginId: String,
-        find: suspend MailAccount.() -> List<FolderEmail>,
+        find: suspend MailAccount.() -> List<FolderEmail>?,
     ): Deletion {
         val removed = mutableSetOf<String>()
         // A failed batch keeps the ones before it, so the caller knows what left.
         return try {
-            val account = connections.mailAccount(loginId) ?: return Deletion(emptySet(), complete = false)
-            val emails = account.find()
-            val batchSize = minOf(account.session.setBatch, account.session.getBatch)
-            emails.chunked(batchSize).forEach { removed += account.removeBatch(it) }
-            Deletion(removed, complete = removed.size == emails.size)
+            val account = connections.mailAccount(loginId)
+            val emails = account?.find()
+            if (account == null || emails == null) {
+                Deletion(emptySet(), complete = false)
+            } else {
+                val batchSize = minOf(account.session.setBatch, account.session.getBatch)
+                emails.chunked(batchSize).forEach { removed += account.removeBatch(it) }
+                Deletion(removed, complete = removed.size == emails.size)
+            }
         } catch (expected: JmapException) {
             Deletion(removed, complete = false)
         } catch (expected: LoginStoreException) {
@@ -58,14 +66,23 @@ internal class EmailRemoval(
         }
     }
 
-    /** Empties [folderId] only when it is a Trash or Spam folder (or when no mailboxes are cached yet). */
+    /**
+     * Empties [folderId] only when it is a Trash or Spam folder (or when no mailboxes are cached yet), and the server
+     * still says so, as another app can have given the role to another folder.
+     */
     suspend fun empty(
         loginId: String,
         folderId: String,
     ): Deletion {
         val role = cachedEmptyRole(loginId, folderId) ?: return Deletion(emptySet(), complete = false)
-        return remove(loginId) { folderEmails(folderId, role) }
+        return remove(loginId) { if (isBin(folderId)) folderEmails(folderId, role) else null }
     }
+
+    private suspend fun MailAccount.isBin(folderId: String): Boolean =
+        connection
+            .call(GetMethod(MailboxType, id, JmapIds.Of(listOf(folderId))))
+            .list
+            .any { MailboxRole.of(it.role)?.isBin == true }
 
     /**
      * Role of [folderId] when [cache] holds [loginId]'s mailboxes, or [MailboxRole.Trash] when the

@@ -15,6 +15,7 @@ import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import com.otusfoss.mail.feature.contacts.domain.afterSent
 import com.otusfoss.mail.feature.contacts.domain.enqueueAll
 import com.otusfoss.mail.feature.contacts.domain.rekey
+import com.otusfoss.mail.feature.contacts.domain.withWaiting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -34,7 +35,7 @@ internal typealias SentChange = ((ContactsSnapshot) -> ContactsSnapshot) -> Unit
  * The device's contact data, kept in [store]: changes waiting for the server, cards shown as one,
  * and duplicate pairs dismissed. Changes go to [repository] in order, and new cards or deletes that
  * follow each other share a request. Offline, the rest wait for the next [flush]; a change the server
- * refuses stays in [refused] until the user saves it elsewhere or drops it, and so does each delete
+ * refuses stays in [refused] until the user saves it elsewhere or drops it, and so does each change
  * that waits for it. A change that fails without a clear answer is passed over for that flush and set aside as
  * [ContactWriteFailure.Failing] after [MAX_TRIES] tries, so one bad card does not hold up the rest.
  * A flush saves the queue once per [SAVE_BATCH] changes and once at the end, not per change.
@@ -65,6 +66,10 @@ internal class ContactSync(
     private val tries = FailedTries()
     private val groups = ContactGroups()
 
+    // Of the screen that asked last, which hears of what a flush that an earlier one started still sends.
+    private var onSent: SentChange = {}
+    private var onFlushed: () -> Unit = {}
+
     init {
         reload()
     }
@@ -90,10 +95,15 @@ internal class ContactSync(
         flushed: () -> Unit = {},
         sent: SentChange,
     ) {
+        val before = edits.associateBy { it.id }
         // The server may hold a card kept as sent, so its delete must go there too.
         val sentBefore = edits.filter { it is ContactEdit.Create && it.sent != null && it.id !in refused }.ids()
         val apart = if (changes.any { it is ContactEdit.Delete }) inFlight + sentBefore else inFlight
         edits = enqueueAll(edits, changes, apart)
+        // A change the user revised goes again, whatever the server said of its earlier version.
+        val revised = edits.filterNot { before[it.id] == it }.ids()
+        refused = refused - revised
+        tries.keep(edits.filterNot { it.id in revised })
         save()
         scope.launch { flush(flushed, sent) }
     }
@@ -109,6 +119,8 @@ internal class ContactSync(
         flushed: () -> Unit = {},
         sent: SentChange,
     ) {
+        onSent = sent
+        onFlushed = flushed
         if (sending.isLocked) return
         sending.withLock {
             var passed = emptyList<ContactEdit>()
@@ -124,7 +136,7 @@ internal class ContactSync(
                         save()
                     }
                     val group = groups.next(edits.readyToSend(refused, passed))
-                    outcome = send(group, sent)
+                    outcome = send(group)
                     if (outcome == SendOutcome.Unclear && group.size == 1) passed = passed + group
                     sentAny = sentAny || outcome == SendOutcome.Sent
                     unclearInARow = if (outcome == SendOutcome.Unclear) unclearInARow + 1 else 0
@@ -133,7 +145,7 @@ internal class ContactSync(
                 if (!groups.isEmpty) save()
                 groups.end()
             }
-            if (sentAny) flushed()
+            if (sentAny) onFlushed()
         }
     }
 
@@ -141,14 +153,11 @@ internal class ContactSync(
      * Sends [group] in one request. A change the server refuses is kept aside, and so is a single one
      * that failed [MAX_TRIES] times without a clear answer. A larger group that fails is split.
      */
-    private suspend fun send(
-        group: List<ContactEdit>,
-        sent: SentChange,
-    ): SendOutcome {
+    private suspend fun send(group: List<ContactEdit>): SendOutcome {
         inFlight = group.ids()
         val failure =
             try {
-                return settle(repository.send(group, groups, waiting = edits), sent)
+                return settle(repository.send(group, groups, waiting = edits))
             } catch (error: ContactWriteException) {
                 error.failure
             } catch (error: CancellationException) {
@@ -167,10 +176,7 @@ internal class ContactSync(
      * Takes the changes the server accepted out of the queue, and moves the keys of new cards, and
      * any links to them, to the server's ids. A refused change is kept aside.
      */
-    private fun settle(
-        answers: GroupAnswers,
-        sent: SentChange,
-    ): SendOutcome {
+    private fun settle(answers: GroupAnswers): SendOutcome {
         refused = refused + answers.refused
         if (answers.accepted.isEmpty()) return SendOutcome.Answered
         val ids = answers.accepted.ids()
@@ -182,14 +188,13 @@ internal class ContactSync(
             edits = rekey(edits, created)
             links = ContactLinks(links.sets.map { set -> set.map { created[it] ?: it }.toSet() })
         }
-        sent { it.copy(cards = afterSent(it.cards, answers.accepted, created)) }
+        onSent { it.copy(cards = afterSent(it.cards, answers.accepted, created)) }
         return SendOutcome.Sent
     }
 
-    /** Drops every waiting change of [key], refused or not, and the deletes that wait for them. */
+    /** Drops every waiting change of [key], refused or not, and the changes that wait for them. */
     fun drop(key: CardKey) {
-        val dropped = edits.filter { it.key == key }.map { it.id }.toSet()
-        val gone = dropped + edits.filter { it.dependsOn in dropped }.map { it.id }
+        val gone = edits.withWaiting(edits.filter { it.key == key }.map { it.id }.toSet())
         edits = edits.filterNot { it.id in gone }
         refused = refused - gone
         tries.keep(edits)

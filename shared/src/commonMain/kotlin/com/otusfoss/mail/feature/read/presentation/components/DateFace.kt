@@ -38,7 +38,7 @@ internal class DateReminder(
 /** The reminder of the conversation that the actions of [subject], the Read view's menu, work on. */
 @Composable
 internal fun ReadParts.dateReminder(subject: ActionSubject): DateReminder =
-    DateReminder(subject.offer(MailAction.RemindMe), actions?.reminders?.waiting?.of(row))
+    DateReminder(subject.offer(MailAction.RemindMe), actions?.reminders?.waiting?.of(subject.reminded.single()))
 
 /**
  * The line of a [shown] date. A deadline with a waiting reminder says when it brings the mail back,

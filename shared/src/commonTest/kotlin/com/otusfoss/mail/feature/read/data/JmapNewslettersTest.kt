@@ -46,7 +46,7 @@ class JmapNewslettersTest {
             to = listOf(MailSender("Ada", "ada@work.example.org")),
         )
 
-    private fun newsletters(reply: (String) -> String = { error("no JMAP call expected: $it") }): JmapNewsletters {
+    private fun newsletters(reply: (String) -> String = ::onlyMarks): JmapNewsletters {
         val store = InMemoryLoginStore().apply { save(login, "secret") }
         val drafts =
             FakeDrafts(
@@ -72,6 +72,30 @@ class JmapNewslettersTest {
         val domains = AvatarDomainResolver { host -> host.split('.').takeLast(2).joinToString(".") }
         return JmapNewsletters(connections, drafts, sender, emailWriter(connections, cache), Mailboxes(cache), domains)
     }
+
+    private fun onlyMarks(body: String): String {
+        check("Email/set" in body) { "no JMAP call expected: $body" }
+        return """{"methodResponses": [["Email/set", {"newState": "e", "updated": {"s1": null}}, "c0"]]}"""
+    }
+
+    @Test
+    fun theSentUnsubscribeIsMarked() =
+        runTest {
+            val how = Unsubscribe(mail = "mailto:leave@sentry.example")
+            assertEquals(UnsubscribeResult.Done, newsletters().unsubscribe(newsletter, how))
+            val mark = requests.single()
+            assertTrue(""""s1":{"keywords/otus-unsubscribe":true}""" in mark, mark)
+        }
+
+    @Test
+    fun aServerThatRefusesTheMarkStillUnsubscribes() =
+        runTest {
+            val newsletters =
+                newsletters { """{"methodResponses": [["error", {"type": "invalidArguments"}, "c0"]]}""" }
+            val how = Unsubscribe(mail = "mailto:leave@sentry.example")
+            assertEquals(UnsubscribeResult.Done, newsletters.unsubscribe(newsletter, how))
+            assertEquals(1, sent.size)
+        }
 
     @Test
     fun aListFindsItsOlderMailByListId() =

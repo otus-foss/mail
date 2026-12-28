@@ -44,6 +44,8 @@ internal fun ReadPages(
         val page = state.pages.getOrNull(index) ?: return@HorizontalPager
         LaunchedEffect(page.id) { state.bodies.load(page, loadContent) }
         val body = state.bodies.body(page)
+        // The preview shown while the body loads is too short to hold a restored position.
+        LaunchedEffect(page.id, body is PageBody.Loaded) { if (body is PageBody.Loaded) state.resumeScroll(page) }
         val showPerson = { address: String -> onDetails.takeIf { page.shows(address) } }
         val look = lines.look
         val quotes = PageQuotes(look.hidesQuote(index), showPerson)

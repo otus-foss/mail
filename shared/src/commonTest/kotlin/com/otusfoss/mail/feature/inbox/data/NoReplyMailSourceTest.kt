@@ -13,6 +13,7 @@ import com.otusfoss.mail.testing.FakeMailServer
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.emailAt
 import com.otusfoss.mail.testing.noReplyReminder
+import com.otusfoss.mail.testing.reminder
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -69,6 +70,18 @@ class NoReplyMailSourceTest {
             reminders.set(returned("s1").copy(threadId = "t-m1"))
             assertEquals(listOf("m1", "m2"), inbox())
             assertEquals(listOf("No reply from Ruby Stein", null), rows().map { it.returnedLine })
+        }
+
+    @Test
+    fun aCheckThatCameBackShowsAlthoughALaterReminderWaits() =
+        runTest {
+            val later = reminder("m1", DUE).copy(setMillis = BACK.toEpochMilliseconds() - 1)
+            reminders.set(later)
+            reminders.set(returned("s1").copy(threadId = "t-m1"))
+            assertEquals(listOf("m1", "m2"), inbox())
+
+            reminders.set(later.copy(setMillis = BACK.toEpochMilliseconds() + 1))
+            assertEquals(listOf("m2"), inbox())
         }
 
     @Test

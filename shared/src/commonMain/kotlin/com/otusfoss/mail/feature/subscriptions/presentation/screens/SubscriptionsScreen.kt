@@ -67,7 +67,9 @@ internal fun SubscriptionsScreen(
                         state,
                         left,
                         look,
-                        SubscriptionRowActions(navigation.onOpen) { state.unsubscribe(it, navigation.openLink) },
+                        SubscriptionRowActions(navigation.onOpen) {
+                            state.unsubscribe(it, mailScope, navigation.openLink)
+                        },
                         Modifier.fillMaxSize().pageSideInset(),
                     )
                 }

@@ -81,8 +81,10 @@ data class AccountFolders(
     val failure: FolderFailure? = null,
     /** The folder Read later files mail into; null while that setting is off or it has none. */
     val readLaterId: String? = null,
-    /** The name the server gives this login's own mail account, which other logins see as the owner. */
-    val mailboxOwner: String = "",
+    /** The server's API address, which tells its JMAP account ids from another server's. */
+    val server: String = "",
+    /** The JMAP id of this login's own mail account, which another login sees on a mailbox it shares. */
+    val mailboxAccountId: String = "",
     /** Mailboxes other users share with this login. They stay out of [folders], which the sidebar lists. */
     val shared: List<SharedMailboxes> = emptyList(),
 ) {

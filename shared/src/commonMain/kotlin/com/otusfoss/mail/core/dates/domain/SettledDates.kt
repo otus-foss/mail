@@ -59,6 +59,7 @@ private fun tellsOfSomethingSettled(
     val other =
         context.words.advert ||
             OTHER_MAIL.containsMatchIn(context.subject) ||
+            BlockWords.alertOpening.containsMatchIn(context.words.opening) ||
             folded.any { NEVER_SETTLED.containsMatchIn(NOT_ON_THE_LIST.replace(it, " ")) }
     val admits = context.words.ticketed || context.words.seated
     val ordered = !admits && speaksOfParcels("${context.subject} ${folded.joinToString(" ")}")
@@ -85,11 +86,16 @@ private val SETTLED_SUBJECT =
             """appointment (?:card|reminder)|termin(?:karte|erinnerung|zettel)|""" +
             """(?:carte|rappel) de (?:votre )?rendez-vous|promemoria (?:dell')?appuntamento|""" +
             """invitation|invited|your (?:e-?)?(?:tickets|seats|place|table)|\p{L}{0,16}bestätig|bestätigt|""" +
-            """\p{L}{0,12}anmeldung|angemeldet|\p{L}{0,12}buchung|gebucht|\p{L}{0,8}reservierung|einladung|""" +
+            """\p{L}{0,12}anmeldung|angemeldet|$GERMAN_BOOKING|gebucht|einladung|""" +
             """(?:deine|ihre|eure) (?:tickets|plätze|karten)|inscription|inscrite?|confirmee?|""" +
             """(?:vos|votre) (?:e-)?(?:billets?|places?)|""" +
             """prenotazione|iscrizione|confermat[oa]|conferma|invito|i (?:tuoi|suoi) (?:biglietti|posti))""",
     )
+
+/** "You've got a message" books nothing. */
+private const val GOT_BOOKED =
+    """(?:booking|reservation|appointment|interview|consultation|viewing|place|seats?|table|tickets?|spot|""" +
+        """slot|class|lesson|session|visit)"""
 
 private val SETTLED_FOR_READER =
     foldedRegex(
@@ -100,7 +106,7 @@ private val SETTLED_FOR_READER =
             """you(?:'re| are| have been|'ve been) (?:all |now |already )?(?:booked|registered|enrolled|confirmed|""" +
             """signed up|invited|""" +
             """down for|on the (?:list|guest list)|in (?:the|our) (?:diary|calendar|book) for)|""" +
-            """you(?:'ve| have) (?:booked|registered|signed up|got (?:a|your))|""" +
+            """you(?:'ve| have) (?:booked|registered|signed up|got (?:a|your) (?:\p{L}{1,14} )?$GOT_BOOKED)|""" +
             """you(?:'re| are) (?:in(?=[:,!.])|going(?=[:!.]|$))|""" +
             """we(?:'ve| have) (?:booked|registered|reserved|entered|put|signed|saved|added) (?:you|your)|""" +
             """(?:look|looking) forward to (?:seeing|welcoming|""" +
@@ -118,8 +124,8 @@ private val SETTLED_FOR_READER =
             """(?:te|vous) compter parmi nous|feter (?:ca|""" +
             """cela) (?:avec (?:toi|vous))?|festeggiare con (?:voi|te)|""" +
             // German
-            """(?:ihre?|deine?|eure?) (?:\p{L}{0,12}buchung|\p{L}{0,12}reservierung|\p{L}{0,12}anmeldung|""" +
-            """plätze?|tickets|karten|\p{L}{0,16}termin)|(?:sie sind|du bist|ihr seid) (?:\p{L}{1,12} )?""" +
+            """(?:ihre?|deine?|eure?) (?:$GERMAN_BOOKING|\p{L}{0,12}anmeldung|""" +
+            """plätze?|tickets|karten|$TERMIN)|(?:sie sind|du bist|ihr seid) (?:\p{L}{1,12} )?""" +
             """(?:angemeldet|eingeladen|dabei|eingetragen|vorgemerkt|gebucht|eingeplant)|""" +
             """wir (?:haben|freuen uns)$SAME_SENTENCE{0,60}?(?:eingetragen|vorgemerkt|reserviert|angemeldet|""" +
             """gebucht|""" +

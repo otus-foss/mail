@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation
 
+import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -39,6 +40,13 @@ class ReadMenuTest {
             readMenu(ReadPage(message(), own, index = 4, count = 6)).first().last(),
         )
         assertFalse(ReadMenuEntry.DeleteThisMessage in readMenu(ReadPage(message(), own, index = 0, count = 6)).first())
+    }
+
+    @Test
+    fun aPageThatWaitsToBeSentOffersNoDeleteOfItsOwn() {
+        val scheduled = MailLocation("Scheduled", "Ada", "ada", mailboxRole = MailboxRole.Scheduled)
+        val menu = readMenu(ReadPage(message(me).copy(location = scheduled), own, index = 1, count = 2))
+        assertFalse(ReadMenuEntry.DeleteThisMessage in menu.first())
     }
 
     @Test
@@ -106,5 +114,13 @@ class ReadMenuTest {
         assertEquals(listOf(listOf(ReadMenuEntry.AlwaysShowImages("Grace Hopper")), emptyList()), images(false))
         assertEquals(listOf(emptyList(), listOf(ReadMenuEntry.AlwaysShowImages(null))), images(true))
         assertEquals(listOf(emptyList(), emptyList()), images(newsletter = true, blocked = false))
+    }
+
+    @Test
+    fun theUsersOwnMailStillOffersToAlwaysShowItsImages() {
+        listOf(false, true).forEach {
+            val menu = readMenu(ReadPage(message(sender = me), own, newsletter = it, imagesBlocked = true))
+            assertTrue(ReadMenuEntry.AlwaysShowImages("Ada") in menu.first(), "newsletter=$it")
+        }
     }
 }

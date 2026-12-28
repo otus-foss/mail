@@ -5,6 +5,7 @@ import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
+import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,12 +29,46 @@ class ContactsCachedFirstTest {
             assertEquals(listOf("Ada Lovelace"), state.cards.map { it.displayName })
         }
 
+    @Test
+    fun aContactSavedWhileALoadRunsStays() =
+        runTest {
+            val repository = SlowRepository()
+            val state = ContactsState(repository, ContactSync(repository, null, this), this)
+            state.loadCards()
+            runCurrent()
+            state.send(ContactEdit.Create("new", book, Card(name = Name(full = "Ruby Stein"))))
+            runCurrent()
+            repository.answer.complete(snapshot("Ada"))
+            runCurrent()
+            assertEquals(listOf("Ada", "Ruby Stein"), state.cards.map { it.displayName })
+        }
+
+    @Test
+    fun anAccountRemovedDuringALoadLeavesTheList() =
+        runTest {
+            val repository = SlowRepository()
+            val state = ContactsState(repository, ContactSync(repository, null, this), this)
+            state.loadCards()
+            runCurrent()
+            val stale = repository.answer
+            repository.answer = CompletableDeferred()
+            repository.kept = null
+            state.refresh(accountsChanged = true)
+            runCurrent()
+            assertEquals(emptyList(), state.cards, "The removed account's cards leave at once")
+            stale.complete(snapshot("Ada"))
+            repository.answer.complete(ContactsSnapshot(emptyList(), emptyList(), hasContacts = true))
+            runCurrent()
+            assertEquals(emptyList(), state.cards)
+        }
+
     private class SlowRepository : StubContacts() {
-        val answer = CompletableDeferred<ContactsSnapshot>()
+        var answer = CompletableDeferred<ContactsSnapshot>()
+        var kept: ContactsSnapshot? = snapshot("Ada")
 
         override suspend fun load() = answer.await()
 
-        override suspend fun cached() = snapshot("Ada")
+        override suspend fun cached() = kept
     }
 
     private companion object {

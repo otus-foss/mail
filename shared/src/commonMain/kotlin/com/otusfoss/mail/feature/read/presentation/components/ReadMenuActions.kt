@@ -54,17 +54,14 @@ internal class ReadMenuActions(
     /** Whether the list sorts into the Inbox's categories, which the category sheet needs. */
     private val sorted = read.services.categories != null
 
-    /** Marks on the page alone, while the conversation's folder lets them change. */
+    /** Marks on the page alone, while the page's folder lets them change. */
     private val pageSubject =
         ActionSubject(
             subject.actions,
             listOf(page),
             marks =
                 subject.marks?.takeIf { edits != null }?.let { marks ->
-                    MessageMarks(
-                        can = { _, flag -> marks.can(row, flag) },
-                        set = { _, flag, on -> edits?.mark(row, page, flag, on) },
-                    )
+                    MessageMarks(marks.can, set = { _, flag, on -> edits?.mark(row, page, flag, on) })
                 },
         )
 
@@ -130,16 +127,17 @@ internal class ReadMenuActions(
 
             is ReadMenuEntry.WhyCategory -> {
                 val label = "Why is this in ${entry.category.label}?"
-                sheetItem(label, Res.drawable.symbol_all_inbox, ReadSheet.Category, sorted)
+                sheetItem(label, Res.drawable.symbol_all_inbox, ReadSheet.Category(row.sender), sorted)
             }
 
             ReadMenuEntry.CategorizeSender -> {
-                sheetItem("Categorize sender", Res.drawable.symbol_label, ReadSheet.Category, sorted)
+                sheetItem("Categorize sender", Res.drawable.symbol_label, ReadSheet.Category(page.sender), sorted)
             }
         }
 
+    // Until the body is here, the page holds only its preview, which would print as the whole mail.
     private fun print(): OptionsItem? =
-        read.services.files.printer?.let { printer ->
+        read.services.files.printer?.takeIf { content != null }?.let { printer ->
             action("Print or save as PDF", Res.drawable.symbol_print) {
                 printer.print(page.subject, printable(page, content))
             }

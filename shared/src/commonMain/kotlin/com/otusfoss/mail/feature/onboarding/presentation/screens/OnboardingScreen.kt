@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.accounts.domain.AccountService
@@ -14,6 +15,7 @@ import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingAns
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingFrame
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.settings.presentation.themeTitle
+import com.otusfoss.mail.core.settings.domain.PrivacyPreset
 import com.otusfoss.mail.core.settings.domain.privacyPreset
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.title
@@ -43,16 +45,22 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
 ) {
     var index by rememberSaveable { mutableIntStateOf(0) }
+    // The preset's name, kept here so it outlasts its step and coming back does not fill it in again.
+    var preset by rememberSaveable { mutableStateOf<String?>(null) }
     // From the first step on, so Calendar has answered by the time the sign-in shows.
     LaunchedEffect(accounts) { accounts.offers.load() }
     val step = OnboardingStep.entries[index]
-    val go = { next: OnboardingStep -> index = next.ordinal }
+    val go = { next: OnboardingStep ->
+        // Otherwise a finished sign-in would send the user straight on again.
+        if (next == OnboardingStep.Connect) accounts.cancelConnect()
+        index = next.ordinal
+    }
     val delivery = slots.delivery
     val back =
         previousStep(step, hasDelivery = delivery != null)?.let { previous ->
             {
-                // Otherwise the finished sign-in would send the user straight on again.
-                if (previous == OnboardingStep.Connect) accounts.cancelConnect()
+                // Otherwise leaving the sign-in for Welcome would still save the account.
+                if (step == OnboardingStep.Connect) accounts.cancelConnect()
                 go(previous)
             }
         }
@@ -73,7 +81,11 @@ fun OnboardingScreen(
             }
 
             OnboardingStep.Privacy -> {
-                PrivacyStep(behavior, slots.privacySettings, slots.onPreset) {
+                val pick = { picked: PrivacyPreset ->
+                    preset = picked.name
+                    slots.onPreset(picked)
+                }
+                PrivacyStep(behavior, slots.device, preset, slots.privacySettings, pick) {
                     go(if (delivery == null) OnboardingStep.Look else OnboardingStep.Notifications)
                 }
             }

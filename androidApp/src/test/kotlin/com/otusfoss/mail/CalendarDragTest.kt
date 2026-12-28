@@ -76,7 +76,7 @@ class CalendarDragTest {
         compose.onNodeWithText("Go").performClick()
         compose.onNode(hasText("February 2020") and hasClickAction()).assertIsDisplayed()
         compose.onNodeWithText("2020-02-01 → Choose an end date").assertIsDisplayed()
-        compose.onNodeWithContentDescription("2020-02-29").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription(dayName("2020-02-29")).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -171,11 +171,11 @@ class CalendarDragTest {
         compose.onNodeWithText("Last 30 days").performClick().assertIsSelected()
         compose.onNodeWithText("Last 7 days").assertIsNotSelected()
         val today = LocalDate.now().toString()
-        compose.onNodeWithContentDescription(today).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(dayName(today)).performScrollTo().performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Last 30 days").assertIsNotSelected()
         compose.onNodeWithText("Today").assertIsNotSelected()
-        compose.onNodeWithContentDescription(today).performClick()
+        compose.onNodeWithContentDescription(dayName(today)).performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Today").assertIsSelected()
         compose.onNodeWithText("Clear").performClick()
@@ -186,7 +186,7 @@ class CalendarDragTest {
     fun cancelledDragRestoresThePreviousRange() {
         compose.openDateRange()
         compose.onNodeWithText("Today").performClick()
-        val first = compose.onNodeWithContentDescription(LocalDate.now().minusDays(1).toString())
+        val first = compose.onNodeWithContentDescription(dayName(LocalDate.now().minusDays(1).toString()))
         first.performScrollTo()
         first.performTouchInput {
             down(center)
@@ -204,14 +204,14 @@ class CalendarDragTest {
         val month = LocalDate.now().minusMonths(1).withDayOfMonth(1)
         val start = month.withDayOfMonth(from).toString()
         val end = month.withDayOfMonth(to).toString()
-        val first = compose.onNodeWithContentDescription(start)
+        val first = compose.onNodeWithContentDescription(dayName(start))
         first.performScrollTo()
         val calendar = compose.onNodeWithContentDescription("Calendar months")
         val viewport = calendar.fetchSemanticsNode().boundsInRoot.topLeft
         val origin = first.fetchSemanticsNode().boundsInRoot.center - viewport
         val destination =
             compose
-                .onNodeWithContentDescription(end)
+                .onNodeWithContentDescription(dayName(end))
                 .fetchSemanticsNode()
                 .boundsInRoot.center - viewport
         compose.mainClock.autoAdvance = false
@@ -225,8 +225,8 @@ class CalendarDragTest {
         }
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithText(relativeIsoRange(minOf(start, end), maxOf(start, end))).assertIsDisplayed()
-        compose.onNodeWithContentDescription(start).assertIsSelected()
-        compose.onNodeWithContentDescription(end).assertIsSelected()
+        compose.onNodeWithContentDescription(dayName(start)).assertIsSelected()
+        compose.onNodeWithContentDescription(dayName(end)).assertIsSelected()
         compose.onNodeWithText("Done").assertIsEnabled()
         calendar.performTouchInput { up() }
         compose.mainClock.autoAdvance = true

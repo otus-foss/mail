@@ -66,14 +66,14 @@ class ProviderSignInTest {
         compose.screenshot("onboarding/connect_provider")
         compose.onNodeWithText("Sign in with Fastmail").performClick()
         compose.waitForText("Waiting for the browser…")
-        compose.waitUntil { browser.pages.size == 1 }
+        compose.waitFor { browser.pages.size == 1 }
         compose.onNodeWithText("Waiting for the browser…").assertIsNotEnabled()
         compose.screenshot("onboarding/connect_provider_waiting")
         browser.answer("error=access_denied")
         compose.waitForNode(hasText("Access was denied", substring = true))
         compose.screenshot("onboarding/connect_provider_failed")
         compose.onNodeWithText("Try again").performClick()
-        compose.waitUntil { browser.pages.size == 2 }
+        compose.waitFor { browser.pages.size == 2 }
         browser.answer("code=c")
         compose.waitForText("Choose your privacy")
         assertEquals(AuthMethod.OAuth, logins.logins().single().method)

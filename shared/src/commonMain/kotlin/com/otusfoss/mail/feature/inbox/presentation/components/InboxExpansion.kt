@@ -32,6 +32,7 @@ import com.otusfoss.core.designsystem.mail.quickview.components.quickFacesHeight
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_filter_list
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.fadeEdges
@@ -160,7 +161,7 @@ private fun QuickViewContent(inbox: ExpandedInbox) {
                 Chip(target.title, {
                     sources.close()
                     target.onOpen()
-                }) { Symbol(target.icon) }
+                }, role = ChipRole.Button) { Symbol(target.icon) }
             }
         }
     }

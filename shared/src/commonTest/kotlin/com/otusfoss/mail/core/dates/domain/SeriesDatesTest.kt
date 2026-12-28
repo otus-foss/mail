@@ -30,4 +30,14 @@ class SeriesDatesTest {
             mail("Booking confirmed", table("No|Date|Amount", "1|25.05.2027|CHF 50", "2|25.06.2027|CHF 50")),
             mail("Booking confirmed", "1  25.05.2027  23:59  send your papers\n2  25.06.2027  23:59  send your photo"),
         )
+
+    @Test
+    fun rowsThatHavePassedStillCountInTheNumbering() {
+        val tonight = "1  20.01.2027  19:00\n2  27.01.2027  19:00"
+        val running = "1  19.01.2027  09:00\n2  26.01.2027  09:00\n3  02.02.2027  09:00"
+        check(
+            mail("Booking confirmed", tonight, "Event 2027-01-20 19:00"),
+            mail("Booking confirmed", running, "Event 2027-01-26 09:00"),
+        )
+    }
 }

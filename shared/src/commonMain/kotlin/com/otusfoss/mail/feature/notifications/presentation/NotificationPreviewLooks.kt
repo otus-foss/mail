@@ -70,6 +70,24 @@ internal sealed interface PreviewTarget {
     }
 }
 
+/**
+ * What the sheet of [target] calls having no choice of its own. When a wildcard identity decides for
+ * an address, it names it as the identity writes it.
+ */
+internal fun PreviewChoices.sameLabel(
+    target: PreviewTarget,
+    accounts: List<ConnectedAccount>,
+): String {
+    val address = target as? PreviewTarget.Address
+    val wildcard = address?.let { wildcardFor(it.loginId, it.address) } ?: return target.same
+    val written =
+        accounts
+            .firstOrNull { it.id == address.loginId }
+            ?.addresses
+            ?.firstOrNull { EmailAddressKey(it).value == wildcard }
+    return "Same as ${written ?: wildcard}"
+}
+
 /** The user's own addresses of [account]: its identities, else its sign-in name when that is one. */
 internal val ConnectedAccount.addresses: List<String>
     get() = emailAddresses.ifEmpty { listOf(username).filter { '@' in it } }.distinctBy { EmailAddressKey(it) }

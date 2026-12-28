@@ -61,7 +61,8 @@ internal class AheadFollower(
         place: AheadPlace,
     ) {
         val mail = connections.mailAccount(login)
-        val older = if (reach() == AheadReach.Everything) mail.lookBack(clock.lookBackStart()) else null
+        val older =
+            if (reach() == AheadReach.Everything) mail.lookBack(clock.lookBackStart(), ::endWhenNotFree) else null
         val state = older?.state ?: mail.connection.call(emailStateNow(mail.id)).state
         // A day of margin, since the device's clock may not agree with the server's.
         val newest = (clock.now() - 1.days).toEpochMilliseconds()
@@ -81,7 +82,10 @@ internal class AheadFollower(
         val mail = connections.mailAccount(login)
         val news =
             mail.createdSince(saved.state, ::endWhenOff)?.takeIf { it.ids.size <= MAX_AHEAD_MAILS }
-                ?: mail.lookBack(maxOf(Instant.fromEpochMilliseconds(saved.newest), clock.lookBackStart()))
+                ?: mail.lookBack(
+                    maxOf(Instant.fromEpochMilliseconds(saved.newest), clock.lookBackStart()),
+                    ::endWhenOff,
+                )
         val queued = news.ids.toSet()
         val arrived = (news.ids + saved.arrived).distinct().take(MAX_QUEUED_MAILS)
         val older = saved.older?.filterNot { it in queued }
@@ -99,15 +103,23 @@ internal class AheadFollower(
         saved: ReadAhead,
     ) {
         if (reach() != AheadReach.Everything) return
-        val found = connections.mailAccount(login).lookBack(clock.lookBackStart())
+        val found = connections.mailAccount(login).lookBack(clock.lookBackStart(), ::endWhenNotFree)
         place.save(saved.copy(older = found.ids - saved.arrived.toSet()))
     }
 
-    private suspend fun MailAccount.lookBack(after: Instant) = receivedSince(after, mailboxes.of(this), ::endWhenOff)
+    private suspend fun MailAccount.lookBack(
+        after: Instant,
+        beforePage: () -> Unit,
+    ) = receivedSince(after, mailboxes.of(this), beforePage)
 
     /** A listing of many pages stops once nothing may be read, and the login's turn ends. */
     private fun endWhenOff() {
         if (reach() == AheadReach.Nothing) throw CancellationException("Reading ahead is off")
+    }
+
+    /** The first pass is for a free network alone, also between the pages of its listing. */
+    private fun endWhenNotFree() {
+        if (reach() != AheadReach.Everything) throw CancellationException("The network is not free")
     }
 }
 

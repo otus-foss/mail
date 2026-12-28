@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.mail.MailFailure
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mail.mayUse
 import com.otusfoss.mail.core.mail.toMailFailure
+import com.otusfoss.mail.core.messages.data.cleanSender
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftException
 import com.otusfoss.mail.core.messages.domain.DraftFailure
@@ -29,6 +30,8 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.SendIdentity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
@@ -48,6 +51,9 @@ internal class JmapDraftRepository(
     private val cache: MailCache,
     private val newMessageId: () -> String,
 ) : DraftRepository {
+    // The accounts whose identities could not be asked for and are not kept either.
+    private val unanswered = MutableStateFlow<Set<String>>(emptySet())
+
     /**
      * The server's identities, which the device keeps, so a message can be written and signed
      * offline. When the server does not answer, the kept ones come back.
@@ -55,12 +61,18 @@ internal class JmapDraftRepository(
     override suspend fun identities(accountId: String): List<SendIdentity> =
         cache.withAccount(accountId) { kept ->
             val loaded = jmapCallOr(null) { loadIdentities(accountId) }
-            try {
-                if (loaded == null) kept.identities(accountId) else loaded.also { kept.keepIdentities(accountId, it) }
-            } catch (expected: CacheStorageException) {
-                loaded.orEmpty()
-            }
+            val found =
+                try {
+                    loaded?.also { kept.keepIdentities(accountId, it) } ?: kept.identities(accountId)
+                } catch (expected: CacheStorageException) {
+                    loaded.orEmpty()
+                }
+            val missing = loaded == null && found.isEmpty()
+            unanswered.update { if (missing) it + accountId else it - accountId }
+            found
         }
+
+    override fun identitiesMissing(accountId: String): Boolean = accountId in unanswered.value
 
     override suspend fun keptIdentities(accountId: String): List<SendIdentity> =
         try {
@@ -83,6 +95,7 @@ internal class JmapDraftRepository(
                             MailSender(it.name.ifBlank { it.email }, it.email, accountId),
                             it.textSignature,
                             it.htmlSignature,
+                            it.bcc.orEmpty().map { person -> cleanSender(person.name, person.email) },
                         )
                     }
             }.orEmpty()
@@ -99,7 +112,7 @@ internal class JmapDraftRepository(
                     .toEmail(drafts, html)
             val result =
                 try {
-                    copies.files.create(account, CREATION_ID, email)
+                    copies.files.create(account, CREATION_ID, email, draft)
                 } catch (refusal: JmapException.MethodError) {
                     throw refusal
                 } catch (error: JmapException) {
@@ -151,11 +164,16 @@ internal class JmapDraftRepository(
     /**
      * Destroys [emailId], the copy a stored save replaced. A copy the server keeps, or a failed
      * request, stays in Drafts as a duplicate: the new copy already holds the draft, so the save
-     * still succeeds. A copy that is already gone needs no destroying.
+     * still succeeds. A copy that is already gone needs no destroying. Another client may have
+     * sent the copy, which keeps its id (RFC 8621, section 7.5), so it must be a draft still, or
+     * one whose send was canceled and never became a draft again.
      */
     private suspend fun MailAccount.destroyReplaced(emailId: String) {
         try {
-            connection.call(SetMethod(EmailType, id, destroy = listOf(emailId)))
+            val found = connection.call(GetMethod(EmailType, id, JmapIds.Of(listOf(emailId)), KEYWORD_PROPERTIES))
+            val copy = found.list.singleOrNull() ?: return
+            if (Keywords.DRAFT !in copy.keywords && !copyState(emailId).canceled) return
+            connection.call(SetMethod(EmailType, id, destroy = listOf(emailId), ifInState = found.state))
         } catch (expected: JmapException) {
             // A leftover copy is only a duplicate, so the stored save is not reported as failed.
         }
@@ -182,7 +200,7 @@ internal class JmapDraftRepository(
         }
 
     private companion object {
-        val IDENTITY_PROPERTIES = listOf("id", "name", "email", "textSignature", "htmlSignature")
+        val IDENTITY_PROPERTIES = listOf("id", "name", "email", "textSignature", "htmlSignature", "bcc")
         const val CREATION_ID = "draft"
     }
 }

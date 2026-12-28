@@ -150,4 +150,22 @@ class MovedDateTest {
 
         assertNull(JmapJson.decodeFromString(MailDate.serializer(), saved).found)
     }
+
+    @Test
+    fun aNewDayCancelledInTheSameMailGoes() =
+        check(
+            tuesday(
+                "with its day",
+                "Your new appointment is on 28 January 2027. Your appointment on 28 January 2027 has been cancelled.",
+            ),
+            tuesday(
+                "named as new",
+                "Your appointment was moved to 28 January 2027. The new appointment has since been cancelled.",
+            ),
+            tuesday(
+                "the old one",
+                "Your appointment was moved to 28 January 2027. The old appointment has been cancelled.",
+                "Event 2027-01-28",
+            ),
+        )
 }

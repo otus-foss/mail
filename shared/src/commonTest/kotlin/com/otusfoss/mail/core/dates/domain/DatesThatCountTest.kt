@@ -161,4 +161,15 @@ class DatesThatCountTest {
 
         assertEquals(mapOf(mailOf("e1") to listOf(leg(13))), dates)
     }
+
+    @Test
+    fun aReminderThatNamesTheDayAloneKeepsTheBookedHour() {
+        val records =
+            mapOf(mailOf("first") to record(1, leg(12)), mailOf("reminder") to record(2, leg(12, hour = null)))
+
+        assertEquals(
+            mapOf(mailOf("first") to listOf(leg(12)), mailOf("reminder") to listOf(leg(12))),
+            datesThatCount(records, emptyMap()),
+        )
+    }
 }

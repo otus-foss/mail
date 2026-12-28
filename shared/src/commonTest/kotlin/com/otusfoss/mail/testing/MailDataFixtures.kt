@@ -9,6 +9,8 @@ import com.otusfoss.mail.core.messages.data.JmapEmailWriter
 import com.otusfoss.mail.feature.compose.data.JmapComposeMail
 import com.otusfoss.mail.feature.compose.data.draftMessageId
 import com.otusfoss.mail.feature.compose.domain.KeptPicture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 /** The email writer the app builds, over [connections] and [cache], with changes kept in [queue]. */
 internal fun emailWriter(
@@ -22,16 +24,17 @@ internal fun composeMail(
     connections: JmapConnections,
     newMessageId: () -> String = ::draftMessageId,
     keptPicture: KeptPicture? = null,
+    tidying: CoroutineScope = CoroutineScope(Dispatchers.Default),
 ): JmapComposeMail {
     val cache = InMemoryMailCache()
     val changes = EmailChangeQueue(connections, cache, store = null)
-    val mailboxes = Mailboxes(cache)
     return JmapComposeMail(
         connections,
-        mailboxes,
+        Mailboxes(cache),
         changes,
         cache,
         keptPicture = keptPicture,
         newMessageId = newMessageId,
+        tidying = tidying,
     )
 }

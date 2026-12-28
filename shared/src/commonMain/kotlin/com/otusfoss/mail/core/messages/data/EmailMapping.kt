@@ -39,7 +39,7 @@ internal fun EmailObject.toMessage(
     val shortText = preview.displayText()
     return MailMessage(
         id = "$accountId/$id",
-        sender = from?.firstOrNull().toSender(accountId).withBrand(authenticationResults, serverSite),
+        sender = from?.firstOrNull().toSender(accountId).checked(judgedResults(serverSite), serverSite),
         subject = subject.orEmpty().displayLine(),
         body = shortText,
         received = receivedAt(receivedTime, zone),
@@ -62,9 +62,28 @@ internal fun EmailObject.toMessage(
         replyTo = replyTo.orEmpty().map { it.toSender(accountId) },
         messageIds = messageId.orEmpty(),
         references = references.orEmpty(),
+        bodyTruncated = shortText.isNotEmpty(),
         preview = shortText,
+        hasListId = listId != null,
         arrived = receivedTime,
     )
+}
+
+/**
+ * The lowercase domain of this email's sender when the user's own server verified it, by
+ * [dmarcPassDomain] with [serverSite]; null when it did not, so anyone could have written the
+ * address. It needs `from`, the `Authentication-Results` fields and the `Received` lines.
+ */
+internal fun EmailObject.verifiedDomain(serverSite: String): String? {
+    val address =
+        from
+            ?.firstOrNull()
+            ?.email
+            .orEmpty()
+            .displayAddress()
+    // The address has to end in the very domain that passed, as MailSender.isVerified asks.
+    return dmarcPassDomain(judgedResults(serverSite), address, serverSite)
+        ?.takeIf { address.endsWith("@$it", ignoreCase = true) }
 }
 
 /** When an email arrived, as the date and minute in [zone]. */
@@ -85,10 +104,20 @@ internal fun EmailAddress?.toSender(accountId: String): MailSender {
     return MailSender(this?.name?.displayLine()?.ifBlank { null } ?: address, address, accountId)
 }
 
-private fun MailSender.withBrand(
+/** A sender read outside a row, as of a contact card, cleaned as a row's is. A missing name stays blank. */
+internal fun cleanSender(
+    name: String?,
+    address: String,
+): MailSender = MailSender(name.orEmpty().displayLine(), address.displayAddress())
+
+/** This sender with what the user's own server, at [serverSite], says of its DMARC check. */
+private fun MailSender.checked(
     authenticationResults: List<String>?,
     serverSite: String,
-) = copy(brandDomain = dmarcPassDomain(authenticationResults, address, serverSite))
+) = copy(
+    brandDomain = dmarcPassDomain(authenticationResults, address, serverSite),
+    failedCheck = dmarcFails(authenticationResults, address, serverSite),
+)
 
 private fun EmailBodyPart.displayName(): String = name.orEmpty().displayLine().ifBlank { UNNAMED_FILE }
 

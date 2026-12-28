@@ -136,8 +136,12 @@ private const val CLAUSE = 120
 
 private val CLAUSE_OPENING = Regex("""^|[;:!?,.] """)
 
-/** A comma or a word such as "so" or "damit" starts another clause, with its own "can". */
-private val CLAUSE_END = Regex("""[,;!?]|\. (?!\d)| (?:so|damit|afin|pour que|cosi|perche|whether|if|ob) """)
+/** A comma, a word such as "so" or "damit", or an "or" before another "can" starts another clause. */
+private val CLAUSE_END =
+    foldedRegex(
+        """[,;!?]|\. (?!\d)| (?:so|damit|afin|pour que|cosi|perche|whether|if|ob) |""" +
+            """ (?:or|and|und|oder|ou|et|e|o) (?=(?:[\p{L}']{1,20} ){0,3}?$CAN(?![\p{L}]))""",
+    )
 
 private val PLEASE =
     wholeWords(listOf("please", "bitte", "s'il (?:vous|te) plaît", "per favore", "per piacere"))
@@ -165,11 +169,10 @@ private val NO_ASKING =
 private val OTHER_CLAUSE =
     Regex("[,;:]|" + wholeWords(listOf("that", "whether", "when", "dass", "ob", "wann", "que", "quand", "che")).pattern)
 
-private val MAY =
-    foldedRegex(
-        """(?<![\p{L}])(?:can|$MAY_VERB|could|kann|kannst|können|könnt|pouvez|peux|peut|pourrez|""" +
-            """puoi|puo|potete|potrai)(?![\p{L}])""",
-    )
+private const val CAN =
+    """(?:can|$MAY_VERB|could|kann|kannst|können|könnt|pouvez|peux|peut|pourrez|puoi|puo|potete|potrai)"""
+
+private val MAY = foldedRegex("""(?<![\p{L}])$CAN(?![\p{L}])""")
 
 private val NEGATION =
     Regex(

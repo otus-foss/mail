@@ -62,10 +62,14 @@ tries it takes a transaction.
 
 The device stores beside the cache, such as the outbox, waiting mail and contact changes, folder
 settings, and the newsletters the user left (account, list or sender, and when), use the same split. Android keeps them in shared preferences, which the backup
-rules leave out. iOS keeps each in a JSON file, `FileMapStore`, in `Application Support/stores`.
+rules leave out. iOS keeps each in a file, Core's `FileMapStore`, in `Application Support/stores`.
 That folder is marked to stay out of backups and its files take the protection class
-`NSFileProtectionCompleteUntilFirstUserAuthentication`. User defaults would be backed up, so the
-first launch with the files moves each store's values out of user defaults and empties them there.
+`NSFileProtectionCompleteUntilFirstUserAuthentication`.
+
+User defaults go into backups, so on iOS the same folder also holds the list of logins and the Mail
+behavior, which names senders, the user's own addresses, folders, and views. Neither is sealed, as
+on Android. Only plain choices, such as the theme, the font, and the date format, stay in user
+defaults.
 
 ## Encryption
 
@@ -82,8 +86,6 @@ serves the cache, every store, and the image cache.
   in parallel, off the UI thread (`mapInParallel`). A write is sealed before its transaction opens.
   `held` asks which ids have a row that opens. It opens each row once per process and then trusts
   its id, since the key stays the same, so asking about bodies does not read them each time.
-- `SealedAvatarStore` seals each [contact photo](#contact-photos-on-the-device) the server keeps as
-  a blob, tied to its login, account, and blob id.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
   [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
   the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where
@@ -94,6 +96,10 @@ serves the cache, every store, and the image cache.
   so its keys are hidden too. The own relay's static token is a credential and lives apart, like
   login passwords: in preferences of its own sealed by a Keystore key on Android, and as a Keychain
   item on iOS.
+- A queued alert button and a new push address wait in WorkManager's own database, which is not
+  encrypted and keeps the input of finished work for a while. The alert's sender, subject, preview,
+  code, and addresses, and the push address with its keys, are sealed inside that input. Login and
+  mail ids stay readable.
 - Android's `KeystoreTextCipher` uses AES-256-GCM with a random storage key. The key is kept in
   the `otus_storage_key` preferences, wrapped by a key that never leaves the Android Keystore.
 - iOS's `KeychainTextCipher` uses AES-256-CBC with an HMAC-SHA-256 over the context, nonce, and
@@ -107,10 +113,15 @@ serves the cache, every store, and the image cache.
   they never replace what waited. A template or a changed date is not kept that way: saving it fails,
   as it does when the device is full.
 
-What is not encrypted: downloaded attachments and sender avatars, which are files (see below;
-pictures embedded in mail and contact photos are sealed), the plain settings such as the theme, the Mail behavior, and the notification preview choices, the
+The avatar cache and the [contact photos](#contact-photos-on-the-device) are files too, sealed and
+named so that they do not tell the senders or contacts; see Core's
+[avatar guide](https://github.com/otus-foss/core/blob/main/docs/avatar.md).
+
+What is not encrypted: downloaded attachments, which are files (see below; pictures embedded in mail
+are sealed), the plain settings such as the theme, the Mail behavior, and the notification preview choices, the
 row ids and times named above, list names, which hold their filters, and the WebView's own HTTP
-cache of remote images the user chose to load.
+cache of remote images the user chose to load. Removing an account clears that cache on Android, also
+for the other accounts, which fetch their images again when a mail shows them.
 
 Sealing ties a value to its store or row, not to a time. Someone who can write the app's files can
 put back an older sealed copy of a store, such as the outbox, and it opens. Sealing does not stop
@@ -137,7 +148,9 @@ each one from the account's `downloadUrl` (RFC 8620, section 6.2) through Core's
 `JmapConnection.downloadStream`, which hands over 64 KiB pieces as they arrive. No piece outlives
 its write, so a file of any size downloads without the JMAP client's 16 MiB response limit. A
 server that sends more than the size the message gives for the part, its decoded size (RFC 8621,
-section 4.1.4), is stopped, so it cannot fill the disk. A part whose size the server gives as 0
+section 4.1.4), is stopped, and one that sends less gave a file that is not whole, which is not
+stored. The size comes from the same server, so a write also stops while 128 MiB of the disk are
+still free. A part whose size the server gives as 0
 or leaves out is stopped at the 256 MiB budget for unkept files. The Read view skips
 the thumbnail of an image without a size, so a thumbnail never downloads more than 2 MiB.
 
@@ -224,6 +237,7 @@ networking off. `RemoteImageCache` in `core/remoteimages/domain` is the contract
 - Removing an account must call `forget`, which deletes the login's folder, entry by entry, and
   returns false when some file stayed, so the caller can try again. From then on, for the rest of
   the process, the login reads as empty and keeps nothing, even if the same login is added again.
+  A removal that stops while the login stays saved lifts this with `restore`.
   Each write also asks whether the login still exists, under the same lock as `forget`, so a
   download that finishes after the removal cannot bring the folder back, even after a restart.
   `forgetAllBut` deletes the folders of logins that no longer exist, reading the saved logins under
@@ -312,19 +326,25 @@ more.
   as a try only when the server took another change in the same flush, or answers an empty
   `Email/set`; a server that fails everything counts nothing. An email with three such tries
   leaves the queue and the cache, and two unclear failures in a row end the flush.
+- A refused move that no page reported, such as one made offline, is counted by login in the
+  `refused_moves` store until Mail is on screen and says so. A refused mark stays silent, and so
+  does a move the user just made, which the page reports itself. Removing the account drops its
+  count.
 - Every login's changes share one stored value, so one lock covers each read and rewrite of it,
   and changes made on two accounts at once both stay.
 - Android keeps the queue in the `otus_mail_pending_changes` shared preferences file, written at
   once, and `OutboxWorker` sends it once the network is back. iOS keeps it in a file, described
   below.
-- Removing an account drops its changes once its login is deleted. A removal that stops before that,
-  such as when the app closes, leaves the account signed in with everything that waits. Deleting, muting, and
+- Removing an account drops its changes once its login is deleted. A removal that fails before that
+  leaves the account signed in with everything that waits. One that the app closes in the middle of
+  is finished at the next start, as is a clean-up that failed. Deleting, muting, and
   newsletter cleanup still need the server at once.
 
 A draft waits too. `DeviceDrafts` wraps the server's drafts: a save the server cannot be reached
 for keeps the draft in the `waiting_drafts` store and counts as made, under a device id that starts
 with `device-draft:`, which no JMAP id can. Later saves replace the waiting copy; a save, a discard,
-or a send made with that id acts on the server's copy the draft replaces, if it has one.
+or a send made with that id acts on the server's copy the draft replaces, if it has one. A save the
+server refuses after Write closed keeps the draft the same way.
 
 - The Drafts list shows each waiting draft as a row, in place of the copy it replaces, and opens
   it from the device. Deleting it drops it. It is in no folder yet, so it cannot be moved, and
@@ -377,14 +397,27 @@ queue wait. A method error, a `SetError` such as a
 set aside as not saved and the queue goes on. An answer that says neither, such as HTTP 500,
 passes that card over for the rest of the flush, together with the
 changes that need it, and sets it aside after three tries. Two such failures in a row, of a card
-or a batch, end the flush, since then the server looks at fault. Tries and refusals live in memory, so a restart sends
-set-aside changes again.
+or a batch, end the flush, since then the server looks at fault. Tries and refusals live in memory,
+so a restart sends set-aside changes again, and so does saving the card with other contents. A
+refused change of a card that was deleted elsewhere still shows, as the only copy left of it. The
+contact's page says **Not saved** with the reason. For a refused edit of a card the server has,
+**Discard change** asks first, then drops the edit and shows the server's card; a refused new card
+has Delete for that. Removing an account drops its waiting changes and the changes that wait for
+them, so an unsaved merge never deletes the card it was to replace; deleting an unsent merged card
+keeps those cards too. A contact load that runs while the accounts change is dropped and starts over.
+
+A merge that removes the other cards first names the merged card in their groups. Each group change
+waits for the one before it, and the removals for the last, so a refused change keeps the cards. A
+merged card saved as a new one gets a new `uid` when its account holds the old one. A group's `uid`
+names the card of the group's own account, and one of another account only when that has none.
 
 An import keeps each card's file `UID` unless the target account already holds it in any book,
 or an earlier card of the same file has it; then, or when the card has none, the card gets a new
 `urn:uuid:` uid. A server may allow a uid once per account, and RFC 9610 lets one card belong to
 several books, so a second card with the same uid is refused. A file card with the uid of a card
-already in the target book counts as that card, like a matching address.
+already in the target book counts as that card, like a matching address. The preview lists every
+address of each card under its name, in file order; for a card that Merge adds to another, the
+addresses that card lacks come first.
 
 ## Retention and removal
 
@@ -433,6 +466,10 @@ cancels in-flight cache work for that account.
 Each operation uses an account generation, so an old request cannot repopulate the cache after
 removal or write into a later connection with the same login ID. Reconnecting a login only
 starts a new generation and keeps its cached mail.
+
+The sealed `removals` store names the accounts whose removal is under way, and the next start
+finishes one that the app did not live to finish; see Core's
+[shared features](https://github.com/otus-foss/core/blob/main/docs/shared-features.md).
 
 If credential deletion or its preceding cleanup fails, the retained login can start new cache
 operations again. Requests from before the attempted removal remain canceled and cannot write

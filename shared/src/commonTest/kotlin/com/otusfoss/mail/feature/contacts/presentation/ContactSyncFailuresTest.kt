@@ -5,14 +5,18 @@ import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactAnswer
+import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteException
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
+import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
+import com.otusfoss.mail.feature.contacts.domain.notRefused
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** How the queue goes on when single cards fail, as in an import of many cards (issue #231). */
@@ -35,7 +39,7 @@ class ContactSyncFailuresTest {
             repeat(MAX_TRIES - 1) { sync.flush {} }
             assertEquals(mapOf("1" to ContactWriteFailure.Failing), sync.refused)
             assertEquals(listOf("1"), sync.edits.map { it.id }, "It stays for the user to save elsewhere or drop")
-            assertEquals(0, sync.edits.count { it.isReady(sync.refused) })
+            assertEquals(0, sync.edits.notRefused(sync.refused).size)
         }
 
     @Test
@@ -49,6 +53,68 @@ class ContactSyncFailuresTest {
             assertEquals(listOf("Grace"), repository.created)
             assertEquals(mapOf("1" to ContactWriteFailure.Refused), sync.refused)
         }
+
+    @Test
+    fun aRefusedCardGoesAgainOnceTheUserCorrectsIt() =
+        runTest {
+            val refusal = ContactWriteException(ContactWriteFailure.Refused)
+            val repository = ScriptedRepository(mapOf("Ada" to refusal))
+            val sync = sync(repository)
+            val ada = create("1", "Ada")
+            sync.add(listOf(ada)) {}
+            runCurrent()
+            val corrected = Card(name = Name(full = "Ada King"))
+            sync.add(listOf(ContactEdit.Update("2", ada.key, ada.card, corrected))) {}
+            runCurrent()
+            assertEquals(listOf("Ada King"), repository.created)
+            assertTrue(sync.edits.isEmpty() && sync.refused.isEmpty())
+        }
+
+    @Test
+    fun onlyARefusedEditOfACardTheServerHasCanBeDiscarded() =
+        runTest {
+            val key = CardKey("ada", "a", "c1")
+            val grace = ContactCard(key, Card(name = Name(full = "Grace")), listOf(book))
+            val repository = RefusingRepository(grace)
+            val state = ContactsState(repository, sync(repository), this)
+            state.loadCards()
+            runCurrent()
+            val ada = create("2", "Ada")
+            state.send(ContactEdit.Update("1", key, grace.card, Card(name = Name(full = "Grace Hopper"))))
+            state.send(ada)
+            runCurrent()
+            assertTrue(state.canDiscard(key))
+            assertFalse(state.canDiscard(ada.key), "A new card has Delete")
+
+            state.discard(key)
+            assertEquals("Grace", state.cards.single { it.key == key }.displayName)
+            state.send(ContactEdit.Delete("3", key))
+            runCurrent()
+            assertFalse(state.canDiscard(key), "A refused delete has nothing typed to take back")
+        }
+
+    /** Holds [card] and refuses every change. */
+    private class RefusingRepository(
+        private val card: ContactCard,
+    ) : StubContacts() {
+        private val refusal = ContactWriteException(ContactWriteFailure.Refused)
+
+        override suspend fun load() = ContactsSnapshot(emptyList(), listOf(card), true)
+
+        override suspend fun create(
+            book: BookKey,
+            card: Card,
+        ): CardKey = throw refusal
+
+        override suspend fun update(
+            key: CardKey,
+            before: Card,
+            after: Card,
+        ): Unit = throw refusal
+
+        override suspend fun delete(keys: List<CardKey>): List<ContactAnswer> =
+            keys.map { ContactAnswer(refusal = refusal.failure) }
+    }
 
     @Test
     fun noConnectionKeepsEveryChangeWaiting() =

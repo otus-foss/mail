@@ -8,6 +8,7 @@ import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_POST_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
 import com.otusfoss.mail.core.mail.ORIGINAL_TO_PROPERTY
+import com.otusfoss.mail.core.mail.RECEIVED_PROPERTY
 import com.otusfoss.mail.core.messages.data.toMessage
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailSender
@@ -34,6 +35,7 @@ internal val NEWSLETTER_PROPERTIES =
         DELIVERED_TO_PROPERTY,
         ORIGINAL_TO_PROPERTY,
         AUTHENTICATION_RESULTS_PROPERTY,
+        RECEIVED_PROPERTY,
     )
 
 /** Whose mail an email is, and what it is mapped with. */
@@ -43,6 +45,8 @@ internal class NewsletterOwner(
     val serverSite: String,
     val zone: TimeZone,
     private val addresses: ListAddresses,
+    /** The user's own addresses in this account, which Mail never sends an unsubscribe request to. */
+    private val own: List<String>,
 ) {
     private val place = MailLocation("", login.name, login.id, login.username)
 
@@ -50,12 +54,15 @@ internal class NewsletterOwner(
     suspend fun mail(email: EmailObject): NewsletterMail? {
         val received = email.received?.takeIf { email.fromList } ?: return null
         val message = email.toMessage(place, zone, serverSite)
+        val how = email.unsubscribe()?.let { addresses.sited(it) }
         return NewsletterMail(
             message,
             received,
             listIdentifier(email.listId),
             listName(email.listId),
-            email.unsubscribe()?.usable(message.sender),
+            how?.usable(message.sender),
+            email.deliveredAddresses,
+            how?.site,
         )
     }
 
@@ -64,7 +71,7 @@ internal class NewsletterOwner(
      * that [ListAddresses] refuses, so a row with only that offers no Unsubscribe.
      */
     private suspend fun Unsubscribe.usable(sender: MailSender): Unsubscribe? {
-        val mail = mail?.takeIf { addresses.find(it, sender, listOf(login.username)) != null }
+        val mail = mail?.takeIf { addresses.find(it, sender, own) != null }
         return copy(mail = mail).takeIf { mail != null || web != null }
     }
 }

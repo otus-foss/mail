@@ -232,8 +232,30 @@ class ParcelMarkupTest {
     }
 
     @Test
+    fun aFieldGivenTwiceCountsOnceAndTwoValuesDoNot() {
+        val item = """<div itemscope itemtype="https://schema.org/ParcelDelivery">
+            <meta itemprop="carrier" content="Planzer Paket"><meta itemprop="carrier" content="Planzer Paket">
+            <meta itemprop="trackingNumber" content="0815471108154711">
+            <meta itemprop="expectedArrivalUntil" content="2026-11-02">
+            <meta itemprop="expectedArrivalUntil" content="2026-11-02"></div>"""
+
+        assertEquals("Planzer Paket", read(item)?.carrier)
+        assertNotNull(read(item)?.expectedArrival)
+        assertNull(read(item.replaceFirst("2026-11-02", "2026-11-09"))?.expectedArrival)
+    }
+
+    @Test
+    fun aDifferentNumberAfterManyRepeatsStillLeavesNeither() {
+        val numbers = List(MAX_PARCELS) { """"12345.0012345678"""" }.plus(""""12345.0087654321"""").joinToString()
+        val html = """<script type="application/ld+json">
+            {"@type":"ParcelDelivery","trackingNumber":[$numbers]}</script>"""
+
+        assertNull(read(html))
+    }
+
+    @Test
     fun scriptsShareOneLimitWithMicrodata() {
-        val numbers = List(MAX_PARCELS) { """"RB123456785GB"""" }.joinToString()
+        val numbers = List(MAX_PARCELS) { """"RB${it}23456785GB"""" }.joinToString()
         val html = """
             <div itemscope itemtype="https://schema.org/ParcelDelivery">
               <meta itemprop="trackingNumber" content="12345.0012345678">

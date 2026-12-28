@@ -1,12 +1,15 @@
 package com.otusfoss.mail
 
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.mail.app.MailPickers
 import com.otusfoss.mail.core.files.PickedFile
@@ -59,6 +62,19 @@ class ContactsSheetsScreenshotTest {
         compose.onNodeWithText("Review").performClick()
         compose.waitForText("Same person?")
         compose.screenshot("contacts/merge_light")
+    }
+
+    @Test
+    fun peopleWithOnlyNumbersCanMerge() {
+        val phone = """"phones": {"p1": {"number": "+1 202 555 0147"}}"""
+        val cards = listOf("Grace Hopper", "Alan Turing").map { FakeContactBooks.card(it.take(1), it, fields = phone) }
+        server.contacts = FakeContactBooks(cards.toMutableList())
+        compose.openContacts(server)
+        compose.onNode(hasText("Grace Hopper") and hasClickAction()).performTouchInput { longClick() }
+        compose.onNode(hasText("Alan Turing") and hasClickAction()).performClick()
+        compose.chooseOption("Merge into one")
+        compose.waitForText("Show as one")
+        compose.onNode(hasText("Merge") and hasClickAction()).assertIsEnabled()
     }
 
     @Test

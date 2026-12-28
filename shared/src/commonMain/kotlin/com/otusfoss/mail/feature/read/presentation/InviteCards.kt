@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.mail.core.calendars.domain.CalendarChoice
+import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
@@ -18,12 +19,14 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * The invites of an open conversation's pages, by message id, once found. [stored] hears of each
- * one that was put in a calendar or taken out, as it then is.
+ * one that was put in a calendar or taken out, as it then is. [added] tells whether this device
+ * added the event of a message's file.
  */
 @Stable
 internal class InviteCards(
     private val invites: Invites?,
     private val effects: ReadEffects,
+    private val added: (MailMessage) -> Boolean = { true },
     private val stored: (MailMessage, Invite) -> Unit = { _, _ -> },
 ) {
     private val cards = mutableStateMapOf<String, InviteCardState>()
@@ -31,8 +34,8 @@ internal class InviteCards(
     /** The messages whose invite file gave no invite, so far. */
     private val without = mutableStateMapOf<String, Unit>()
 
-    /** How many changes of the date sheet each card has seen. */
-    private val looked = mutableMapOf<String, Int>()
+    /** The bookings each card was looked up with, and how many changes of the date sheet it has seen. */
+    private val looked = mutableMapOf<String, Pair<List<CalendarDate>, Int>>()
 
     fun of(messageId: String): InviteCardState? = cards[messageId]
 
@@ -44,8 +47,8 @@ internal class InviteCards(
 
     /**
      * Looks for the invite in [source] once; it stays while the view is open. It looks again after
-     * the date sheet changed the calendar, which [changes] counts, and the next time again when
-     * that look failed.
+     * the date sheet changed the calendar, which [changes] counts, or the mail's bookings were
+     * read, and the next time again when that look failed.
      */
     suspend fun load(
         source: InviteFile,
@@ -53,14 +56,19 @@ internal class InviteCards(
     ) {
         val id = source.message.id
         val card = cards[id]
-        if (invites == null || (card != null && (looked[id] ?: 0) == changes)) return
+        val asked = source.bookings to changes
+        if (invites == null || (card != null && looked[id] == asked)) return
         val found = invites.find(source)
         if (found == null) {
             if (card == null) without[id] = Unit
             return
         }
-        if (card == null) cards[id] = InviteCardState(source, found, invites, effects, stored) else card.refresh(found)
-        looked[id] = changes
+        if (card == null) {
+            cards[id] = InviteCardState(source, found, invites, effects, { added(source.message) }, stored)
+        } else {
+            card.refresh(source, found)
+        }
+        looked[id] = asked
     }
 }
 
@@ -71,10 +79,11 @@ internal class InviteCards(
  */
 @Stable
 internal class InviteCardState(
-    private val source: InviteFile,
+    private var source: InviteFile,
     found: Invite,
     private val invites: Invites,
     private val effects: ReadEffects,
+    private val added: () -> Boolean = { true },
     private val stored: (MailMessage, Invite) -> Unit,
 ) {
     var invite by mutableStateOf(found)
@@ -90,13 +99,26 @@ internal class InviteCardState(
     /** Whether the calendar picker is open. */
     var picking by mutableStateOf(false)
 
+    private var addedHere by mutableStateOf(false)
+
+    /** Whether Remove is the card's to offer for an event that was not called off. */
+    val mayRemove: Boolean get() = invite.removable && (addedHere || added())
+
     private var saved = found
+
+    /** The calendar the user picked that no save has put it in yet. */
+    private var picked: String? = null
     private var newest = 0
     private val saving = Mutex()
 
     /** Takes what the server holds now, unless a change of this card is still on its way. */
-    fun refresh(found: Invite) {
+    fun refresh(
+        looked: InviteFile,
+        found: Invite,
+    ) {
+        source = looked
         if (saving.isLocked) return
+        picked = null
         saved = found
         invite = found
     }
@@ -104,8 +126,18 @@ internal class InviteCardState(
     fun answer(answer: InviteAnswer) {
         if (answer == invite.answer) return
         unsent = null
-        val shown = invite.copy(answer = answer, stored = true, movedFrom = null)
-        change(shown, { unsent = answer }) { invites.save(source, shown.calendar.id, answer) }
+        val seen = invite
+        change(
+            { it.copy(calendar = seen.calendar, answer = answer, stored = true, movedFrom = null) },
+            { unsent = answer },
+            // Offered again, unless the user gave another answer since.
+            overtaken = {
+                if (invite.answer == answer) {
+                    invite = invite.copy(answer = saved.answer)
+                    unsent = answer
+                }
+            },
+        ) { invites.save(source, picked, answer, seen) }
     }
 
     fun retry() {
@@ -113,51 +145,89 @@ internal class InviteCardState(
     }
 
     fun add() {
-        val shown = invite.copy(stored = true)
-        change(shown, { failed("Couldn't add it. Try again.") }) {
-            invites.save(source, shown.calendar.id, answer = null)
+        val seen = invite
+        addedHere = true
+        change({ it.copy(calendar = seen.calendar, stored = true) }, { failed("Couldn't add it. Try again.") }) {
+            invites.save(source, picked, answer = null, seen)
         }
     }
 
     fun remove() {
-        val shown = invite.copy(stored = false)
-        change(shown, { failed("Couldn't remove it. Try again.") }) { invites.remove(source) }
+        val seen = invite
+        change({ it.copy(stored = false) }, { failed("Couldn't remove it. Try again.") }) {
+            invites.remove(source, seen)
+        }
     }
 
     /** Moves an event that is in a calendar; one that is not only goes to [calendar] once it is saved. */
     fun pick(calendar: CalendarChoice) {
         if (calendar == invite.calendar) return
-        val shown = invite.copy(calendar = calendar)
-        if (!shown.stored) {
-            invite = shown
+        picked = calendar.id
+        if (!invite.stored) {
+            invite = invite.copy(calendar = calendar)
             saved = saved.copy(calendar = calendar)
             return
         }
         // Moving adds and takes out nothing.
-        change(shown, { failed("Couldn't move it. Try again.") }, done = {}) { invites.move(source, calendar.id) }
+        change({ it.copy(calendar = calendar) }, { failed("Couldn't move it. Try again.") }, done = {}) {
+            invites.move(source, calendar.id)
+        }
     }
 
+    /**
+     * Shows [edit] and saves it. What the server has then is [edit] of what it had before, so an
+     * answer that did not go out is never taken as sent with a later change. [overtaken] hears when
+     * this change did not go out and a newer one is under way.
+     */
     private fun change(
-        shown: Invite,
+        edit: (Invite) -> Invite,
         onFailed: () -> Unit,
-        done: () -> Unit = { stored(source.message, shown) },
+        done: (Invite) -> Unit = { stored(source.message, it) },
+        overtaken: () -> Unit = {},
         save: suspend () -> Boolean,
     ) {
-        invite = shown
+        invite = edit(invite)
         val turn = ++newest
         effects.launch {
             saving.withLock {
-                if (turn != newest) return@withLock
-                if (save()) {
-                    saved = shown
-                    done()
-                } else if (turn == newest) {
-                    invite = saved
-                    onFailed()
+                val went = turn == newest && save()
+                val now = if (went || turn != newest) null else invites.changedSince(saved, source)
+                when {
+                    went -> keep(edit(saved), done, shows = turn == newest)
+                    turn != newest -> overtaken()
+                    else -> goBack(now, onFailed)
                 }
             }
         }
     }
 
+    private fun keep(
+        now: Invite,
+        done: (Invite) -> Unit,
+        shows: Boolean,
+    ) {
+        saved = now
+        picked = picked.takeUnless { it == now.calendar.id }
+        if (shows) invite = now
+        done(now)
+    }
+
+    /** Takes back a refused change. An event that changed meanwhile shows as it is [now], which says why. */
+    private fun goBack(
+        now: Invite?,
+        onFailed: () -> Unit,
+    ) {
+        saved = now ?: saved
+        invite = saved
+        picked = picked.takeUnless { saved.stored || now != null }
+        if (now == null) onFailed()
+    }
+
     private fun failed(text: String) = effects.toasts.show(ToastMessage(text))
 }
+
+/** The invite in [source] as it is now, when the event moved or was called off since it was [seen]. */
+private suspend fun Invites.changedSince(
+    seen: Invite,
+    source: InviteFile,
+): Invite? = find(source)?.takeIf { it.time != seen.time || it.kind != seen.kind }

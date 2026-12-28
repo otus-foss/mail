@@ -14,8 +14,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.folders.domain.RuleCondition
+import com.otusfoss.mail.feature.folders.presentation.RuleKind
+import com.otusfoss.mail.feature.folders.presentation.RuleSheetActions
+import com.otusfoss.mail.feature.folders.presentation.RuleSheetDraft
+import com.otusfoss.mail.feature.folders.presentation.components.AddRuleSheet
+import kotlinx.coroutines.awaitCancellation
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +94,32 @@ class FolderRulesUiTest {
         compose.onNodeWithContentDescription("Delete").performClick()
         waitForSave { "grace@example.org" !in it }
         compose.waitForNoNode(hasText("grace@example.org"))
+    }
+
+    @Test
+    fun aBroaderRuleMovesNothingUntilItsOwnMailIsCounted() {
+        var moving: Boolean? = null
+        val actions =
+            RuleSheetActions(
+                existingCount = { rule ->
+                    if ((rule.conditions.single() as RuleCondition.Text).value ==
+                        "Invoice 321"
+                    ) {
+                        1
+                    } else {
+                        awaitCancellation()
+                    }
+                },
+                onSave = { _, move -> moving = move },
+                onDismiss = {},
+            )
+        val draft = RuleSheetDraft(RuleKind.Subject, "Invoice 321")
+        compose.show { OtusTheme { AddRuleSheet("Receipts", draft, emptyList(), actions) } }
+        compose.waitForText("Move the 1 that is already here")
+        compose.onNode(hasSetTextAction()).performTextReplacement("Invoice")
+        compose.onNodeWithText("Add").performClick()
+        compose.waitFor { moving != null }
+        assertEquals(false, moving)
     }
 
     @Test

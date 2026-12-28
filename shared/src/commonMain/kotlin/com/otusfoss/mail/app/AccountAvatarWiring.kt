@@ -4,10 +4,12 @@ import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.core.accounts.domain.ownAddresses
 import com.otusfoss.core.accounts.presentation.AccountAvatars
 import com.otusfoss.core.avatar.AvatarCacheConfig
+import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.avatar.AvatarService
 import com.otusfoss.core.avatar.AvatarStore
 import com.otusfoss.core.avatar.HttpAvatarImageLoader
 import com.otusfoss.core.avatar.JmapContactAvatarSource
+import com.otusfoss.core.avatar.JmapOwnAvatars
 import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.avatar.toShared
 import com.otusfoss.core.avatar.ui.presentation.OwnAccount
@@ -32,10 +34,19 @@ internal class AvatarServices(
     store: AvatarStore,
 ) {
     private val images = HttpAvatarImageLoader()
-    val contacts = SyncedContactAvatars(connections, cache, JmapContactAvatarSource(connections, images))
+    val contacts =
+        SyncedContactAvatars(
+            connections,
+            cache,
+            JmapContactAvatarSource(connections, images, websiteSwitch = true),
+        )
     val avatars =
         AvatarService(contacts, images, domains = domains, cacheConfig = AvatarCacheConfig(store = store))
 }
+
+/** The avatar of each of the user's own addresses, read with [options] like any sender's. */
+internal fun MailServices.ownAvatars(options: () -> AvatarOptions): JmapOwnAvatars =
+    JmapOwnAvatars(connections, avatars, options)
 
 /** This account as the own-avatar editor knows it: its id, name, and own addresses. */
 internal val ConnectedAccount.own: OwnAccount get() = OwnAccount(id, name, ownAddresses)
@@ -67,7 +78,7 @@ suspend fun MailServices.accountPicture(
     id: String,
     behavior: MailBehaviorState,
 ): ByteArray? {
-    val account = accounts.accounts().firstOrNull { it.id == id } ?: return null
+    val account = accounts.account(id) ?: return null
     return account.ownAddresses
         .firstOrNull()
         ?.let { ownAvatars(behavior::avatarOptions).avatar(id, it, account.name) }

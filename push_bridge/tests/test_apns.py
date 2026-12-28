@@ -67,6 +67,24 @@ class ApnsTest(unittest.TestCase):
         self.assertEqual(body["aps"]["mutable-content"], 1)
         self.assertEqual(set(body), {"aps", "otusKey", "otusMessage"})
 
+    def test_the_confirmation_goes_out_as_a_silent_push(self):
+        captured = []
+
+        def reply(request):
+            captured.append(request)
+            return httpx.Response(200)
+
+        self.answer_with(reply)
+        route = {"id": "route", "token": "ab" * 32}
+        self.assertTrue(self.apns.challenge(route, "pushed-secret"))
+        request = captured[0]
+        self.assertEqual(request.headers["apns-push-type"], "background")
+        self.assertEqual(request.headers["apns-priority"], "5")
+        self.assertEqual(
+            json.loads(request.content),
+            {"aps": {"content-available": 1}, "otusRoute": "route", "otusConfirm": "pushed-secret"},
+        )
+
     def test_a_rejected_token_revokes_and_an_unreadable_error_is_temporary(self):
         replies = iter(
             [

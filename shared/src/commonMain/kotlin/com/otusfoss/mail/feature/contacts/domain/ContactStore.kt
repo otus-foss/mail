@@ -49,9 +49,14 @@ object ContactStore : StoreSpec<String, String>("contacts", TextCodec.Text, Text
                     .map { set -> set.filterNot { it.loginId == loginId }.toSet() }
                     .filter { it.size > 1 },
             )
+        val edits = EDITS.of(saved).orEmpty()
+        val dropped = edits.filter { it.key.loginId == loginId }.map { it.id }.toSet()
+        // A change that waits for a dropped one goes with it, or a merge never saved loses the other card.
+        val gone = edits.withWaiting(dropped)
+        val kept = edits.filterNot { it.id in gone }
         return saved +
             listOfNotNull(
-                EDITS.entry(EDITS.of(saved).orEmpty().filterNot { it.key.loginId == loginId }),
+                EDITS.entry(kept),
                 others(LINKS),
                 others(DISMISSED),
                 FREQUENT.of(saved)?.takeIf { loginId in it }?.let { FREQUENT.entry(it - loginId) },

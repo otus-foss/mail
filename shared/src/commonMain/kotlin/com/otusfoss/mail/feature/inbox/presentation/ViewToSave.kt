@@ -19,8 +19,9 @@ import com.otusfoss.mail.feature.inbox.presentation.components.receivedInLabel
 
 /**
  * What this page shows under [filters] and [state]'s search, as a view named after them. Null while
- * nothing narrows the page beyond its own filters, while its folders are still loading, and for a
- * search of several accounts, because a view's filters hold one.
+ * nothing narrows the page beyond its own filters, while its folders are still loading, and where a
+ * view cannot hold what the page shows: a search of several accounts, because a view's filters hold
+ * one, and two choices of days that one range cannot say.
  */
 internal fun InboxContext.viewToSave(
     filters: InboxFilters,
@@ -29,7 +30,7 @@ internal fun InboxContext.viewToSave(
     dateFormatter: DateFormatter,
 ): SavedView? {
     val search = state.search
-    val picked = filters.withPicksOf(search)
+    val picked = filters.withPicksOf(search) ?: return null
     val changed = filters != home || search != defaultSearch
     val pageFolders = ownFolders
     val known = filterOptions.kind.spansFolders || pageFolders.isNotEmpty() || picked.hasFolderOverride

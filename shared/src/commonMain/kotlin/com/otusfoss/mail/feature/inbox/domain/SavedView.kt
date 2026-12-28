@@ -44,11 +44,14 @@ data class SavedView(
 
 /**
  * These filters with what [search] picked besides its text, so a view needs only filters and text.
- * The search narrows what the page shows, so its people, days and account replace the page's.
+ * The search narrows what the page shows, so its people and account replace the page's, and its
+ * days are cut to the page's. Null when a view cannot hold both choices of days: the two ranges
+ * share no day, or the page's days are a preset, which moves with the clock.
  */
-fun InboxFilters.withPicksOf(search: InboxSearch): InboxFilters {
+fun InboxFilters.withPicksOf(search: InboxSearch): InboxFilters? {
     val start = search.dateStart?.let(LocalDate.Formats.ISO::parseOrNull)
     val end = search.dateEnd?.let(LocalDate.Formats.ISO::parseOrNull) ?: start
+    val days = if (start != null && end != null) date.narrowedTo(start, end) ?: return null else date
     return copy(
         quick = if (search.withFiles) quick + QuickFacet.Attachments else quick,
         from =
@@ -57,9 +60,20 @@ fun InboxFilters.withPicksOf(search: InboxSearch): InboxFilters {
                 .toSet()
                 .ifEmpty { from },
         account = search.accounts.singleOrNull() ?: account,
-        date = if (start != null && end != null) DateFilter.Range(start, end) else date,
+        date = days,
     )
 }
+
+/** The days both this filter and [start] to [end] keep; null when a view's one range cannot say that. */
+private fun DateFilter.narrowedTo(
+    start: LocalDate,
+    end: LocalDate,
+): DateFilter.Range? =
+    when (this) {
+        DateFilter.Any -> DateFilter.Range(start, end)
+        is DateFilter.Range -> DateFilter.Range(maxOf(from, start), minOf(to, end)).takeIf { it.from <= it.to }
+        else -> null
+    }
 
 /**
  * These filters naming the folders their page shows, so they find the same mail on a view's page:

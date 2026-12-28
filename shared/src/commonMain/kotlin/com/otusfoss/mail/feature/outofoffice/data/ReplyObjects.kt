@@ -28,6 +28,8 @@ internal fun VacationResponseObject.toReply(zone: TimeZone): OutOfOfficeReply =
         firstDay = fromDate?.toUtcDateOrNull()?.dayIn(zone),
         lastDay = toDate?.toUtcDateOrNull()?.minus(1.milliseconds)?.dayIn(zone),
         message = textBody?.ifBlank { null } ?: htmlBody?.htmlToText().orEmpty(),
+        startsAt = fromDate?.toUtcDateOrNull(),
+        endsAt = toDate?.toUtcDateOrNull(),
     )
 
 /**

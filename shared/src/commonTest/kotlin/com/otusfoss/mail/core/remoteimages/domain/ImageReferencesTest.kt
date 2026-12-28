@@ -16,6 +16,12 @@ class ImageReferencesTest {
     }
 
     @Test
+    fun readsNumberedCharactersInAnAddress() {
+        val html = """<img src="https://a.example/1.png?u&#x3D;1&#38;v&#61;2&AMP;w=3">"""
+        assertEquals(listOf("https://a.example/1.png?u=1&v=2&w=3"), remoteImageUrls(html))
+    }
+
+    @Test
     fun usesTheFirstSrcsetCandidateWithoutSrc() {
         val html = """<img srcset="https://c.example/small.jpg 1x, https://c.example/big.jpg 2x">"""
         assertEquals(listOf("https://c.example/small.jpg"), remoteImageUrls(html))

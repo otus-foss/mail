@@ -219,8 +219,13 @@ formatting, and `commit-msg` checks the message with Core's checker. No hook run
 that needs it, such as a direct push to `main`.
 
 ```sh
-git config --local core.hooksPath .githooks
+cp .githooks/commit-msg .githooks/pre-commit .git/hooks/
 ```
+
+The hooks are copied into Git's own folder rather than named with `core.hooksPath`, which would run
+the hooks of whatever branch is checked out, a stranger's pull request included. Copy them again when
+`.githooks` changes. A clone set up with `core.hooksPath` runs `git config --local --unset
+core.hooksPath` first.
 
 Run the command from this repository's root. The `commit-msg` hook needs Python 3.11+ and rejects invalid
 title syntax, missing separators, and bodies outside the 1–8 bullet limit. Review wording,

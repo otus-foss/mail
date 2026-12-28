@@ -19,6 +19,8 @@ class FolderCleanup(
     val onDelete: (List<MailMessage>) -> Unit,
     /** Empties the Spam or Trash folders the list shows; null when it shows others or may not. */
     val emptying: () -> FolderEmptying?,
+    /** The role whose message list bar the page takes, which is none where [listRole]'s cannot work. */
+    val barRole: () -> MailboxRole? = listRole,
 )
 
 /** Deleting every message in the list's [role] folders, [count] of them, for good. */

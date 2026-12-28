@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.reminders.data
 
 import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.DraftSender
 import com.otusfoss.mail.core.messages.domain.ReplyWait
@@ -17,6 +18,7 @@ import com.otusfoss.mail.testing.reminder
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
@@ -88,6 +90,29 @@ class NoReplyReminderStoreTest {
             outbox(reminders).send()
             reminders.removed("ada")
             assertTrue(opened().load().isEmpty())
+        }
+
+    @Test
+    fun aFullDeviceSetsNoReminderAndKeepsTheOneOfASentMailToSet() =
+        runTest {
+            var full = true
+            val store =
+                object : StringMapStore by map {
+                    override fun commit(values: Map<String, String>) = !full && map.commit(values)
+                }
+            val reminders = DeviceReminders(DeviceStore(store, ReminderStore), wakes::add)
+            val asked = reminder("e1", NOW + 1.days, loginId = "ada")
+            val outbox = outbox(reminders)
+
+            outbox.send()
+
+            assertFalse(reminders.set(asked))
+            assertTrue(reminders.load().isEmpty(), "Nothing shows that would be gone after a restart")
+            assertTrue(wakes.isEmpty())
+            assertEquals(ReplyWait.Days(7), outbox.reminders.replyWait(copy), "The outbox still has it")
+            full = false
+            assertTrue(reminders.set(asked))
+            assertEquals(listOf(asked), opened().load().values.toList())
         }
 
     private companion object {

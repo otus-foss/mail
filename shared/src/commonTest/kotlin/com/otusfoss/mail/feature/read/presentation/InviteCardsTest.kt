@@ -10,9 +10,8 @@ import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
 import com.otusfoss.mail.feature.read.domain.InviteFile
 import com.otusfoss.mail.feature.read.domain.InviteKind
-import com.otusfoss.mail.feature.read.domain.Invites
+import com.otusfoss.mail.feature.read.presentation.components.dayView
 import com.otusfoss.mail.testing.mailMessage
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -68,6 +67,40 @@ class InviteCardsTest {
         }
 
     @Test
+    fun anAnswerRefusedForAMovedMeetingShowsTheNewTimeToAnswer() =
+        runTest {
+            val invites = SlowInvites(invite)
+            val card = card(invites)
+            val noon = invite.copy(time = time.copy(start = LocalDateTime(2026, 10, 14, 12, 0)))
+            invites.found = noon
+
+            card.answer(InviteAnswer.Accepted)
+            runCurrent()
+            invites.settle(saved = false)
+            runCurrent()
+
+            assertEquals(noon, card.invite)
+            assertNull(card.unsent)
+        }
+
+    @Test
+    fun removeIsOfferedOnlyForAnEventThisDeviceAdded() =
+        runTest {
+            val invites = SlowInvites(invite.copy(stored = true))
+            val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
+            val cards = InviteCards(invites, effects, added = { false })
+            cards.load(source)
+            val card = checkNotNull(cards.of("m1"))
+            assertEquals(false, card.mayRemove)
+
+            card.add()
+
+            assertEquals(true, card.mayRemove)
+            runCurrent()
+            invites.settle(saved = true)
+        }
+
+    @Test
     fun ofQuickAnswersOnlyTheFirstAndTheLastAreSent() =
         runTest {
             val invites = SlowInvites(invite)
@@ -81,7 +114,7 @@ class InviteCardsTest {
                 invites.settle(saved = true)
             }
             runCurrent()
-            assertEquals(listOf("work Accepted", "work Declined"), invites.sent)
+            assertEquals(listOf("null Accepted", "null Declined"), invites.sent)
             assertEquals(InviteAnswer.Declined, card.invite.answer)
         }
 
@@ -100,6 +133,41 @@ class InviteCardsTest {
             runCurrent()
             assertEquals(listOf("home Accepted", "move work"), invites.sent)
             invites.settle(saved = true)
+        }
+
+    @Test
+    fun aMoveThatGoesThroughDoesNotSendTheRefusedAnswerBeforeIt() =
+        runTest {
+            val invites = SlowInvites(invite.copy(stored = true))
+            val card = card(invites)
+            card.answer(InviteAnswer.Accepted)
+            runCurrent()
+            card.pick(home)
+            invites.settle(saved = false)
+            runCurrent()
+            invites.settle(saved = true)
+            runCurrent()
+
+            assertEquals(listOf("null Accepted", "move home"), invites.sent)
+            assertNull(card.invite.answer)
+            assertEquals(home, card.invite.calendar)
+            assertEquals(InviteAnswer.Accepted, card.unsent)
+        }
+
+    @Test
+    fun anAnswerAfterASavedMoveLeavesTheEventWhereItNowIs() =
+        runTest {
+            val invites = SlowInvites(invite.copy(stored = true))
+            val card = card(invites)
+            card.pick(home)
+            runCurrent()
+            invites.settle(saved = true)
+            card.answer(InviteAnswer.Accepted)
+            runCurrent()
+            invites.settle(saved = true)
+
+            // Another app may have moved it on since, so the answer names no calendar.
+            assertEquals(listOf("move home", "null Accepted"), invites.sent)
         }
 
     @Test
@@ -173,46 +241,19 @@ class InviteCardsTest {
         assertEquals("Wed 14 Oct to Fri 16 Oct", dates.label(day.copy(end = LocalDateTime(2026, 10, 17, 0, 0))))
     }
 
+    @Test
+    fun aBlockOfALongerMeetingSaysBothItsDays() {
+        val dates = InviteDates(DateFormatter(DateFormatPreference.DayMonthYearDots), LocalDate(2026, 10, 12))
+        val longer = invite.copy(time = time.copy(end = LocalDateTime(2026, 10, 16, 10, 0)))
+
+        assertEquals("14:00 to 15:30", invite.dayView(dates)?.invite?.time)
+        assertEquals("Wed 14 Oct, 14:00 to Fri 16 Oct, 10:00", longer.dayView(dates)?.invite?.time)
+    }
+
     private suspend fun TestScope.card(invites: SlowInvites): InviteCardState {
         val effects = ReadEffects(ToastState(), { task -> launch { task() } }, CopiedCodes())
         val cards = InviteCards(invites, effects)
         cards.load(source)
         return checkNotNull(cards.of("m1"))
-    }
-}
-
-/** Finds [invite], and saves each change once [settle] says how it went. */
-private class SlowInvites(
-    invite: Invite,
-) : Invites {
-    val sent = mutableListOf<String>()
-    var found: Invite? = invite
-    var finds = 0
-    private var outcome = CompletableDeferred<Boolean>()
-
-    fun settle(saved: Boolean) {
-        val current = outcome
-        outcome = CompletableDeferred()
-        current.complete(saved)
-    }
-
-    override suspend fun find(source: InviteFile) = found.also { finds++ }
-
-    override suspend fun save(
-        source: InviteFile,
-        calendarId: String,
-        answer: InviteAnswer?,
-    ) = send("$calendarId $answer")
-
-    override suspend fun move(
-        source: InviteFile,
-        calendarId: String,
-    ) = send("move $calendarId")
-
-    override suspend fun remove(source: InviteFile) = send("remove")
-
-    private suspend fun send(what: String): Boolean {
-        sent += what
-        return outcome.await()
     }
 }

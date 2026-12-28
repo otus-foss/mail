@@ -2,7 +2,7 @@ package com.otusfoss.mail.feature.contacts.presentation
 
 import com.otusfoss.mail.feature.contacts.domain.ContactEdit
 import com.otusfoss.mail.feature.contacts.domain.ContactWriteFailure
-import com.otusfoss.mail.feature.contacts.domain.isHeld
+import com.otusfoss.mail.feature.contacts.domain.withWaiting
 
 /**
  * Which waiting changes a flush puts in one request. Only neighbours in the queue share one, so the
@@ -109,16 +109,15 @@ internal class ContactGroups {
 
 internal fun List<ContactEdit>.ids(): Set<String> = map { it.id }.toSet()
 
-internal val ContactEdit.dependsOn: String? get() = (this as? ContactEdit.Delete)?.waitsFor
-
-/** Whether the server has refused neither this change nor the one it waits for. */
-internal fun ContactEdit.isReady(refused: Map<String, ContactWriteFailure>): Boolean =
-    id !in refused && !isHeld(refused)
-
-/** The changes ready to send, in order, that are not about the card of one of [passed], nor wait for one of them. */
+/**
+ * The changes ready to send, in order: none refused or about the card of one of [passed], and none
+ * waiting for such a change.
+ */
 internal fun List<ContactEdit>.readyToSend(
     refused: Map<String, ContactWriteFailure>,
     passed: List<ContactEdit>,
-): Sequence<ContactEdit> =
-    asSequence()
-        .filter { edit -> edit.isReady(refused) && passed.none { it.key == edit.key || it.id == edit.dependsOn } }
+): Sequence<ContactEdit> {
+    val passedCards = passed.map { it.key }.toSet()
+    val stuck = withWaiting(refused.keys + filter { it.key in passedCards }.map { it.id })
+    return asSequence().filterNot { it.id in stuck }
+}

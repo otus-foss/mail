@@ -3,6 +3,7 @@ package com.otusfoss.mail.app
 import com.otusfoss.core.accounts.domain.AccountRepository
 import com.otusfoss.core.accounts.domain.AccountStorageException
 import com.otusfoss.core.accounts.domain.ownAddresses
+import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.reminders.data.DeviceReminders
@@ -22,6 +23,7 @@ import kotlin.coroutines.CoroutineContext
 class ReminderServices internal constructor(
     mails: () -> RemindedMails,
     replies: ReplyLookup,
+    private val logins: suspend () -> List<String>,
     private val cache: MailCache,
     stores: MailDeviceStores,
     private val host: MailPlatform,
@@ -35,7 +37,10 @@ class ReminderServices internal constructor(
     private val replied = RepliedReminders(kept, replies)
 
     /** Brings back what is due now, each with its notification, and asks for the next check. */
-    suspend fun check() = due.check { returned -> host.alerts?.let { post(it, returned) } }
+    suspend fun check() {
+        forgetRemovedLogins()
+        due.check { returned -> host.alerts?.let { post(it, returned) } }
+    }
 
     /** New mail arrived, so sent mail that waited for a reply may have one, which also ends its alert. */
     suspend fun mailArrived() =
@@ -49,6 +54,19 @@ class ReminderServices internal constructor(
     /** The mail whose reminder has an alert the user has not opened. */
     internal suspend fun alerting(): Set<AlertedMail> = kept.load().alerting().keys
 
+    /** Drops the reminders of logins that are no longer saved, as an older version of the app leaves them. */
+    private suspend fun forgetRemovedLogins() {
+        // A list that cannot be read may read as empty, which says nothing about any login.
+        val saved = jmapCallOr(emptyList()) { logins() }.ifEmpty { return }
+        kept
+            .load()
+            .values
+            .map { it.loginId }
+            .distinct()
+            .filterNot { it in saved }
+            .forEach { kept.removed(it) }
+    }
+
     /** Posts off the main thread, since a post waits while other alerts post or clear, as a clear does. */
     private suspend fun post(
         alerts: MailAlerts,
@@ -56,18 +74,21 @@ class ReminderServices internal constructor(
     ) {
         val findDates = host.readBehavior().findDates
         val recorded = cache.codeLifetime(returned.reminder.mail)
+        // Removing the account while the cache was read drops the reminder, and then nothing shows.
+        if (kept.load()[returned.reminder.mail] != returned.reminder) return
         withContext(io) { alerts.show(returned, findDates, recorded) }
     }
 }
 
 /**
- * The user's own addresses on every login, or null when those of [loginId] could not be read. Work
- * that runs with the app closed asks here, before any page has loaded the accounts.
+ * The user's own addresses on every login, or null when [loginId] is gone or any login's could not
+ * be read, since the user may have written from one of those. Work that runs with the app closed
+ * asks here, before any page has loaded the accounts.
  */
 internal suspend fun AccountRepository.addressesWith(loginId: String): OwnAddresses? =
     try {
         accounts()
-            .takeIf { all -> all.any { it.id == loginId && !it.addressesMissing } }
+            .takeIf { all -> all.any { it.id == loginId } && all.none { it.addressesMissing } }
             ?.let { all -> OwnAddresses(all.associate { it.id to it.ownAddresses }) }
     } catch (_: AccountStorageException) {
         null

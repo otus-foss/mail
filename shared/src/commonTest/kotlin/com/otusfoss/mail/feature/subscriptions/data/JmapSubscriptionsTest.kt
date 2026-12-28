@@ -2,15 +2,20 @@ package com.otusfoss.mail.feature.subscriptions.data
 
 import com.otusfoss.core.avatar.AvatarDomainResolver
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.cache.CacheKind
+import com.otusfoss.mail.core.cache.CacheStorageException
+import com.otusfoss.mail.core.cache.CacheWrite
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.ServerSites
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.testing.ADA_LOGIN
+import com.otusfoss.mail.testing.FakeDrafts
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -27,15 +32,19 @@ class JmapSubscriptionsTest {
 
     private val domains = AvatarDomainResolver { host -> host.split('.').takeLast(2).joinToString(".") }
 
-    private fun source(connections: JmapConnections = server.connections()) =
-        JmapSubscriptions(
-            connections,
-            cache,
-            Mailboxes(cache),
-            ServerSites(domains),
-            domains,
-            clock,
-        ) { TimeZone.UTC }
+    private fun source(
+        connections: JmapConnections = server.connections(),
+        kept: MailCache = cache,
+        drafts: FakeDrafts = FakeDrafts(),
+    ) = JmapSubscriptions(
+        connections,
+        kept,
+        Mailboxes(cache),
+        ServerSites(domains),
+        drafts,
+        domains,
+        clock,
+    ) { TimeZone.UTC }
 
     private fun addShopAndClub() {
         server.emails +=
@@ -124,6 +133,58 @@ class JmapSubscriptionsTest {
             val row = source.cached().single().leavable!!
             assertEquals(false, row.unsubscribe?.oneClick)
             assertEquals(true, source.reread(row)?.unsubscribe?.oneClick)
+        }
+
+    @Test
+    fun aDeviceThatCannotKeepTheScanStillGivesIt() =
+        runTest {
+            addShopAndClub()
+            val full =
+                object : MailCache by cache {
+                    override suspend fun write(
+                        loginId: String,
+                        changes: CacheWrite.() -> Unit,
+                    ) = throw CacheStorageException(IOException("No space left"))
+                }
+            val load = source(kept = full).load().toList().last()
+            assertEquals(listOf("Shop", "weekly@club.example.org"), load.found.map { it.name })
+            assertEquals(emptySet(), load.failedAccounts)
+        }
+
+    @Test
+    fun aMailThatWentToTrashSinceTheRowWasReadGivesNoWayOut() =
+        runTest {
+            server.emails += newsletterMail("s1", "2026-12-02")
+            val source = source()
+            val load = source.load().toList().last()
+            val row = load.found.single().leavable!!
+            server.emails[0] = newsletterMail("s1", "2026-12-02", box = "t")
+            assertEquals(null, source.reread(row))
+        }
+
+    @Test
+    fun offlineAMailInTrashAndAnotherFolderStillCounts() =
+        runTest {
+            server.emails += newsletterMail("s1", "2026-12-02", box = """t": true, "a""")
+            source().load().toList()
+            server.down = true
+            assertEquals(listOf("Shop"), source().cached().map { it.name })
+        }
+
+    @Test
+    fun anAddressOnAnIdentitysDomainOffersNoUnsubscribe() =
+        runTest {
+            server.emails +=
+                newsletterMail(
+                    "s1",
+                    "2026-12-20",
+                    from = "a@sure.example",
+                    leave = "mailto:x@sure.example",
+                    verified = true,
+                )
+            val alias = MailSender("Ada", "ada@sure.example", "ada")
+            val load = source(drafts = FakeDrafts(identities = listOf(alias))).load().toList().last()
+            assertEquals(null, load.found.single().leavable)
         }
 
     @Test

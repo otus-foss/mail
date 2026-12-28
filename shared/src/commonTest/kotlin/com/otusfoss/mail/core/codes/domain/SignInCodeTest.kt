@@ -154,6 +154,15 @@ class SignInCodeTest {
     }
 
     @Test
+    fun aHiddenCodeHasADotForEachLetterOrDigitHoweverItIsWritten() {
+        assertEquals("•••••• or G-••••••.", withCodeHidden("482 913 or G-482913.", "482913"))
+        assertEquals("Code ••••••", withCodeHidden("Code ٤٨٢\u00A0٩١٣", "482913"))
+        assertEquals("•••••• / ••••••", withCodeHidden("DJZ-TLX / djz tlx", "DJZ-TLX"))
+        assertEquals("Order 1482913", withCodeHidden("Order 1482913", "482913"))
+        assertEquals("No code here", withCodeHidden("No code here", null))
+    }
+
+    @Test
     fun aSenderWhoRepeatsACodeOverAndOverCostsLinearTime() {
         val hostile = "482913 ".repeat(36_000)
 

@@ -2,9 +2,14 @@ package com.otusfoss.mail
 
 import android.webkit.WebView
 import androidx.compose.material.ProvideTextStyle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -102,6 +107,41 @@ class ReadOpenLoadsTest {
         compose.settlePages()
     }
 
+    /** As a rotation does: the screen goes and comes back with what it saved, and loads its pages anew. */
+    @Test
+    fun aRecreatedScreenReturnsToThePageItShowed() {
+        var shown by mutableStateOf(true)
+        val context =
+            fixtures.read(fixtures.thread) {
+                pages =
+                    ConversationMessages {
+                        delay(PAGES_MILLIS)
+                        ConversationPages(fixtures.thread, complete = true)
+                    }
+            }
+        compose.show {
+            val saved = rememberSaveableStateHolder()
+            if (shown) {
+                saved.SaveableStateProvider("read") {
+                    OtusTheme {
+                        ProvideTextStyle(panelTextStyle()) {
+                            MessageScreen(fixtures.threadRow, fixtures.actions(), context, onClose = {})
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForShown("6 messages").performClick()
+        compose.onNode(hasText("Radia Perlman", substring = true) and isSelectable()).performClick()
+        compose.waitForShown("4 of 6")
+
+        compose.runOnUiThread { shown = false }
+        compose.waitForIdle()
+        compose.runOnUiThread { shown = true }
+
+        compose.waitForShown("4 of 6")
+    }
+
     private fun tap(label: String) {
         compose.onNode(hasText(label) and hasClickAction()).performClick()
         compose.settlePages()
@@ -155,6 +195,15 @@ class ReadOpenLoadsTest {
         compose.settlePages()
         compose.onNodeWithText("Not delivered to Alex Doe").assertIsDisplayed()
         assertEquals("Loads of the digest's page", 1, loadsOf("Your weekly digest"))
+    }
+
+    @Test
+    fun anHtmlMailCutShortSaysSoOverItsText() {
+        open(fixtures.digest) {
+            val html = MessageHtml("<p>Your weekly digest</p>", remoteContent = false, truncated = true)
+            MessageContent(it.body, truncated = true, html = html)
+        }
+        compose.onNodeWithText("Only the start of this message was loaded.").assertIsDisplayed()
     }
 
     @Test

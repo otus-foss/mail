@@ -108,6 +108,41 @@ class NotificationSettingsStateTest {
             assertEquals(NotificationPreviews.Hidden, saved.forAddress("work", "sales@example.org"))
         }
 
+    @Test
+    fun aRemovedAccountsChoicesDoNotComeBackWithTheNextOne() =
+        runTest {
+            var saved = PreviewChoices(logins = mapOf("work" to NotificationPreviews.Device))
+            val store =
+                object : NotificationPreviewStore {
+                    override fun read() = saved
+
+                    override fun write(choices: PreviewChoices) {
+                        saved = choices
+                    }
+                }
+            val state = NotificationSettingsState(push, backgroundScope, store)
+            // Removing the account drops its choice from the store.
+            saved = PreviewChoices()
+            state.choosePreviews { it.copy(all = NotificationPreviews.Hidden) }
+            assertEquals(PreviewChoices(all = NotificationPreviews.Hidden), saved)
+        }
+
+    @Test
+    fun theSheetNamesTheWildcardAnAddressFollows() {
+        val accounts =
+            listOf(
+                ConnectedAccount("work", "Work", "ada", "example.org", listOf("*@Example.org", "ruby@example.org")),
+            )
+        val ruby = PreviewTarget.Address("ruby@example.org", "work")
+        val wildcard = PreviewTarget.Address("*@Example.org", "work")
+        val followed = PreviewChoices().withAddress("work", "*@Example.org", NotificationPreviews.Hidden)
+
+        assertEquals("Same as account", PreviewChoices().sameLabel(ruby, accounts))
+        assertEquals("Same as *@Example.org", followed.sameLabel(ruby, accounts))
+        assertEquals("Same as account", followed.sameLabel(wildcard, accounts), "It cannot follow itself")
+        assertEquals("Same as account", followed.sameLabel(PreviewTarget.Address("ruby@other.test", "work"), accounts))
+    }
+
     /** Records each service [use] receives. */
     private class Push(
         private val installed: List<PushDistributor>,

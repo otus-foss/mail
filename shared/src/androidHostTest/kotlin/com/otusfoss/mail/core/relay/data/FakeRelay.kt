@@ -48,6 +48,7 @@ class FakeRelay(
 
     private val server = TestTls.serverSocket(identity, fullHandshakes)
     val port: Int = server.localPort
+    val isOpen: Boolean get() = !server.isClosed
 
     init {
         thread(isDaemon = true, name = "fake-relay") {

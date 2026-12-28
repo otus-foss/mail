@@ -77,7 +77,7 @@ class RowGesturesTest {
     }
 
     @Test
-    fun anAvatarInScheduledSelectsNothing() {
+    fun aRowInScheduledHasNoHold() {
         val scheduled =
             FolderCleanup(
                 role = { MailboxRole.Scheduled },
@@ -87,8 +87,7 @@ class RowGesturesTest {
                 onDelete = {},
                 emptying = { null },
             )
-        val hold = checkNotNull(gestures(emptyList(), offerActions(cleanup = scheduled)).hold(first))
-        assertNull(hold.onSelect)
+        assertNull(gestures(emptyList(), offerActions(cleanup = scheduled)).hold(first))
     }
 
     private fun gestures(

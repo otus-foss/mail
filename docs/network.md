@@ -43,7 +43,8 @@ Every account talks to one JMAP server (RFC 8620), at the address typed on the s
   session URL. Plain `http://` is refused. There is no DNS SRV or autoconfig lookup. Source:
   [`JmapServerAddress.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/domain/JmapServerAddress.kt).
 - **When:** on the sign-in page, half a second after the typed address stops changing and looks
-  like a host, a request without credentials asks whether it answers like a JMAP server. Then at
+  like a host, a request without credentials asks whether it answers like a JMAP server, without
+  following a redirect to another host. Then at
   sign-in, on every inbox, folder, search, read, send, contact, and rule action, when
   [Subscriptions](subscriptions.md) opens or is pulled down, and
   in the background: the Android check about every 15 minutes
@@ -122,10 +123,11 @@ where the server allows it, before it turns to `Email/query`.
 ### Other hosts the session names
 
 The session's `apiUrl`, `downloadUrl`, and `uploadUrl` may sit on another origin, and the session
-URL may redirect. `JmapClient` follows redirects itself and sends credentials only to the session
-URL's origin and to origins the user approved on the sign-in page. A redirect or `apiUrl`
-elsewhere stops before credentials are sent. At sign-in, a blob URL on an unapproved origin also
-stops. Source:
+URL may redirect. `JmapClient` follows redirects itself, and only to the session URL's origin and to
+origins the user approved on the sign-in page. A redirect or `apiUrl` elsewhere stops before anything
+is sent there, with or without credentials, and the sign-in page asks first. So a server whose address
+redirects to another host offers sign-in in the browser only when that host is typed. At sign-in, a
+blob URL on an unapproved origin also stops. Source:
 [`JmapClient.kt`](https://github.com/otus-foss/core/blob/main/jmap/src/commonMain/kotlin/com/otusfoss/core/jmap/JmapClient.kt),
 [`AccountsState.kt`](https://github.com/otus-foss/core/blob/main/accounts/src/commonMain/kotlin/com/otusfoss/core/accounts/presentation/AccountsState.kt).
 
@@ -147,18 +149,25 @@ WebView on Android and a WKWebView on iOS, with scripts, file access, and forms 
 - **When:** when the message opens and Settings › Privacy & security › **Load images** allows it:
   **In your contacts** (the default) loads them for contacts, people the user wrote to, and
   allowed senders, but only when the user's own server confirmed the sender: its topmost
-  `Authentication-Results` field reports a DMARC pass for the From domain. Anyone can write any
-  From address, so mail that only claims to come from a contact waits for **Show images**. **Always**
+  `Authentication-Results` field reports a DMARC pass for the From domain, and its `Received` lines
+  do not show that a signed-in user sent it (see [brand logos](avatars.md#brand-logos)). Anyone can
+  write any From address, so mail that only claims to come from a contact waits for **Show images**.
+  **Always**
   loads them for everyone; **Never** for no one. Mail in Spam never loads them. **Show images**
   above the text loads them once. Source:
   [`ReadRules.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/messages/domain/ReadRules.kt),
   [`ReadPages.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/read/presentation/components/ReadPages.kt).
 - **Sends:** the device's IP address, the URL (which can identify the recipient and act as a read
   receipt), and the time it was opened. Android sends a User-Agent without the device model or
-  build, and turns Safe Browsing off so image addresses do not go to Google. Source:
+  build, and iOS one without the device's iOS version. Android turns Safe Browsing off so image
+  addresses do not go to Google. Source:
   [`HtmlView.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/commonMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/HtmlView.kt),
   [`HtmlView.android.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/androidMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/HtmlView.android.kt),
   [`HtmlView.ios.kt`](https://github.com/otus-foss/core/blob/main/designsystem/src/iosMain/kotlin/com/otusfoss/core/designsystem/mail/read/elements/HtmlView.ios.kt).
+- **Local network:** on Android the view does not request a web address whose name or IP address is
+  in the local network. The view follows redirects and resolves names itself, so a public host that
+  redirects there, or a name whose answer changes between the check and the load, still gets through.
+  iOS has no check.
 - **Off:** Load images › **Never**. A blocked message's content-security policy allows only
   `data:` images, and Android's `blockNetworkLoads` and an iOS content rule list block every
   request beneath it.
@@ -198,7 +207,8 @@ loads nothing from the network; the images come from the device. See [image rela
   [`ImagePrefetcher.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/ImagePrefetcher.kt),
   [`JmapImageDiscovery.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/remoteimages/data/JmapImageDiscovery.kt).
 - **Sends:** the JMAP server gets `Email/changes` and `Email/get` for the new mail's sender, folders,
-  `Authentication-Results`, and HTML. The image hosts get only `https` requests through the relay,
+  `Authentication-Results`, `Received` lines and HTML. The image hosts get only `https` requests
+  through the relay,
   so they see the relay's address and the download time, not the device or the open time. There
   is never a direct fallback.
 - **Off:** Load images through › **Directly**, which also forgets the queue, or Load images ›
@@ -244,20 +254,25 @@ Printing on Android renders in a separate WebView with network loads off
 
 ## Avatars
 
-Avatars always try contact photos on the user's own JMAP server. Every other avatar source waits
-for Settings › Privacy & security › **Website icons**, which is off by default
+Avatars always try contact photos on the user's own JMAP server. Every other avatar source waits for
+Settings › Privacy & security › **Website icons**, which is off by default, also for a contact whose
+avatar style is **Website**
 ([`MailBehavior.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/settings/domain/MailBehavior.kt),
 and core's `avatarOptions` in `avatar`).
 These requests carry no credentials or cookies, accept only public HTTPS hosts on port 443, and
-check every redirect
+check every redirect. A sender's website is asked only under an ending of the public part of the
+Public Suffix List, and never at `fritz.box`, `speedport.ip`, or `mshome.net`. On Android a name that
+resolves into the local network is refused as the request connects, except your Bulwark server's. iOS
+cannot check addresses
 ([`HttpAvatarImageLoader.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/HttpAvatarImageLoader.kt)).
 See [website icons](avatars.md#website-icons) and Core's
 [avatar guide](https://github.com/otus-foss/core/blob/main/docs/avatar.md).
 
 - **Contact card photos.** With Website icons on, a photo that a JMAP contact card links to by
   URL loads from that URL's host. It learns the device's IP address.
-- **Sender websites**, the default icon source. Mail asks the sender's registrable domain, never
-  the exact host: `https://{domain}/` for its page head, then `apple-touch-icon.png`,
+- **Sender websites**, the default icon source. A sender below a hosting suffix of the Public
+  Suffix List's private part, such as `name.github.io`, gets initials from every source. Otherwise
+  Mail asks the sender's registrable domain, never the exact host: `https://{domain}/` for its page head, then `apple-touch-icon.png`,
   `favicon.png`, and `favicon.ico`
   ([`WebsiteIcons.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/WebsiteIcons.kt),
   [`HttpWebsiteIconSource.kt`](https://github.com/otus-foss/core/blob/main/avatar/src/commonMain/kotlin/com/otusfoss/core/avatar/HttpWebsiteIconSource.kt)).
@@ -267,10 +282,10 @@ See [website icons](avatars.md#website-icons) and Core's
   and the device's IP address; sender websites receive nothing.
 - **Bulwark.** The address saved in **Icons from**, at `/api/favicon?domain={domain}` and
   `/api/bimi?domain={domain}`. Only that server sees the device; it fetches from DuckDuckGo and
-  the sender's BIMI record itself. The address must be public HTTPS on port 443, and Otus sends it
-  no credentials.
+  the sender's BIMI record itself. The address needs a public name and HTTPS on port 443, the server
+  may be in your home network, and Otus sends it no credentials.
 
-**Off:** turn Website icons off, or choose another icon source.
+**Off:** turn Website icons off. Choosing another icon source only changes who is asked.
 
 ## Push
 
@@ -292,7 +307,8 @@ subscriptions; on iOS it unregisters from APNs and revokes the bridge routes. So
   the device. That app's server, which the user configured there, receives the encrypted notices
   from the JMAP server. Mail itself contacts no new host.
 - **Apple Push (iOS).** The app registers its APNs device token, a random route per login, and a
-  key id with the bridge at `OtusPushBridgeURL` in the app's Info.plist. It polls the bridge for
+  key id with the bridge at `OtusPushBridgeURL` in the app's Info.plist, and sends back the secret
+  the bridge then pushes to that token, which confirms the route. It polls the bridge for
   verification pushes, renews routes on foreground and background refresh, and revokes them on
   Off or account removal
   ([`ApplePushBridge.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/feature/notifications/data/ApplePushBridge.kt),
@@ -303,7 +319,7 @@ subscriptions; on iOS it unregisters from APNs and revokes the bridge routes. So
   default; an empty URL leaves Apple Push unavailable. iOS itself contacts Apple to register for
   APNs. See [Apple push](apple-push.md).
 - **The bridge contacts Apple.** `push_bridge/` is a server, not part of the app. It sends a
-  generic alert to `api.push.apple.com` or `api.sandbox.push.apple.com` with an opaque message id
+  silent push with the confirmation secret for each new route, and a generic alert to `api.push.apple.com` or `api.sandbox.push.apple.com` with an opaque message id
   ([`apns.py`](../push_bridge/apns.py)).
 
 ## Nightly updates
@@ -317,8 +333,10 @@ Only the Android nightly build checks for updates. Other builds never do
   The APK comes from the release asset's `browser_download_url` on `github.com`, which GitHub
   redirects to its download host
   ([`AndroidUpdateInstaller.kt`](../androidApp/src/main/kotlin/com/otusfoss/mail/AndroidUpdateInstaller.kt)).
-- **When:** the release list once per launch; the APK only after a tap on **Install update**.
-- **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or
+- **When:** the release list each time Mail comes on screen; the APK only after a tap on
+  **Install update**.
+- **Sends:** the device's IP address and the HTTP client's default headers. The APK download sends
+  `Mozilla/5.0` as its User-Agent, which names no model or Android version. No token, account, or
   installed version leaves the device; the comparison runs locally.
 - **Off:** not a setting. Install a non-nightly build. See [nightly builds](nightly.md).
 
@@ -329,7 +347,7 @@ Only the Android nightly build checks for updates. Other builds never do
 
 - **Host:** `api.github.com`, for `/repos/otus-foss/<repository>/contributors` of `mail`, `calendar`,
   `core`, and `relay-server`, and `avatars.githubusercontent.com` for each person's picture. An answer
-  cannot name another host for a picture.
+  cannot name another host for a picture, and a redirect to another host is not followed.
 - **When:** only when the page opens, once per run of the app, and again on **Try again** after a failure.
 - **Sends:** the device's IP address and the HTTP client's default headers. No token, account, or setting
   leaves the device.
@@ -371,15 +389,17 @@ sender; their avatars follow the Website icons switch like everywhere else.
   host never sees the device.
   - **Only for a confirmed sender:** the user's server must have reported a DMARC pass for the
     From domain (see [Remote content in messages](#remote-content-in-messages)), and the address
-    must be on that domain's registrable domain. `List-Id` does not count, since the sender writes
-    it. An address on the registrable domain of any of the user's own addresses never gets mail.
+    must be on that domain's registrable domain. At a shared mail provider, such as `gmail.com`, it
+    must be the sender's own address. `List-Id` does not count, since the sender writes it. An
+    address on the registrable domain of any of the user's own addresses never gets mail.
     When these checks fail, Mail uses the next route below and never sends.
   - **Sends:** one plain mail with the subject `unsubscribe` to the first address before the
     link's `?`, from the address the list reached. The link's subject, body, and further addresses
     are dropped. The mail leaves once the Undo toast closes; the toast does not name the address.
-  - **Sent copy:** the mail is filed in Sent like any other, so the list address counts as someone
-    the user wrote to for remote images. That list is kept in memory, and after ten minutes it still
-    answers while a new one loads.
+  - **Sent copy:** the mail is filed in Sent like any other. Mail then marks it with the keyword
+    `otus-unsubscribe`, and a marked mail does not make its recipient someone the user wrote to for
+    remote images. A server that refuses the keyword leaves the copy unmarked, and the list address
+    counts.
 - **One-click request.** When no mail can be sent and the message has
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, Mail sends the HTTPS POST of RFC 8058 itself
   ([`OneClickPost.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/newsletters/data/OneClickPost.kt)).
@@ -392,7 +412,8 @@ sender; their avatars follow the Website icons switch like everywhere else.
     credentials. Mail follows no redirect and does not read the answer's body.
   - **Not checked:** the DKIM signature RFC 8058 asks senders for. A forged message can therefore
     make the device send this POST, which the user does not see, to any public name on port 443
-    with a trusted certificate. A name that resolves into the user's network still passes.
+    with a trusted certificate. On Android a name that resolves into the user's network gets no
+    request, which counts as one that did not go through; iOS does not check where a name leads.
 - **Web page.** A list with neither route opens its page in another app, like any link. When the
   request does not go through, Mail asks first and opens the page only on Open site.
 

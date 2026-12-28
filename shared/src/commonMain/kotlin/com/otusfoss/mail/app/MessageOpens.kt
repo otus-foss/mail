@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.messages.domain.original
 import com.otusfoss.mail.core.messages.domain.withContent
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
+import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.feature.inbox.presentation.LEFT_INBOX_NOTICE
 import com.otusfoss.mail.feature.inbox.presentation.openListing
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
@@ -30,14 +31,21 @@ internal class MessageOpens(
     private val feed get() = states.list.feed
 
     suspend fun open(request: MessageRequest) {
-        val row = listed(request.mail) ?: listedUnfiltered(request.mail)
+        val mail = request.mail.copy(emailId = states.arrivedAs(request.mail.emailId))
+        val row = listed(mail) ?: listedUnfiltered(mail)
         if (row == null) {
             if (feed.notice == null) states.moveToasts.toasts.show(ToastMessage(LEFT_INBOX_NOTICE))
             return
         }
-        if (!states.mailScope.shows(row)) states.chooseScope(MailScopeChoice.Account(request.mail.loginId))
-        if (request.reply) {
-            val answered = states.list.email(request.mail.key) ?: row
+        if (!states.mailScope.shows(row)) states.chooseScope(MailScopeChoice.Account(mail.loginId))
+        // The row may stand for a newer mail, which a reply to this one must not answer.
+        val answered =
+            if (request.reply) {
+                states.list.email(mail.key) ?: row.takeIf { it.emailId == mail.emailId }
+            } else {
+                null
+            }
+        if (answered != null) {
             val message = answered.withContent(states.messageContent(answered))
             states.requests.compose(ComposeRequest.Reply(message.original(), all = false))
         } else {
@@ -63,6 +71,22 @@ internal class MessageOpens(
 }
 
 private val AlertedMail.key: MessageKey get() = MessageKey(loginId, emailId)
+
+/** Opens the mail that the list on [page] is asked to find, once [feed] has loaded it. */
+@Composable
+internal fun SoughtMailEffect(
+    states: MailStates,
+    page: MailPage,
+    feed: InboxFeedState,
+) {
+    val sought = states.requests.sought?.takeIf { it.page == page } ?: return
+    LaunchedEffect(sought, feed) {
+        feed
+            .openListing(sought.mail.loginId, sought.mail.emailId, reminder = null) { false }
+            ?.let { states.requests.openRow(page, it.id) }
+        states.requests.looked(sought)
+    }
+}
 
 /**
  * Shows the Inbox with [show] for each message a notification asks to open, including one asked

@@ -67,8 +67,7 @@ class LongThreadsTest {
             repeat(LONG_THREAD) { arrive(it) }
             val row = row()
             val first = open(row)
-            server.calls.clear()
-            server.bodies.clear()
+            server.forgetCalls()
 
             assertEquals(first, open(row))
             assertEquals(1, server.bodies.size)
@@ -81,13 +80,13 @@ class LongThreadsTest {
             repeat(LONG_THREAD) { arrive(it) }
             val newest = row()
             repeat(2) {
-                server.bodies.clear()
+                server.forgetCalls()
                 assertEquals(setOf(newest.emailId), knownReferences(open(newest)))
                 assertEquals(1, server.bodies.size)
             }
             // A search can open an older mail, whose copy came without them.
             repeat(2) {
-                server.bodies.clear()
+                server.forgetCalls()
                 assertEquals(setOf(newest.emailId, "m3"), knownReferences(open(newest.copy(emailId = "m3"))))
                 assertEquals(1, server.bodies.size)
             }
@@ -117,7 +116,7 @@ class LongThreadsTest {
             repeat(LONG_THREAD - 1) { arrive(it) }
             val row = row()
             open(row)
-            server.bodies.clear()
+            server.forgetCalls()
 
             assertEquals(LONG_THREAD - 1, open(row).size)
             assertEquals(1, server.bodies.size)
@@ -131,8 +130,7 @@ class LongThreadsTest {
             open(row())
             arrive(LONG_THREAD)
             val row = row()
-            server.calls.clear()
-            server.bodies.clear()
+            server.forgetCalls()
 
             assertEquals("ada/m$LONG_THREAD", open(row).first().id)
             assertEquals(1, server.bodies.size)
@@ -146,7 +144,7 @@ class LongThreadsTest {
             val row = row()
             open(row)
             arrive(LONG_THREAD)
-            server.bodies.clear()
+            server.forgetCalls()
 
             assertEquals(LONG_THREAD + 1, open(row).size)
             assertEquals(2, server.bodies.size)
@@ -160,7 +158,7 @@ class LongThreadsTest {
             val row = row()
             open(row)
             arrive(LONG_THREAD, mailbox = "d", keywords = "\"\$draft\": true")
-            server.bodies.clear()
+            server.forgetCalls()
 
             assertEquals(LONG_THREAD, open(row).size)
             assertEquals(1, server.bodies.size)

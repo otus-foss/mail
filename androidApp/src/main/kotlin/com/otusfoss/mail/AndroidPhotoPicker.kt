@@ -24,7 +24,10 @@ class AndroidPhotoPicker(
 
     /** Registers the picker for [activity]; call it from `onCreate`, before the activity starts. */
     fun attach(activity: ComponentActivity) {
-        launcher = activity.registerForActivityResult(PickVisualMedia()) { pending?.complete(it) }
+        val registered = activity.registerForActivityResult(PickVisualMedia()) { pending?.complete(it) }
+        launcher = registered
+        // A newer activity may have attached before this one ends.
+        activity.atEnd { if (launcher === registered) launcher = null }
     }
 
     suspend fun pick(): (() -> InputStream?)? {

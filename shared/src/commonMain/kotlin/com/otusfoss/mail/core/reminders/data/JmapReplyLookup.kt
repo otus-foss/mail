@@ -1,16 +1,17 @@
 package com.otusfoss.mail.core.reminders.data
 
+import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapFilter
+import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.anyOf
 import com.otusfoss.core.jmap.getFound
-import com.otusfoss.core.jmap.isTemporary
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.mail.core.mail.AUTO_SUBMITTED_PROPERTY
@@ -145,25 +146,31 @@ class JmapReplyLookup(
 
     /**
      * The emails with a header that contains [messageId]. None on a server that cannot
-     * search headers, where the thread alone has to tell.
+     * search headers, where the thread alone has to tell. A server that refuses one `/get` of all
+     * it found, for more ids than `maxObjectsInGet`, is asked for them in batches.
      */
     private suspend fun MailAccount.naming(messageId: String?): List<EmailObject> {
         if (messageId == null) return emptyList()
         lateinit var query: JmapCall<QueryResult>
         lateinit var found: JmapCall<GetResult<EmailObject>>
-        return try {
-            val response =
-                connection.send {
-                    query = call(QueryMethod(EmailType, id, naming(listOf(messageId))))
-                    found = getFound(query, EmailType, PROPERTIES)
-                }
-            // The query's own error says why; the lookup that depends on it would only fail its reference.
-            response[query]
-            response[found].list
-        } catch (error: JmapException.MethodError) {
-            if (error.isTemporary) throw error
-            emptyList()
-        }
+        val response =
+            connection.send {
+                query = call(QueryMethod(EmailType, id, naming(listOf(messageId))))
+                found = getFound(query, EmailType, PROPERTIES)
+            }
+        // The query's own error says why; the lookup that depends on it would only fail its reference.
+        val ids =
+            try {
+                response[query].ids
+            } catch (error: JmapException.MethodError) {
+                if (error.type != "unsupportedFilter") throw error
+                // The get then fails too, and there is nothing to ask for in batches.
+                emptyList()
+            }
+        return unlessRefused { response[found].list }
+            ?: ids
+                .chunked(session.getBatch)
+                .flatMap { connection.call(GetMethod(EmailType, id, JmapIds.Of(it), PROPERTIES)).list }
     }
 
     /**

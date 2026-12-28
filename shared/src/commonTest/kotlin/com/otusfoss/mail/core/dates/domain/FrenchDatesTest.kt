@@ -96,4 +96,16 @@ class FrenchDatesTest {
             DateCase("a renewal of nothing", "Prochain paiement : 3 février"),
             DateCase("a list", "Votre rendez-vous le 29 janvier", fromList = true),
         )
+
+    @Test
+    fun anInsuranceBillBesideItsAmountKeepsItsDay() =
+        check(
+            mail(
+                "Avis d'échéance - Assurance auto",
+                "Montant à régler : 312,00 €\nÉchéance : 29/01/2027",
+                "Due 2027-01-29",
+            ),
+            mail("Assurance auto", "Police n° 4471\nÉchéance : 29/01/2027"),
+            mail("Votre contrat d'assurance", "Montant à régler : 312,00 €\nÉchéance : 29/01/2027"),
+        )
 }

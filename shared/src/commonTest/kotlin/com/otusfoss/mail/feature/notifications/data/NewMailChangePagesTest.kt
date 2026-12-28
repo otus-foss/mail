@@ -149,7 +149,8 @@ class NewMailChangePagesTest {
                 log.answer(body)
                     ?: mailIn(body, read = setOf("m1", "m30"), most = 20)
             }
-            assertEquals((41..60).map { "m$it" }, alerts.shown.map { it.emailId })
+            // The newest 50, in requests of 20, but for the one that was read.
+            assertEquals(((11..60) - 30).map { "m$it" }, alerts.shown.map { it.emailId })
             assertEquals(listOf("m1", "m30"), alerts.cleared.map { it.emailId })
         }
 

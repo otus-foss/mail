@@ -3,6 +3,9 @@ package com.otusfoss.mail.feature.compose.data
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
 import com.otusfoss.mail.testing.adaConnections
 import com.otusfoss.mail.testing.composeMail
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.StandardTestDispatcher
 
 /** A fake server for sending tests, which keeps each request body in [calls]. */
 internal class SenderServer {
@@ -19,10 +22,13 @@ internal class SenderServer {
         submitted: String = """"created": {"send": {"id": "s1"}}""",
         tidied: String = """"updated": {"m1": null}, "destroyed": ["old"]""",
         originalKeywords: String = "{}",
+        // A scope that never runs, so what a held send clears up later stays out of [calls].
+        tidying: CoroutineScope = CoroutineScope(StandardTestDispatcher()),
+        dispatcher: CoroutineDispatcher? = null,
         originalReferences: () -> String = { error("No References were asked for") },
     ): JmapDraftSender {
         val connections =
-            adaConnections(session) { body ->
+            adaConnections(session, dispatcher = dispatcher) { body ->
                 calls += body
                 when {
                     "Identity/get" in body -> {
@@ -75,7 +81,7 @@ internal class SenderServer {
                     }
                 }
             }
-        return composeMail(connections).sender
+        return composeMail(connections, tidying = tidying).sender
     }
 
     private fun responses(vararg items: String) = """{"methodResponses": [${items.joinToString()}]}"""

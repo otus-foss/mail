@@ -29,7 +29,7 @@ import com.otusfoss.mail.feature.theme.presentation.components.ThemeHueSlider
 /**
  * Whether the first run shows. A device that has not finished it starts it once its saved
  * accounts have loaded and there are none. One that already has an account was set up before the
- * first run existed, so it counts as finished.
+ * first run existed, so it counts as finished. Accounts that could not be read decide neither.
  */
 @Composable
 internal fun rememberOnboarding(
@@ -38,8 +38,9 @@ internal fun rememberOnboarding(
 ): Boolean {
     var started by rememberSaveable { mutableStateOf(false) }
     val accounts = states.accounts
-    LaunchedEffect(accounts.loading) {
-        if (accounts.loading || started || behavior.behavior.onboarded) return@LaunchedEffect
+    LaunchedEffect(accounts.loading, accounts.storageError) {
+        val unknown = accounts.loading || accounts.storageError != null
+        if (unknown || started || behavior.behavior.onboarded) return@LaunchedEffect
         if (accounts.accounts.isEmpty()) started = true else behavior.finishOnboarding()
     }
     return started && !behavior.behavior.onboarded
@@ -71,6 +72,7 @@ internal fun OnboardingPage(
         states.behavior,
         settings.theme,
         OnboardingSlots(
+            device = states.devicePrivacy,
             privacySettings = { FirstRunPrivacyRows(states.behavior, states.devicePrivacy) },
             onPreset = states::applyAlertPreset,
             delivery =

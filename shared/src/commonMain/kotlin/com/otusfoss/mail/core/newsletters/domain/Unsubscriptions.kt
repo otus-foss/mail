@@ -31,7 +31,10 @@ data class LeftNewsletters(
     fun covers(
         key: SubscriptionKey,
         newest: Instant,
-    ): Boolean = key in requesting || confirmed[key]?.let { newest <= it + UNSUBSCRIBE_GRACE } == true
+    ): Boolean {
+        val left = confirmed[key] ?: confirmed[key.withoutSite]
+        return key in requesting || left?.let { newest <= it + UNSUBSCRIBE_GRACE } == true
+    }
 }
 
 /** When each unsubscribe request went out, which survives the app closing. */
@@ -58,9 +61,19 @@ class Unsubscriptions(
     /** The request was undone or failed, so [key] is subscribed as before. */
     fun cancelled(key: SubscriptionKey) = state.update { it.copy(requesting = it.requesting - key) }
 
+    /** The list took the request. One whose account was removed since stores nothing. */
     fun confirmed(key: SubscriptionKey) {
+        if (key !in state.value.requesting) return
         store.update { it + (key to clock.now()) }
         state.update { LeftNewsletters(it.requesting - key, store.read()) }
+    }
+
+    /** Drops what [accountId] left and its requests still out, when the account is removed. */
+    fun forget(accountId: String) {
+        store.update { saved -> saved.filterKeys { it.accountId != accountId } }
+        state.update { left ->
+            LeftNewsletters(left.requesting.filter { it.accountId != accountId }.toSet(), store.read())
+        }
     }
 
     /** Reads the store again, as after an account was removed. */

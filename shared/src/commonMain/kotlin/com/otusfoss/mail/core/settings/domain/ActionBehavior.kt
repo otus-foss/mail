@@ -66,5 +66,5 @@ data class ActionBehavior(
 }
 
 /** The buttons that need Read later on. */
-private val READ_LATER_BUTTONS =
+internal val READ_LATER_BUTTONS =
     setOf(MailAction.ReadLater, BarButton.Filter(ListFilter.Quick(QuickFacet.ReadLater)))

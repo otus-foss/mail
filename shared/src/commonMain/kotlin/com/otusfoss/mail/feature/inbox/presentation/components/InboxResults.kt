@@ -8,8 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -53,7 +55,10 @@ internal fun InboxResults(
     val searchScroll = rememberLazyListState()
     // Under a search surface the inbox stays as it was; the search's own list starts with its results.
     val listState = if (state.resultsShown) searchScroll else inboxScroll
-    TopForNewResults(listState, listOf(state.search, state.folderPill, filters, state.resultsShown))
+    // A search has no category pill. The last one counts meanwhile, so the list under it stays where it was.
+    var category by remember { mutableStateOf(listed.category) }
+    listed.category?.let { category = it }
+    TopForNewResults(listState, listOf(state.search, state.folderPill, category, filters, state.resultsShown))
     LoadMoreNearEnd(listState, status.canLoadMore, frame.onLoadMore)
     LoadMoreOnReturn(listState, status, frame.onLoadMore)
     LoadMoreWhenEmpty(results.isEmpty(), emptyListScope(state, listed), status, frame.onLoadMore)

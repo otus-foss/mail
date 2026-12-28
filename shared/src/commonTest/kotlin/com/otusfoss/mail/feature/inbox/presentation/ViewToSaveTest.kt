@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.inbox.presentation
 
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.mail.core.messages.domain.DateFilter
 import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.ReadStatus
@@ -14,6 +15,7 @@ import com.otusfoss.mail.feature.inbox.domain.ListKind
 import com.otusfoss.mail.feature.inbox.domain.SavedView
 import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -103,4 +105,20 @@ class ViewToSaveTest {
         categories = null,
         searchFolders = searchFolders,
     )
+
+    @Test
+    fun aSearchWithinThePagesDaysSavesTheDaysBothKeep() {
+        val days = InboxFilters(date = DateFilter.Range(LocalDate(2026, 12, 10), LocalDate(2026, 12, 20)))
+        val search = InboxSearch(query = "invoice", dateStart = "2026-12-15", dateEnd = "2026-12-25")
+        val view = assertNotNull(page().save(days, search))
+        assertEquals(DateFilter.Range(LocalDate(2026, 12, 15), LocalDate(2026, 12, 20)), view.filters.date)
+    }
+
+    @Test
+    fun daysAViewCannotHoldAreNotSaved() {
+        val search = InboxSearch(query = "invoice", dateStart = "2026-12-15", dateEnd = "2026-12-25")
+        val earlier = DateFilter.Range(LocalDate(2026, 12, 1), LocalDate(2026, 12, 5))
+        assertNull(page().save(InboxFilters(date = earlier), search), "No day is in both")
+        assertNull(page().save(InboxFilters(date = DateFilter.Last7), search), "The preset moves with the clock")
+    }
 }

@@ -7,9 +7,12 @@ device shows the mail as always.
 ## What the user sees
 
 - **Remind me** is a [message action](action-bar.md) like Read later: the open mail's menu, bars,
-  swipes, and the selection bar can offer it. No default bar holds it. It opens a sheet with the
-  ready-made times of [Send later](compose.md#schedule-send), or a date and time within a year.
+  swipes, and the selection bar can offer it. No default bar holds it, and mail in Trash or Spam,
+  or in a folder below either, does not offer it. It opens a sheet with the ready-made times of
+  [Send later](compose.md#schedule-send), or a date and time within a year.
   When the mail already waits, its time is checked and **Remove reminder** takes the reminder back.
+  A sent mail that waits for a reply in a conversation that also waits shows and removes its own
+  reply check first. Choosing a time ends the alerts still up for the mail it puts away.
   An open sheet follows the clock: a time that passes leaves it, the times of the next day come,
   and the first time the picker offers moves on.
 - A mail with a due date, renewal, or trial's end also has **Remind me** on its
@@ -52,8 +55,12 @@ or the notification opens it in Write.
 [Remind if no reply](compose.md#remind-if-no-reply) for how it is set and what counts as a reply. The
 sent mail then has a reminder like any other, with its own reason. It differs in this:
 
+- It takes the place of a reminder set on the draft. Undo of the send, or **Cancel send**, brings
+  that one back.
 - While it waits, nothing is hidden. The conversation stays in the Inbox and new mail in it behaves as
   always.
+- **Remind me** set on the conversation afterwards hides it as usual, but not past the check: once the
+  check brings the sent mail back, the conversation shows again, and the later reminder still comes.
 - When it comes back and its conversation is in the Inbox, the conversation moves up as its one row.
   Otherwise the sent mail has a row of its own.
 - At the time, the mail comes back only if nobody replied. A reply before then drops the reminder.
@@ -74,16 +81,21 @@ sent mail then has a reminder like any other, with its own reason. It differs in
 ## When a reminder ends
 
 - Deleting the mail, or moving it to Trash or Spam, drops its reminder without a word. Undo brings it
-  back, as does a change the server refuses.
+  back, as does a change the server refuses. Delete forever keeps the reply check of a sent mail that
+  stays outside Trash and Spam.
 - Mail that came back drops it once it leaves the Inbox, here or on another device.
 - Archive on mail that came back and lies outside the Inbox only takes it off the list and drops
   it, with **Undo**. When its [ticket holds it on top](inbox.md#putting-a-ticket-away), the same
   Archive puts that away too.
-- A draft that was sent, scheduled, or discarded drops it. Undo of a send or a discard keeps it.
+- A draft that was sent, scheduled, or discarded drops it. Undo of a send or a discard keeps it, as
+  does a discard the server refuses.
 - Removing an account drops all of its reminders.
 - Setting a reminder again replaces the earlier one. A conversation has one reminder, and one more for
   each sent mail that waits for a reply.
 - A reply ends the reminder of mail that waits for one.
+- A reminder the device cannot store is not set, and a toast says so.
+- The next check drops the reminders of a login that is no longer saved, as after an older version
+  removed the account.
 
 ## How it works
 
@@ -118,12 +130,13 @@ Two `MailSource` decorators in `feature/inbox/data` change the lists. `RemindedM
 places mail in the Inbox's own list only, and `RemindersSource` is the Reminders page, which shares
 `DevicePageSource` with [the Upcoming page](dates.md#the-upcoming-page).
 `RemindedMailSource` works on the rows of `DatedMailSource`, which puts
-[tickets on top](inbox.md#tickets-on-top), so a waiting ticket is hidden too. Both read
-single rows with `MailSource.rowsOf`, from the device's cache first and then from the server, and
-place them with `MailMessage.placedBy`, which `SearchableMail` sorts by. The Reminders page brings
-each login's mail up to date for them. The Inbox's own load has just done that, so there only mail
-the device lacks is asked for. A row shows from the Inbox, else the Archive, else another folder
-outside Trash and Spam, with Sent, Drafts, and Scheduled last.
+[tickets on top](inbox.md#tickets-on-top), so a waiting ticket is hidden too. Both read single rows
+with `MailSource.rowsOf`, from the device's cache first and then from the server. A reply check, and
+the test whether mail that came back has left the Inbox, ask for the mail's own row rather than its
+conversation's. Both sources place rows with `MailMessage.placedBy`, which `SearchableMail` sorts by.
+The Reminders page brings each login's mail up to date for them. The Inbox's own load has just done
+that, so there only mail the device lacks is asked for. A conversation's row shows from the Inbox,
+else the Archive, else another folder outside Trash and Spam, with Sent, Drafts, and Scheduled last.
 
 ## Notifications
 

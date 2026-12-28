@@ -103,7 +103,7 @@ class DatedMailSource(
         val (quiet, open) = messages.partition { it.listedQuietly }
         val listed = open.flatMap { it.threadMails }.toSet()
         val beyond = rowsBeyond(coming - listed, cached).filterNot { found -> open.any { it.sharesThread(found) } }
-        val counting = coming.map { it.loginId }.distinct().associateWith { folders(it) }
+        val counting = coming.map { it.loginId }.distinct().associateWith { cacheErrors { folders(it) } }
         val onTop = { row: MailMessage ->
             row.takeIf { it.threadMails.any(coming::contains) }?.onTop(counting[row.location.accountId].orEmpty(), days)
         }

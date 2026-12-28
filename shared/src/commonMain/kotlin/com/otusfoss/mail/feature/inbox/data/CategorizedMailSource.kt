@@ -50,7 +50,8 @@ class CategorizedMailSource(
         mails: Set<MessageKey>,
         cached: Boolean,
         listed: Boolean,
-    ): InboxSnapshot = source.rowsOf(mails, cached, listed).sorted()
+        apart: Boolean,
+    ): InboxSnapshot = source.rowsOf(mails, cached, listed, apart).sorted()
 
     private suspend fun InboxSnapshot.sorted(): InboxSnapshot {
         if (!records.active) return this

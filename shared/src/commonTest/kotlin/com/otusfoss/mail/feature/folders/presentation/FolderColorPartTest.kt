@@ -4,6 +4,8 @@ import com.otusfoss.mail.core.mailbox.FolderKey
 import com.otusfoss.mail.core.settingsfile.domain.SettingsImportMode
 import com.otusfoss.mail.feature.folders.domain.FolderColors
 import com.otusfoss.mail.testing.FileDevice
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -69,5 +71,15 @@ class FolderColorPartTest {
         val part = FolderColorPart(replaced)
         assertTrue(new.import(file, part, mode = SettingsImportMode.Replace, logins = onlyAda))
         assertEquals(mapOf(graces, new.key(new.ada, "2024") to "Orange"), replaced.colors.names)
+    }
+
+    @Test
+    fun aColorThisVersionDoesNotKnowKeepsTheOneHereOnReplace() {
+        val here = colored(new.key(new.ada, "2024") to "Blue")
+        val entry = file.sections.getValue("folder_colors")
+        val unknown = JsonObject(entry.mapValues { JsonPrimitive("Chartreuse") })
+        val newer = file.copy(sections = mapOf("folder_colors" to unknown))
+        assertTrue(new.import(newer, FolderColorPart(here), mode = SettingsImportMode.Replace))
+        assertEquals(mapOf(new.key(new.ada, "2024") to "Blue"), here.colors.names)
     }
 }

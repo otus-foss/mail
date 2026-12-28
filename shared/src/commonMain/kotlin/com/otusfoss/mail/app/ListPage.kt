@@ -43,6 +43,7 @@ internal fun ListPage(
     val mailboxSearch = mailboxSearch(states, base, feed)
     val searchFolders = rememberSearchFolders(base, feed, states)
     val read = rememberReadContext(states, feed, navigation, page, rowLook.own, base.categories != null)
+    SoughtMailEffect(states, page, feed)
     InboxScreen(
         labeled,
         LocalDateFormatter.current,

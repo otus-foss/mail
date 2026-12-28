@@ -5,6 +5,7 @@ import com.otusfoss.mail.core.dates.domain.CalendarDate
 import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.isFromFileAlone
 import com.otusfoss.mail.core.dates.domain.namedDay
+import com.otusfoss.mail.core.dates.domain.namedTime
 import com.otusfoss.mail.core.relay.data.crypto.sha256
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,11 +18,14 @@ import kotlinx.serialization.json.JsonPrimitive
  * a day also by its time. [ofBooking] is the booking's number
  * alone, for a mail that gives the booking one date; a date of no booking has none. A date of booking
  * data with a file has all three, since an earlier mail about the booking may have had no file.
+ * [ofStart] is the other way to name a booked day, with the time or without: a mail that gave the
+ * booking another number of sessions that day saved the event under that one.
  */
 internal data class DateUids(
     val ofDay: String,
     val ofBooking: String?,
     val ofFile: String? = null,
+    val ofStart: String? = null,
 )
 
 internal fun CalendarDate.uids(accountId: String): DateUids {
@@ -48,7 +52,12 @@ private fun CalendarDate.hashedUids(accountId: String): DateUids {
         )
     }
     val named = listOf("booking", accountId, sender, booking)
-    return DateUids(ofDay = uidOf(named + start), ofBooking = uidOf(named))
+    val otherStart = listOfNotNull(date.namedDay, date.namedTime.takeIf { session == null }).map { it.toString() }
+    return DateUids(
+        ofDay = uidOf(named + start),
+        ofBooking = uidOf(named),
+        ofStart = uidOf(named + otherStart).takeIf { date.namedTime != null },
+    )
 }
 
 /**
@@ -61,7 +70,7 @@ internal fun CalendarDate.newUid(accountId: String): String =
 /**
  * The event of this date among those [held] under its uids. The uid this device saved is it, then
  * the file's. Then one that starts at [span], as the date does, then the one of its day, wherever it
- * was moved to.
+ * was moved to. The one under [DateUids.ofStart] counts only where it starts at [span].
  * The booking's own uid stands for it last, and never when the booking has other dates, whose
  * event that one may be.
  */
@@ -75,7 +84,7 @@ internal fun CalendarDate.eventIn(
     val ofBooking = uids.ofBooking?.let(named::get)
     return uid?.let(named::get)
         ?: uids.ofFile?.let(named::get)
-        ?: listOfNotNull(ofDay, ofBooking).firstOrNull { it.startsAs(span) }
+        ?: listOfNotNull(ofDay, ofBooking, uids.ofStart?.let(named::get)).firstOrNull { it.startsAs(span) }
         ?: ofDay
         ?: ofBooking.takeUnless { sharesBooking }
 }

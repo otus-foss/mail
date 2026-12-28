@@ -51,6 +51,8 @@ class SettingsFileTextTest {
         assertEquals(SettingsFileProblem.Damaged, problemOf(withVersion("0")))
         assertEquals(SettingsFileProblem.Damaged, problemOf("""{"format": "otus-mail-settings", "version": 1}"""))
         assertEquals(SettingsFileProblem.Damaged, problemOf(withVersion("1").replace("[]", "7")))
+        val twice = file.copy(accounts = file.accounts + FileAccount("1", "grace@example.org"))
+        assertEquals(SettingsFileProblem.Damaged, problemOf(twice.encoded()))
     }
 
     @Test

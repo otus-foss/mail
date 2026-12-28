@@ -36,7 +36,7 @@ internal fun DateItem(
         action = face.step,
         whole = true,
         onClickLabel = SHOW_DATE,
-        onClick = { lines.state.sheet = ReadSheet.Date(dated) },
+        onClick = { lines.state.sheet = ReadSheet.Date(dated, fromCard = true) },
     )
 }
 

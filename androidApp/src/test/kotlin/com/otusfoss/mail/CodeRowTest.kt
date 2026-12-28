@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.designsystem.shared.rows.components.RowSelection
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
@@ -80,7 +81,11 @@ class CodeRowTest {
         )
 
     /** The row of [message], and under it the row the same mail would have without a code. */
-    private fun show(message: MailMessage = mail) {
+    private fun show(
+        message: MailMessage = mail,
+        selection: RowSelection? = null,
+        onClick: () -> Unit = {},
+    ) {
         clock.read()
         val look = RowLook(codeEnds = CodeEnds({ findDates }) { recorded })
         val formatter = DateFormatter(DateFormatPreference.DayMonthYearDots, "en_US")
@@ -90,7 +95,7 @@ class CodeRowTest {
                 OtusTheme(palette(ThemeBase.Otus)) {
                     ProvideTextStyle(panelTextStyle()) {
                         Column {
-                            ConversationRow(message, model, Modifier.testTag(ROW)) {}
+                            ConversationRow(message, model, Modifier.testTag(ROW), selection, onClick = onClick)
                             ConversationRow(message, model.copy(code = null), Modifier.testTag(PLAIN)) {}
                         }
                     }
@@ -183,6 +188,18 @@ class CodeRowTest {
         compose.mainClock.advanceTimeBy(2_000)
         compose.onNodeWithText("Copied").assertDoesNotExist()
         assertPill(shown = false)
+    }
+
+    @Test
+    fun whileSelectingATapOnThePillSelectsTheRowInsteadOfCopying() {
+        var taps = 0
+        show(selection = RowSelection(selected = false)) { taps++ }
+
+        pill().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Copied").assertDoesNotExist()
+        assertEquals(1, taps)
     }
 
     @Test

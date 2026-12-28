@@ -12,6 +12,7 @@ import com.otusfoss.mail.feature.inbox.domain.FoundMail
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.SearchableMail
+import com.otusfoss.mail.feature.inbox.presentation.InboxState
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 
 /** The page's [messages] so far, those it lists, [listed], and the feed's loading [status]. */
@@ -34,23 +35,24 @@ internal class ListedMail(
 ) {
     /** The messages [search] and the filters keep, in the order they show. */
     fun matching(search: InboxSearch): List<MailMessage> = searchable.matching(search, filters, found)
-
-    /** How many loaded conversations are unread, which the Unread pill shows. */
-    val unreadCount: Int by lazy { messages.count { it.attributes.unread } }
 }
 
 /**
- * [listed]'s unread count, or the last one shown while the list reloads empty. A new filter or
- * scope empties the list until mail arrives, and a count of 0 for that frame would swap the
- * Unread pill's count for its icon.
+ * How many of the conversations [listed] shows for [state]'s search are unread, which the Unread
+ * pill shows, or the last count while the list reloads empty. A new filter or scope empties the list
+ * until mail arrives, and a count of 0 for that frame would swap the pill's count for its icon.
  */
 @Composable
 internal fun rememberUnreadCount(
     listed: ListedMail,
+    state: InboxState,
     loading: Boolean,
 ): Int {
-    val reloading = loading && listed.messages.isEmpty()
-    val shown = remember { mutableIntStateOf(listed.unreadCount) }
-    if (!reloading) SideEffect { shown.intValue = listed.unreadCount }
-    return if (reloading) shown.intValue else listed.unreadCount
+    val rows = listed.matching(state.matching)
+    val count = rows.count { it.attributes.unread }
+    val reloading = loading && rows.isEmpty()
+    // Another page's state, such as another saved view's, starts its own count.
+    val shown = remember(state) { mutableIntStateOf(count) }
+    if (!reloading) SideEffect { shown.intValue = count }
+    return if (reloading) shown.intValue else count
 }

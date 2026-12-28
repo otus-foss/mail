@@ -46,7 +46,9 @@ internal class Money(
     val asksToPay: Boolean by lazy { REQUEST.findAll(page).any { !isDenied(it.range.first) } }
 
     /** An amount above zero beside a label for what is owed or for a new bill, or a request to pay. */
-    val asksForMoney: Boolean get() = asksToPay || figures.any { it.aboveZero }
+    val asksForMoney: Boolean get() = asksToPay || asksForASum
+
+    val asksForASum: Boolean get() = figures.any { it.aboveZero }
 
     /** Whether an amount is called open or due, which a new bill's total alone does not say. */
     val owesAnAmount: Boolean by lazy {
@@ -72,12 +74,13 @@ internal class Money(
     /** The numbers the page gives its bills, each with how often. */
     val numbered: Map<String, Int> by lazy { billNumbersIn(page).groupingBy { it }.eachCount() }
 
-    /** Each sum asked for, with the first place it is asked at. */
-    private val owedSums: Map<Long, Int> by lazy {
+    /** Each sum asked for, by its hundredths, with the first place each currency of it is asked at. */
+    private val owedSums: Map<Long, Map<String?, Int>> by lazy {
         figures
             .filter { it.aboveZero }
             .asReversed()
-            .associate { cents(it.found.groupValues.last()) to it.place }
+            .groupBy { cents(it.found.groupValues.last()) }
+            .mapValues { (_, same) -> same.associate { currencyOf(it.found.groupValues.last()) to it.place } }
     }
 
     private val lastOwed: Int by lazy { figures.lastOrNull { it.aboveZero }?.place ?: -1 }
@@ -86,7 +89,8 @@ internal class Money(
     fun namesTheSumOwed(sentence: Placed): Boolean {
         val above = sentence.end - sentence.words.length
         return SUM_NAMED.findAll(sentence.words).any { named ->
-            owedSums[cents(named.value)]?.let { it < above } == true
+            val currency = currencyOf(named.value)
+            owedSums[cents(named.value)].orEmpty().any { (owed, place) -> place < above && agree(owed, currency) }
         }
     }
 
@@ -105,10 +109,16 @@ internal class Money(
 
     /** Whether the amount the mail says was paid is its total. */
     fun paidItsTotal(): Boolean {
-        val paid = PAID.findAll(page).map { cents(it.groupValues.last()) }.toList()
+        val paid =
+            PAID
+                .findAll(page)
+                .filterNot { isDenied(it.range.first) }
+                .map { it.groupValues.last() }
+                .toList()
         if (paid.isEmpty() || owesAnAmount || leavesARest) return false
-        val total = TOTAL.findAll(page).map { cents(it.groupValues.last()) }.maxOrNull()
-        return total != null && total > 0 && total in paid
+        val total = TOTAL.findAll(page).map { it.groupValues.last() }.maxByOrNull(::cents)
+        return total != null && cents(total) > 0 &&
+            paid.any { cents(it) == cents(total) && agree(currencyOf(it), currencyOf(total)) }
     }
 
     /** Whether the mail states a total above zero, as a bill does. */
@@ -161,19 +171,32 @@ private fun cents(amount: String): Long {
     return if (DECIMALS.containsMatchIn(amount)) digits else digits * CENTS
 }
 
+/** The currency [amount] is written in, by its symbol or code, or null when it names none. */
+private fun currencyOf(amount: String): String? = CURRENCY.find(amount)?.value?.let { SYMBOLS[it] ?: it }
+
+/** A sum that names no currency can be in any. */
+private fun agree(
+    one: String?,
+    other: String?,
+): Boolean = one == null || other == null || one == other
+
+private val CURRENCY = Regex("""[$€£]|chf|eur|usd|gbp|fr\.""")
+private val SYMBOLS = mapOf("$" to "usd", "€" to "eur", "£" to "gbp", "fr." to "chf")
+
 private const val MAX_DIGITS = 15
 private const val CENTS = 100
 private const val REACH_BACK = 24
 
-/** "1 250": a space between the thousands. */
-private const val SPACED = """\d{1,3}(?: \d{3})+"""
+/** "1 250": a space between the thousands, for as many as a sum has digits, so a row of numbers is quick. */
+private const val SPACED = """(?<!\d)\d{1,3}(?: \d{3}){1,4}"""
 
 /** An amount with its currency or two decimals, so that a date or a count is none. */
 private const val AMOUNT =
     """(?:(?:[$€£]|chf|eur|usd|gbp|fr\.) ?(?:$SPACED(?:[.,]\d{2})?(?!\d)|\d[\d.,']{0,14}+)|""" +
-        """(?:$SPACED|\d[\d.,']{0,14}?)(?:[.,]\d{2}(?![\d.,])| ?(?:[$€£]|chf|eur|usd|gbp)))"""
+        """(?:$SPACED|\d[\d.,']{0,14}?)(?:[.,]\d{2}(?![\d.,])(?: ?(?:[$€£]|(?:chf|eur|usd|gbp)(?![\p{L}])))?|""" +
+        """ ?(?:[$€£]|chf|eur|usd|gbp)))"""
 
-private val SUM_NAMED = Regex(AMOUNT)
+internal val SUM_NAMED = Regex(AMOUNT)
 
 private const val BEFORE_AMOUNT = """[ \n]?:?[ \n]?($AMOUNT)"""
 
@@ -181,7 +204,9 @@ private const val BEFORE_AMOUNT = """[ \n]?:?[ \n]?($AMOUNT)"""
 private const val REST_LABELS =
     """amount remaining|remaining balance|remaining|left to pay|restbetrag|noch offen|noch zu zahlen|""" +
         """solde restant du|solde restant|restant du|reste a payer|restano da pagare|resta da pagare(?: il saldo)?|""" +
-        """importo residuo|saldo residuo"""
+        """importo residuo|saldo residuo|""" +
+        """you still owe(?: us)?|sie schulden(?: uns)? noch|du schuldest(?: uns)? noch|vous (?:nous )?devez encore|""" +
+        """deve ancora"""
 
 /** The labels for what is still owed, open or down to zero. */
 private const val OWED_LABELS =
@@ -223,7 +248,7 @@ private val OVERDUE = Regex("""(?<![\p{L}])(?:past due|overdue) $""")
 private val DENIAL = Regex("""(?<![\p{L}])(?:no need|not|nothing|nicht|keine?|pas|non)(?![\p{L}])[^.,;:!?\n]*$""")
 
 private val REQUEST =
-    Regex(
+    foldedRegex(
         wholeWords(
             listOf("please (?:pay|settle|transfer)", "kindly (?:pay|settle)", "remains? to be paid") +
                 listOf("(?:pay|payable) (?:by|before|no later than)", "bitte (?:zahlen|bezahlen)") +
@@ -234,6 +259,7 @@ private val REQUEST =
                 listOf("si prega di (?:pagare|saldare|versare)", "(?:pagare|saldare) entro", "resta da pagare") +
                 listOf("$BILL_NOUN(?: [^ .\\n]{1,20}){0,2} (?:is|ist|est|è) (?:now )?(?:due|overdue|fällig)"),
         ).pattern +
+            """|$AMOUNT(?<![.,]) (?:ist|wird) am [^\n!?]{0,40}?(?<![\p{L}])fällig(?![\p{L}])(?! gewesen)""" +
             """|$AMOUNT(?<![.,]) (?:(?:is|are|ist|sind) )?(?:now )?""" +
             """(?:due|payable|fällig|zahlbar)(?![\p{L}])(?! date)""",
     )
@@ -241,8 +267,8 @@ private val REQUEST =
 /** "£64.17 is still open": the amount comes first. */
 private val STILL_OPEN =
     Regex(
-        """($AMOUNT)(?: is| are| remains?)?(?: still)? (?:open|outstanding|owing|to be paid|noch offen|offen|""" +
-            """reste(?:nt)? a payer|restent? dus?|(?:ancora )?da pagare)(?![\p{L}])""",
+        """($AMOUNT)(?: is| are| remains?)?(?: still)? (?:open|outstanding|owing|to be paid|left to pay|noch offen|""" +
+            """offen|reste(?:nt)? a payer|restent? dus?|(?:ancora )?da pagare|short|zu wenig)(?![\p{L}])""",
     )
 
 private val REST_OPEN =

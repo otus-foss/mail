@@ -27,8 +27,9 @@ import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
 
 /**
  * The addresses a message can be sent from, under the Send-from pill: the [recent] ones first,
- * then the rest by account. Once there are [SEARCH_THRESHOLD] or more, a search field above the
- * scrolling list filters them. Choosing one runs [onSelect] and closes the list.
+ * then the rest by account; an address two accounts list is under each of them only. Once there are
+ * [SEARCH_THRESHOLD] or more, a search field above the scrolling list filters them. Choosing one
+ * runs [onSelect] and closes the list.
  */
 @Composable
 internal fun FromDropdown(
@@ -41,8 +42,14 @@ internal fun FromDropdown(
 ) {
     var query by remember { mutableStateOf("") }
     val shown = identities.filter { it.matches(query) }
+    // Recent names no account, so an address two of them list shows under each one instead.
     val recentShown =
-        recent.mapNotNull { address -> shown.firstOrNull { it.sender.address.equals(address, ignoreCase = true) } }
+        recent.mapNotNull { address ->
+            shown
+                .filter { it.sender.address.equals(address, ignoreCase = true) }
+                .takeIf { listed -> listed.distinctBy { it.accountId }.size == 1 }
+                ?.first()
+        }
     val choose = { identity: SendIdentity ->
         onDismiss()
         onSelect(identity)

@@ -9,10 +9,32 @@ import com.otusfoss.mail.core.text.foldedRegex
 
 /** Whether the folded [sentence] says only that an extra is off, or that somebody else cannot come. */
 internal fun isOffForAnother(sentence: String): Boolean =
-    AN_EXTRA_OF_THE_EVENING.containsMatchIn(sentence) ||
+    AN_EXTRA_OF_THE_EVENING.containsMatchIn(whatIsOff(sentence)) ||
         // "The buffet car is not running on your train" leaves the train.
         (ON_BOARD.containsMatchIn(sentence) && ABOARD.containsMatchIn(sentence)) ||
         (ANOTHER_CANNOT.containsMatchIn(sentence) && !namesTheReader(sentence))
+
+/**
+ * [sentence] without the extra it names only beside the visit: "your concert has been cancelled
+ * because the support act is ill" and "the concert and the support act are off" are about the concert.
+ */
+internal fun whatIsOff(sentence: String): String {
+    val news = A_REASON.replace(sentence, "").takeIf(CALLING::containsMatchIn) ?: sentence
+    return WITH_THE_SHOW.replace(news, "$1")
+}
+
+private val WITH_THE_SHOW =
+    foldedRegex(
+        """(?<![\p{L}])(concert|gig|show|performance|konzert|vorstellung|spectacle|concerto|spettacolo) """ +
+            """(?:and|und|et|e) (?:(?:the|das|die|la|le|il) )?(?:support (?:band|act)|opening act|""" +
+            """vorprogramm|vorband|vorgruppe|première partie|gruppo (?:spalla|di apertura))(?![\p{L}])""",
+    )
+
+private val A_REASON =
+    foldedRegex(
+        """(?<![\p{L}])(?:because|as|since|due to|owing to|weil|da|parce que|car|en raison de|perché|""" +
+            """poiché|a causa)(?![\p{L}])[^,;:.!?]*""",
+    )
 
 private fun namesTheReader(sentence: String): Boolean =
     OF_THE_READER_TOO.containsMatchIn(HEADCOUNT.replace(sentence, ""))

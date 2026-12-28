@@ -19,13 +19,12 @@ import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.shortLabel
-import com.otusfoss.mail.core.text.presentation.plainTextClip
+import com.otusfoss.mail.core.text.presentation.setPlainText
 import com.otusfoss.mail.core.tracking.domain.ArrivalEstimate
 import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.core.tracking.domain.previewShipment
 import com.otusfoss.mail.core.tracking.presentation.dateLabel
-import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageLine
 import com.otusfoss.mail.feature.read.presentation.ReadState
 import kotlinx.coroutines.launch
@@ -53,7 +52,7 @@ internal fun ParcelItem(
             if (copied) Res.drawable.symbol_check else Res.drawable.symbol_content_copy,
         ) {
             scope.launch {
-                clipboard.setClipEntry(plainTextClip("Tracking number", shipment.number, sensitive = true))
+                clipboard.setPlainText("Tracking number", shipment.number, sensitive = true)
                 copied = true
                 lines.act.sayCopied()
             }
@@ -84,7 +83,7 @@ internal val Shipment.stageLabel: String get() = stage?.label ?: "Parcel"
 @Composable
 internal fun ReadState.parcelShipments(): Map<String, Shipment?> {
     val previews = remember(pages) { pages.associate { it.id to it.previewShipment() } }
-    return pages.associate { page -> page.id to (bodyShipment(page) ?: previews[page.id]) }
+    return pages.associate { page -> page.id to (bodies.shipment(page) ?: previews[page.id]) }
 }
 
 /**
@@ -107,9 +106,6 @@ internal fun ReadState.shipmentUpdates(
             ShipmentUpdate(label, dates.shortLabel(page.received, today), index == current) { turnTo(index) }
         }
 }
-
-private fun ReadState.bodyShipment(page: MailMessage): Shipment? =
-    (bodies.body(page) as? PageBody.Loaded)?.content?.shipment
 
 /** "Tue 20 Oct, 14:00 to 16:00", or only the days while the sender gave no more. */
 private fun ArrivalEstimate.label(dates: DateFormatter): String {

@@ -2,12 +2,17 @@ package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.findSignInCode
+import com.otusfoss.mail.core.dates.data.writtenBody
+import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.EmailObject
+import com.otusfoss.mail.core.messages.data.GAP_NOTE
 import com.otusfoss.mail.core.messages.data.htmlBeside
+import com.otusfoss.mail.core.messages.data.htmlBodyValues
 import com.otusfoss.mail.core.messages.data.textBodyValues
 import com.otusfoss.mail.core.messages.data.toMessageHtml
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageContent
+import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.displayText
 import com.otusfoss.mail.core.messages.domain.isVerified
 import com.otusfoss.mail.core.newsletters.data.listName
@@ -18,10 +23,12 @@ import com.otusfoss.mail.core.tracking.domain.knownShipper
 import com.otusfoss.mail.core.tracking.domain.trackingButton
 
 /**
- * The open message's text and HTML bodies. The text loses hidden characters, and an HTML-only body
- * becomes plain text. A part cut off before another part's text ends with [GAP_NOTE], so the gap
- * shows where it is; a cut at the end sets [MessageContent.truncated] instead. The files leave out
- * the images the HTML shows, and the list fields come from the message's list headers.
+ * The open message's text and HTML bodies. A message with a page has the text that its HTML shows,
+ * which a reply or forward quotes, never a plain alternative that the reader does not see. Another
+ * has its plain text. The text loses hidden characters. A part cut off before another part's text
+ * ends with [GAP_NOTE], so the gap shows where it is; a cut at the end sets
+ * [MessageContent.truncated] instead. The files leave out the images the HTML shows, and the list
+ * fields come from the message's list headers.
  */
 internal fun EmailObject.toMessageContent(
     sender: MailSender? = null,
@@ -30,24 +37,27 @@ internal fun EmailObject.toMessageContent(
     val buttons = mutableListOf<Parcel>()
     val onLink = if (sender?.knownShipper == true) buttons::readTrackingButton else null
     val values = textBodyValues(onLink)
-    val lastText = values.indexOfLast { it.value.isNotBlank() }
-    val text =
-        values.withIndex().joinToString("\n") { (index, part) ->
-            if (part.isTruncated && index < lastText) "${part.value}\n$GAP_NOTE" else part.value
-        }
     val html = toMessageHtml()
-    val shown = text.displayText()
+    val shown = values.joinedText().displayText()
     val htmlText = htmlBeside(html, onLink)
     val sources = listOfNotNull(shown, htmlText)
+    // HTML that shows nothing gives way to a plain text that does.
+    val page = html?.takeUnless { shown.isNotBlank() && htmlText?.isBlank() == true && !it.drawsSomething() }
+    val read = if (page == null) values else htmlBodyValues()
     return MessageContent(
-        text = shown,
-        truncated = values.drop(maxOf(lastText, 0)).any { it.isTruncated },
-        html = html,
-        attachments = files(html?.html),
-        forwardFiles = forwardFiles(html?.html),
+        text = if (page == null) shown else read.joinedText().displayText(),
+        truncated = read.drop(maxOf(read.indexOfLast { it.value.isNotBlank() }, 0)).any { it.isTruncated },
+        html = page,
+        attachments = files(page?.html),
+        forwardFiles = forwardFiles(page?.html),
         unsubscribe = unsubscribe(),
+        deliveredTo = deliveredAddresses,
         listName = listName(listId),
-        signInCode = findSignInCode(CodeMail(subject.orEmpty(), sources, fromList = listId != null)),
+        // A code is read from what the sender wrote, without the mail it quotes, as dates are.
+        signInCode =
+            findSignInCode(
+                CodeMail(subject.orEmpty(), writtenBody(forwarding = false).seen, fromList = listId != null),
+            ),
         shipment =
             sender?.takeIf { it.isVerified }?.let { verified ->
                 val cut = values.any { it.isTruncated }
@@ -67,6 +77,17 @@ internal fun EmailObject.toMessageContent(
     )
 }
 
+/** The values as one text, with [GAP_NOTE] where a part is cut off before more of them. */
+private fun List<EmailBodyValue>.joinedText(): String {
+    val lastText = indexOfLast { it.value.isNotBlank() }
+    return withIndex().joinToString("\n") { (index, part) ->
+        if (part.isTruncated && index < lastText) "${part.value}\n$GAP_NOTE" else part.value
+    }
+}
+
+/** Whether a page without words still shows an image or another thing. */
+private fun MessageHtml.drawsSomething(): Boolean = DRAWN.containsMatchIn(html)
+
 private fun MutableList<Parcel>.readTrackingButton(
     address: String,
     label: String,
@@ -76,6 +97,6 @@ private fun MutableList<Parcel>.readTrackingButton(
     add(parcel)
 }
 
-/** Marks where a cut-off part stops when more of the body follows it. */
-private const val GAP_NOTE = "[Part of the message is missing here.]"
 private const val MAX_TRACKING_PARTS = 16
+private val DRAWN =
+    Regex("""<(?:img|svg|video|audio|object|embed|canvas)\b|url\(|\sbackground=""", RegexOption.IGNORE_CASE)

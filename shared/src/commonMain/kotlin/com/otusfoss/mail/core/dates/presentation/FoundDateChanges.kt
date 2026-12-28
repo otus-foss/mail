@@ -16,7 +16,8 @@ internal fun MailDates.foundChangesFrom(day: LocalDate): Flow<Unit> =
         var chosen = rowChoices
         snapshotFlow {
             val coming = datesFrom(day)
-            Triple(coming, if (coming.isEmpty()) emptyMap() else withdrawing, rowChoices)
+            val named = namedSince(coming.keys)
+            Triple(coming to named, if (coming.isEmpty()) emptyMap() else withdrawing, rowChoices)
         }.drop(1)
             .collect { (_, _, choices) ->
                 if (choices == chosen) emit(Unit)

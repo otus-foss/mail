@@ -2,6 +2,7 @@ package com.otusfoss.mail.app
 
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.core.storage.storedName
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
@@ -15,6 +16,7 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -33,6 +35,25 @@ class MailCacheUpkeepTest {
 
             assertEquals(emptyMap(), cache.readAll("ada", CacheKind.Email))
             assertEquals(mapOf("e1" to "bob"), cache.readAll("bob", CacheKind.Email))
+        }
+
+    @Test
+    fun aRemovalAnEarlierProcessLeftIsFinished() =
+        runTest {
+            val logins = InMemoryLoginStore()
+            logins.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
+            val cache = InMemoryMailCache()
+            cache.write("ada") { put(CacheKind.Email, "e1", "ada") }
+            val removals = InMemoryStringMapStore().apply { write(mapOf("ada" to "")) }
+
+            MailServices(
+                logins,
+                stores = MailDeviceStores(cache = cache, removals = removals),
+            ).accounts.finishRemovals()
+
+            assertEquals(emptyList(), logins.logins())
+            assertEquals(emptyMap(), cache.readAll("ada", CacheKind.Email))
+            assertEquals(emptyMap(), removals.read())
         }
 
     @Test
@@ -117,6 +138,18 @@ class MailCacheUpkeepTest {
             MailServices(logins, host = MailPlatform(savedBehavior = { behavior })).accounts.remove("ada")
 
             assertEquals(mapOf("bob" to KeepMail.Month), behavior.behavior.keepMail)
+        }
+
+    @Test
+    fun removingAnAccountClearsWhatTheWebViewCachedFromMail() =
+        runTest {
+            val logins = InMemoryLoginStore()
+            logins.save(JmapLogin("ada", "https://mail.example.org/jmap/session", "ada@example.org", "Ada"), "secret")
+            var cleared = 0
+
+            MailServices(logins, host = MailPlatform(clearWebCache = { cleared++ })).accounts.remove("ada")
+
+            assertTrue(cleared > 0)
         }
 
     @Test

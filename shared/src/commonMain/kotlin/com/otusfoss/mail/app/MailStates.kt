@@ -1,6 +1,5 @@
 package com.otusfoss.mail.app
 
-import com.otusfoss.core.accounts.data.LoginOfferedAccounts
 import com.otusfoss.core.accounts.domain.ownAddresses
 import com.otusfoss.core.accounts.presentation.AccountsState
 import com.otusfoss.core.avatar.AvatarOptions
@@ -22,7 +21,6 @@ import com.otusfoss.mail.core.messages.presentation.MailEdits
 import com.otusfoss.mail.core.messages.presentation.MoveToasts
 import com.otusfoss.mail.core.settings.presentation.AddressPinsState
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
-import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.inbox.presentation.SavedViewsState
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
@@ -89,7 +87,7 @@ internal class MailStates(
     val addressPins = AddressPinsState(services.stores.addressPins)
 
     /** The templates Write inserts and Settings edits. */
-    val templates = TemplatesState(services.stores.templates)
+    val templates = services.kept.templates
 
     /** How long each account's mail stays on the device; a shorter time trims in [work]. */
     val storage = StorageState(behavior, services::storageUse, services::trimMail, services.work)
@@ -99,6 +97,9 @@ internal class MailStates(
         subscriptionsState(services, behavior) { accounts.accounts.map { it.id }.toSet() }
 
     fun cachedShipment(message: MailMessage) = services.bodies.cachedShipment(message)
+
+    /** The Email that the draft alerted as [emailId] while it waited offline has become, else [emailId]. */
+    suspend fun arrivedAs(emailId: String): String = services.drafts.list.arrivedAs(emailId) ?: emailId
 
     /** When the one-time codes in mail end, for the rows and the Read view. */
     val codeEnds = CodeEnds({ behavior.behavior.read.findDates }) { services.dates.kept.codeLifetime(it.key) }
@@ -126,19 +127,7 @@ internal class MailStates(
 
     val contributors: ContributorsState get() = services.contributors
 
-    val accounts: AccountsState =
-        AccountsState(
-            services.accounts,
-            scope,
-            services.signIns,
-            services.host.calendarLogins?.let(::LoginOfferedAccounts),
-        ) {
-            list.refreshAll()
-            outOfOffice.refresh()
-            contacts.reload()
-            folders.reload()
-            addressPins.reload()
-        }
+    val accounts: AccountsState = services.kept.accounts(::reloadForAccounts)
 
     /** Null where the platform has no instant pushes, which hides the Notifications page. */
     val notifications =
@@ -171,6 +160,16 @@ internal class MailStates(
             // On the relay route pages show images from the prefetch's cache, by its states.
             ReadRelay(services.remoteImages.images, services.stores.images.cache),
         )
+
+    /** Loads what differs by account again. */
+    private fun reloadForAccounts() {
+        list.refreshAll()
+        notifications?.reloadPreviews()
+        outOfOffice.refresh()
+        contacts.reload()
+        folders.reload()
+        addressPins.reload()
+    }
 
     /** The message's body without waiting for its inline images, which a reply does not quote. */
     suspend fun messageContent(message: MailMessage): MessageContent? =

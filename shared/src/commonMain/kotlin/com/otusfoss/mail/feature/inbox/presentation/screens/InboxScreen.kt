@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.inbox.presentation.screens
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.pages.components.SlidingOverlay
 import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
 import com.otusfoss.core.designsystem.shared.pages.elements.hiddenWhen
+import com.otusfoss.core.designsystem.shared.panels.components.ExpansionKeys
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.MessageActions
@@ -22,6 +24,7 @@ import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
+import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 import com.otusfoss.mail.feature.inbox.presentation.components.CategoryView
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxEmptyState
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxHeaderActions
@@ -29,7 +32,9 @@ import com.otusfoss.mail.feature.inbox.presentation.components.InboxLayers
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxPanel
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxPanelActions
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxResults
+import com.otusfoss.mail.feature.inbox.presentation.components.InboxRows
 import com.otusfoss.mail.feature.inbox.presentation.components.KeepRowsInUse
+import com.otusfoss.mail.feature.inbox.presentation.components.KeepSelectionListed
 import com.otusfoss.mail.feature.inbox.presentation.components.LoadedMail
 import com.otusfoss.mail.feature.inbox.presentation.components.OpenedMessage
 import com.otusfoss.mail.feature.inbox.presentation.components.PanelLook
@@ -71,18 +76,16 @@ fun InboxScreen(
     val activeFilters = rememberActiveFilters(filters, page.filterOptions, messages, dateFormatter)
     val loaded = LoadedMail(messages, sorted.listed, status)
     val headerActions = rememberHeaderActions(state, page, filters, loaded, rows, onOpenNavigation, dateFormatter)
+    rows.KeepSelectionListed(sorted.listed, state.matching)
     val selecting = rows.panelSelection(sorted.listed, state.matching)
-    val unreadCount = rememberUnreadCount(sorted.listed, status.loading)
+    val unreadCount = rememberUnreadCount(sorted.listed, state, status.loading)
     ProvideTextStyle(panelTextStyle()) {
         SlidingOverlay(
             rows.opened,
             Modifier.fillMaxSize(),
             base = {
-                ActionBarHost(
-                    bar = inboxBar(loaded, state, rows, messageActions, page, headerActions, dateFormatter),
-                    Modifier.listPage(covered = rows.opened != null),
-                    fades = false,
-                ) { barPadding ->
+                val bar = inboxBar(loaded, state, rows, messageActions, page, headerActions, dateFormatter)
+                QuickViewPage(headerActions, state, page.quick, rows, bar) { barPadding ->
                     UnderAccountSwitcher(page, headerActions.overlays, barPadding) { panelSize ->
                         // Message rows reach the screen edges so a swipe's color does; everything else keeps the inset.
                         PanelOverList(
@@ -121,11 +124,27 @@ fun InboxScreen(
     }
 }
 
-/** The page with the list. What an open message [covered], accessibility services skip too. */
+/**
+ * The page with the list over its [bar], into whose quick view a hardware keyboard can go, as a drag does for
+ * touch. What an open message covers takes no such key, and accessibility services skip it.
+ */
 @Composable
-private fun Modifier.listPage(covered: Boolean): Modifier =
-    // The control panel draws behind the status bar and pads itself.
-    fillMaxSize().belowControlPanel().hiddenWhen(covered)
+private fun QuickViewPage(
+    header: InboxHeaderActions,
+    state: InboxState,
+    quick: QuickViewContext,
+    rows: InboxRows,
+    bar: (@Composable () -> Unit)?,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val covered = rows.opened != null
+    ExpansionKeys(
+        header.expansion,
+        // The control panel draws behind the status bar and pads itself.
+        Modifier.fillMaxSize().belowControlPanel().hiddenWhen(covered),
+        enabled = !covered && header.keysOpenQuickView(state, quick, rows.selected.isNotEmpty()),
+    ) { ActionBarHost(bar, fades = false, content = content) }
+}
 
 /** Whether a delivery's mails share one row here, which a search and a folder pill never do. */
 private fun InboxContext.groupsParcels(state: InboxState): Boolean =

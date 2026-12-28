@@ -168,4 +168,11 @@ class SettledDatesTest {
             mail("Your tickets", "Your seat from CHF 49. Flights on 5 March 2027 at 07:00."),
             mail("Booking confirmed", "Your place is confirmed: 26 January 2027 at 18:00.", "", fromList = true),
         )
+
+    @Test
+    fun aMessageThatSomebodyGotBooksNothing() =
+        check(
+            mail("Hello", "You've got a message.\nThe price changes on 12 March 2027 at 09:00."),
+            mail("Hello", "You've got a table.\nDinner starts on 12 March 2027 at 19:00.", "Event 2027-03-12 19:00"),
+        )
 }

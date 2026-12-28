@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.files.PickedFile
 import com.otusfoss.mail.core.settings.domain.PhotoCleaning
 import com.otusfoss.mail.feature.compose.domain.cleanable
 import com.otusfoss.mail.feature.compose.domain.cleaned
+import com.otusfoss.mail.feature.compose.domain.typedByContent
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -28,15 +29,17 @@ class PhotoCleaningQuestion(
 
     /** [files] with each cleanable photo [PickedFile.cleaned] when the choice, or the answer, says so. */
     suspend fun cleanedAsChosen(files: List<PickedFile>): List<PickedFile> {
-        val photos = files.count { it.cleanable }
+        val chosen = choice()
+        val typed = if (chosen == PhotoCleaning.Never) files else files.map { it.typedByContent() }
+        val photos = typed.count { it.cleanable }
         if (photos == 0) return files
         val clean =
-            when (choice()) {
+            when (chosen) {
                 PhotoCleaning.Always -> true
                 PhotoCleaning.Never -> false
                 PhotoCleaning.Ask -> ask(photos)
             }
-        return if (clean) files.map { if (it.cleanable) it.cleaned() else it } else files
+        return if (clean) typed.map { if (it.cleanable) it.cleaned() else it } else files
     }
 
     private suspend fun ask(photos: Int): Boolean {

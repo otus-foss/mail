@@ -9,11 +9,9 @@ import kotlinx.datetime.LocalDate
  * not told the day of arrival, so the reader of a mail asks this.
  */
 internal fun saysPaidOn(mail: DateMail): Boolean {
-    val lines =
-        mail.foldedTexts.indices
-            .filter { PAID_LABEL_STEMS.containsMatchIn(mail.foldedTexts[it]) }
-            .flatMap { mail.bodies.getOrNull(it).orEmpty() }
-            .ofThisBill()
+    if (mail.foldedTexts.none(PAID_LABEL_STEMS::containsMatchIn)) return false
+    // Every part is read for money: a request may stand only in the part that names no payment.
+    val lines = mail.bodies.flatten().ofThisBill()
     val money = Money(lines)
     val billed = lines.billedOn(mail.arrived)
     var end = -1
@@ -29,7 +27,12 @@ internal fun saysPaidOn(mail: DateMail): Boolean {
 private fun DateLine.paidDay(arrived: LocalDate): LocalDate? {
     val label =
         (PAID_LABEL.find(folded) ?: PAID_WITH.find(folded))?.takeUnless { EARLIER_PAYMENT.containsMatchIn(folded) }
-    val date = label?.let { found -> dates.firstOrNull { it.range.first > found.range.last } } ?: return null
+    // "Paid on 3 January?" states no payment.
+    val date =
+        label
+            ?.let { found -> dates.firstOrNull { it.range.first > found.range.last } }
+            ?.takeUnless { wholeSentence(it.range).endsWith('?') }
+            ?: return null
     val days = date.readings.map { it.near(arrived) }
     return days.firstOrNull()?.takeIf { days.all { day -> day != null && day <= arrived } }
 }

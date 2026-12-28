@@ -23,17 +23,23 @@ import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.mail.core.text.textLinks
 
-/** [text] whose web and mail addresses open on a tap, underlined as in HTML mail. */
+/**
+ * [text] whose web and mail addresses open on a tap, underlined as in HTML mail. Without [opens] they only look so,
+ * for a place that takes no taps: a link would still open after a short drag over it.
+ */
 @Composable
 internal fun LinkedText(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
+    opens: Boolean = true,
 ) {
     val uriHandler = LocalUriHandler.current
     val color = OtusColors.accentLight
     Text(
-        remember(text, color, uriHandler) { linked(text, color) { openLink(uriHandler::openUri, it) } },
+        remember(text, color, uriHandler, opens) {
+            linked(text, color, { url: String -> openLink(uriHandler::openUri, url) }.takeIf { opens })
+        },
         modifier.keepHeldLinksClosed(),
         style = style,
     )
@@ -42,13 +48,17 @@ internal fun LinkedText(
 private fun linked(
     text: String,
     color: Color,
-    open: (String) -> Unit,
+    open: ((String) -> Unit)?,
 ): AnnotatedString {
-    val styles = TextLinkStyles(SpanStyle(color, textDecoration = TextDecoration.Underline))
+    val look = SpanStyle(color, textDecoration = TextDecoration.Underline)
     return buildAnnotatedString {
         append(text)
         textLinks(text).forEach { (range, url) ->
-            addLink(LinkAnnotation.Url(url, styles) { open(url) }, range.first, range.last + 1)
+            if (open == null) {
+                addStyle(look, range.first, range.last + 1)
+            } else {
+                addLink(LinkAnnotation.Url(url, TextLinkStyles(look)) { open(url) }, range.first, range.last + 1)
+            }
         }
     }
 }

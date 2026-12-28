@@ -22,7 +22,7 @@ internal fun datedSentences(text: String): List<Said> = dateLines(text).said()
 
 internal fun List<DateLine>.said(): List<Said> =
     flatMap { line ->
-        val days = line.dates.groupBy { line.sentenceText(it.range).trim() }
+        val days = line.dates.groupBy { line.wholeSentence(it.range) }
         line.sentences().map { sentence -> Said(sentence, days[sentence].orEmpty().map(line::named)) }
     }
 

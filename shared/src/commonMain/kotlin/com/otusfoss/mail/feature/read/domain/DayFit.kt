@@ -60,7 +60,7 @@ private fun closest(
     }
 }
 
-/** Both are wall-clock times of one day, so a clock change between them does not count. */
+/** Both are wall-clock times of neighboring events, so a clock change between them does not count. */
 private fun minutesBetween(
     from: LocalDateTime,
     to: LocalDateTime,

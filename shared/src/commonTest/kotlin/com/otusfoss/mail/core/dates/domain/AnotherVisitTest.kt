@@ -13,6 +13,16 @@ class AnotherVisitTest {
         )
 
     @Test
+    fun theLastClassOnANamedDayIsThatDaysClass() {
+        visitTakenBack(
+            "Your last class on 28 January has been cancelled.",
+            "Your last class on January 28 has been cancelled.",
+            "Ihr letzter Termin am Donnerstag, 28. Januar wurde abgesagt.",
+        )
+        check(DateCase("last class", "Your class is on 29 January. Your last class on 29 January has been cancelled."))
+    }
+
+    @Test
     fun somebodyElsesVisitWasCalledOff() =
         visitStays(
             "Le rendez-vous de Madame Petit est annulé, vous passerez donc en premier.",

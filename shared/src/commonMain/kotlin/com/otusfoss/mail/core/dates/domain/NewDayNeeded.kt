@@ -10,8 +10,12 @@ import com.otusfoss.mail.core.text.wholeWords
 internal fun saysNeedsNewDay(sentences: List<String>): Boolean =
     sentences.indices.any { index ->
         asksToArrangeAnotherDay(sentences[index]) &&
-            sentences.subList(maxOf(0, index - 1), index + 1).any { REASON.containsMatchIn(it) && !it.isSupposed() }
+            sentences.subList(maxOf(0, index - 1), index + 1).any(::givesAReason)
     }
+
+/** "Unfortunately, missed appointments are charged" is a rule for anyone and no news of this visit. */
+private fun givesAReason(sentence: String): Boolean =
+    REASON.containsMatchIn(sentence) && !sentence.isSupposed() && !ATTENDANCE_RULE.containsMatchIn(sentence)
 
 internal fun asksToArrangeAnotherDay(sentence: String): Boolean =
     ANOTHER_DAY.containsMatchIn(sentence) &&
@@ -32,6 +36,14 @@ private val ANOTHER_DAY =
             listOf("(?:neuen|anderen) (?:termin|tag)", "(?:une )?(?:autre|nouvelle) date") +
             listOf("(?:un'altra|una nuova) data", "nuovo appuntamento", "reprendre (?:un )?rendez-vous") +
             listOf("(?:call|phone|ring|contact|email) us to (?:rearrange|reschedule|rebook)"),
+    )
+
+private val ATTENDANCE_RULE =
+    wholeWords(
+        listOf("missed (?:appointments|sessions|lessons)", "no[- ]?shows?", "late cancell?ations?") +
+            listOf("versäumte[nr]? (?:termine|sitzungen|stunden)", "termine, die nicht") +
+            listOf("absences(?: non excusées)? (?:sont|seront) facturées", "rendez-vous (?:manqués|non honorés)") +
+            listOf("appuntamenti (?:persi|mancati|non disdetti)", "assenze (?:vengono|saranno|sono) addebitate"),
     )
 
 private val REASON =

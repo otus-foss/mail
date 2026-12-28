@@ -8,6 +8,8 @@ import com.otusfoss.mail.core.dates.domain.FoundDates
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.dates.domain.Withdrawal
 import com.otusfoss.mail.core.dates.domain.record
+import com.otusfoss.mail.testing.FakeMailServer
+import com.otusfoss.mail.testing.emailAt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -18,8 +20,10 @@ import kotlinx.datetime.plus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The Remind me sheet opened from a list reads the row as the list has it now. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,6 +34,26 @@ class RemindRowTest {
 
     @AfterTest
     fun resetMain() = Dispatchers.resetMain()
+
+    @Test
+    fun mailInAFolderBelowTrashOffersNoReminder() =
+        runTest {
+            val folders =
+                """{"id": "a", "name": "Inbox", "role": "inbox"}, {"id": "t", "name": "Trash", "role": "trash"},
+                {"id": "u", "name": "Old", "parentId": "t"}"""
+            val scene = TicketScene(backgroundScope, TicketDevice(FakeMailServer(folders, emailAt("m1", 9))))
+            scene.open("m1")
+            val reminders =
+                assertNotNull(
+                    scene.states.list
+                        .messageActions(scene.feed)
+                        .reminders,
+                )
+            val row = scene.row("m1")
+
+            assertTrue(reminders.can(row))
+            assertFalse(reminders.can(row.copy(location = row.location.copy(mailboxId = "u"))))
+        }
 
     @Test
     fun theDayBeforeGoesWhenAMailThatArrivesSaysTheBillIsPaid() =

@@ -10,18 +10,20 @@ import kotlinx.datetime.LocalTime
  *
  * Only mail of the same login, from the same verified domain, that arrived later takes a date back,
  * and only one with a [MailDate.booking]. It does so by giving that booking a date the earlier mail
- * does not have, or by calling it off. A date the later mail repeats stays. The work grows with the
- * number of records and not with its square, since one sender can send thousands.
+ * does not have, or by calling it off. A date the later mail repeats stays, also one it repeats as a
+ * day alone, which then has the earlier mail's hour. The work grows with the number of records and
+ * not with its square, since one sender can send thousands.
  */
 fun datesThatCount(
     records: Map<MessageKey, DateRecord>,
     decisions: Map<MessageKey, DateDecision>,
 ): Map<MessageKey, List<MailDate>> {
-    val takenBack = takenBack(records)
+    val timed = records.withBookedHours()
+    val takenBack = takenBack(timed)
     val found =
-        records.mapValues { (mail, record) ->
+        timed.mapValues { (mail, record) ->
             record.found.dates.filterNot { date ->
-                date.bookings.any { TakenBack(mail, it, date.slot) in takenBack }
+                date.isTakenBack { TakenBack(mail, it, date.slot) in takenBack }
             }
         }
     val decided = decisions.mapNotNull { (mail, decision) -> decision.dates?.let { mail to it } }
@@ -43,8 +45,14 @@ private data class Slot(
 
 private val MailDate.slot: Slot get() = Slot(day, time)
 
-/** What a later mail can name this date by: its booking number, and the uid of its calendar file. */
-private val MailDate.bookings: List<String> get() = listOfNotNull(booking, uid?.let(::fileBooking)).distinct()
+private val MailDate.seats: List<String> get() = listOfNotNull(booking) + alsoBooked
+
+/** What a later mail can name this date by: its booking numbers, and the uid of its calendar file. */
+private val MailDate.bookings: List<String> get() = (seats + listOfNotNull(uid?.let(::fileBooking))).distinct()
+
+/** A date of several seats stands while one of them does, unless its calendar file's event is taken. */
+private fun MailDate.isTakenBack(taken: (String) -> Boolean): Boolean =
+    uid?.let { taken(fileBooking(it)) } == true || (seats.isNotEmpty() && seats.all(taken))
 
 /** A date a later mail took back from [mail]. */
 private data class TakenBack(
@@ -60,6 +68,60 @@ private class BookingMention(
     val slots: Set<Slot>,
     val calledOff: Set<LocalDate?>,
 )
+
+/** A day of a booking, on which an hour can be known. */
+private data class DayOfBooking(
+    val of: BookingOf,
+    val day: LocalDate,
+)
+
+/**
+ * These records, in which a booked date without a time has the one that the newest earlier mail of
+ * the booking gave that day. Two times for the day settle none, and a mail that has a time of its
+ * own for the day keeps its other date there apart.
+ */
+private fun Map<MessageKey, DateRecord>.withBookedHours(): Map<MessageKey, DateRecord> {
+    val known = mutableMapOf<DayOfBooking, MailDate?>()
+    val timed = toMutableMap()
+    entries.groupBy { it.value.arrived }.entries.sortedBy { it.key }.forEach { (_, together) ->
+        together.forEach { (mail, record) -> timed[mail] = record.withHoursOf(mail, known) }
+        known.putAll(
+            together
+                .flatMap { (mail, record) -> record.timedDays(mail) }
+                .groupBy({ it.first }, { it.second })
+                .mapValues { (_, same) -> same.distinctBy { it.time }.singleOrNull() },
+        )
+    }
+    return timed
+}
+
+private fun DateRecord.dayOfBooking(
+    mail: MessageKey,
+    date: MailDate,
+): DayOfBooking? {
+    val domain = sender ?: return null
+    return date.booking?.let { DayOfBooking(BookingOf(mail.loginId, domain, it), date.day) }
+}
+
+private fun DateRecord.timedDays(mail: MessageKey): List<Pair<DayOfBooking, MailDate>> =
+    found.dates
+        .filter { it.time != null }
+        .mapNotNull { date -> dayOfBooking(mail, date)?.let { it to date } }
+
+private fun DateRecord.withHoursOf(
+    mail: MessageKey,
+    known: Map<DayOfBooking, MailDate?>,
+): DateRecord {
+    if (found.dates.none { it.time == null && it.booking != null }) return this
+    val own = timedDays(mail).mapTo(mutableSetOf()) { it.first }
+    val dates =
+        found.dates.map { date ->
+            val day = date.takeIf { it.time == null }?.let { dayOfBooking(mail, it) }
+            val earlier = day?.takeUnless { it in own }?.let(known::get)
+            earlier?.let { date.copy(time = it.time, offset = it.offset, minutes = it.minutes) } ?: date
+        }
+    return copy(found = found.copy(dates = dates))
+}
 
 private fun takenBack(records: Map<MessageKey, DateRecord>): Set<TakenBack> =
     records.entries

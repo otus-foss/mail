@@ -63,6 +63,35 @@ class MailNotificationsTest {
     }
 
     @Test
+    fun aFloodedAccountMakesRoomForTheOthers() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        // Robolectric holds an app to 25 notifications, as Android 11 does.
+        shadowOf(manager).setEnforceMaxNotificationLimit(true)
+        val alerts = MailNotifications(app) { PreviewChoices() }
+        alerts.show((1..50).map { mail("junk$it", login = "eve") })
+        alerts.show(listOf(mail("bank")))
+
+        val shown = alerts.showing()
+        assertTrue(AlertedMail("ada", "bank") in shown)
+        assertEquals(MOST_ALERTS, shown.size)
+        // The oldest of the flood went.
+        assertTrue(AlertedMail("eve", "junk50") in shown)
+        assertFalse(AlertedMail("eve", "junk1") in shown)
+    }
+
+    @Test
+    fun anIdWithASlashStillNamesItsAlert() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val alerts = MailNotifications(app) { PreviewChoices() }
+        alerts.show(listOf(mail("a/b")))
+        assertEquals(setOf(AlertedMail("ada", "a/b")), alerts.showing())
+
+        alerts.forget("ada")
+
+        assertEquals(emptyList<String>(), manager.activeNotifications.map { it.tag })
+    }
+
+    @Test
     fun aDraftThatCameBackHasNoButtons() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val alerts = MailNotifications(app, chosenActions = { listOf(MailAction.Read) }) { PreviewChoices() }
@@ -151,17 +180,14 @@ class MailNotificationsTest {
         val notifications = MailNotifications(app) { PreviewChoices() }
         // The reminder and the code are the oldest, and stay.
         val kept = listOf(arrived(0).copy(returned = true), arrived(1).copy(code = "123456"))
-        notifications.show(kept + (2..48).map(::arrived))
-        assertEquals(50, manager.activeNotifications.size)
-        notifications.show(listOf(arrived(49, login = "bob"), arrived(50, login = "bob")))
-        val expected = listOf(0, 1) + (5..48)
+        notifications.show(kept + (2..19).map(::arrived))
+        assertEquals(MOST_ALERTS, notifications.showing().size)
+        notifications.show(listOf(arrived(20, login = "bob"), arrived(21, login = "bob")))
+        val expected = listOf(0, 1) + (4..19)
         assertEquals(
-            expected.map { "ada/m$it" }.toSet() + setOf("ada", "bob/m49", "bob/m50", "bob"),
+            expected.map { "ada/m$it" }.toSet() + setOf("ada", "bob/m20", "bob/m21", "bob"),
             manager.activeNotifications.map { it.tag }.toSet(),
         )
-        // Android counts the standing summary twice while it is posted again, so it takes a slot too.
-        notifications.show(listOf(arrived(51)))
-        assertEquals(49, manager.activeNotifications.size)
     }
 
     @Test
@@ -169,7 +195,7 @@ class MailNotificationsTest {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         MailNotifications(app) { PreviewChoices() }.show((1..60).map(::arrived))
         assertEquals(
-            (12..60).map { "ada/m$it" }.toSet() + "ada",
+            (41..60).map { "ada/m$it" }.toSet() + "ada",
             manager.activeNotifications.map { it.tag }.toSet(),
         )
     }

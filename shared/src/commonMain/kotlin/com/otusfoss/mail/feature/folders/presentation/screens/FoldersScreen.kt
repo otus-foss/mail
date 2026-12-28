@@ -79,10 +79,7 @@ fun FoldersScreen(
         FolderTreeState(
             collapsed,
             { collapsed = it },
-            state.listActions(colors, rules::chipLines, onOpenFolder) {
-                dialog =
-                    it
-            },
+            state.listActions(colors, rules::chipLines, onOpenFolder) { dialog = it },
         )
     Subpage(
         FOLDERS_TITLE,
@@ -119,7 +116,8 @@ fun FoldersScreen(
         }
     }
     dialog?.let { open ->
-        FolderDialogs(open, state.account(open.accountId), folderActions(state, colors, rules, known)) { dialog = it }
+        val actions = folderActions(state, colors, rules, known)
+        FolderDialogs(open, state.account(open.accountId), actions, state.settled()) { dialog = it }
     }
     RulesReplaceDialog(rules)
 }

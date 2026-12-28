@@ -20,6 +20,17 @@ internal fun MailDates.datesFrom(day: LocalDate): Map<MessageKey, List<MailDate>
         .mapValues { (_, dates) -> dates.filter { it.day >= day } }
         .filterValues { it.isNotEmpty() }
 
+/**
+ * The days that mail which arrived after one of [mails] names, past ones too: a newer day of a
+ * conversation replaces a coming one, also once it is over.
+ */
+internal fun MailDates.namedSince(mails: Set<MessageKey>): Map<MessageKey, List<MailDate>> {
+    val oldest = mails.mapNotNull { shown.records[it]?.arrived }.minOrNull() ?: return emptyMap()
+    return shown.records
+        .filterValues { it.arrived > oldest && it.found.dates.isNotEmpty() }
+        .mapValues { it.value.found.dates }
+}
+
 /** What each mail takes back from the older mail of its conversation, for those that do. */
 internal val MailDates.withdrawing: Map<MessageKey, List<Withdrawal>>
     get() = shown.records.mapValues { it.value.found.withdrawals }.filterValues { it.isNotEmpty() }
@@ -42,4 +53,15 @@ internal fun MailDates.lastDay(
 ): LocalDate? {
     val found = shown.records[mail]?.found?.dates
     return (named + found.orEmpty()).map { it.day }.plus(listOfNotNull(before?.until)).maxOrNull()
+}
+
+/**
+ * Whether this device added the event of [mail]'s calendar file, so that the card may take it out
+ * again. A mail that gives no date from its file has no record to ask, and counts as added.
+ */
+fun MailDates.addedFile(mail: MessageKey): Boolean {
+    val uids = get(mail).mapNotNull { it.uid }
+    return uids.isEmpty() ||
+        uids.any { added(mail.loginId, shown.records[mail]?.sender, it) } ||
+        decisions[mail]?.events.orEmpty().any { it.written }
 }

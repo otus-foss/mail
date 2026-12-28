@@ -152,17 +152,20 @@ private val AMOUNT = wholeWords(listOf("amount due", "balance due"))
 /** What before "by" or "bis" makes it a booking, an offer's end or a period. */
 private val NO_DEADLINE =
     wholeWords(
-        listOf("order", "book", "buy", "bestellen(?: sie)?", "commandez", "ordina", "gültig", "valid") +
+        listOf(TO_ORDER, "book", "buy", "bestellen(?: sie)?", "commandez", "ordina", "gültig", "valid") +
             listOf("valable", "valido", "geöffnet", "open") +
             listOf("zeitraum", "period", "periode", "periodo"),
     )
 
 /** The phrases on this line that a due date may follow. */
-internal fun DateLine.dueCues(): List<Cue> =
-    places(DUE)
+internal fun DateLine.dueCues(): List<Cue> {
+    val due = places(DUE)
+    val sums = due.filter { AMOUNT.matches(folded.substring(it)) }
+    return due
         .filterNot(::meansTwo)
         .filterNot { folded.substring(it).endsWith("due") && DUE_TO.matchesAt(folded, it.last + 1) }
-        .map { Cue(DateKind.Due, it, amount = AMOUNT.matches(folded.substring(it))) } +
+        // The "due" inside "amount due" announces a sum as much as the whole phrase does.
+        .map { cue -> Cue(DateKind.Due, cue, amount = sums.any { it.last == cue.last }) } +
         places(WITH_COLON).filter { hasColonAfter(it) || isRightBeforeADate(it) }.map { Cue(DateKind.Due, it) } +
         places(LABELS).filter(::isLabel).map { Cue(DateKind.Due, it, labelNeed(it)) } +
         spanCues(DateKind.Due, DEADLINE_TO, IS, MOST_BETWEEN, OTHER_CLAUSE) +
@@ -179,6 +182,7 @@ internal fun DateLine.dueCues(): List<Cue> =
         places(PREPOSITIONS)
             .filterNot { NO_DEADLINE.containsMatchIn(wordBefore(it)) }
             .map { Cue(DateKind.Due, it, Need.Asking) }
+}
 
 /** The phrases on this line that a due date may stand before. */
 internal fun DateLine.dueAfterCues(): List<Cue> = cues(DateKind.Due, AFTER)

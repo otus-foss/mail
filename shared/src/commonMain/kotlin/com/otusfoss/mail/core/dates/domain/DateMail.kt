@@ -36,7 +36,7 @@ class DateMail(
 }
 
 /** Raise it whenever the rules change, so mail on the device is read again. */
-const val DATE_FINDER_VERSION = 2
+const val DATE_FINDER_VERSION = 3
 
 /**
  * The dates [mail] states beside a phrase that says what they are for, soonest first, at most one
@@ -63,22 +63,35 @@ private fun datesUnder(
     if (mentions.isEmpty()) return emptyList()
     val dueAhead = mentions.any { it.kind == DateKind.Due && it.days.any { day -> day > mail.arrived } }
     // A new day for a visit outweighs the words that called the old one off, unless it is cancelled in its turn.
-    val moved = mentions.any { it.anew }
-    val again = if (moved) daysCancelledAgain(lines.said(), mail.arrived) else emptyList()
+    val newDays = mentions.filter { it.anew }.flatMapTo(mutableSetOf()) { it.days }
+    val moved = newDays.isNotEmpty()
+    val newTimes = mentions.filter { it.anew }.mapNotNullTo(mutableSetOf()) { it.time?.start }
+    val again = if (moved) daysCancelledAgain(lines.said(), newDays, newTimes, mail.arrived) else emptyList()
     val advert = DateKind.Due.takeIf { isJobAdvert(title, lines) }
     val off = if (moved) null else saysOff(title, lines, mail.arrived)
     val ruledOut = ruledOut(title, lines, mail.fromList, dueAhead) + listOfNotNull(advert)
-    val standing = mentions.filterNot { it.kind in ruledOut || (it.kind == DateKind.Event && isGone(it, off, again)) }
+    val firstDay = mentions.filter { it.earliest && it.kind == DateKind.Event }.flatMap { it.days }.minOrNull()
+    val standing =
+        mentions.filterNot { it.kind in ruledOut || (it.kind == DateKind.Event && isGone(it, off, again, firstDay)) }
     val billed by lazy { billedMonth(mail.subject.folded(), lines.distinctSentences()) }
     return agreed(standing, mail.arrived).map { if (it.kind == DateKind.Due) it.copy(billed = billed) else it }
 }
 
-/** Whether a visit is called off. After a move, [off] is null and only the new day stands. */
+/**
+ * Whether a visit is called off. A stay's check-out goes with its [firstDay]. After a move, [off] is
+ * null and only the new day stands.
+ */
 private fun isGone(
     visit: Mention,
     off: Taken?,
     again: List<LocalDate>,
-): Boolean = off?.takes(visit.days) ?: (!visit.anew || visit.days.any(again::contains))
+    firstDay: LocalDate?,
+): Boolean {
+    if (off == null) return !visit.anew || visit.days.any(again::contains)
+    return off.takes(if (visit.endsAStay()) visit.days + listOfNotNull(firstDay) else visit.days)
+}
+
+private val A_LAST_DAY = Regex("""(?<![\p{L}])(?:check[- ]?out|abreise)(?![\p{L}])""")
 
 /** What the phrases of each source say, and what the mail says as a whole when they name no visit. */
 private fun stated(
@@ -92,12 +105,30 @@ private fun stated(
                     lines.distinct().any { SUBSCRIPTION.containsMatchIn(it.folded) }
             mentions(lines, context.renewing(renews))
         }
-    val all = if (said.any { it.kind == DateKind.Event }) said else said + visitsOfTheMail(sources, context)
+    val all =
+        if (said.any { it.kind == DateKind.Event }) {
+            said.fromTheStaysFirstDay(sources.flatten(), context)
+        } else {
+            said + visitsOfTheMail(sources, context)
+        }
     // The blocks are read for their times only when a visit still lacks one.
     if (all.none { it.kind == DateKind.Event && it.time == null }) return all
     val times = timesUnderDays(sources.flatten(), context)
     return all.map { it.timedBy(times) }
 }
+
+/** "Check-out: 10 March" under "your room from 3 to 10 March" repeats the stay's end, so it starts on the 3rd. */
+private fun List<Mention>.fromTheStaysFirstDay(
+    lines: List<DateLine>,
+    context: SourceContext,
+): List<Mention> {
+    val (visits, others) = partition { it.kind == DateKind.Event }
+    if (!visits.all { it.endsAStay() }) return this
+    val stays = writtenStays(lines, context, visits.flatMapTo(mutableSetOf()) { it.days })
+    return if (stays.isEmpty()) this else others + stays
+}
+
+private fun Mention.endsAStay(): Boolean = A_LAST_DAY.containsMatchIn(words.text.folded())
 
 /** The visit the mail as a whole tells of, or else the new day it gives one. */
 private fun visitsOfTheMail(

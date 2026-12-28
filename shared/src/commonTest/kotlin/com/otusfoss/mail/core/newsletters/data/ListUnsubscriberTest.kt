@@ -48,12 +48,14 @@ class ListUnsubscriberTest {
                 Result.success(SentMessage("ada", "s1", "sub1"))
             },
             AvatarDomainResolver { host -> host.split('.').takeLast(2).joinToString(".") },
-            OneClickPost(
-                MockEngine { request ->
-                    posts += request.url.toString()
-                    respond("")
-                },
-            ),
+            mark = {},
+            post =
+                OneClickPost(
+                    MockEngine { request ->
+                        posts += request.url.toString()
+                        respond("")
+                    },
+                ),
         )
 
     @Test
@@ -121,6 +123,20 @@ class ListUnsubscriberTest {
             assertEquals(UnsubscribeResult.Done, unsubscriber.unsubscribe(unconfirmed, how))
             assertEquals(listOf(web), posts)
             assertTrue(sent.isEmpty(), "Only a sender the server confirmed is written to: $sent")
+        }
+
+    @Test
+    fun atASharedMailProviderOnlyTheSendersOwnAddressGetsMail() =
+        runTest {
+            val club =
+                newsletter.copy(sender = MailSender("Choir", "choir@gmail.com", brandDomain = "gmail.com"))
+            val stranger = Unsubscribe(web, mail = "mailto:someone.else@gmail.com")
+            assertEquals(UnsubscribeResult.OpenLink(web), unsubscriber.unsubscribe(club, stranger))
+            assertTrue(sent.isEmpty(), "Another person at the provider gets no mail: $sent")
+
+            val own = Unsubscribe(web, mail = "mailto:Choir@gmail.com")
+            assertEquals(UnsubscribeResult.Done, unsubscriber.unsubscribe(club, own))
+            assertEquals(listOf("Choir@gmail.com"), sent.single().to.map { it.address })
         }
 
     @Test

@@ -37,9 +37,15 @@ class NotificationSettingsState(
     /** Saves the choice before showing it, so one the store refuses never shows as made. */
     fun choosePreviews(change: (PreviewChoices) -> PreviewChoices) {
         val store = previewStore ?: return
-        val chosen = change(previews ?: PreviewChoices())
+        // Removing an account drops its choices from the store, so a change starts from what it holds.
+        val chosen = change(store.read())
         store.write(chosen)
         previews = chosen
+    }
+
+    /** Reads the choices again, after an account came or went. */
+    fun reloadPreviews() {
+        previews = previewStore?.read()
     }
 
     var distributors: List<PushDistributor> by mutableStateOf(emptyList())

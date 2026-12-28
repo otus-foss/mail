@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.compose.presentation
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.mail.core.reminders.presentation.NO_REMINDER
 import com.otusfoss.mail.feature.compose.domain.OutboxEntry
 import com.otusfoss.mail.feature.compose.domain.SentReminders
 import kotlinx.coroutines.CoroutineScope
@@ -44,8 +45,5 @@ internal class ReminderToasts(
     }
 }
 
-/** For a message that went. */
+/** For a message that went. A scheduled one, which has not gone yet, says [NO_REMINDER]. */
 private const val SENT_ONLY = "Sent, but couldn't set the reminder"
-
-/** For a scheduled message, which has not gone yet. */
-private const val NO_REMINDER = "Couldn't set the reminder"

@@ -13,7 +13,7 @@ Requires JDK 21, Python 3.11+, the Android SDK, and an core checkout at `../core
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-quality.txt
-git config --local core.hooksPath .githooks
+cp .githooks/commit-msg .githooks/pre-commit .git/hooks/
 ```
 
 `requirements-quality.txt` also installs the APNs bridge's packages, so `pushBridgeTest` can run.
@@ -34,8 +34,8 @@ Use `:shared:testAndroidHostTest --tests '<fully qualified class>'` for shared t
 | `checkTests` | Shared's host tests and the app's unit tests, screenshot tests included |
 | `checkAll` | all three |
 
-`architectureTest` runs Mail's own tool tests in `tools/tests`: the nightly version and release
-notes, and that only the signing step gets the nightly key.
+`architectureTest` runs Mail's own tool tests in `tools/tests`: the live-server harness and the
+sender categories.
 
 ## iOS
 
@@ -60,7 +60,8 @@ This checks the Kotlin sources and platform bindings; it does not link or run th
 
 The `quality` workflow's `check` job runs `checkAll` as four parallel jobs: `checkTooling`,
 `checkAndroidBuild`, and `checkTests` in two shards that split the test classes by name. A fifth
-job builds the release APK, and the `apk-size` job comments its size against the latest nightly.
+job builds the unsigned nightly APK, and the `apk-size` job compares the compressed size of its files
+with the latest nightly's, leaving out the signature and the changelog.
 The `ios` job runs Swift formatting and lint plus a simulator build on macOS 15 with Xcode 26.3;
 Compose Multiplatform links symbols from the iOS 26 SDK, so Xcode 16 cannot link the app. The
 simulator build verifies compilation without device signing and targets `arm64`, matching the
@@ -91,6 +92,7 @@ go to `build/reports/kover/htmlCoverage/` and `build/reports/kover/reportCoverag
 ## Context-panel tests
 
 Run `./gradlew :androidApp:testDebugUnitTest` for local Android UI checks. Native-graphics
-screenshots are written to `androidApp/build/reports/context-panel/`; physical-device testing is
-still required. Inbox matching tests run via `:shared:testAndroidHostTest`, also included in
-`checkAll` and CI. Inbox UI screenshots are written to `androidApp/build/reports/inbox/`.
+screenshots are compared with `androidApp/src/test/screenshots/`, and `-Proborazzi.record` writes
+new ones; physical-device testing is still required. Inbox matching tests run via
+`:shared:testAndroidHostTest`, also included in
+`checkAll` and CI.

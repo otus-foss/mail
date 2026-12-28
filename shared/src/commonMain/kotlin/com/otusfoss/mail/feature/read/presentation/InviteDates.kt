@@ -44,13 +44,14 @@ internal class InviteDates(
 /** "12:30 to 13:30". */
 internal fun EventTime.clock(): String = "${clockTime(start.time)} to ${clockTime(end.time)}"
 
-/** The lines under the time of an invite that still stands: what changed, where, and how often. */
+/** The lines under the time of an invite that still stands: what changed, where, how often, and who hears. */
 internal fun Invite.lines(dates: InviteDates): List<String> =
     listOfNotNull(
         movedFrom?.let { "Moved from ${dates.start(it)}" },
         elsewhere?.let { "${clockTime(it.start)} to ${clockTime(it.end)} in ${it.city}" },
         place,
         repeat?.label,
+        replyTo?.let { "Your answer goes to $it" },
     )
 
 private val EventRepeat.label: String

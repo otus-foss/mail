@@ -12,6 +12,7 @@ import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.keyword
 import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.AnsweredMessage
+import kotlinx.coroutines.CancellationException
 
 /**
  * Deletes a sent draft's earlier copy [draftId] and marks the message it [answered] through
@@ -29,6 +30,17 @@ internal suspend fun MailAccount.tidySent(
         jmapCallOr(Unit) { connection.call(SetMethod(EmailType, id, destroy = listOf(draftId))) }
     }
     if (answered != null) changes.mark(login.id, answered, on = true)
+}
+
+/** Runs [tidy] with nobody waiting for it; what it leaves behind is only a duplicate. */
+internal suspend fun quietly(tidy: suspend () -> Unit) {
+    try {
+        tidy()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        // The message went, so a failure here must not end the app.
+    }
 }
 
 /** Whether [emailId] is still a draft on the server; false when it is gone or the server cannot say. */

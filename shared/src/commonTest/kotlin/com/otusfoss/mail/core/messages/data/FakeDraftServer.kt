@@ -41,7 +41,7 @@ internal class FakeDraftServer : DraftRepository {
         emailId: String,
     ): Result<Unit> {
         discards += accountId to emailId
-        val failed = failure ?: return Result.success(Unit)
+        val failed = failure ?: MailFailure.NotPermitted.takeIf { accountId == refused } ?: return Result.success(Unit)
         return Result.failure(DraftException(DraftFailure.Mail(failed)))
     }
 }

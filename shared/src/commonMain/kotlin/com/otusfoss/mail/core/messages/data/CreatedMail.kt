@@ -26,7 +26,7 @@ internal suspend fun MailAccount.createdSince(
     since: String,
     beforePage: () -> Unit = {},
 ): CreatedMail? =
-    emailChangePages(since, MAX_CHANGES, beforePage)
+    emailChangePages(since, MAX_CHANGES, beforePage = beforePage)
         ?.let { pages -> CreatedMail(pages.last().newState, pages.flatMap { it.created }) }
 
 /** An account further behind is read another way. */

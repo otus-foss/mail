@@ -14,6 +14,8 @@ internal actual fun markUsed(file: Path) {
     File(file.toString()).setLastModified(System.currentTimeMillis())
 }
 
+internal actual fun usableBytes(folder: Path): Long = File(folder.toString()).usableSpace
+
 /** A rename, since kotlinx-io's atomic move needs `java.nio.file`, which Android has only from API 26. */
 internal actual fun moveFile(
     source: Path,

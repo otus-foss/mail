@@ -117,10 +117,16 @@ internal fun tellsOfTrouble(sentences: List<String>): Boolean {
         sentences
             .map { ONCE_BETTER.replace(AS_SOON_AS.replace(it, " "), "$1 ") }
             .filterNot { it.isSupposed() || AN_OFFER.containsMatchIn(it) }
-            .map(::withEachDaySpoken)
+            .map { withEachDaySpoken(withoutTheWeekOfACall(it)) }
     val signs = Sign.entries.filter { sign -> told.any { it.shows(sign) } }.toSet()
     return signs.size > 1 && signs.any { it.ofTheVisit } && signs != REFUND_ON_ITS_WAY
 }
+
+/** "I'll call you next week" says when the call comes, not when the visit is. */
+private fun withoutTheWeekOfACall(sentence: String): String =
+    if (Sign.InTouch.isIn(sentence)) NEXT_WEEK.replace(sentence, " ") else sentence
+
+private val NEXT_WEEK = sign("""(?:following|next) week|nächste[nr]? woche|semaine prochaine|prossima settimana""")
 
 /** "Isn't Thursday a holiday?" says no to no day, and neither does "on Thursday not before noon". */
 private fun String.shows(sign: Sign): Boolean =

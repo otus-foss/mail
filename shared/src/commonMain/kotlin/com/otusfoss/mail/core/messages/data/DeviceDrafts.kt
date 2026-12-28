@@ -50,7 +50,7 @@ class DeviceDrafts(
         DeviceDraftList(shelf) { loginId, id -> turns.of(loginId).withLock { discard(loginId, id, shelf.all()[id]) } }
 
     /** Hands waiting drafts to the outbox as they are sent, and takes them back on Undo. */
-    val outbox: HandedDrafts = OutboxDrafts(shelf, turns)
+    val outbox: HandedDrafts = OutboxDrafts(shelf, turns, ::keep)
 
     override suspend fun withCurrentId(
         accountId: String,
@@ -72,11 +72,10 @@ class DeviceDrafts(
                     waiting,
                     draft.emailId,
                 ).then { server.save(copy.copy(emailId = it)) }
+            if (waiting == null && result.isSuccess) shelf.supersede(draft.emailId)
             when {
                 result.isUnreachable -> {
-                    val kept = shelf.keep(waiting?.id ?: newId(), copy.withoutUnuploaded())
-                    follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), kept)
-                    Result.success(kept)
+                    wait(draft, copy, waiting, otherwise = result)
                 }
 
                 result.isSuccess -> {
@@ -91,6 +90,12 @@ class DeviceDrafts(
                     result
                 }
             }
+        }
+
+    override suspend fun keep(draft: Draft): String =
+        turns.of(draft.accountId).withLock {
+            val waiting = draft.emailId?.let { shelf.all()[it] }?.takeUnless { it.discarded }
+            wait(draft, draft.copy(emailId = shelf.serverCopy(draft.emailId, waiting)), waiting).getOrThrow()
         }
 
     override suspend fun discard(
@@ -121,6 +126,25 @@ class DeviceDrafts(
         turns.of(loginId).withLock { shelf.change { all -> all.filterValues { it.loginId != loginId } } }
     }
 
+    /**
+     * Keeps [copy], which names the server's copy [draft] replaces, under [waiting]'s id or a new
+     * one, and returns that id. For a save, which counts as made only once the device stored the
+     * draft, [otherwise] is returned when it could not, and nothing is kept.
+     */
+    private suspend fun wait(
+        draft: Draft,
+        copy: Draft,
+        waiting: WaitingDraft?,
+        otherwise: Result<String>? = null,
+    ): Result<String> {
+        val id = waiting?.id ?: newId()
+        val stored = shelf.keep(id, copy.withoutUnuploaded(), onlyStored = otherwise != null)
+        if (!stored && otherwise != null) return otherwise
+        if (waiting == null) shelf.supersede(draft.emailId)
+        follower.follow(draft.accountId, setOfNotNull(draft.emailId, copy.emailId), id)
+        return Result.success(id)
+    }
+
     /** Sends [due] in order; true when the server could not be reached. */
     private suspend fun send(due: List<WaitingDraft>): Boolean {
         for (listed in due) {
@@ -140,11 +164,9 @@ class DeviceDrafts(
                 }
 
                 result.isSuccess || waiting.discarded -> {
-                    follower.follow(
-                        waiting.loginId,
-                        setOfNotNull(waiting.id, waiting.draft.emailId),
-                        result.getOrNull(),
-                    )
+                    // A refused discard leaves the server's copy, which keeps what the draft had.
+                    val left = if (result.isSuccess) result.getOrNull() else waiting.draft.emailId
+                    follower.follow(waiting.loginId, setOfNotNull(waiting.id, waiting.draft.emailId), left)
                     shelf.arrive(waiting.id, result.getOrNull())
                 }
             }
@@ -164,13 +186,16 @@ class DeviceDrafts(
         waiting: WaitingDraft?,
     ): Result<Unit> {
         val replaced = shelf.serverCopy(id, waiting)
+        if (waiting == null) shelf.supersede(id)
         val entry = waiting?.id ?: newId()
-        follower.follow(loginId, setOfNotNull(id, replaced), to = null)
         if (replaced != null) shelf.keep(entry, Draft(loginId, emailId = replaced), discarded = true)
+        // The server's copy keeps what the draft had until the server has destroyed it.
+        follower.follow(loginId, setOfNotNull(id, replaced), to = replaced)
         val result =
             copyStillDraft(loginId, replaced).then { copy ->
                 copy?.let { server.discard(loginId, it) } ?: Result.success(Unit)
             }
+        if (result.isSuccess) follower.follow(loginId, setOfNotNull(replaced), to = null)
         if (!result.isUnreachable) shelf.change { it - entry }
         return if (result.isUnreachable) Result.success(Unit) else result
     }

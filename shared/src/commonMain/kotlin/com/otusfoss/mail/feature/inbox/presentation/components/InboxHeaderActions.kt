@@ -16,6 +16,7 @@ import com.otusfoss.mail.feature.inbox.domain.countScope
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
+import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 
 /**
  * Closes [state]'s search and the keyboard, also on system back while searching, and turns off the
@@ -51,6 +52,18 @@ internal class InboxHeaderActions(
     private val searchChanges: SearchFilterChanges,
     private val people: () -> FilterPeople,
 ) {
+    /**
+     * Whether a keyboard may open the quick view: [quick] holds something, and no search, selection,
+     * or account switcher has the panel.
+     */
+    fun keysOpenQuickView(
+        state: InboxState,
+        quick: QuickViewContext,
+        selecting: Boolean,
+    ): Boolean =
+        !state.searching && !selecting && !overlays.accountsOpen &&
+            (quick.modules.isNotEmpty() || quick.targets.isNotEmpty())
+
     /** Whether an overlay or the grown panel covers the list. */
     fun covers(state: InboxState): Boolean = overlays.cover(state) || expansion.expanded
 

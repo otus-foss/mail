@@ -26,7 +26,17 @@ internal fun pageFiles(
     content: MessageContent?,
 ): List<MailAttachment>? {
     val invites = !lines.inJunk(page) && !lines.act.invites.missing(page.id)
-    return content?.attachments?.filterNot { invites && it.isInvite }?.ifEmpty { null }
+    val files = content?.attachments.orEmpty()
+    return (if (invites) files.withoutInvite() else files).ifEmpty { null }
+}
+
+/** The calendar file the invite's card reads. */
+internal val List<MailAttachment>.invite: MailAttachment? get() = firstOrNull { it.isInvite }
+
+/** These without the card's file and its copy, which the same invitation often carries under another name. */
+internal fun List<MailAttachment>.withoutInvite(): List<MailAttachment> {
+    val card = invite ?: return this
+    return filterNot { it.isInvite && it.size == card.size }
 }
 
 /** The [files] of [page] as a word. Several open the [FilesCard] of the same [line]. */

@@ -13,7 +13,11 @@ import com.otusfoss.mail.core.dates.domain.movedTo
 import com.otusfoss.mail.core.dates.domain.span
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.testing.ADA_LOGIN
+import com.otusfoss.mail.testing.CALENDAR_SESSION
 import com.otusfoss.mail.testing.FakeCalendarServer
+import com.otusfoss.mail.testing.adaConnections
+import com.otusfoss.mail.testing.answerEach
+import com.otusfoss.mail.testing.onlyCall
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -112,6 +116,37 @@ class JmapOwnEventsTest {
             """{"id": "e1", "uid": "${DATE.newUid(ACCOUNT)}", "start": "2027-03-12T20:00:00",
             "timeZone": "Europe/Zurich", "calendarIds": {"work": true}, $more}""",
         )
+
+    @Test
+    fun guestsAddedBetweenTheLookAndTheRemovalKeepTheEvent() =
+        runTest {
+            var guests = ""
+            val connections =
+                adaConnections(CALENDAR_SESSION) { body ->
+                    if ("CalendarEvent/set" in body) {
+                        assertEquals("\"before\"", onlyCall(body)["ifInState"].toString())
+                        guests = ", $GUESTS"
+                        """{"methodResponses": [["error", {"type": "stateMismatch"}, "c0"]]}"""
+                    } else {
+                        answerEach(body) { method, _, _ -> overtaken(method, guests) }
+                    }
+                }
+
+            assertEquals(EventRemoval.Kept, JmapDateCalendar(connections) { ZURICH }.remove(DATE.copy(uid = "kept")))
+        }
+
+    private fun overtaken(
+        method: String,
+        guests: String,
+    ): String =
+        when (method) {
+            "Calendar/get" -> """{"state": "c", "list": [{"id": "work", "name": "Work"}]}"""
+
+            "CalendarEvent/query" -> """{"queryState": "q", "ids": ["e1"], "position": 0}"""
+
+            else -> """{"state": "${if (guests.isEmpty()) "before" else "after"}", "list": [{"id": "e1", "uid": "kept",
+                "start": "2027-03-12T20:00:00", "timeZone": "Europe/Zurich", "calendarIds": {"work": true}$guests}]}"""
+        }
 
     private companion object {
         const val ACCOUNT = "d333333"

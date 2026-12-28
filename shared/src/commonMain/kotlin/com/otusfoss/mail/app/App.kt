@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -20,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.otusfoss.core.avatar.ui.presentation.components.LocalWebsiteIcons
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastHost
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
@@ -44,7 +47,6 @@ import com.otusfoss.mail.feature.folders.presentation.components.SenderRuleSheet
 import com.otusfoss.mail.feature.inbox.presentation.components.LaunchCover
 import com.otusfoss.mail.feature.inbox.presentation.components.RestoredPlace
 import com.otusfoss.mail.feature.updates.domain.InstalledBuild
-import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
 import com.otusfoss.mail.feature.updates.presentation.NightlyUpdateState
 import com.otusfoss.mail.feature.updates.presentation.components.BuildFooter
 import com.otusfoss.mail.feature.updates.presentation.components.UpdateSheets
@@ -79,7 +81,7 @@ fun App(
     // A launch that may open on the first run plays no launch animation, over it or after a rotation.
     val firstRun = rememberSaveable { !behaviorState.behavior.onboarded }
     val iconStyle = settings.appIcon?.style ?: AppIconStyle.Accent
-    AppTheme(settings, dateFormatter, services.clock) {
+    AppTheme(settings, dateFormatter, services.clock, behaviorState.behavior.avatars.websiteIcons) {
         Box(Modifier.fillMaxSize()) {
             if (onboarding) {
                 // Another account is added where accounts live, not by running the setup again.
@@ -90,7 +92,7 @@ fun App(
                 // Subpages lead back to their parent, so only top-level pages swipe the sidebar open.
                 SidebarSwipeArea(sidebar, enabled = page.parent == null) {
                     SlidingPages(page, depth = MailPage::depth) { shown ->
-                        pages.SaveableStateProvider(shown.toString()) {
+                        pages.PageState(shown, left = { page != shown }) {
                             MailPageContent(shown, states, settings, navigation)
                         }
                     }
@@ -118,7 +120,7 @@ fun App(
                 )
             }
         }
-        AppSheets(states, nightly.takeIf { updateOpen }, scope) { updateOpen = false }
+        AppSheets(states, nightly.takeIf { updateOpen }) { updateOpen = false }
     }
 }
 
@@ -143,12 +145,24 @@ private fun rememberMailStates(
     return states
 }
 
-/** The theme, font, motion speed, date format, time, and bottom clearance every page reads. */
+/** Keeps what [shown] saves for its next visit. A Write that was [left] is closed and has none. */
+@Composable
+private fun SaveableStateHolder.PageState(
+    shown: MailPage,
+    left: () -> Boolean,
+    content: @Composable () -> Unit,
+) {
+    DisposableEffect(shown) { onDispose { if (shown is MailPage.Compose && left()) removeState(shown.stateKey) } }
+    SaveableStateProvider(shown.stateKey, content)
+}
+
+/** The theme, font, motion speed, date format, time, website icons, and bottom clearance every page reads. */
 @Composable
 private fun AppTheme(
     settings: SharedSettings,
     dateFormatter: DateFormatter,
     clock: MailClock,
+    websiteIcons: Boolean,
     content: @Composable () -> Unit,
 ) {
     OtusTheme(settings.theme.palette, settings.font.font) {
@@ -156,6 +170,7 @@ private fun AppTheme(
             LocalMotionScale provides settings.animation.speed.scale,
             LocalDateFormatter provides dateFormatter,
             LocalMailClock provides clock,
+            LocalWebsiteIcons provides websiteIcons,
             LocalBottomClearance provides remember { BottomClearance() },
             content = content,
         )
@@ -170,7 +185,6 @@ private fun AppTheme(
 private fun AppSheets(
     states: MailStates,
     nightly: NightlyUpdateState?,
-    scope: CoroutineScope,
     onUpdateClosed: () -> Unit,
 ) {
     ReminderSheet(states.list.reminders.choice)
@@ -186,7 +200,7 @@ private fun AppSheets(
         states.folders.all.refresh()
         states.list.refreshAll()
     }
-    if (nightly != null) InstallingUpdateSheets(nightly, states.moveToasts.toasts, scope, onUpdateClosed)
+    if (nightly != null) InstallingUpdateSheets(nightly, states.moveToasts.toasts, states.work, onUpdateClosed)
 }
 
 /**
@@ -214,7 +228,7 @@ private fun rememberNightlyUpdate(
     services: MailServices,
     build: InstalledBuild?,
 ): NightlyUpdateState? {
-    val nightly = remember(services, build) { services.nightlyState(build) }
+    val nightly = remember(services, build) { services.kept.nightly(build) }
     LaunchedEffect(nightly) {
         nightly ?: return@LaunchedEffect
         services.visibility.shown
@@ -224,14 +238,10 @@ private fun rememberNightlyUpdate(
     return nightly
 }
 
-private fun MailServices.nightlyState(build: InstalledBuild?): NightlyUpdateState? =
-    build
-        ?.takeIf { it.channel == ReleaseChannel.Nightly }
-        ?.let { installed -> nightly.installer?.let { NightlyUpdateState(nightly.feed, installed.versionCode, it) } }
-
 /**
  * The [UpdateSheets], which install [nightly] in [scope] and say in [toasts] when that fails. The
- * sheet closes as the download starts, so the download runs in a scope that outlives it.
+ * sheet closes as the download starts, so the download runs in the process's scope, which also
+ * outlives a recreated activity.
  */
 @Composable
 private fun InstallingUpdateSheets(

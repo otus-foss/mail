@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.mail.compose.components.RichTextBody
+import com.otusfoss.core.designsystem.mail.compose.components.formattingKeys
 import com.otusfoss.core.designsystem.mail.compose.elements.QuoteChip
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
@@ -63,6 +64,7 @@ internal fun ComposeContent(
                 placeholder = "Write your message",
                 Modifier
                     .heightIn(min = if (alone) bodyHeight.coerceAtLeast(0.dp) else 0.dp)
+                    .formattingKeys(state.body) { room.linking = true }
                     .foldsPeople(state.focus),
                 images = { state.attachments.image(state.draft.attachments, it) },
             )

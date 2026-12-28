@@ -36,7 +36,7 @@ class CalendarScrollTest {
         compose.onNodeWithText("Today").performClick()
         val today = LocalDate.now()
         compose.onNodeWithContentDescription("Previous month").performClick()
-        val first = compose.onNodeWithContentDescription(today.minusMonths(1).withDayOfMonth(8).toString())
+        val first = compose.onNodeWithContentDescription(dayName(today.minusMonths(1).withDayOfMonth(8).toString()))
         val initial = first.fetchSemanticsNode().boundsInRoot.top
         val calendar = compose.onNodeWithContentDescription("Calendar months")
         calendar.performTouchInput {
@@ -53,8 +53,8 @@ class CalendarScrollTest {
         val previous = today.minusMonths(1)
         val heading = "${previous.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${previous.year}"
         val date = previous.withDayOfMonth(1).toString()
-        calendar.performScrollToNode(hasContentDescription(date))
-        val marker = compose.onNodeWithContentDescription(date)
+        calendar.performScrollToNode(hasContentDescription(dayName(date)))
+        val marker = compose.onNodeWithContentDescription(dayName(date))
         val offset = marker.fetchSemanticsNode().boundsInRoot.top - calendar.fetchSemanticsNode().boundsInRoot.top
         calendar.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, offset) }
         compose.onNode(hasText(heading) and hasClickAction()).assertIsDisplayed()

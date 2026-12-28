@@ -30,6 +30,12 @@ private const val METADATA_PREFIX = "# otus-rules-v$BLOCK_VERSION "
 private val VERSION_LINE = Regex("""^# otus-rules-v(\d+) """)
 internal const val CRLF = "\r\n"
 
+/**
+ * The `require` line a block held before it moved above the block. Only a line with nothing else
+ * on it, so a command added behind it still counts as an edit.
+ */
+private val REQUIRE_INSIDE = Regex("""require \["[^"\\]*"(, "[^"\\]*")*];""")
+
 /** Ends the `require` line the app writes, so it can find that line again. */
 internal const val REQUIRE_MARK = "# otus-rules"
 
@@ -107,8 +113,9 @@ private fun blockVersion(text: String): Long =
 private fun normalized(text: String): String =
     text
         .lines()
-        .filterNot { it.startsWith("$REQUIRE ") }
-        .joinToString("\n") { it.trimEnd() }
+        .map { it.trimEnd() }
+        .filterNot { it.matches(REQUIRE_INSIDE) }
+        .joinToString("\n")
         .trimEnd()
 
 /** Where the block sits in a script: [start] is its first character, [end] the one after its last line end. */

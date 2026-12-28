@@ -1,16 +1,24 @@
 package com.otusfoss.mail.feature.contacts.domain
 
+import com.otusfoss.core.jscontact.Address
+import com.otusfoss.core.jscontact.Anniversary
+import com.otusfoss.core.jscontact.AnniversaryKind
 import com.otusfoss.core.jscontact.Card
+import com.otusfoss.core.jscontact.ContactContext
 import com.otusfoss.core.jscontact.EmailAddress
 import com.otusfoss.core.jscontact.Name
 import com.otusfoss.core.jscontact.NameComponent
 import com.otusfoss.core.jscontact.NameComponentKind
 import com.otusfoss.core.jscontact.OrgUnit
 import com.otusfoss.core.jscontact.Organization
+import com.otusfoss.core.jscontact.PartialDate
+import com.otusfoss.core.jscontact.Phone
+import com.otusfoss.core.jscontact.Timestamp
 import com.otusfoss.core.jscontact.Title
 import com.otusfoss.core.jscontact.TitleKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 class ContactDraftTest {
     private val key = CardKey("ada", "a", "c1")
@@ -71,6 +79,58 @@ class ContactDraftTest {
         val draft = ContactDraft.of(ContactCard(key, card, emptyList()))
         val saved = draft.copy(given = "Ada", surname = "King").applyTo(card)
         assertEquals("Ada King", saved.name?.full)
+    }
+
+    @Test
+    fun editingTheNoteKeepsWhatTheEditorCannotShow() {
+        val born = Anniversary(AnniversaryKind.Birth, Timestamp(Instant.parse("1815-12-10T13:00:00Z")))
+        val both = mapOf(ContactContext.Work to true, ContactContext.Private to true)
+        val card =
+            Card(
+                emails =
+                    mapOf(
+                        "a" to EmailAddress("a@example.org", contexts = both, pref = 2),
+                        "b" to EmailAddress("b@example.org"),
+                    ),
+                phones = mapOf("p" to Phone("+41 44 555 01 99", contexts = both)),
+                anniversaries = mapOf("k8" to born),
+                organizations = mapOf("o" to Organization(units = listOf(OrgUnit("Research")))),
+            )
+        val saved = ContactDraft.of(ContactCard(key, card, emptyList())).copy(note = "Met in Zurich").applyTo(card)
+        assertEquals(card.copy(name = saved.name, notes = saved.notes), saved)
+    }
+
+    @Test
+    fun aNewBirthdayKeepsThePlaceOfBirth() {
+        val born = Anniversary(AnniversaryKind.Birth, PartialDate(month = 12, day = 10), Address(full = "London"))
+        val card = Card(anniversaries = mapOf("k8" to born))
+        val day = PartialDate(month = 12, day = 11)
+        val saved = ContactDraft.of(ContactCard(key, card, emptyList())).copy(birthday = day).applyTo(card)
+        assertEquals(mapOf("k8" to born.copy(date = day)), saved.anniversaries)
+    }
+
+    @Test
+    fun anAddedAddressDoesNotTakeThePlaceOfTheOneMailFillsIn() {
+        val card = Card(emails = mapOf("x" to EmailAddress("first@example.org")))
+        val saved = ContactCard(key, withNewAddress(card), emptyList())
+        assertEquals("first@example.org", saved.emails.first().value)
+    }
+
+    @Test
+    fun correctingTheGivenNameKeepsTheSecondSurname() {
+        val name =
+            Name(
+                components =
+                    listOf(
+                        NameComponent("Gabrel", NameComponentKind.Given),
+                        NameComponent("García", NameComponentKind.Surname),
+                        NameComponent("Márquez", NameComponentKind.Surname2),
+                    ),
+                full = "Gabrel García Márquez",
+            )
+        val card = Card(name = name)
+        val saved = ContactDraft.of(ContactCard(key, card, emptyList())).copy(given = "Gabriel").applyTo(card)
+        assertEquals("Gabriel García Márquez", saved.name?.full)
     }
 
     private fun withNewAddress(card: Card): Card {

@@ -1,10 +1,13 @@
 package com.otusfoss.mail.feature.read.data
 
+import com.otusfoss.core.avatar.shownName
 import com.otusfoss.core.jmap.calendars.CalendarEvent
+import com.otusfoss.core.jmap.calendars.bareAddress
 import com.otusfoss.core.jmap.calendars.participation
 import com.otusfoss.core.jmap.calendars.period
 import com.otusfoss.mail.core.calendars.data.asChoice
 import com.otusfoss.mail.core.calendars.data.repeats
+import com.otusfoss.mail.core.dates.data.isOurs
 import com.otusfoss.mail.core.messages.domain.displayLine
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.feature.read.domain.DayEvent
@@ -17,16 +20,22 @@ import com.otusfoss.mail.feature.read.domain.InviteKind
 import kotlinx.datetime.IllegalTimeZoneException
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
+
+/** The event the card is about: the date the user is invited to, or the whole event. */
+internal val InviteLookup.shown: CalendarEvent get() = file.invitedDate(file.current)
 
 /**
  * The invite this lookup amounts to at [now] in [zone], without the events of its day; null when
  * its time does not read or no calendar can take it.
  */
 internal fun InviteLookup.invite(
-    now: LocalDateTime,
+    now: Instant,
     zone: TimeZone,
 ): Invite? {
-    val current = file.current
+    val current = shown
+    val before = file.stored?.takeIf { file.brings }?.let(file::invitedDate)
     val stored = file.stored
     val time = current.time(zone)
     val target = calendar
@@ -34,7 +43,7 @@ internal fun InviteLookup.invite(
     val kind =
         when {
             file.cancelled -> InviteKind.Cancelled
-            time.end < now && !current.repeats -> InviteKind.Over
+            current.isOver(now, zone) && !file.current.repeats -> InviteKind.Over
             file.asksForAnswer -> InviteKind.Invitation
             else -> InviteKind.Event
         }
@@ -43,7 +52,7 @@ internal fun InviteLookup.invite(
         current.title.displayLine(),
         current.place?.displayLine(),
         time,
-        movedFrom = stored?.takeIf { file.brings }?.time(zone)?.takeIf { it.start != time.start },
+        movedFrom = before?.time(zone)?.takeIf { it.start != time.start },
         elsewhere = current.elsewhere(time, zone),
         repeat = current.repeat(),
         organizer = current.organizerName(),
@@ -53,22 +62,31 @@ internal fun InviteLookup.invite(
         calendars = writable.map { it.asChoice() },
         day = null,
         zone = current.timeZone.takeUnless { time.allDay },
+        removable = (stored ?: current).isOurs,
+        replyTo =
+            current.organizer
+                ?.bareAddress()
+                ?.takeIf { kind == InviteKind.Invitation && !it.equals(sender, ignoreCase = true) }
+                ?.displayLine(),
     )
 }
 
 /**
  * The [events] of a day that belong to the user's shown [InviteLookup.calendars], by start, without
- * the invite itself, whole days, and what was cancelled or declined.
+ * the invite itself, whole days, drafts, and what was cancelled or declined.
  */
 internal fun InviteLookup.dayEvents(
     events: List<CalendarEvent>,
     zone: TimeZone,
 ): List<DayEvent> {
     val shown = calendars.filter { it.myRights.mayReadItems && it.isSubscribed && it.isVisible }.associateBy { it.id }
+    // The invite itself can be under its booking's uid rather than the file's.
+    val own = setOfNotNull(file.parsed.uid, file.stored?.uid)
     return events
-        .filter { it.uid != file.parsed.uid && !it.allDay && !it.isCancelled }
-        .filter { it.participation(file.identities)?.value?.participationStatus != InviteAnswer.Declined.status.value }
-        .mapNotNull { event ->
+        .filter { it.uid !in own && !it.allDay && !it.isCancelled && !it.isDraft }
+        .filter {
+            it.participation(file.identities)?.value?.participationStatus != InviteAnswer.Declined.status.value
+        }.mapNotNull { event ->
             val calendar = event.calendarIds.firstNotNullOfOrNull(shown::get)
             val time = event.time(zone)
             if (calendar == null || time == null) return@mapNotNull null
@@ -83,7 +101,20 @@ internal fun InviteLookup.dayEvents(
         }.sortedBy { it.time.start }
 }
 
-private fun CalendarEvent.time(zone: TimeZone): EventTime? = period(zone)?.let { EventTime(it.start, it.end, allDay) }
+internal fun CalendarEvent.time(zone: TimeZone): EventTime? = period(zone)?.let { EventTime(it.start, it.end, allDay) }
+
+/**
+ * Whether this event ended before [now]. Whole days and a time without a zone are on the clock of
+ * [zone]. Any other ends at a moment, which a local end cannot name when that hour comes twice.
+ */
+private fun CalendarEvent.isOver(
+    now: Instant,
+    zone: TimeZone,
+): Boolean {
+    val clock = if (timeZone == null || allDay) zone else TimeZone.UTC
+    val end = period(clock)?.end ?: return false
+    return end < now.toLocalDateTime(clock)
+}
 
 /** The event's own clock when it reads differently from the device's, [time], in [zone]. */
 private fun CalendarEvent.elsewhere(

@@ -48,8 +48,13 @@ class FolderColorsState(
         name: String?,
     ) = update { it.with(folders.filter(::colorable), name) }
 
-    /** Forgets [folder]'s color once the server has deleted it. */
-    fun forget(folder: MailFolder) = update { it.without(folder) }
+    /**
+     * Forgets [folder]'s color once the server has deleted it. A shared mailbox has none, and its id
+     * can be one of the login's own folders', whose color stays.
+     */
+    fun forget(folder: MailFolder) {
+        if (folder.sharedIn == null) update { it.without(folder) }
+    }
 
     /** The color name of the folder [parentId]; null at the top level or when it has none. */
     fun parentColorOf(
@@ -76,10 +81,16 @@ class FolderColorsState(
         colors = saved() ?: colors
     }
 
-    /** Starts from the stored colors, so it never writes back an account removed since the last read. */
-    fun update(change: (FolderColors) -> FolderColors) {
+    /**
+     * Starts from the stored colors, so it never writes back an account removed since the last read.
+     * With [onlyStored], as for an import, it throws when the device cannot store them, which then stay.
+     */
+    fun update(
+        onlyStored: Boolean = false,
+        change: (FolderColors) -> FolderColors,
+    ) {
         val next = change(saved() ?: colors)
-        store?.write(next.names)
+        if (onlyStored) check(store?.commit(next.names) != false) else store?.write(next.names)
         colors = next
     }
 

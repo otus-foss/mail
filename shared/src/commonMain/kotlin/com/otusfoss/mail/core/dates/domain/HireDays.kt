@@ -14,19 +14,30 @@ internal fun List<DateLine>.startingAHire(
     mentions: List<Mention>,
     context: SourceContext,
 ): List<Mention> {
-    val (pickUp, back) = hire(context) ?: return mentions
-    return mentions.filterNot { it.days == back } + pickUp
+    val hire = hire(context) ?: return mentions
+    return mentions.filterNot(hire::isItsReturn) + hire.pickUp
 }
 
-/** The visit at the first timed pick-up, and the days of the timed return below it. */
-private fun List<DateLine>.hire(context: SourceContext): Pair<Mention, Set<LocalDate>>? {
+private class Hire(
+    val pickUp: Mention,
+    private val returnDays: Set<LocalDate>,
+    private val returnRow: String,
+) {
+    /** A visit on the return day, or what the return's own row says. A payment due that day stays. */
+    fun isItsReturn(mention: Mention): Boolean =
+        mention.days == returnDays && (mention.kind == DateKind.Event || mention.words.text in returnRow)
+}
+
+/** The visit at the first timed pick-up, and the timed return below it. */
+private fun List<DateLine>.hire(context: SourceContext): Hire? {
     val pickUp = indices.firstNotNullOfOrNull { timedDay(it, PICK_UP) } ?: return null
     val back =
         (pickUp.at + 1..lastIndex)
             .firstNotNullOfOrNull { timedDay(it, RETURN) }
             ?.takeIf { context.speaksOfAHire(subList(maxOf(0, pickUp.at - ROWS_ABOVE), it.at + 1)) }
     val days = back?.let { possibleDays(it.date, context.arrived, DateKind.Event) }
-    return days?.let { outing(pickUp, checkNotNull(pickUp.beside), context)?.asDeparture()?.to(days) }
+    val start = outing(pickUp, checkNotNull(pickUp.beside), context)?.asDeparture()
+    return if (days == null || start == null) null else Hire(start, days, this[back.at].text)
 }
 
 /**

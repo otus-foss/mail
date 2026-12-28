@@ -82,7 +82,11 @@ internal class HeldMail(
             } else {
                 threads[row.threadId]?.emailIds.orEmpty().mapNotNull { members[it] }
             }
-        val others = lists.map { it.mailbox }.filter { it.id != list.mailbox.id }
+        // A conversation row takes in no email a folder lists on its own, such as a scheduled reply.
+        val others =
+            lists
+                .map { it.mailbox }
+                .filter { it.id != list.mailbox.id && it.listsConversations == list.mailbox.listsConversations }
         val login = list.login
         val message =
             row

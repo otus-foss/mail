@@ -47,6 +47,8 @@ class InMemoryRemoteImageCache(
             true
         }
 
+    override suspend fun restore(loginId: String): Unit = lock.withLock { forgotten -= loginId }
+
     override suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?): Boolean =
         lock.withLock {
             val saved = guarded { savedLogins() }.getOrNull()?.toSet() ?: return@withLock true

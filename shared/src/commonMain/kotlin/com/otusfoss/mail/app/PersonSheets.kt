@@ -7,7 +7,10 @@ import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.lastMoment
 import com.otusfoss.mail.core.messages.domain.lastReceived
+import com.otusfoss.mail.core.messages.domain.listing
+import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.domain.threadKey
 import com.otusfoss.mail.core.messages.domain.within
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
@@ -17,6 +20,7 @@ import com.otusfoss.mail.feature.contacts.presentation.components.PersonContactS
 import com.otusfoss.mail.feature.contacts.presentation.components.PersonRecentMail
 import com.otusfoss.mail.feature.contacts.presentation.components.PersonSheetNavigation
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
+import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.read.presentation.components.PersonSheet
 
 /**
@@ -80,7 +84,7 @@ internal fun List<MailMessage>.newestFrom(address: String): List<MailMessage> {
                     key
             }
         }.distinctBy { it.threadKey }
-        .sortedByDescending { it.lastReceived }
+        .sortedByDescending { it.lastMoment }
         .take(RECENT_SHOWN)
 }
 
@@ -94,6 +98,38 @@ private fun MailStates.show(
         requests.openRow(page, mail.id)
     } else {
         requests.openMessage(mail.location.accountId, mail.emailId)
+    }
+}
+
+/**
+ * Opens the email [emailId] that "More from" lists under [from]: in the list on [page] while its
+ * [feed] holds it, else in the Inbox while that does, else on the sender's page, which lists mail
+ * from every folder, such as the Archive.
+ */
+internal fun MailStates.openSenderMail(
+    from: MailMessage,
+    emailId: String,
+    feed: InboxFeedState,
+    page: MailPage,
+    navigation: MailNavigation,
+) {
+    val login = from.location.accountId
+    val row = feed.messages.listing(login, emailId)
+    when {
+        row != null -> {
+            requests.openRow(page, row.id)
+        }
+
+        list.feed.messages.listing(login, emailId) != null -> {
+            requests.openMessage(login, emailId)
+        }
+
+        else -> {
+            val all = MailPage.PersonMail(from.sender.shownName, from.sender.address, page)
+            list.pageFilters.forget(all)
+            requests.openListed(all, AlertedMail(login, emailId))
+            navigation.go(all)
+        }
     }
 }
 

@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.data
 
 import com.otusfoss.mail.core.messages.domain.MailAttachment
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.feature.read.domain.EventClock
 import com.otusfoss.mail.feature.read.domain.Invite
 import com.otusfoss.mail.feature.read.domain.InviteAnswer
@@ -28,7 +29,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class JmapInvitesTest {
-    private val source = InviteFile(mailMessage("m1"), MailAttachment("invite.ics", "text/calendar", 900, "ics"))
+    private val martin = MailSender("Martin", "martin@example.org")
+    private val source =
+        InviteFile(mailMessage("m1", sender = martin), MailAttachment("invite.ics", "text/calendar", 900, "ics"))
 
     private fun invites(server: FakeCalendarServer) =
         JmapInvites(
@@ -46,7 +49,8 @@ class JmapInvitesTest {
             val free = event("free", start = "2026-10-14T09:00:00", more = """"freeBusyStatus": "free", """)
             val off = event("off", start = "2026-10-14T10:00:00", more = """"status": "cancelled", """)
             val hidden = event("hidden", start = "2026-10-14T11:00:00", calendar = "someone-elses")
-            val invite = find(FakeCalendarServer(review(), lunch, free, off, hidden))
+            val draft = event("draft", start = "2026-10-14T14:00:00", more = """"isDraft": true, """)
+            val invite = find(FakeCalendarServer(review(), lunch, free, off, hidden, draft))
             assertEquals(InviteKind.Invitation, invite.kind)
             assertEquals("Poster design review" to "Studio 3", invite.title to invite.place)
             assertEquals(LocalDateTime(2026, 10, 14, 14, 0), invite.time.start)
@@ -185,6 +189,25 @@ class JmapInvitesTest {
             assertFalse(invites(server).save(source, "work", InviteAnswer.Accepted))
         }
 
+    @Test
+    fun anInviteToOneDateOfASeriesAsksAboutThatDate() =
+        runTest {
+            val guest = """{"calendarAddress": "mailto:Ada@example.org", "participationStatus": "needs-action"}"""
+            val more = """"recurrenceRule": {"frequency": "weekly"},
+                "recurrenceOverrides": {"2026-10-21T14:00:00": {"participants/me": $guest}}, """
+            val server = FakeCalendarServer(review(more = more, invited = false))
+            val invite = find(server)
+            assertEquals(InviteKind.Invitation, invite.kind)
+            assertEquals(LocalDateTime(2026, 10, 21, 14, 0), invite.time.start)
+            assertTrue(invites(server).save(source, "work", InviteAnswer.Accepted, seen = invite))
+            assertTrue(
+                server
+                    .set()
+                    .getValue("sendSchedulingMessages")
+                    .jsonPrimitive.boolean,
+            )
+        }
+
     private fun JsonElement.text() = jsonPrimitive.content
 
     /** Martin's invitation of Ada to a review, as its file brings it, or as [id] in [calendar]. */
@@ -199,7 +222,9 @@ class JmapInvitesTest {
         place: String? = "Studio 3",
         organizer: String = "martin@example.org",
         more: String = "",
+        invited: Boolean = true,
     ): String {
+        val me = """, "me": {"calendarAddress": "mailto:Ada@example.org", "participationStatus": "$status"}"""
         val identity = if (id == null) """"method": "$method", """ else """"id": "$id", """
         val calendars = if (calendar == null) "" else """"calendarIds": {"$calendar": true}, """
         val location = if (place == null) "" else """"locations": {"l": {"name": "$place"}}, """
@@ -210,8 +235,7 @@ class JmapInvitesTest {
              "organizerCalendarAddress": "mailto:$organizer",
              "participants": {
                "martin": {"name": "Martin", "calendarAddress": "mailto:$organizer",
-                 "roles": {"owner": true}, "participationStatus": "accepted"},
-               "me": {"calendarAddress": "mailto:Ada@example.org", "participationStatus": "$status"}}}
+                 "roles": {"owner": true}, "participationStatus": "accepted"}${if (invited) me else ""}}}
             """.trimIndent()
     }
 

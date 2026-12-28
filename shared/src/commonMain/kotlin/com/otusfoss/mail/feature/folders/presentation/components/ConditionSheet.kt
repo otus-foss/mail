@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
+import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoExample
@@ -217,7 +218,13 @@ internal fun <T> ChipRow(
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
         options.forEach { option ->
-            Chip(label(option), { onChoose(option) }, selected = option == selected, leading = leading(option))
+            Chip(
+                label(option),
+                { onChoose(option) },
+                selected = option == selected,
+                role = ChipRole.Radio,
+                leading = leading(option),
+            )
         }
     }
 }

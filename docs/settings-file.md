@@ -81,7 +81,8 @@ A picked file is refused, with the reason, when it
 
 - is not a settings file: not JSON, or JSON without the `format` above;
 - is too large: over 1 MiB, or more than 10,000 entries in one list or object;
-- is damaged: cut off, a wrong or missing field, or nested deeper than 32 levels;
+- is damaged: cut off, a wrong or missing field, two accounts with one number, or nested deeper
+  than 32 levels;
 - is from a newer version: `version` is higher than this app knows;
 - cannot be read by the device.
 
@@ -96,7 +97,8 @@ settings of at most one account of the file.
   keeps its folder colors, folder pills, pins, and previews.
 
 A folder is found by its path, ignoring case. A color or pill of a folder that is missing here is
-skipped. A value this version cannot read keeps the one here.
+skipped. A value this version cannot read keeps the one here, such as a swipe action that a later
+version added.
 
 Import changes stored settings only. It sends no mail, touches no Sieve script, and signs in to
 nothing. Four settings have a limit:

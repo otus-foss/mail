@@ -16,7 +16,17 @@ import com.otusfoss.mail.core.dates.domain.DateSpan
 import com.otusfoss.mail.core.dates.domain.EventState
 import com.otusfoss.mail.core.dates.domain.PhoneCalendar
 import com.otusfoss.mail.core.dates.presentation.DateEvents
+import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MessageFolder
+import com.otusfoss.mail.core.messages.domain.ThreadEmail
+import com.otusfoss.mail.core.messages.domain.ThreadMember
+import com.otusfoss.mail.feature.read.domain.Deliveries
+import com.otusfoss.mail.feature.read.domain.FailedDelivery
+import com.otusfoss.mail.feature.read.presentation.ReadContext
+import com.otusfoss.mail.feature.read.presentation.ReadFolders
+import com.otusfoss.mail.feature.read.presentation.ReadServices
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
@@ -78,6 +88,50 @@ class DateCalendarTest {
 
         compose.onAllNodesWithText(ADD).assertCountEquals(1)
         compose.onAllNodesWithText(REMOVE).assertCountEquals(0)
+    }
+
+    /** A reply's delivery failure takes the card, so the booking's date is a word with no button beside it. */
+    @Test
+    fun theDateWordsSheetOffersAddingWhenAFailureHasTheCard() {
+        val booking = DateScene.ticket
+        val reply = booking.copy(id = "reply", emailId = "reply", location = booking.location.copy(mailboxIds = SENT))
+        val thread = listOf(reply, booking)
+        val members = thread.map { ThreadMember(it.emailId, it.location.mailboxIds, "in") }
+        val latest = ThreadEmail(reply.sender, emptyList(), reply.received)
+        val joined = MailConversation("t2", thread.size, latest, thread.map { it.sender }, answered = true, members)
+        val row = reply.copy(conversation = joined)
+        val dates = mailDates("ticket" to DateScene.concert)
+        compose.showDated(row, dateContext(thread, dates, events = DateEvents(dates, calendar)).undelivered())
+        shows("Not delivered to Alex Doe")
+        // The booking's own page, off screen, has its button all along.
+        compose.onAllNodes(hasText(ADD) and isShown()).assertCountEquals(0)
+        compose.waitForShown("Fri 12 Mar, 20:00").performClick()
+        compose.waitForShown(ADD)
+    }
+
+    /** This Read view with a Sent folder, whose mail did not reach Alex. */
+    private fun ReadContext.undelivered(): ReadContext {
+        val sentFolder = MessageFolder("se", listOf("Sent"), role = MailboxRole.Sent)
+        val failure = FailedDelivery(ReadViewFixtures.alex.address, reply = null)
+        return ReadContext(
+            loads,
+            ReadFolders(of = { ReadViewFixtures.folders + sentFolder }, newFolder = null),
+            privacy,
+            ReadServices(
+                services.newsletters,
+                services.headers,
+                services.edits,
+                services.person,
+                services.files,
+                services.categories,
+                services.sender,
+                deliveries = Deliveries { listOf(failure) },
+                events = services.events,
+            ),
+            effects,
+            display,
+            replies,
+        )
     }
 
     @Test
@@ -236,6 +290,7 @@ class DateCalendarTest {
     }
 
     private companion object {
+        val SENT = setOf("se")
         const val ADD = "Add to calendar"
         const val REMOVE = "Remove from calendar"
         const val ADD_FAILED = "Couldn't add it. Try again."

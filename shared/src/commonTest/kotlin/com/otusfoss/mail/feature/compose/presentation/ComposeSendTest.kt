@@ -5,7 +5,9 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.OriginalMessage
+import com.otusfoss.mail.core.messages.domain.ScheduledSends
 import com.otusfoss.mail.testing.FakeDrafts
+import com.otusfoss.mail.testing.FakeScheduledSends
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -13,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -28,11 +31,12 @@ class ComposeSendTest {
         drafts: FakeDrafts = FakeDrafts(listOf(me)),
         request: ComposeRequest = ComposeRequest.New(),
         onSent: (MailSender) -> Unit = {},
+        scheduled: ScheduledSends? = null,
     ) = ComposeState(
-        ComposeServices(drafts, { _, _ -> emptyList() }),
+        ComposeServices(drafts, { _, _ -> emptyList() }, scheduled),
         backgroundScope,
         request,
-        ComposeOrigin("a1", listOf(ComposeAccount("a1", "Work")), listOf(me.address)),
+        ComposeOrigin("a1", listOf(ComposeAccount("a1", "Work")), listOf(me.address), now = { NOW }),
         onSent = onSent,
         saveDelayMillis = DELAY,
     ).apply { loadIdentities() }
@@ -49,6 +53,27 @@ class ComposeSendTest {
             val noIdentity = state(FakeDrafts())
             noIdentity.recipients.type(RecipientField.Bcc, "ada@example.com,")
             assertFalse(noIdentity.canSend, "Without an identity there is no From address")
+        }
+
+    @Test
+    fun anAddressStillBeingTypedEnablesSend() =
+        runTest {
+            val state = state()
+            state.recipients.type(RecipientField.To, "ada")
+            assertFalse(state.canSend)
+            state.recipients.type(RecipientField.To, "ada@example.com")
+            assertTrue(state.canSend)
+        }
+
+    @Test
+    fun aTimeTheAccountCannotHoldKeepsSendDisabled() =
+        runTest {
+            val state = state(scheduled = FakeScheduledSends().apply { maxDelay = 3_600 })
+            state.recipients.type(RecipientField.To, "ada@example.com,")
+            state.sendAt = LocalDateTime(2026, 12, 27, 9, 0)
+            assertTrue(state.canSend)
+            state.sendAt = LocalDateTime(2026, 12, 28, 8, 0)
+            assertFalse(state.canSend)
         }
 
     @Test
@@ -150,5 +175,6 @@ class ComposeSendTest {
 
     private companion object {
         const val DELAY = 1_000L
+        val NOW = LocalDateTime(2026, 12, 27, 8, 0)
     }
 }

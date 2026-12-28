@@ -17,7 +17,9 @@ internal fun outingDates(
     if (context.words.advert || !preparesItsGroup(lines, context)) return emptyList()
     val stated = lines.flatMap { it.outings(context) }
     val first = stated.firstOrNull()?.takeIf { stated.map { mention -> mention.days }.distinct().size == 1 }
-    val leaving = stated.firstNotNullOfOrNull { it.time } ?: lines.firstNotNullOfOrNull { it.settingOff() }
+    val leaving =
+        lines.firstNotNullOfOrNull { it.settingOff() }
+            ?: stated.mapNotNull { it.time }.distinctBy { it.start }.singleOrNull()
     return listOfNotNull(first?.let { Mention(DateKind.Event, it.days, leaving, it.words) })
 }
 
@@ -35,7 +37,7 @@ private fun DateLine.outings(context: SourceContext): List<Mention> =
         val date = dates[index]
         val around = sentence(date.range)
         val goes = GROUP_GOES.find(folded.substring(around)) ?: return@mapNotNull null
-        val time = timeBeside(date, around)
+        val time = timeBeside(date, around)?.takeUnless { isOfComingBack(it, around) }
         val cut = around(date, time, around)
         val said = around.first + goes.range.first..around.first + goes.range.last
         val cue = Cue(DateKind.Event, said, time = time?.value)
@@ -43,6 +45,22 @@ private fun DateLine.outings(context: SourceContext): List<Mention> =
             speaksAgainst(cut) || isSomebodyElses(cut.all, text.substring(around))
         }
     }
+
+/** "…and returns at 15:30", "ist um 16 Uhr zurück": the hour of coming back, which is no start. */
+private fun DateLine.isOfComingBack(
+    time: VisitTime,
+    around: IntRange,
+): Boolean =
+    COMING_BACK.containsMatchIn(folded.substring(minOf(around.first, time.from), time.from)) ||
+        BACK_BEHIND.matchesAt(folded, time.value.end)
+
+private val COMING_BACK =
+    foldedRegex(
+        """(?<![\p{L}])(?:back|return(?:s|ing)?|zurück\p{L}{0,8}|rückkehr|retour|rentr\p{L}{0,4}|""" +
+            """revien\p{L}{0,4}|rientr\p{L}{0,4}|ritorn\p{L}{0,4}|torn(?:a|ano|iamo|eremo))(?![\p{L}])""",
+    )
+
+private val BACK_BEHIND = foldedRegex("""(?: uhr)?(?: wieder)? (?:zurück|back)(?![\p{L}])""")
 
 /** "Besammlung ist um 08.05 Uhr", "We leave at 9": the hour to be there, in a sentence of its own. */
 private fun DateLine.settingOff(): EventTime? = SETS_OFF.find(folded)?.let { timeAfter(it.range.last, labelled = true) }

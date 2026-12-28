@@ -105,4 +105,19 @@ class JmapDateMoveTest {
             assertEquals(EventMove.Moved, calendar(server).move(date(later), from = local))
             assertEquals("2027-03-12T21:00:00", server.start())
         }
+
+    @Test
+    fun anEventChangedToTheFirstOfAnHourThatComesTwiceStaysThere() =
+        runTest {
+            val server = FakeCalendarServer()
+            val second = MARCH.copy(day = LocalDate(2027, 10, 31), time = LocalTime(2, 30))
+            val first = second.copy(offset = UtcOffset(hours = 2))
+            calendar(server).save(date(second), entry(second))
+            calendar(server).save(date(first), entry(first))
+
+            val moved = calendar(server).move(date(second.copy(time = LocalTime(4, 0))), from = second)
+
+            assertEquals(EventMove.Left, moved)
+            assertEquals("2027-10-31T02:30:00", server.start())
+        }
 }

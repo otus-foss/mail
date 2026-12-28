@@ -12,7 +12,7 @@ internal fun DateLine.allows(
     sentence: String,
     context: SourceContext,
 ): Boolean {
-    val offers = OFFER.containsMatchIn(sentence.replace(HANDING_IN, " "))
+    val offers = OFFER.containsMatchIn(sentence.replace(NOT_AN_OFFER, " "))
     if (offers || !meets(cue, date, context)) return false
     return when (cue.kind) {
         DateKind.Due -> {
@@ -24,7 +24,8 @@ internal fun DateLine.allows(
         }
 
         DateKind.TrialEnd -> {
-            !negated(cue) && isTheReadersTrial(sentence, context)
+            !negated(cue) && !IF_IT.containsMatchIn(folded.substring(0, cue.range.first)) &&
+                isTheReadersTrial(sentence, context)
         }
 
         DateKind.Event -> {
@@ -41,6 +42,7 @@ private fun DateLine.allowsVisit(
 ): Boolean =
     !thanksToday(date, sentence, context.arrived) &&
         !saysWhenConfirmed(cue, date) &&
+        !(cue.anew && movesNoVisit("${context.subject} $sentence")) &&
         !(cue.stay && isAboutGoods(sentence, context)) &&
         !(PARCEL_OR_CAR.containsMatchIn(folded.substring(cue.range)) && !context.words.car)
 
@@ -50,16 +52,25 @@ private fun isAboutGoods(
     context: SourceContext,
 ): Boolean = context.words.goods || speaksOfParcels("${context.subject} $sentence", context.words.ticketed)
 
-/** "Thank you for your booking on" the day the mail arrived dates the booking, not the visit. */
-private fun thanksToday(
+/**
+ * "Thank you for your booking on" the day the mail arrived dates the booking, not the visit. "Thank
+ * you, your table is booked for" that day at an hour names the visit.
+ */
+private fun DateLine.thanksToday(
     date: WrittenDate,
     sentence: String,
     arrived: LocalDate,
 ): Boolean =
     THANKS.containsMatchIn(sentence) &&
-        date.readings.any { it.month == arrived.month.ordinal + 1 && it.day == arrived.day }
+        date.readings.any {
+            (it.year ?: arrived.year) == arrived.year && it.month == arrived.month.ordinal + 1 && it.day == arrived.day
+        } &&
+        (timeAfter(date.range.last) == null || THANKS_FOR_IT.containsMatchIn(folded.substring(0, date.range.first)))
 
 private val THANKS = wholeWords(listOf("thank you", "thanks", "danke", "vielen dank", "merci", "grazie"))
+
+/** The thanks and the date in one clause. */
+private val THANKS_FOR_IT = Regex(THANKS.pattern + """[^,.;:!?]*$""")
 
 /** "Your booking was confirmed on 20 January" dates the confirmation, not the visit. */
 private fun DateLine.saysWhenConfirmed(
@@ -105,7 +116,7 @@ private fun DateLine.meets(
         }
 
         Need.Term -> {
-            !EXPIRY.containsMatchIn("${context.subject} ${sentenceText(cue.range)}")
+            !namesATerm("${context.subject} ${sentenceText(cue.range)}", context.near)
         }
 
         Need.Moment -> {
@@ -170,8 +181,31 @@ private val CONFIRMED_ON =
     Regex("""(?<![\p{L}])(?:was|been|ete|stat[ao]) (?:confirmed|confirmee?|confermat[oa]) (?:on|le|il) $""")
 private val CONFIRMED_AFTER = foldedRegex(""" (?:um [\d:. ]{1,8}(?:uhr )?)?bestätigt""")
 
-/** "remise" is a discount, but not here. */
-private const val HANDING_IN = "date limite de remise"
+private const val DISCOUNT = "(?:discount|rabatt|remise|réduction|sconto)"
+
+/**
+ * A discount that is denied offers nothing, and one that a total comes "after" is already in it.
+ * "remise" is no discount at all in "date limite de remise".
+ */
+private val NOT_AN_OFFER =
+    foldedRegex(
+        """date limite de remise|(?<![\p{L}])(?:""" +
+            """(?:no|without|ohne|kein(?:e[mn]?)?|sans|aucune?|senza|nessun[oa]?) (?:\d{1,2} ?% )?""" +
+            """(?:$DISCOUNT|skonto)|""" +
+            """(?:after(?: the| your| a)?|après|nach(?: abzug(?: von)?)?|dopo(?: lo| il)?) (?:\d{1,2} ?% )?""" +
+            """(?:\p{L}{1,14} )?$DISCOUNT)(?![\p{L}])""",
+    )
+
+/**
+ * "If your free trial ends on 12 March, contact us" states no end, as "when" it ends does. Only an
+ * article or a product's name may stand between "if" and the trial.
+ */
+private val IF_IT =
+    foldedRegex(
+        """(?<![\p{L}])(?<!even )(?:if|in case|falls|sofern|si|se)""" +
+            """(?: (?:your|the|this|our|deine?|ihre?|die|der|votre|ton|le|la|il|il tuo|il suo|la tua|la sua))?""" +
+            """(?: [\p{L}'-]{1,20})? $""",
+    )
 
 private val OFFER =
     Regex(
@@ -203,8 +237,5 @@ private const val NEGATION_REACH = 30
 private val NOT = Regex("""(?<![\p{L}])(?:not|nicht|pas|non)(?![\p{L}])|n't""")
 
 private val PARCEL_OR_CAR = Regex(PICK_UP_TERMIN)
-
-private val EXPIRY =
-    wholeWords(listOf("contrat", "permis", "carte", "police", "assurance", "passeport", "garantie"))
 
 private val TRIAL = wholeWords(listOf("prova gratuita", "periodo di prova"))

@@ -17,7 +17,25 @@ internal fun isTheReadersPlan(
 internal fun isTheReadersTrial(
     sentence: String,
     context: SourceContext,
-): Boolean = !THE_TRIAL.containsMatchIn(sentence) || context.renews || context.words.account
+): Boolean =
+    !isProbation(sentence, context) &&
+        (!THE_TRIAL.containsMatchIn(sentence) || context.renews || context.words.account)
+
+/** "Période d'essai" and "periodo di prova" are an employee's probation too. */
+private fun isProbation(
+    sentence: String,
+    context: SourceContext,
+): Boolean {
+    val around = "${context.subject} $sentence ${context.near}"
+    return !context.renews && EMPLOYMENT.containsMatchIn(around) && !FOR_NOTHING.containsMatchIn(around)
+}
+
+private val EMPLOYMENT =
+    foldedRegex(
+        """(?<![\p{L}])(?:contrat de travail|contrat d'embauche|embauche|salarié|employeur|""" +
+            """contratto di lavoro|rapporto di lavoro|assunzione|datore di lavoro|dipendente)""",
+    )
+private val FOR_NOTHING = foldedRegex("""(?<![\p{L}])(?:gratuit|gratuitement|gratuita|gratuito|gratis)""")
 
 private val THE_TRIAL = wholeWords(listOf("the trial (?:ends|will end)"))
 private val OF_THE_READER = wholeWords(listOf("your", "my", "ihre?[mnrs]?", "votre", "tuo", "tua", "suo", "sua"))

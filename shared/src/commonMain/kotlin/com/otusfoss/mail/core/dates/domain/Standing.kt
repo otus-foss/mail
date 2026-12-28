@@ -44,8 +44,7 @@ internal fun saysTheRestStands(sentence: String): Boolean =
 internal fun saysTheReadersStands(mail: List<Said>): Boolean = mail.any { saysTheReadersStands(it.words) }
 
 /** Whether the mail says that the reader was put on another train or flight. */
-internal fun saysRebooked(mail: List<Said>): Boolean =
-    mail.any { said -> REBOOKED.findAll(said.words).any { !said.words.negates(it.range) } }
+internal fun saysRebooked(mail: List<Said>): Boolean = mail.any { it.words.affirms(REBOOKED) }
 
 /** "There is no class in the holidays", "we would only cancel in a storm". */
 internal fun isARule(sentence: String): Boolean =
@@ -78,7 +77,8 @@ private val IN_A_PERIOD =
 /** "Bei Sturm müssen wir absagen" is of any storm, and "wegen des Sturms" of this one. */
 private val IN_THAT_WEATHER =
     foldedRegex(
-        """(?<![\p{L}])bei (?:schlechtem wetter|sturm|gewitter|regen|schnee|unwetter|glatteis|nebel)(?![\p{L}])""",
+        """(?<![\p{L}])(?:bei (?:schlechtem wetter|sturm|gewitter|regen|schnee|unwetter|glatteis|nebel)|""" +
+            """in (?:bad|poor|severe) weather|par mauvais temps)(?![\p{L}])""",
     )
 
 private val WOULD =

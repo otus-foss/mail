@@ -68,6 +68,12 @@ internal const val UNCHANGED_MAILBOXES =
     ["Mailbox/get", {"state": "m", "list": []}, "c1"],
     ["Mailbox/get", {"state": "m", "list": []}, "c2"]"""
 
+/** The `Mailbox/get` response of a hand-written fake that knows each mailbox's role, by id. */
+internal fun mailboxRoles(vararg roles: Pair<String, String>): String {
+    val list = roles.joinToString { (id, role) -> """{"id": "$id", "role": "$role"}""" }
+    return """{"methodResponses": [["Mailbox/get", {"state": "m", "list": [$list]}, "c0"]]}"""
+}
+
 /** [path] is a property, which [value] replaces, or `property/key`, which it sets or clears. */
 internal fun JsonObject.at(
     path: String,
@@ -113,3 +119,11 @@ internal fun listResult(
 /** The emails in [mailbox], newest first. */
 internal fun Collection<JsonObject>.newestFirst(mailbox: String): List<JsonObject> =
     filter { mailbox in it.boxes }.sortedBy { it.receivedAt }.reversed()
+
+/** What changed in the fake server's mail when it got to [state]. */
+internal class MailChange(
+    val state: Int,
+    val emails: Set<String>,
+    val destroyed: Set<String>,
+    val threads: Set<String>,
+)

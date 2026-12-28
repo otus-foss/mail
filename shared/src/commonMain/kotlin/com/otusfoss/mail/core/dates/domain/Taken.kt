@@ -97,7 +97,10 @@ private val SAID_ON =
     )
 private val STAYS =
     foldedRegex(
-        """(?<![\p{L}])(?:stays?|remains?|unchanged|still on|goes ahead|(?:i|we)(?:'ll| will) still|""" +
+        // "Your stay" is a noun, so "stay" counts only as a verb.
+        """(?<![\p{L}])(?:stays|(?:will|'ll|shall|does|do|still|they|lessons|classes|sessions) stay|""" +
+            """stay (?:as|the same|unchanged|booked|confirmed)|""" +
+            """remains?|unchanged|still on|goes ahead|(?:i|we)(?:'ll| will) still|""" +
             """bleibt|findet statt|besteht|trotzdem|reste|maintenue?|quand même|resta|rimane|si fa|lo stesso)""" +
             """(?![\p{L}])""",
     )

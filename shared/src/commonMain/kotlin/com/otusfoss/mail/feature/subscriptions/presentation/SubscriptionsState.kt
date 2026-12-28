@@ -11,6 +11,7 @@ import com.otusfoss.core.avatar.AvatarService
 import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
+import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.presentation.avatarRequest
 import com.otusfoss.mail.core.newsletters.domain.LeftNewsletters
@@ -20,6 +21,7 @@ import com.otusfoss.mail.core.newsletters.presentation.UnsubscribeFlow
 import com.otusfoss.mail.feature.subscriptions.domain.Subscription
 import com.otusfoss.mail.feature.subscriptions.domain.SubscriptionLoad
 import com.otusfoss.mail.feature.subscriptions.domain.SubscriptionSource
+import com.otusfoss.mail.feature.subscriptions.domain.counts
 import kotlinx.coroutines.flow.StateFlow
 
 /** How sender avatars load for the rows. */
@@ -74,7 +76,11 @@ internal class SubscriptionsState(
     /** Loads the avatar of the newest sender, with the initials of the name the row shows. */
     suspend fun loadAvatar(subscription: Subscription) {
         val sender = subscription.newest.message.sender
-        val request = sender.copy(name = subscription.name).avatarRequest() ?: return
+        val request = sender.copy(name = subscription.name).avatarRequest()
+        if (request == null) {
+            avatars.remove(subscription.key)
+            return
+        }
         val options = avatarLoading.options()
         avatarLoading.service.cached(request, options)?.let { avatars[subscription.key] = it }
         avatars[subscription.key] = avatarLoading.service.resolve(request, options)
@@ -96,36 +102,44 @@ internal class SubscriptionsState(
         val held = subscriptions?.takeIf { it.isNotEmpty() } ?: source.cached()
         if (held.isNotEmpty()) found = held
         var last = SubscriptionLoad(emptyList())
-        source.load().collect {
-            last = it
-            // Rows already shown stay until the whole list is in, so they do not move twice.
-            if (held.isEmpty()) found = it.found
+        try {
+            source.load().collect {
+                last = it
+                // Rows already shown stay until the whole list is in, so they do not move twice.
+                if (held.isEmpty()) found = it.found
+            }
+        } catch (expected: LoginStoreException) {
+            last = SubscriptionLoad(emptyList(), failedAccounts = accountIds())
         }
         failedAccounts = last.failedAccounts
-        if (failedAccounts.isEmpty() || last.found.isNotEmpty()) {
-            found = last.found
-            if (failedAccounts.isNotEmpty()) toasts.show(ToastMessage("Couldn't refresh subscriptions"))
+        if (failedAccounts.isEmpty() || last.found.isNotEmpty()) found = last.found
+        if (failedAccounts.isNotEmpty() && !found.isNullOrEmpty()) {
+            toasts.show(ToastMessage("Couldn't refresh subscriptions"))
         }
     }
 
     /**
      * Leaves [subscription]'s list, as the open mail's newsletter strip does. Its newest mail is
-     * read from the server first, since a list row holds only part of its headers.
+     * read from the server first, since a list row holds only part of its headers, and must still
+     * count in [scope].
      */
     fun unsubscribe(
         subscription: Subscription,
+        scope: MailScopeChoice,
         openLink: (String) -> Unit,
     ) {
         val held = subscription.leavable ?: return
         if (!reading.add(subscription.key)) return
         launch {
-            val mail = source.reread(held)
+            val mail = source.reread(held)?.takeIf(scope::counts)
             reading -= subscription.key
             val how = mail?.unsubscribe
             if (how == null) {
                 toasts.show(ToastMessage("Couldn't unsubscribe. Try again."))
             } else {
-                unsubscribing.unsubscribe(mail.message, how, openLink)
+                // With one address chosen, the request goes out from that address.
+                val chosen = listOfNotNull((scope as? MailScopeChoice.Address)?.address)
+                unsubscribing.unsubscribe(mail.message, how.copy(deliveredTo = chosen + how.deliveredTo), openLink)
             }
         }
     }

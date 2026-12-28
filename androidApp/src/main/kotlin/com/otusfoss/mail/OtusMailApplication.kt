@@ -6,6 +6,7 @@ import androidx.work.Configuration
 import com.otusfoss.core.accounts.data.SignInClient
 import com.otusfoss.core.accounts.data.fastmail
 import com.otusfoss.core.avatar.FileAvatarStore
+import com.otusfoss.core.designsystem.mail.read.elements.clearHtmlViewCache
 import com.otusfoss.core.jmap.login.AndroidLoginStore
 import com.otusfoss.core.jmap.login.AppLoginOffers
 import com.otusfoss.core.jmap.login.OtusApp
@@ -31,6 +32,7 @@ import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.contacts.data.contactPhotoFiles
+import com.otusfoss.mail.feature.notifications.data.deviceClientId
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
 import kotlinx.coroutines.CoroutineScope
@@ -101,7 +103,7 @@ open class OtusMailApplication :
     val services: MailServices by lazy {
         MailServices(
             logins,
-            avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath),
+            avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath, storageCipher),
             contactPhotoFiles = contactPhotoFiles(File(cacheDir, "contact-photos-v1").absolutePath, storageCipher),
             stores = stores,
             pickers =
@@ -131,6 +133,7 @@ open class OtusMailApplication :
                     calendar = AndroidPhoneCalendar(this),
                     calendarLogins = AppLoginOffers(this, OtusApp.Calendar),
                     savedBehavior = { behavior },
+                    clearWebCache = { clearHtmlViewCache(this) },
                     signIn = browserSignIn(),
                 ),
         )
@@ -171,10 +174,12 @@ open class OtusMailApplication :
 
     /** One per process, so its lock covers the push service, the workers, and the settings page. */
     val push: PushSubscriptions by lazy {
-        services.pushSubscriptions(pushStore, deviceClientId(), MailPush.Changes)
+        services.pushSubscriptions(pushStore, deviceClientIds(), MailPush.Changes, deviceStore.read()[SHARED_ID])
     }
 
     private val pushStore: StringMapStore by lazy { sealedPreferences("push") }
+
+    private val deviceStore: PreferenceMap by lazy { PreferenceMap(this, "otus_mail_device") }
 
     /**
      * Work that outlives any screen, such as cache upkeep. It ends with the process, and the tests'
@@ -186,24 +191,27 @@ open class OtusMailApplication :
         super.onCreate()
         MailNotifications(this).createChannels()
         NewMailWorker.schedule(this)
+        // The first start after an update from one id for all accounts replaces their subscriptions now.
+        if (deviceStore.read().let { SHARED_ID in it && INSTALL_SECRET !in it }) PushSyncWorker.enqueue(this)
         processScope.launch { services.trimCache() }
     }
 
     /**
-     * Tells this app's push subscriptions apart from those of other apps and devices (RFC 8620,
-     * section 7.2). A random id, kept until the app's data is cleared.
+     * Each login's id towards its server, made from a random secret of this install that no server
+     * sees. The secret is kept until the app's data is cleared.
      */
-    private fun deviceClientId(): String {
-        val stored = PreferenceMap(this, "otus_mail_device")
-        val existing = stored.read()[DEVICE_ID]
-        if (existing != null) return existing
-        val created = "otus-mail-${UUID.randomUUID()}"
-        stored.write(mapOf(DEVICE_ID to created))
-        return created
+    private fun deviceClientIds(): (String) -> String {
+        val stored = deviceStore.read()
+        val secret =
+            stored[INSTALL_SECRET]
+                ?: UUID.randomUUID().toString().also { deviceStore.write(stored + (INSTALL_SECRET to it)) }
+        return { loginId -> deviceClientId("otus-mail-", secret, loginId) }
     }
 
     private companion object {
-        const val DEVICE_ID = "deviceClientId"
+        /** The one id earlier releases gave every account's server; only used to find what they made. */
+        const val SHARED_ID = "deviceClientId"
+        const val INSTALL_SECRET = "installSecret"
         const val CACHE_DATABASE = "otus_mail_sealed_cache.db"
         const val UNSEALED_CACHE_DATABASE = "otus_mail_cache.db"
     }

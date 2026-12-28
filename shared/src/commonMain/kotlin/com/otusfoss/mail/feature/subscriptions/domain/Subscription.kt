@@ -16,6 +16,10 @@ data class NewsletterMail(
     val listName: String? = null,
     /** How this mail says to leave the list; null when it names no way. */
     val unsubscribe: Unsubscribe? = null,
+    /** The addresses its delivery headers say it reached; empty without those headers. */
+    val deliveredTo: List<String> = emptyList(),
+    /** The [Unsubscribe.site] of its header, also when Mail would not use the address. */
+    val site: String? = null,
 )
 
 /** One newsletter of one account. */
@@ -24,7 +28,10 @@ data class Subscription(
     val name: String,
     /** Its newest mail, which dates it and gives its avatar. */
     val newest: NewsletterMail,
-    /** Its newest mail that names a way out, for Unsubscribe; null when none does. */
+    /**
+     * The mail Unsubscribe acts on: the newest naming a way out from the domain that sent most of
+     * those; null when none names one.
+     */
     val leavable: NewsletterMail?,
     /** The addresses it sends from, the newest first, which its mail list filters by. */
     val addresses: List<String>,
@@ -44,12 +51,15 @@ interface SubscriptionSource {
     /** From the mail the device holds, without asking a server. */
     suspend fun cached(): List<Subscription>
 
-    /** Reads each account's newsletter mail from its server, newest first, a page at a time. */
+    /**
+     * Reads each account's newsletter mail from its server, newest first, a page at a time. It fails
+     * with a `LoginStoreException` when the accounts cannot be read.
+     */
     fun load(): Flow<SubscriptionLoad>
 
     /**
      * [mail] as its server has it now, with everything unsubscribing reads; a list row holds only
-     * part of that. Null when it cannot be read.
+     * part of that. Null when it cannot be read, or is only in Spam or Trash by now.
      */
     suspend fun reread(mail: NewsletterMail): NewsletterMail?
 }

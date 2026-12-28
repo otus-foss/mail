@@ -4,7 +4,10 @@ import hmac
 import json
 import logging
 import re
+import secrets
 import sqlite3
+import time
+from collections import Counter
 from http import HTTPStatus
 
 import httpx
@@ -18,6 +21,8 @@ MAX_BODY = 4096
 KEY_ID_LENGTH_OFFSET = 20
 SENDER_KEY_LENGTH = 65
 MIN_PUSH_BODY = KEY_ID_LENGTH_OFFSET + 1 + SENDER_KEY_LENGTH + 1 + 16
+# Whoever holds a route's address can make the phone ring, so each process caps how often.
+MAX_ALERTS_PER_MINUTE = 10
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +35,7 @@ class Problem(Exception):
 class Application:
     def __init__(self, store, apns):
         self.store, self.apns = store, apns
+        self.minute, self.alerts = 0, Counter()
 
     def __call__(self, environ, start_response):
         try:
@@ -67,7 +73,7 @@ class Application:
                 r"[A-Za-z0-9-]{32,64}", key_id
             ):
                 raise Problem(400)
-            return self.reply(201, self.store.create(token, key_id))
+            return self.register(token, key_id)
         if method in ("GET", "DELETE") and path.startswith("/v1/messages/"):
             message_id = path.removeprefix("/v1/messages/")
             message = self.store.message(message_id)
@@ -80,15 +86,19 @@ class Application:
         if method == "POST" and path.startswith("/v1/push/"):
             return self.push(env, path.removeprefix("/v1/push/"))
         match = re.fullmatch(
-            r"/v1/routes/([A-Za-z0-9_-]+)(?:/messages(?:/([A-Za-z0-9_-]+))?)?", path
+            r"/v1/routes/([A-Za-z0-9_-]+)(?:(/confirm)|/messages(?:/([A-Za-z0-9_-]+))?)?", path
         )
         if not match:
             raise Problem(404)
-        route_id, message_id = match.groups()
+        route_id, confirm, message_id = match.groups()
         route = self.store.route(route_id)
         supplied = env.get("HTTP_AUTHORIZATION", "").removeprefix("Bearer ")
         if route is None or not hmac.compare_digest(route["secret"], digest(supplied)):
             raise Problem(404)
+        if confirm:
+            if method != "POST":
+                raise Problem(405)
+            return self.confirm(env, route)
         if "/messages" in path:
             if method == "GET" and message_id is None:
                 return self.reply(200, [row["id"] for row in self.store.messages(route_id)])
@@ -106,6 +116,30 @@ class Application:
             return self.reply(204)
         raise Problem(405)
 
+    def register(self, token, key_id):
+        """Only the phone receives the confirmation, so knowing its token is not enough."""
+        confirmation = secrets.token_urlsafe(32)
+        route = self.store.create(token, key_id, confirmation)
+        sent = False
+        try:
+            sent = self.apns.challenge({"id": route["id"], "token": token}, confirmation)
+        finally:
+            if not sent:
+                self.store.delete(route["id"])
+        if not sent:
+            raise Problem(410)
+        return self.reply(201, route)
+
+    def confirm(self, env, route):
+        supplied = json.loads(self.body(env))["confirmation"]
+        if not isinstance(supplied, str):
+            raise Problem(400)
+        expected = route["confirmation"]
+        if expected is None or not hmac.compare_digest(expected, digest(supplied)):
+            raise Problem(403)
+        self.store.confirm(route["id"])
+        return self.reply(204)
+
     def push(self, env, route_id):
         route = self.store.route(route_id)
         if route is None:
@@ -118,6 +152,8 @@ class Application:
         payload = self.body(env)
         if len(payload) < MIN_PUSH_BODY or payload[KEY_ID_LENGTH_OFFSET] != SENDER_KEY_LENGTH:
             raise Problem(400)
+        if route["active"]:
+            self.count_alert(route_id)
         message = self.store.save(route_id, payload, max(1, ttl), active=bool(route["active"]))
         if route["active"]:
             try:
@@ -129,6 +165,14 @@ class Application:
                 self.store.delete(route_id)
                 raise Problem(410)
         return self.reply(201)
+
+    def count_alert(self, route_id):
+        minute = int(time.time() // 60)
+        if minute != self.minute:
+            self.minute, self.alerts = minute, Counter()
+        self.alerts[route_id] += 1
+        if self.alerts[route_id] > MAX_ALERTS_PER_MINUTE:
+            raise Problem(429)
 
     @staticmethod
     def body(env):

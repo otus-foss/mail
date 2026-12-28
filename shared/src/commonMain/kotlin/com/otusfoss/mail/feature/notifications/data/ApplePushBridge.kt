@@ -40,6 +40,14 @@ class ApplePushBridge(
     ): ApplePushRoute =
         Json.decodeFromString(call("routes", HttpMethod.Post, body = Json.encodeToString(Registration(token, keyId))))
 
+    /** Sends back the secret the bridge pushed to this device, which makes [route] count. */
+    suspend fun confirm(
+        route: ApplePushRoute,
+        confirmation: String,
+    ) {
+        call("routes/${route.id}/confirm", HttpMethod.Post, route, Json.encodeToString(Confirmation(confirmation)))
+    }
+
     suspend fun active(
         route: ApplePushRoute,
         value: Boolean,
@@ -99,6 +107,11 @@ class ApplePushBridge(
     private data class Registration(
         val deviceToken: String,
         val keyId: String,
+    )
+
+    @Serializable
+    private data class Confirmation(
+        val confirmation: String,
     )
 
     private companion object {

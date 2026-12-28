@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.text
 
+import com.otusfoss.core.designsystem.mail.read.html.shownHtml
+
 /*
  * How markup from a mail is walked. Each step reads on from where the last one stopped, so hostile
  * markup costs no more than its length.
@@ -13,6 +15,9 @@ internal val VOID = setOf("area", "br", "col", "embed", "hr", "img", "input", "l
 
 /** Elements whose content a browser never shows as text. */
 internal val HIDDEN = setOf("script", "style", "template", "title")
+
+/** This markup without what its reader does not see, by the one rule that Core keeps for it. */
+internal fun String.seenByReader(): String = shownHtml(this)
 
 /** Whether a tag starts after a `<` at [index]; otherwise the `<` is text, as in `a < b`. */
 internal fun String.opensTag(index: Int): Boolean =

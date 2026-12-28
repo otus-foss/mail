@@ -14,11 +14,13 @@ import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.QueueFailure
 import com.otusfoss.mail.core.mail.QueueTries
 import com.otusfoss.mail.core.mail.mailAccount
+import com.otusfoss.mail.core.mail.movesMail
 import com.otusfoss.mail.core.mail.queueFailure
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -35,7 +37,8 @@ import kotlin.time.Instant
  * waiting. The patches only set or remove keys, so sending one twice changes nothing more. [wake]
  * asks the platform to try again once the network is back. [store] is read and written on [io].
  * Without a store, changes last as long as the process. [sent] hears the changes the server took,
- * by Email id, and [refused] those it will never take.
+ * by Email id, and [refused] those it will never take. [moveRefused] hears how many refused moves
+ * no caller was told of, such as one that waited offline.
  */
 class EmailChangeQueue(
     private val connections: JmapConnections,
@@ -46,6 +49,7 @@ class EmailChangeQueue(
     private val io: CoroutineContext = Dispatchers.IO,
     private val sent: suspend (loginId: String, patches: Map<String, JsonObject>) -> Unit = { _, _ -> },
     private val refused: suspend (loginId: String, patches: Map<String, JsonObject>) -> Unit = { _, _ -> },
+    private val moveRefused: suspend (loginId: String, messages: Int) -> Unit = { _, _ -> },
 ) : LoginLifecycle {
     // A login's changes go out one batch after another, in the order they were made.
     private val locks = LoginLocks()
@@ -73,7 +77,8 @@ class EmailChangeQueue(
         return locks.of(loginId).withLock {
             tries[loginId]?.reset(sendable.keys)
             write(loginId, pending(loginId).merged(sendable))
-            val refused = send(loginId).refused
+            // The caller hears of its own moves in the result, and says so itself.
+            val refused = send(loginId, told = sendable.filterValues { it.movesMail }.keys).refused
             val shown = sendable.keys - refused
             cache.show(loginId, sendable.filterKeys { it in shown })
             shown
@@ -91,23 +96,25 @@ class EmailChangeQueue(
     ): T =
         locks.of(loginId).withLock {
             send(loginId)
-            val result = syncs.inAccount(loginId) { sync() }
-            cache.show(loginId, pending(loginId))
-            result
+            try {
+                syncs.inAccount(loginId) { sync() }
+            } finally {
+                // Also when the list closed meanwhile, since the sync may have saved the server's copies.
+                withContext(NonCancellable) { cache.show(loginId, pending(loginId)) }
+            }
         }
 
     /**
      * Sends [loginId]'s waiting changes, then runs [remove] only once none wait, so deleting for
      * good reads the folders as the user left them. Null when some still wait, such as offline or
-     * after a server error.
+     * after a server error, and when the server refused one, which left its email where it was.
      */
     internal suspend fun <T> afterSending(
         loginId: String,
         remove: suspend () -> T,
     ): T? =
         locks.of(loginId).withLock {
-            send(loginId)
-            if (pending(loginId).isEmpty()) remove() else null
+            if (send(loginId).refused.isEmpty() && pending(loginId).isEmpty()) remove() else null
         }
 
     /** Sends every login's waiting changes. True when some still wait for the network or server. */
@@ -133,8 +140,12 @@ class EmailChangeQueue(
      * Sends waiting changes batch by batch and drops each one the server answered. A batch that
      * fails as a whole is tried one change at a time so one failing email does not block the rest.
      * Refused emails and emails that fail unclearly too many times leave the queue and the cache.
+     * [told] are the emails whose refused move the caller reports.
      */
-    private suspend fun send(loginId: String): SendResult {
+    private suspend fun send(
+        loginId: String,
+        told: Set<String> = emptySet(),
+    ): SendResult {
         val waiting = pending(loginId)
         if (waiting.isEmpty()) return SendResult(emptySet(), retry = false)
         return when (val target = connections.accountFor(loginId)) {
@@ -147,7 +158,10 @@ class EmailChangeQueue(
                 if (shouldRetry) wake(if (run.limited) now() + RATE_LIMIT_WAIT else now())
                 if (run.refused.isNotEmpty()) {
                     cache.forgetEmails(loginId, run.refused)
-                    refused(loginId, waiting.filterKeys { it in run.refused })
+                    val refusedPatches = waiting.filterKeys { it in run.refused }
+                    refused(loginId, refusedPatches)
+                    val untold = refusedPatches.count { (id, patch) -> id !in told && patch.movesMail }
+                    if (untold > 0) moveRefused(loginId, untold)
                 }
                 val taken = waiting - run.left.keys - run.refused
                 if (taken.isNotEmpty()) sent(loginId, taken)

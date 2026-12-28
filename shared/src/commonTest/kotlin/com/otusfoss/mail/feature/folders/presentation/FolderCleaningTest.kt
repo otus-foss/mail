@@ -7,6 +7,7 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadMember
@@ -16,6 +17,7 @@ import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.testing.adaServices
 import com.otusfoss.mail.testing.conversationOf
+import com.otusfoss.mail.testing.mailboxRoles
 import com.otusfoss.mail.testing.settle
 import com.otusfoss.mail.testing.testEdits
 import com.otusfoss.mail.testing.testFolders
@@ -53,6 +55,8 @@ class FolderCleaningTest {
     private val sent = MutableStateFlow<List<String>>(emptyList())
     private val removed = MutableStateFlow<Set<String>>(emptySet())
     private var reply: (String) -> String = { DESTROYED_M1 }
+    private var accounts = listOf(account)
+    private var showFrom: MailScopeChoice = MailScopeChoice.All
 
     private fun message(
         id: String,
@@ -83,7 +87,12 @@ class FolderCleaningTest {
             adaServices { body ->
                 sent.update { it + body }
                 val membershipRead = "Email/get" in body && "Email/query" !in body
-                val response = if (membershipRead) membership(body, messages.toList()) else reply(body)
+                val response =
+                    when {
+                        "Mailbox/get" in body -> mailboxRoles("j" to "junk", "t" to "trash")
+                        membershipRead -> membership(body, messages.toList())
+                        else -> reply(body)
+                    }
                 val destroyed =
                     Json
                         .parseToJsonElement(response)
@@ -99,7 +108,7 @@ class FolderCleaningTest {
                 removed.update { it + destroyed }
                 response
             }
-        val folders = testFolders(services) { listOf(account) }
+        val folders = testFolders(services) { accounts }
         folders.refresh()
         val source =
             object : MailSource {
@@ -114,7 +123,7 @@ class FolderCleaningTest {
         val feed = InboxFeedState(source, this, defaultScope = scope)
         feed.refresh()
         runCurrent()
-        return FolderCleaning(folders, testEdits(services, feed)).cleanup(feed) to feed
+        return FolderCleaning(folders, testEdits(services, feed)).cleanup(feed) { showFrom } to feed
     }
 
     @Test
@@ -141,6 +150,30 @@ class FolderCleaningTest {
             assertEquals(MailboxRole.Sent, sentList.listRole())
             assertNull(sentList.emptying())
             assertEquals(MailboxRole.Inbox, cleanup(MailScope.Inbox).first.listRole())
+        }
+
+    @Test
+    fun emptyingLeavesOutAccountsTheListHides() =
+        runTest {
+            val bins = listOf(MailFolder("bob", "j", "Junk Mail", role = MailboxRole.Junk, total = 7))
+            accounts = listOf(account, AccountFolders("bob", "Bob", bins))
+            val (spam) = cleanup(MailScope.Role(MailboxRole.Junk))
+            assertEquals(11, assertNotNull(spam.emptying()).count)
+            showFrom = MailScopeChoice.Account("ada")
+            assertEquals(4, assertNotNull(spam.emptying()).count)
+        }
+
+    @Test
+    fun aListOfOneAddressCannotBeEmptiedAndTakesTheUsualBar() =
+        runTest {
+            val (spam) = cleanup(MailScope.Role(MailboxRole.Junk))
+            showFrom = MailScopeChoice.Address("ada", "ada@example.org")
+            assertNull(spam.emptying())
+            assertNull(spam.barRole())
+            assertEquals(MailboxRole.Junk, spam.listRole(), "Selected and open messages keep their bars")
+            showFrom = MailScopeChoice.Account("ada")
+            assertNotNull(spam.emptying())
+            assertEquals(MailboxRole.Junk, spam.barRole())
         }
 
     @Test

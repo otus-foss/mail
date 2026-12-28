@@ -46,6 +46,11 @@ internal class FakeCalendarServer(
             }
         }
 
+    /** Puts [stored] in the place of every event, as another app would. */
+    fun holds(vararg stored: String) {
+        events = stored.map { Json.parseToJsonElement(it).jsonObject }
+    }
+
     /** The one `CalendarEvent/set` sent. */
     fun set(): JsonObject = sets().single()
 

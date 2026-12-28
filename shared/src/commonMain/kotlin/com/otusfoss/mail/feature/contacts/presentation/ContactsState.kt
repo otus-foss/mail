@@ -20,8 +20,10 @@ import com.otusfoss.mail.feature.contacts.domain.ImportMode
 import com.otusfoss.mail.feature.contacts.domain.ImportPlan
 import com.otusfoss.mail.feature.contacts.domain.applyEdits
 import com.otusfoss.mail.feature.contacts.domain.duplicates
+import com.otusfoss.mail.feature.contacts.domain.notRefused
 import com.otusfoss.mail.feature.contacts.domain.people
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -44,6 +46,14 @@ internal class ContactsState(
         private set
     var loading by mutableStateOf(false)
         private set
+
+    // The server read of the running load, and whether the accounts changed since it began.
+    private var reading: Job? = null
+    private var stale = false
+    private var dropRemoved = false
+
+    // What the server accepted while a load ran, which that load may have read too early.
+    private var accepted = emptyList<(ContactsSnapshot) -> ContactsSnapshot>()
 
     /** Something to tell the user once, such as a saved file. */
     var notice by mutableStateOf<String?>(null)
@@ -105,10 +115,19 @@ internal class ContactsState(
     val duplicates by derivedStateOf { duplicates(cards, sync.links, sync.dismissed) }
 
     /** How many changes are waiting to reach the server, not counting refused ones. */
-    val waiting: Int get() = sync.edits.count { it.isReady(sync.refused) }
+    val waiting: Int get() = sync.edits.notRefused(sync.refused).size
 
-    /** Loads the cards and the most frequent people again. */
-    fun refresh() {
+    /**
+     * Loads the cards and the most frequent people again. After the accounts changed, a load still
+     * running read them as they were, so its read is dropped and it starts over, without the cards
+     * of a login that is gone.
+     */
+    fun refresh(accountsChanged: Boolean = false) {
+        if (accountsChanged) {
+            stale = loading
+            dropRemoved = true
+            reading?.cancel()
+        }
         frequent?.refresh()
         loadCards()
     }
@@ -123,13 +142,29 @@ internal class ContactsState(
         scope.launch {
             try {
                 if (snapshot == null) repository.cached()?.let(::show)
-                val loaded = repository.load()
-                show(loaded)
-                sync.flush(::flushed, ::sent)
+                do {
+                    stale = false
+                    val read = launch { read() }
+                    reading = read
+                    read.join()
+                    sync.flush(::flushed, ::sent)
+                } while (stale)
             } finally {
                 loading = false
             }
         }
+    }
+
+    private suspend fun read() {
+        if (dropRemoved) {
+            dropRemoved = false
+            // The device keeps contacts of signed-in logins only.
+            val kept = repository.cached()
+            snapshot = snapshot?.keeping(kept)
+        }
+        accepted = emptyList()
+        val loaded = repository.load()
+        if (!stale) show(accepted.fold(loaded) { shown, change -> change(shown) })
     }
 
     private fun show(loaded: ContactsSnapshot) {
@@ -167,6 +202,7 @@ internal class ContactsState(
 
     /** Keeps the device's view in step with a change the server accepted. */
     private fun sent(update: (ContactsSnapshot) -> ContactsSnapshot) {
+        if (loading) accepted = accepted + update
         snapshot?.let { snapshot = update(it) }
     }
 
@@ -174,6 +210,13 @@ internal class ContactsState(
     private fun flushed() {
         snapshot?.let { avatars?.shown(it) }
     }
+}
+
+/** What this holds of the logins [other] holds; nothing when [other] is null. */
+private fun ContactsSnapshot.keeping(other: ContactsSnapshot?): ContactsSnapshot {
+    val cardLogins = other?.cards.orEmpty().map { it.key.loginId }
+    val kept = (other?.books.orEmpty().map { it.key.loginId } + cardLogins).toSet()
+    return copy(books = books.filter { it.key.loginId in kept }, cards = cards.filter { it.key.loginId in kept })
 }
 
 /** How many of the most frequent people the list shows above everyone. */

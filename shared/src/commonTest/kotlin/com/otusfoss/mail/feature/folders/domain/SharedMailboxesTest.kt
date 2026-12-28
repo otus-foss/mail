@@ -20,7 +20,7 @@ class SharedMailboxesTest {
                 "florian",
                 "Florian",
                 listOf(MailFolder("florian", "r", "Design reviews")),
-                mailboxOwner = "florian@rubylabs.design",
+                mailboxAccountId = "f1",
             )
         val placement = sharedPlacements(listOf(viewer, owner)).single()
         assertEquals("florian", placement.accountId)
@@ -34,15 +34,28 @@ class SharedMailboxesTest {
 
     @Test
     fun aMailboxFromAnUnknownOwnerShowsUnderTheLoginThatSeesIt() {
-        val stranger = AccountFolders("x", "x@example.org", mailboxOwner = "x@example.org")
+        val stranger = AccountFolders("x", "x@example.org", mailboxAccountId = "x1")
         val placement = sharedPlacements(listOf(viewer, stranger)).single()
         assertEquals("otus" to "florian@rubylabs.design", placement.accountId to placement.sharedBy.owner)
         assertEquals(reviews, placement.folder)
     }
 
     @Test
+    fun aSameNamedAccountOnAnotherServerIsNotTheOwner() {
+        val elsewhere =
+            AccountFolders(
+                "florian",
+                "florian@rubylabs.design",
+                listOf(MailFolder("florian", "r", "Receipts")),
+                server = "https://elsewhere.example.org/jmap",
+                mailboxAccountId = "f1",
+            )
+        assertEquals("otus", sharedPlacements(listOf(viewer, elsewhere)).single().accountId)
+    }
+
+    @Test
     fun anOwnerWithoutThatMailboxLeavesItUnderTheLogin() {
-        val owner = AccountFolders("florian", "florian@rubylabs.design")
+        val owner = AccountFolders("florian", "florian@rubylabs.design", mailboxAccountId = "f1")
         assertEquals("otus", sharedPlacements(listOf(viewer, owner)).single().accountId)
     }
 }

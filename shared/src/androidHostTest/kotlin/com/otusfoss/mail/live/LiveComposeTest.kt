@@ -4,6 +4,9 @@ import com.otusfoss.core.jmap.JmapCapability
 import com.otusfoss.mail.core.messages.domain.AnsweredMessage
 import com.otusfoss.mail.core.messages.domain.SendCancel
 import com.otusfoss.mail.core.messages.domain.SendTime
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,6 +16,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class LiveComposeTest {
     @Test
@@ -87,6 +91,7 @@ class LiveComposeTest {
 
             val sent = mail.send(draft, SendTime.Held(Clock.System.now() + 1.minutes))
             assertEquals(SendCancel.Stopped, mail.services.scheduled.cancel(sent))
+            assertEquals(0, delivered(mail, subject), "A copy went out before Undo")
 
             val own = OtherClient(server, server.user)
             assertEquals(setOf(own.mailbox("drafts")), own.mailboxIds(sent.emailId))
@@ -105,10 +110,12 @@ class LiveComposeTest {
             val held = assertNotNull(mail.services.scheduled.held(mail.loginId, sent.emailId))
             assertTrue((held.at - at).absoluteValue < 5.seconds, "Held until ${held.at}, not $at")
 
+            assertEquals(0, delivered(mail, subject), "A copy went out before its time")
             mail.services.scheduled
                 .sendNow(held.message)
                 .getOrThrow()
             OtherClient(server, server.other).arrival(subject)
+            assertEquals(1, delivered(mail, subject))
         }
 
     @Test
@@ -120,8 +127,12 @@ class LiveComposeTest {
             val at = Clock.System.now() + 20.seconds
 
             val sent = mail.send(mail.draft(server.address(server.other), subject), SendTime.Scheduled(at))
-            OtherClient(server, server.other).arrival(subject, within = 90.seconds)
-            assertTrue(Clock.System.now() >= at - 2.seconds, "The server sent before the chosen time")
+            val recipient = OtherClient(server, server.other)
+            val arrived = recipient.arrival(subject, within = 90.seconds)
+            val ids = listOfNotNull(arrived.text("id"))
+            val received = recipient.emails(ids, listOf("id", "receivedAt")).single().text("receivedAt")
+            assertTrue(Instant.parse(received.orEmpty()) >= at - 2.seconds, "Delivered at $received, before $at")
+            assertEquals(1, delivered(mail, subject))
 
             val own = OtherClient(server, server.user)
             val sentFolder = own.mailbox("sent")
@@ -134,10 +145,25 @@ class LiveComposeTest {
             )
         }
 
+    /** How many mails with [subject] reached the other account, once a mail sent after them has. */
+    private suspend fun delivered(
+        mail: LiveMail,
+        subject: String,
+    ): Int {
+        val later = unique("After")
+        mail.send(mail.draft(mail.server.address(mail.server.other), later))
+        val recipient = OtherClient(mail.server, mail.server.other)
+        recipient.arrival(later)
+        return recipient.emailsIn(recipient.mailbox("inbox")).count { it.text("subject") == subject }
+    }
+
+    /** Asks the server itself, so a Mail that misreads a server that holds mail fails, not skips. */
     private suspend fun requireScheduling(mail: LiveMail) {
-        val session = OtherClient(mail.server, mail.username).connection.session()
-        val maximum = mail.services.scheduled.maxDelaySeconds(mail.loginId)
-        val advertised = JmapCapability.SUBMISSION in session.capabilities
-        assumeTrue("${mail.server.name} does not offer delayed sending", advertised && maximum > 0)
+        val submission = OtherClient(mail.server, mail.username).capability(JmapCapability.SUBMISSION)
+        val maximum = (submission?.get("maxDelayedSend") as? JsonPrimitive)?.longOrNull ?: 0
+        val extensions = (submission?.get("submissionExtensions") as? JsonObject)?.keys.orEmpty()
+        val holds = extensions.any { it.equals("FUTURERELEASE", ignoreCase = true) }
+        assumeTrue("${mail.server.name} does not offer delayed sending", holds && maximum > 0)
+        assertTrue((mail.services.scheduled.maxDelaySeconds(mail.loginId) ?: 0) > 0, "Mail reads no delayed sending")
     }
 }

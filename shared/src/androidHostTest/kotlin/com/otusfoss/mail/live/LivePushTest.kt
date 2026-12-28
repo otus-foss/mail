@@ -30,7 +30,7 @@ class LivePushTest {
             assumeTrue("${server.name} has no push subscriptions", supportsPush(session))
             val mail = LiveMail.signedIn(server)
             val device = unique("device")
-            val push = mail.services.pushSubscriptions(InMemoryStringMapStore(), device, MailPush.Changes) {}
+            val push = mail.services.pushSubscriptions(InMemoryStringMapStore(), { device }, MailPush.Changes)
 
             push.setEndpoint(mail.loginId, PushEndpoint("https://127.0.0.1:9/push", pushKeys()))
             push.sync()

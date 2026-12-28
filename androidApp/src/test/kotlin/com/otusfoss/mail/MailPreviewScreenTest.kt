@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -17,6 +18,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.otusfoss.core.designsystem.theme.OtusTheme
+import com.otusfoss.mail.feature.read.presentation.components.MessagePreviewBody
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,11 +53,37 @@ class MailPreviewScreenTest {
     }
 
     @Test
+    fun anAddressInAPreviewIsNoLink() {
+        val address = "Pay at https://example.org/pay today."
+        val row = previewText.copy(id = "link", emailId = "link", body = address)
+        compose.show { OtusTheme { MessagePreviewBody(row, ReadViewFixtures.read(listOf(row))) {} } }
+        compose.waitForIdle()
+        val text =
+            compose
+                .onNodeWithText(address)
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Text]
+                .single()
+        assertFalse("A short drag would open it", text.hasLinkAnnotations(0, text.length))
+    }
+
+    @Test
     fun aMailThatLeavesTheListTakesItsPreviewAlong() {
         compose.show { PreviewInbox(messages) }
         compose.hold(INVOICE)
         compose.onNode(isDialog()).assertExists()
         messages = messages - previewText
+        compose.waitForIdle()
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPreviewStaysClosedWhenItsMailReturns() {
+        compose.show { PreviewInbox(messages) }
+        compose.hold(INVOICE)
+        messages = messages - previewText
+        compose.waitForIdle()
+        messages = previewMail
         compose.waitForIdle()
         compose.onNode(isDialog()).assertDoesNotExist()
     }

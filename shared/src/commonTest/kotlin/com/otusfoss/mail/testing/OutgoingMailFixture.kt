@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.messages.domain.SendFailure
 import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.reminders.domain.Reminders
+import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.compose.domain.MailOutbox
 import com.otusfoss.mail.feature.compose.domain.OutboxServer
 import com.otusfoss.mail.feature.compose.domain.SendCheck
@@ -20,6 +21,7 @@ import com.otusfoss.mail.feature.compose.presentation.OutgoingDraft
 import com.otusfoss.mail.feature.compose.presentation.OutgoingMail
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -58,9 +60,14 @@ internal abstract class OutgoingMailFixture {
                 ?: Result.success(SentMessage("a1", "e9", "s1"))
         }
 
-    protected fun TestScope.outgoing(reminders: Reminders? = null): OutgoingMail {
+    protected fun TestScope.outgoing(
+        reminders: Reminders? = null,
+        store: DeviceStore<String, String>? = null,
+    ): OutgoingMail {
         val now = { NOW + testScheduler.currentTime.milliseconds }
-        val outbox = MailOutbox(null, OutboxServer(sender, checker, scheduled), now = now, reminders = reminders)
+        val server = OutboxServer(sender, checker, scheduled)
+        // The store is read and written on the test's own dispatcher.
+        val outbox = MailOutbox(store, server, now = now, io = EmptyCoroutineContext, reminders = reminders)
         return OutgoingMail(backgroundScope, toasts, scheduled, outbox, { DAY_FIRST }, now) { hold }
     }
 

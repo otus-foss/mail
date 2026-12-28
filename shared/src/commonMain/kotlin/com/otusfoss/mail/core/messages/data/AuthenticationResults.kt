@@ -1,26 +1,50 @@
 package com.otusfoss.mail.core.messages.data
 
-import com.otusfoss.mail.core.mail.EmailObject
-import com.otusfoss.mail.core.messages.domain.displayAddress
-
 /**
  * The domain of [fromAddress] when the topmost `Authentication-Results` field in [fields] (RFC 8601)
  * says the message passed DMARC for it, else null. The receiving server adds the topmost field, and
  * a sender can add fields further down, so only that one counts, and only when its server id is
  * [serverSite] or a host under it. [serverSite] is the registrable domain of the user's JMAP server,
  * or its whole host when it has none, such as an IP address. This trusts the server to add its own
- * field to all mail it delivers: on a server that adds none, a sender who names a host of the
- * user's domain is believed. A DMARC result other than a pass, or a pass for another From domain,
- * counts as none. Each field is the Raw form (RFC 8621 section 4.1.2.1), as the server wrote it,
- * since the Text form decodes encoded words and could turn sender text into a `"` or `;`. A field
- * that ends inside a quoted string or comment counts as none, since its parts cannot be told apart.
+ * field to all mail it delivers, or to record the sign-in ([submittedBySignIn]): where it does
+ * neither, a sender who names a host of the user's domain is believed. A DMARC result other than a
+ * pass, or a pass for another From domain, counts as none. Each field is the Raw form (RFC 8621
+ * section 4.1.2.1), as the server wrote it, since the Text form decodes encoded words and could
+ * turn sender text into a `"` or `;`. A field that ends inside a quoted string or comment counts as
+ * none, since its parts cannot be told apart.
  */
 internal fun dmarcPassDomain(
     fields: List<String>?,
     fromAddress: String,
     serverSite: String,
 ): String? {
-    val domain = fromAddress.substringAfterLast('@', "").trim().lowercase()
+    val domain = fromDomain(fromAddress)
+    val dmarc = ownDmarcResults(fields, serverSite)
+    val passed = dmarc.isNotEmpty() && dmarc.all { it.says("pass", domain) }
+    return domain.takeIf { it.isNotEmpty() && passed }
+}
+
+/**
+ * Whether the same field as for [dmarcPassDomain] says the message failed DMARC for the domain of
+ * [fromAddress], so somebody else may have written it. No result, `none`, `temperror` and
+ * `permerror` are not a fail.
+ */
+internal fun dmarcFails(
+    fields: List<String>?,
+    fromAddress: String,
+    serverSite: String,
+): Boolean {
+    val domain = fromDomain(fromAddress)
+    return domain.isNotEmpty() && ownDmarcResults(fields, serverSite).any { it.says("fail", domain) }
+}
+
+private fun fromDomain(address: String): String = address.substringAfterLast('@', "").trim().lowercase()
+
+/** The words of each `dmarc=` result in the topmost field, when the user's own server wrote it. */
+private fun ownDmarcResults(
+    fields: List<String>?,
+    serverSite: String,
+): List<List<String>> {
     val parts = fields?.firstOrNull()?.let(::fieldParts).orEmpty()
     val serverId =
         parts
@@ -28,36 +52,19 @@ internal fun dmarcPassDomain(
             ?.let(::words)
             ?.firstOrNull()
             .orEmpty()
-    if (domain.isEmpty() || !isOwnServer(serverId, serverSite)) return null
-    val dmarc = parts.drop(1).map(::words).filter { it.first().startsWith("dmarc=", ignoreCase = true) }
-    val passed =
-        dmarc.isNotEmpty() &&
-            dmarc.all { words ->
-                words.first().equals("dmarc=pass", ignoreCase = true) &&
-                    words.drop(1).any { it.equals("header.from=$domain", ignoreCase = true) }
-            }
-    return domain.takeIf { passed }
+    if (!isOwnServer(serverId, serverSite)) return emptyList()
+    return parts.drop(1).map(::words).filter { it.first().startsWith("dmarc=", ignoreCase = true) }
 }
 
-/**
- * The lowercase domain of this email's sender when the user's own server verified it, by
- * [dmarcPassDomain] with [serverSite]; null when it did not, so anyone could have written the
- * address. It needs `from` and the `Authentication-Results` fields.
- */
-internal fun EmailObject.verifiedDomain(serverSite: String): String? {
-    val address =
-        from
-            ?.firstOrNull()
-            ?.email
-            .orEmpty()
-            .displayAddress()
-    // The address has to end in the very domain that passed, as MailSender.isVerified asks.
-    return dmarcPassDomain(authenticationResults, address, serverSite)
-        ?.takeIf { address.endsWith("@$it", ignoreCase = true) }
-}
+private fun List<String>.says(
+    result: String,
+    domain: String,
+): Boolean =
+    first().equals("dmarc=$result", ignoreCase = true) &&
+        drop(1).any { it.equals("header.from=$domain", ignoreCase = true) }
 
 /** Whether [serverId] is [serverSite] or a host under it, such as `mx` beside `mail`. */
-private fun isOwnServer(
+internal fun isOwnServer(
     serverId: String,
     serverSite: String,
 ): Boolean {

@@ -177,7 +177,8 @@ class SubscriptionsScreenshotTest {
 
     /** Ada left the chess club's list before the app started. */
     private fun leftBefore() {
-        Unsubscriptions(kept).confirmed(SubscriptionKey.of("ada", "chess.example.org", "chess@example.com"))
+        val key = SubscriptionKey.of("ada", "chess.example.org", "chess@example.com")
+        Unsubscriptions(kept).apply { requesting(key) }.confirmed(key)
     }
 
     /** Signs in as Ada, and Bob [withBob], and opens Subscriptions from the sidebar, waiting for [waitFor]. */

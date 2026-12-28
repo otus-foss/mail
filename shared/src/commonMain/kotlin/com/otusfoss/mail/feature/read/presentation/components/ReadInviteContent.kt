@@ -82,11 +82,11 @@ private fun InviteCardState.detail(): String? {
     }
 }
 
-private fun InviteCardState.footer(): InviteFooter =
+private fun InviteCardState.footer(): InviteFooter? =
     when {
         unsent != null -> InviteStep(UiAction("Try again", onClick = ::retry), note = "Your answer wasn't sent")
         invite.kind == InviteKind.Invitation -> InviteAnswers(InviteAnswer.entries.map { answerOption(it) })
-        invite.stored -> removal()
+        invite.stored -> removal().takeIf { mayRemove }
         else -> InviteStep(UiAction("Add", onClick = ::add))
     }
 
@@ -111,16 +111,16 @@ private fun InviteCardState.fit(): String? =
         ?.label
 
 /** The day the invite unfolds into; null when it has none to show or nothing is left to decide. */
-internal val Invite.dayView: InviteDay?
-    get() {
-        val events = day?.takeIf { kind == InviteKind.Invitation || kind == InviteKind.Event } ?: return null
-        val date = time.start.date
-        val own = DayEvent(title, place, time, calendar.color)
-        return InviteDay(
-            own.block(date, proposed = !decided || answer == InviteAnswer.Declined),
-            events.map { it.block(date) },
-        ) { hour -> clockTime(LocalTime(hour, minute = 0)) }
-    }
+internal fun Invite.dayView(dates: InviteDates): InviteDay? {
+    val events = day?.takeIf { kind == InviteKind.Invitation || kind == InviteKind.Event } ?: return null
+    val date = time.start.date
+    val own = DayEvent(title, place, time, calendar.color)
+    return InviteDay(
+        own.block(date, dates, proposed = !decided || answer == InviteAnswer.Declined),
+        // A meeting past midnight is checked against the next day too, which this one day cannot show.
+        events.filter { it.time.start.date <= date }.map { it.block(date, dates) },
+    ) { hour -> clockTime(LocalTime(hour, minute = 0)) }
+}
 
 /** Whether the user settled it. A declined invite is decided too, but keeps its outline in the day. */
 private val Invite.decided: Boolean
@@ -129,11 +129,14 @@ private val Invite.decided: Boolean
 /** This event within [date], cut at its midnights. */
 private fun DayEvent.block(
     date: LocalDate,
+    dates: InviteDates,
     proposed: Boolean = false,
 ): DayBlock {
     val start = if (time.start.date < date) 0 else time.start.time.minutes
     val end = if (time.end.date > date) DAY_MINUTES else time.end.time.minutes
-    return DayBlock(shownTitle, place, time.clock(), start, end, FolderColor.nearest(color), proposed)
+    // The block shows one day, so what a screen reader hears names both days of a longer event.
+    val said = if (time.start.date == time.end.date) time.clock() else dates.label(time)
+    return DayBlock(shownTitle, place, said, start, end, FolderColor.nearest(color), proposed)
 }
 
 private val LocalTime.minutes: Int get() = toSecondOfDay() / SECONDS_IN_MINUTE

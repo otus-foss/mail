@@ -7,8 +7,12 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
+import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.SendIdentityKey
 import com.otusfoss.mail.core.settings.domain.newTemplateId
@@ -42,6 +46,10 @@ internal fun ComposePage(
     states: MailStates,
     onClose: () -> Unit,
 ) {
+    // A link can open Write before the saved accounts are read, and there is nothing to write from until then.
+    if (states.accounts.loading && states.accounts.accounts.isEmpty()) {
+        return NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
+    }
     val compose = retain(page) { states.compose.draft(page.request) } ?: return LaunchedEffect(page) { onClose() }
     val resumed = page.request as? ComposeRequest.Resume
     val exits =
@@ -132,8 +140,10 @@ private fun SignatureEditorPage(
 ) {
     val signatures = states.compose.signatures
     val key = SendIdentityKey(page.accountId, page.identityId)
-    LaunchedEffect(page) { if (signatures.identity(key) == null) signatures.load() }
-    val identity = signatures.identity(key) ?: return
+    // A restored page can come up before the saved accounts, which the identities load for.
+    val known = states.accounts.accounts.any { it.id == page.accountId }
+    LaunchedEffect(page, known) { if (known && signatures.identity(key) == null) signatures.load() }
+    val identity = signatures.identity(key) ?: return Subpage("Signature", onBack) {}
     val editor = remember(page) { SignatureEditorState(signatures, identity) }
     SignatureEditorScreen(signatures, editor, onBack) {
         states.moveToasts.toasts.show(ToastMessage("Signature copied"))
