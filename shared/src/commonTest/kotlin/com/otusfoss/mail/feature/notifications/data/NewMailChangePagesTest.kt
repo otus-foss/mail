@@ -5,6 +5,7 @@ import com.otusfoss.mail.testing.FakeChangeLog
 import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.answerEach
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -107,6 +108,35 @@ class NewMailChangePagesTest {
             assertEquals((4_951..5_000).map { "m$it" }, shown.map { it.emailId })
             assertEquals(mapOf("ada" to "s5000"), states.saved)
             assertEquals(2, requests)
+        }
+
+    @Test
+    fun aLoginOverTenThousandChangesBehindIsAlertedItsNewestOnceThoughTheFirstTryDrops() =
+        runTest {
+            val log = FakeChangeLog(size = 20_001)
+            val states = States(mapOf("ada" to "s0"))
+            val alerts = Alerts()
+            var requests = 0
+            // The connection is gone after 10,000 changes are read.
+            var lostAfter = 2
+            val check: suspend () -> Unit = {
+                checkMail(states, alerts) { body ->
+                    if (++requests > lostAfter) throw IOException("lost")
+                    log.answer(body) ?: mailIn(body)
+                }
+            }
+            check()
+            assertEquals(emptyList(), alerts.shown)
+            assertEquals(mapOf("ada" to "s0"), states.saved)
+            requests = 0
+            lostAfter = Int.MAX_VALUE
+            check()
+            assertEquals((19_952..20_001).map { "m$it" }, alerts.shown.map { it.emailId })
+            assertEquals(mapOf("ada" to "s20001"), states.saved)
+            // Five pages of changes and one request for the mail.
+            assertEquals(6, requests)
+            check()
+            assertEquals(50, alerts.shown.size)
         }
 
     @Test

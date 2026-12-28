@@ -221,7 +221,7 @@ class JmapNewMailChecker(
 
     private companion object {
         /** Changes are only ids, so a check reads them all up to this many, to reach the newest mail. */
-        const val MAX_CHANGES = 10_000
+        const val MAX_CHANGES = 50_000
 
         /** After a long time offline, only the latest messages are worth a notification. */
         const val MAX_FETCHED = 50
