@@ -57,14 +57,20 @@ class ContactGroupsTest {
         }
 
     @Test
-    fun droppingAnUnsentMergedCardDropsWhatWaitedForIt() =
+    fun deletingAMergedCardDropsWhatWaitedForIt() =
         runTest {
             val repository = Repository(first, second, family, offline = true)
             val state = loaded(repository)
             val merged = state.merge(MergePlan(listOf(first, second), first.key, emptySet(), work, deleteOthers = true))
             runCurrent()
             state.delete(listOf(merged))
-            assertEquals(emptyList(), state.sync.edits)
+            // The server may hold the new card after a lost answer, so its own delete still goes there.
+            assertEquals(
+                setOf(merged),
+                state.sync.edits
+                    .map { it.key }
+                    .toSet(),
+            )
         }
 
     @Test

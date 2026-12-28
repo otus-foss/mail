@@ -79,7 +79,7 @@ class SubscriptionsRescanTest : RescanFixture() {
         }
 
     @Test
-    fun aNewsletterAlsoPutInTrashIsHiddenOffline() =
+    fun aNewsletterInTrashAndAnotherFolderCountsAlsoOffline() =
         runTest {
             server.emails += (1 until 130).map { mail(it) }
             server.emails += mail(0, "both")
@@ -87,12 +87,11 @@ class SubscriptionsRescanTest : RescanFixture() {
             server.emails[server.emails.lastIndex] =
                 mail(0, "both").replace("""{"a": true}""", """{"a": true, "t": true}""")
             server.changed()
-            assertTrue("both" in load().found.flatMap { row -> row.mails.map { it.message.emailId } })
             server.read.clear()
-            load()
+            assertTrue("both" in load().found.flatMap { row -> row.mails.map { it.message.emailId } })
             assertEquals(emptyList(), server.read)
             server.down = true
-            assertTrue("both" !in load().found.flatMap { row -> row.mails.map { it.message.emailId } })
+            assertTrue("both" in load().found.flatMap { row -> row.mails.map { it.message.emailId } })
         }
 
     @Test
