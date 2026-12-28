@@ -153,7 +153,7 @@ class MailServices(
                 remoteImages.forget(it)
             }
         val followers =
-            listOf(changes, compose.drafts, folderChanges, reminders.kept, device, accountCache) +
+            listOf(changes.syncs, changes, compose.drafts, folderChanges, reminders.kept, device, accountCache) +
                 listOf(dates, retention, avatars, contactPhotos)
         AccountServices(client, connections, logins, followers, host.signIn)
     }
