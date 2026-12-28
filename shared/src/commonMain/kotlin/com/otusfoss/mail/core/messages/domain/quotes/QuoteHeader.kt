@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.messages.domain.quotes
 
+import com.otusfoss.core.text.findAllWithOneMatcher
+
 /**
  * Who wrote a quoted message and when, read from the line above the quote. [date] is as written,
  * or the day and month, such as "10 Oct", when it reads as a date; [fullDate] adds the year and the
@@ -84,9 +86,9 @@ private fun String.fieldName(): String? =
 internal fun isHeaderField(line: String): Boolean = FIELD.matches(line.trim())
 
 private fun dateThenPerson(text: String): QuoteHeader {
-    val address = ADDRESS.findAll(text).lastOrNull()
+    val address = ADDRESS.findAllWithOneMatcher(text).lastOrNull()
     val beforeAddress = address?.let { text.substring(0, it.range.first) } ?: text
-    val time = TIME.findAll(beforeAddress).lastOrNull()
+    val time = TIME.findAllWithOneMatcher(beforeAddress).lastOrNull()
     val (date, name) =
         when {
             time != null -> beforeAddress.splitAt(time.range.last + 1)
