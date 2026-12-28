@@ -288,7 +288,7 @@ over it.
 ### Saving
 
 `ComposeState` saves the draft two seconds after the last change, and again when the page
-closes. A draft nobody changed is never saved. Each save replaces the previous copy in Drafts and
+closes or Mail pauses, as when the user leaves it. A draft nobody changed is never saved. Each save replaces the previous copy in Drafts and
 remembers the new Email id. Saves run one at a time, so each save knows the copy it replaces. A change,
 closing the page, or a discard during a save lets that save finish and keep its new id, so the
 next save replaces that copy and a discard deletes it. A failed save keeps the previous copy and

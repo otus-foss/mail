@@ -14,49 +14,94 @@ import com.otusfoss.mail.core.mail.ThreadObject
 import com.otusfoss.mail.core.mail.ThreadType
 import com.otusfoss.mail.core.mail.unlessRefused
 
-/** Every Email in the thread of [emailId] with [properties]; the server lists them oldest first. */
+/**
+ * Every Email in the thread of [emailId] with [properties]. One request chains `Email/get` for its
+ * `threadId`, `Thread/get` for the thread's Emails, and `Email/get` of those (RFC 8621, sections 3
+ * and 4.2). When the server refuses the last call, for example because the thread holds more Emails
+ * than one `/get` may return (`requestTooLarge`, RFC 8620, section 5.1), they follow in calls of at
+ * most `maxObjectsInGet` ids. The server lists them oldest first.
+ */
 internal suspend fun MailAccount.threadEmails(
     emailId: String,
     properties: List<String>,
-): List<EmailObject> = threadEmails(listOf(emailId), properties)
+): List<EmailObject> = threadWith(emailId, properties, others = emptyList(), otherProperties = emptyList()).emails
 
-/**
- * Every Email in the threads of [emailIds], at most `maxObjectsInGet` of them, with [properties].
- * One request chains `Email/get` for their `threadId`, `Thread/get` for the threads' Emails, and
- * `Email/get` of those (RFC 8621, sections 3 and 4.2). When the server refuses the last call, for
- * example because the threads hold more Emails than one `/get` may return (`requestTooLarge`,
- * RFC 8620, section 5.1), they follow in calls of at most `maxObjectsInGet` ids.
- */
+/** [threadEmails] for the threads of [emailIds], at most `maxObjectsInGet` of them. */
 internal suspend fun MailAccount.threadEmails(
     emailIds: List<String>,
     properties: List<String>,
 ): List<EmailObject> {
-    lateinit var thread: JmapCall<GetResult<ThreadObject>>
-    lateinit var emails: JmapCall<GetResult<EmailObject>>
-    val response =
-        connection.send {
-            thread = threadsOf(id, emailIds)
-            emails = emailsOf(thread, id, properties)
-        }
-    return unlessRefused { response[emails].list }
-        ?: connection
-            .sendAll(
-                response[thread]
-                    .list
-                    .flatMap { it.emailIds }
-                    .chunked(session.getBatch)
-                    .map { ids -> emailGroup(ids, properties) },
-            ).flatten()
+    val threads = connection.sendAll(listOf(threadPart(emailIds, properties))).single()
+    return threads.emails ?: emails(threads.unread, properties)
 }
 
-/** The one request of [threadEmails], to send among others; null when the server refuses it. */
+/** The one request of [threadEmails], to send among others; null when the server refuses its emails. */
 internal fun MailAccount.threadGroup(
     emailIds: List<String>,
     properties: List<String>,
-): CallGroup<List<EmailObject>?> =
+): CallGroup<List<EmailObject>?> {
+    val group = threadPart(emailIds, properties)
+    return CallGroup(group.size) {
+        val read = group.add(this)
+        return@CallGroup { response: JmapResponse -> read(response).emails }
+    }
+}
+
+/** The [emails] of a thread, and [others] asked for by their ids in the same request. */
+internal class ThreadWith(
+    val emails: List<EmailObject>,
+    val others: List<EmailObject>,
+)
+
+/**
+ * [threadEmails], and in the same request, as far as the server's limits allow, the emails [others]
+ * with [otherProperties]. Those the server does not have or refuses to send are left out.
+ */
+internal suspend fun MailAccount.threadWith(
+    emailId: String,
+    properties: List<String>,
+    others: List<String>,
+    otherProperties: List<String>,
+): ThreadWith {
+    val alongside =
+        others.chunked(session.getBatch).map { ids ->
+            val group = emailGroup(ids, otherProperties)
+            CallGroup(group.size) {
+                val read = group.add(this)
+                return@CallGroup { response: JmapResponse -> ThreadPart(unlessRefused { read(response) }) }
+            }
+        }
+    val parts = connection.sendAll(listOf(threadPart(listOf(emailId), properties)) + alongside)
+    val thread = parts.first()
+    return ThreadWith(
+        emails = thread.emails ?: emails(thread.unread, properties),
+        others = parts.drop(1).flatMap { it.emails.orEmpty() },
+    )
+}
+
+/** The Emails [ids] with [properties], in as few requests as the server's limits allow. */
+internal suspend fun MailAccount.emails(
+    ids: List<String>,
+    properties: List<String>,
+): List<EmailObject> = connection.sendAll(ids.chunked(session.getBatch).map { emailGroup(it, properties) }).flatten()
+
+/** What one call group read: its [emails], or null when the server refused them, and then the [unread] ids. */
+private class ThreadPart(
+    val emails: List<EmailObject>?,
+    val unread: List<String> = emptyList(),
+)
+
+private fun MailAccount.threadPart(
+    emailIds: List<String>,
+    properties: List<String>,
+): CallGroup<ThreadPart> =
     CallGroup(size = THREAD_CALLS) {
-        val emails = emailsOf(threadsOf(id, emailIds), id, properties)
-        return@CallGroup { response: JmapResponse -> unlessRefused { response[emails].list } }
+        val threads = threadsOf(id, emailIds)
+        val emails = call(GetMethod(EmailType, id, JmapIds.Result(threads.resultOf("/list/*/emailIds")), properties))
+        return@CallGroup { response: JmapResponse ->
+            val read = unlessRefused { response[emails].list }
+            ThreadPart(read, unread = if (read == null) response[threads].list.flatMap { it.emailIds } else emptyList())
+        }
     }
 
 /**
@@ -88,13 +133,7 @@ private fun JmapRequestBuilder.threadsOf(
     return call(GetMethod(ThreadType, accountId, JmapIds.Result(original.resultOf("/list/*/threadId"))))
 }
 
-/** `Email/get` of the emails that [threads] list, by back-reference. */
-private fun JmapRequestBuilder.emailsOf(
-    threads: JmapCall<GetResult<ThreadObject>>,
-    accountId: String,
-    properties: List<String>,
-): JmapCall<GetResult<EmailObject>> =
-    call(GetMethod(EmailType, accountId, JmapIds.Result(threads.resultOf("/list/*/emailIds")), properties))
+/** The calls of [threadPart]: `threadId`, the thread, and its emails. */
+private const val THREAD_CALLS = 3
 
 private val THREAD_ID_PROPERTIES = listOf("id", "threadId")
-private const val THREAD_CALLS = 3

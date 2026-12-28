@@ -40,7 +40,7 @@ private class FolderPath(
 )
 
 private fun AccountFolders.ownFolderPaths(): List<FolderPath> {
-    val kept = folders.filterNot(::inBin)
+    val kept = folders.outsideBins()
     val nodes = folderTree(kept, readLaterId) { !isOwnFolder(it) }
     // Parents come first, so a folder's path is the open path cut to its depth, plus its name.
     val open = ArrayList<String>()

@@ -1,6 +1,8 @@
 package com.otusfoss.mail
 
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
@@ -31,9 +33,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowWebView
 
 /** Tapping and holding the links of an open mail, whose web view Robolectric leaves blank. */
 @RunWith(RobolectricTestRunner::class)
+@Config(shadows = [PaintedWebView::class])
 class ReadLinksTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val opened = mutableListOf<String>()
@@ -239,3 +246,15 @@ private fun View.webView(): WebView? =
         is ViewGroup -> (0 until childCount).firstNotNullOfOrNull { getChildAt(it).webView() }
         else -> null
     }
+
+/** A web view that reports its paint, as a real one does soon after a load. Robolectric's draws nothing. */
+@Implements(WebView::class)
+class PaintedWebView : ShadowWebView() {
+    @Implementation
+    fun postVisualStateCallback(
+        requestId: Long,
+        callback: WebView.VisualStateCallback,
+    ) {
+        Handler(Looper.getMainLooper()).post { callback.onComplete(requestId) }
+    }
+}

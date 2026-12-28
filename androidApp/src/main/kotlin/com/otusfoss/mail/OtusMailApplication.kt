@@ -30,6 +30,7 @@ import com.otusfoss.mail.core.relay.data.AndroidRelayTokenStore
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
 import com.otusfoss.mail.core.remoteimages.data.REMOTE_IMAGES_FOLDER
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.mail.feature.contacts.data.contactPhotoFiles
 import com.otusfoss.mail.feature.notifications.domain.MailPush
 import com.otusfoss.mail.feature.updates.domain.ReleaseChannel
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +70,7 @@ open class OtusMailApplication :
             FileDownloadFolder(File(filesDir, "date-model").absolutePath),
             AndroidNotificationPreviewStore(this),
             imageCache = remoteImageCache,
+            cipher = storageCipher,
         )
     }
 
@@ -100,6 +102,7 @@ open class OtusMailApplication :
         MailServices(
             logins,
             avatarStore = FileAvatarStore(File(cacheDir, "avatars-v1").absolutePath),
+            contactPhotoFiles = contactPhotoFiles(File(cacheDir, "contact-photos-v1").absolutePath, storageCipher),
             stores = stores,
             pickers =
                 MailPickers(
