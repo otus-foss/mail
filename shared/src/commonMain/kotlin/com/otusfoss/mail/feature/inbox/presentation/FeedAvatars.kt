@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.inbox.presentation
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.avatar.AvatarRequest
 import com.otusfoss.core.avatar.AvatarService
+import com.otusfoss.core.avatar.GeneratedAvatar
 import com.otusfoss.core.avatar.ResolvedAvatar
 import com.otusfoss.core.avatar.avatarEmailKey
 import com.otusfoss.core.avatar.generatedAvatar
@@ -53,6 +54,7 @@ internal class FeedAvatars(
         val previous = kept.map { it.pictured }.associate { it.key() to it.avatar }
         val accounts = kept.associate { it.location.accountId to it.location.accountAvatar }
         val restored = mutableMapOf<SenderKey, ResolvedAvatar?>()
+        val fallback = fallbacks()
         return withContext(files) {
             incoming.map { message ->
                 val person = message.pictured
@@ -63,7 +65,7 @@ internal class FeedAvatars(
                             .avatarRequest()
                             ?.let { keepIdenticalImage(avatars.cached(it, options), previous[key]) }
                 }
-                val avatar = restored[key]?.copy(fallback = generatedAvatar(person.name, person.address))
+                val avatar = restored[key]?.copy(fallback = fallback(person))
                 val location = message.location.copy(accountAvatar = accounts[message.location.accountId])
                 message.withPictured(person.copy(avatar = avatar)).copy(location = location)
             }
@@ -194,7 +196,8 @@ private class AvatarBatch(
         val foundAccounts = accounts.toMap()
         people.clear()
         accounts.clear()
-        if (isCurrent()) apply { message -> message.withAvatars(foundPeople, foundAccounts) }
+        val fallback = fallbacks()
+        if (isCurrent()) apply { message -> message.withAvatars(foundPeople, foundAccounts, fallback) }
     }
 }
 
@@ -219,16 +222,23 @@ private fun keepIdenticalImage(
     return if (current?.image?.bytes?.contentEquals(image.bytes) == true) current.copy(image = image) else current
 }
 
-/** The message itself when nothing was found for it, so its row does not recompose. */
+/** A list holds far more rows than people, so [generatedAvatar] runs once for each name and address in it. */
+private fun fallbacks(): (MailSender) -> GeneratedAvatar {
+    val made = mutableMapOf<Pair<String, String>, GeneratedAvatar>()
+    return { made.getOrPut(it.name to it.address) { generatedAvatar(it.name, it.address) } }
+}
+
+/** The message itself when nothing found for it differs from what it shows, so its row does not recompose. */
 private fun MailMessage.withAvatars(
     people: Map<SenderKey, ResolvedAvatar>,
     accounts: Map<String, ResolvedAvatar>,
+    fallback: (MailSender) -> GeneratedAvatar,
 ): MailMessage {
-    val accountAvatar = accounts[location.accountId]
+    val accountAvatar = accounts[location.accountId]?.takeIf { it != location.accountAvatar }
     val placed = if (accountAvatar == null) this else copy(location = location.copy(accountAvatar = accountAvatar))
     val avatar = people[pictured.key()] ?: return placed
-    val fallback = generatedAvatar(pictured.name, pictured.address)
-    return placed.withPictured(pictured.copy(avatar = avatar.copy(fallback = fallback)))
+    val drawn = avatar.copy(fallback = fallback(pictured))
+    return if (drawn == pictured.avatar) placed else placed.withPictured(pictured.copy(avatar = drawn))
 }
 
 private fun MailMessage.withPictured(person: MailSender): MailMessage =
