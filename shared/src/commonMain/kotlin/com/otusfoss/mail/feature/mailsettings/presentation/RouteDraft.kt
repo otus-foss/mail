@@ -4,7 +4,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 
 /**
- * What of the Load images through sheets survives a recreated screen, such as a rotation: whether
+ * What of the Load images through sheets survives a recreated screen, as after a theme change: whether
  * the own relay's form is open, the [address] typed in it, and whether the Always offer shows. The
  * token is left out on purpose, so it is never written to saved screen state; it is typed again.
  */

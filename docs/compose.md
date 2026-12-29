@@ -369,8 +369,8 @@ gets its own Message-ID, `<id>@otus.mail`, which every try reuses.
 - Removing an account drops its messages, with the toasts about them. The question before it says how
   many messages only this device holds: those still to be sent, and drafts written offline.
 - Toasts and their work belong to the process, so Undo and Open still work after the activity is
-  recreated, as on rotation or a theme, language, or window size change. The draft they open goes
-  through `PageRequests` to the activity on screen, and waits for one while none is.
+  recreated, as on a theme, language, or text size change. The draft they open goes through
+  `PageRequests` to the activity on screen, and waits for one while none is.
 - Messages saved in a form the app no longer reads, as after a change of their format, move to the
   store's `unreadable` value before anything is saved over them, so they are kept for recovery
   rather than lost.
@@ -609,8 +609,9 @@ it saves over that copy like any other draft.
   the From address changed, or record the address in `recentFrom`.
 - When the system ends the app, Mail opens again on the page that opened the draft. The saved copy
   is kept in Drafts, but the page does not reopen it, and edits made in the last two seconds can be
-  lost. A recreated activity, as on rotation or a theme, language, or window size change, keeps
-  Write open: `rememberPage` retains the page and `ComposePage` its `ComposeState`.
+  lost. A turn of the phone, split screen, or another window size keeps the activity, so Write,
+  its cursor, and the keyboard stay. A recreated activity, as on a theme, language, or text size
+  change, keeps Write open: `rememberPage` retains the page and `ComposePage` its `ComposeState`.
 - iOS has no image picker for signatures yet, so Add image is hidden there.
 - Mark as important, shown on the "⋯ more options" board, is out of scope.
 - The disabled Send keeps the bar's layout, its label then the icon, in `text3`; the board puts

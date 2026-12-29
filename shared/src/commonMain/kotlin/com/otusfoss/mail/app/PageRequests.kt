@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 /**
  * Pages that work outliving the activity asks for, such as a draft that a toast's Undo opens again.
  * Such work cannot write the page of the composition that started it, which a recreated activity,
- * as after a rotation or a theme, language, or window size change, has replaced. The [App] on
+ * as after a theme, language, or text size change, has replaced. The [App] on
  * screen [collect]s the requests instead. One per process; [work] is the process's scope.
  */
 internal class PageRequests(

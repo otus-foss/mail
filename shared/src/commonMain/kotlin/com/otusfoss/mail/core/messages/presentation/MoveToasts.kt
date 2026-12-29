@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
  * one folder while its toast is up count up in that toast, such as "3 emails deleted", and its Undo
  * puts every one of them back. Deletes, archives, and spam count up together wherever they went,
  * since their toast names no folder, and so do marks of one kind. The undos and retries run in
- * [work], which outlives the activity like the toasts, so an Undo after a rotation still puts the
+ * [work], which outlives the activity like the toasts, so an Undo after a theme change still puts the
  * mail back.
  */
 class MoveToasts(
