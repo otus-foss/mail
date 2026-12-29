@@ -185,7 +185,7 @@ class InboxFeedState(
         start(onEnd = { listLoading = false }) { load ->
             if (lists) {
                 if (cachedFirst) place.showFirst(this) { showCached(load) }
-                source.messages(load.scope, load.query)
+                load.showingWhenSlow({ showCached(load) }) { source.messages(load.scope, load.query) }
             } else {
                 showCached(load)
                 null
@@ -256,7 +256,7 @@ class InboxFeedState(
         val incoming = avatars.restored(snapshot.messages, messages, load.options)
         if (load.number != request || load.served) return
         val filters = load.query.filters
-        val partial = fromServer && snapshot.hasMore && filters.activeCount > 0
+        val partial = (fromServer || load.late) && snapshot.hasMore && filters.activeCount > 0
         when {
             !lists -> rows.showPool(incoming, load, found)
             partial -> rows.showList(incoming.withShownBeyond(rows.listed, filters.sort), load, found)
