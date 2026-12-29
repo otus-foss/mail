@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.inbox.presentation
 
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.core.messages.domain.listing
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
@@ -40,15 +41,24 @@ class ListPlace(
         if (restored == null) load.launch { show() } else show()
     }
 
-    /** What the device has of [scope], whole when its first pages lack the [restored] row. */
+    /** What the device has of [scope], whole when it has the [restored] row past its first pages or is [searching]. */
     internal suspend fun cached(
         source: MailSource,
         scope: MailScope,
         query: MailQuery,
+        searching: Boolean,
     ): InboxSnapshot {
         val first = source.cached(scope, query)
-        if (restored == null || !first.hasMore || first.messages.any { it.id == restored }) return first
+        // A search has made its list whole itself, which this must not undo.
+        val row = restored.takeUnless { searching || !first.hasMore }
+        if (row == null || first.holds(row)) return first
         source.showWhole(scope, query)
-        return source.cached(scope, query)
+        val found = source.cached(scope, query).takeIf { it.holds(row) }
+        if (found == null) source.showWhole(scope, query, on = false)
+        return found ?: first
     }
 }
+
+/** Whether [row], an account and email id, is listed here, alone or in its conversation. */
+private fun InboxSnapshot.holds(row: String): Boolean =
+    messages.any { it.id == row } || messages.listing(row.substringBeforeLast('/'), row.substringAfterLast('/')) != null

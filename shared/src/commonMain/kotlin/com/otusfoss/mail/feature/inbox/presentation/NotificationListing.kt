@@ -28,7 +28,7 @@ suspend fun InboxFeedState.openListing(
     val loaded = suspend { snapshotFlow { !busy() && (!loading || (showsOwnMail && row() != null)) }.first { it } }
     loaded()
     if (row() == null && hasMore && notice == null) {
-        place.restored = emailId
+        place.restored = "$loginId/$emailId"
         refresh(cachedFirst = true)
         loaded()
     }
