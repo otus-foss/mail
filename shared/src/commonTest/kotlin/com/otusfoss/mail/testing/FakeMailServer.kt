@@ -65,6 +65,10 @@ internal class FakeMailServer(
     /** Whether `Email/query` offers `Email/queryChanges` for its results. */
     var followsQueries = false
 
+    /** At most [queryLimit] ids per `Email/query`. False [takesAnchors]: no anchor and no total, as James. */
+    var queryLimit = Int.MAX_VALUE
+    var takesAnchors = true
+
     /** Whether `Email/query` finds nothing for a `header` condition, as Stalwart does. */
     var ignoresHeaders = false
 
@@ -183,17 +187,19 @@ internal class FakeMailServer(
     private fun query(arguments: JsonObject): JsonObject? {
         val rows = rows(arguments)
         val anchor = arguments["anchor"]?.jsonPrimitive?.content
-        if (anchor != null && anchor !in rows) return null
+        if (anchor != null && (!takesAnchors || anchor !in rows)) return null
         val offset = arguments["anchorOffset"]?.jsonPrimitive?.int ?: 0
         val start = arguments["position"]?.jsonPrimitive?.int ?: 0
         val position = if (anchor == null) start else rows.indexOf(anchor) + offset
-        val limit = arguments["limit"]?.jsonPrimitive?.int ?: rows.size
+        val asked = arguments["limit"]?.jsonPrimitive?.int ?: rows.size
+        val limit = minOf(asked, queryLimit)
         queries["${arguments.listKey}@$state"] = rows
         return buildJsonObject {
             put("queryState", JsonPrimitive("q$state"))
             put("ids", JsonArray(rows.drop(position).take(limit).map { JsonPrimitive(it) }))
             put("position", JsonPrimitive(position))
-            put("total", JsonPrimitive(rows.size))
+            if (limit < asked) put("limit", JsonPrimitive(limit))
+            if (takesAnchors) put("total", JsonPrimitive(rows.size))
             put("canCalculateChanges", JsonPrimitive(followsQueries))
         }
     }

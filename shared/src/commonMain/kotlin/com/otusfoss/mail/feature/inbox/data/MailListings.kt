@@ -54,7 +54,10 @@ internal data class Listing(
     val queryState: String? = null,
     @Transient val listed: Int? = null,
     @Transient val open: Boolean = false,
-)
+) {
+    /** Whether more rows remain and the server listed some, but fewer than [limit]. */
+    fun isShort(limit: Int): Boolean = hasMore && ids.isNotEmpty() && ids.size < limit
+}
 
 /** The saved listings of [queries], by key. A listing that no longer decodes counts as missing. */
 internal suspend fun MailCache.listings(
@@ -126,12 +129,18 @@ internal suspend fun MailCache.listPages(
 /**
  * The row ids of each page in [pages], one `Email/query` per page, with a row per conversation or
  * per email as its [ListingQuery] says. The pages share as few requests as the
- * server allows.
+ * server allows. Ids a server leaves off a page (RFC 8620, section 5.5) follow by position.
  */
 internal suspend fun JmapConnection.queryPages(
     accountId: String,
     pages: List<PageRequest>,
-): List<Listing> = sendAll(pages.map { page -> queryGroup(accountId, page) { it() } })
+): List<Listing> =
+    sendAll(pages.map { page -> queryGroup(accountId, page) { it() } })
+        .zip(pages) { listing, page ->
+            if (!listing.isShort(page.limit)) return@zip listing
+            val rest = PageRequest(page.query, page.position + listing.ids.size, page.limit - listing.ids.size)
+            listing.appended(queryPages(accountId, listOf(rest)).single())
+        }
 
 /**
  * [queryPages], but a page the server refuses, such as with `anchorNotFound` when its anchor left
@@ -175,7 +184,7 @@ private fun PageRequest.start(): Map<String, JsonPrimitive> =
 private fun QueryResult.toListing(limit: Int): Listing =
     Listing(
         ids,
-        hasMore = total?.let { position + ids.size < it } ?: (ids.size >= limit),
+        hasMore = total?.let { position + ids.size < it } ?: (ids.size >= limit || ids.size.toLong() == this.limit),
         queryState = queryState.takeIf { canCalculateChanges && it.isNotEmpty() },
     )
 
