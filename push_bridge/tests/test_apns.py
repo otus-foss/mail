@@ -1,8 +1,10 @@
 import base64
 import json
 import tempfile
+import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import httpx
 from cryptography.hazmat.primitives import hashes, serialization
@@ -16,8 +18,8 @@ class ApnsTest(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         key = ec.generate_private_key(ec.SECP256R1())
-        path = Path(self.directory.name) / "test.p8"
-        path.write_bytes(
+        self.path = Path(self.directory.name) / "test.p8"
+        self.path.write_bytes(
             key.private_bytes(
                 serialization.Encoding.PEM,
                 serialization.PrivateFormat.PKCS8,
@@ -25,12 +27,13 @@ class ApnsTest(unittest.TestCase):
             )
         )
         self.public = key.public_key()
-        self.apns = Apns(path, "test-key", "test-team", "com.otusfoss.mail", sandbox=True)
-        self.addCleanup(self.apns.client.close)
+        self.apns = self.sandbox()
+
+    def sandbox(self):
+        return Apns(self.path, "test-key", "test-team", "com.otusfoss.mail", sandbox=True)
 
     def answer_with(self, handler):
-        self.apns.client.close()
-        self.apns.client = httpx.Client(
+        self.apns.local.client = httpx.Client(
             base_url="https://api.sandbox.push.apple.com", transport=httpx.MockTransport(handler)
         )
 
@@ -66,6 +69,26 @@ class ApnsTest(unittest.TestCase):
         self.assertEqual(body["otusMessage"], "message")
         self.assertEqual(body["aps"]["mutable-content"], 1)
         self.assertEqual(set(body), {"aps", "otusKey", "otusMessage"})
+
+    def test_each_thread_keeps_a_connection_of_its_own(self):
+        sent, real = [], httpx.Client
+
+        def client(**options):
+            own = []
+            sent.append(own)
+            transport = httpx.MockTransport(lambda request: own.append(1) or httpx.Response(200))
+            return real(base_url=options["base_url"], transport=transport)
+
+        route = {"id": "route", "token": "ab" * 32, "key_id": "key"}
+        with patch("push_bridge.apns.httpx.Client", client):
+            apns = self.sandbox()
+            for _ in range(2):
+                thread = threading.Thread(
+                    target=lambda: [apns.send(route, "message") for _ in range(2)]
+                )
+                thread.start()
+                thread.join()
+        self.assertEqual([len(own) for own in sent], [2, 2])
 
     def test_a_rejected_token_revokes_and_an_unreadable_error_is_temporary(self):
         replies = iter(
