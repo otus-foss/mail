@@ -5,6 +5,7 @@ import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.core.jmap.QueryChangesMethod
 import com.otusfoss.core.jmap.QueryChangesResult
 import com.otusfoss.mail.core.mail.EmailType
+import com.otusfoss.mail.core.mail.unlessCannotFollow
 import com.otusfoss.mail.core.mail.unlessRefused
 import com.otusfoss.mail.core.messages.data.CallGroup
 import com.otusfoss.mail.core.messages.data.sendAll
@@ -47,7 +48,7 @@ internal fun ListPages.refreshCalls(
             CallGroup(size = 1) {
                 val changes = call(page.changesMethod(accountId, listing))
                 return@CallGroup { response: JmapResponse ->
-                    unlessRefused { response[changes] }
+                    unlessCannotFollow { response[changes] }
                         ?.let(listing::followed)
                         ?.takeIf { it.ids.size >= minimum || !it.hasMore }
                 }
