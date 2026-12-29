@@ -71,6 +71,19 @@ class ListPlaceTest {
         }
 
     @Test
+    fun aClosedSearchLeavesTheListShort() =
+        runTest {
+            val feed = InboxFeedState(source, this)
+            feed.show(null, InboxSearch(query = "m90"))
+            runCurrent()
+            assertEquals(100, feed.messages.size)
+            feed.show(null)
+            feed.refresh()
+            runCurrent()
+            assertEquals(PAGE, feed.messages.size)
+        }
+
+    @Test
     fun aNotifiedMessagePastTheFirstPageOpens() =
         runTest {
             val feed = InboxFeedState(source, this)
@@ -96,8 +109,9 @@ class ListPlaceTest {
         override fun showWhole(
             scope: MailScope,
             query: MailQuery,
+            on: Boolean,
         ) {
-            whole = true
+            whole = on
         }
 
         private fun shown() = if (whole) InboxSnapshot(rows) else InboxSnapshot(rows.take(PAGE), hasMore = true)
