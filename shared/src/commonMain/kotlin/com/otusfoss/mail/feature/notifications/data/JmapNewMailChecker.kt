@@ -32,9 +32,12 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -83,8 +86,23 @@ class JmapNewMailChecker(
         val logins = jmapCallOr(null) { connections.savedLogins() } ?: return
         val saved = withContext(Dispatchers.IO) { states.read() }
         val showing = alerts.showing().groupBy({ it.loginId }, { it.emailId })
-        val results =
-            coroutineScope { logins.map { async { check(it, saved[it.id], showing[it.id].orEmpty()) } }.awaitAll() }
+        coroutineScope {
+            var waiting = logins.map { async { check(it, saved[it.id], showing[it.id].orEmpty()) } }
+            // A slow login holds back nobody else's alerts. Logins that answer about together ring once.
+            while (waiting.isNotEmpty()) {
+                select { waiting.forEach { answer -> answer.onJoin {} } }
+                withTimeoutOrNull(RING_TOGETHER_MILLIS) { waiting.joinAll() }
+                val (done, rest) = waiting.partition { it.isCompleted }
+                post(done.awaitAll(), alerts)
+                waiting = rest
+            }
+        }
+    }
+
+    private suspend fun post(
+        results: List<LoginCheck>,
+        alerts: MailAlerts,
+    ) {
         // An account removed while its check ran gets no alert, and its state is not written back.
         val remaining = jmapCallOr(null) { connections.savedLogins() }?.map { it.id }?.toSet() ?: return
         val checked = results.filter { it.loginId in remaining }
@@ -99,8 +117,8 @@ class JmapNewMailChecker(
             .sortedBy { it.receivedAt }
             .takeIf { it.isNotEmpty() }
             ?.let { alerts.show(it) }
-        val next = checked.mapNotNull { login -> (login.state ?: saved[login.loginId])?.let { login.loginId to it } }
-        withContext(Dispatchers.IO) { states.write(next.toMap()) }
+        val next = checked.mapNotNull { login -> login.state?.let { login.loginId to it } }
+        withContext(Dispatchers.IO) { states.update { saved -> (saved + next).filterKeys { it in remaining } } }
     }
 
     private suspend fun check(
@@ -225,6 +243,7 @@ class JmapNewMailChecker(
 
         /** After a long time offline, only the latest messages are worth a notification. */
         const val MAX_FETCHED = 50
+        const val RING_TOGETHER_MILLIS = 1_000L
 
         val EMAIL_PROPERTIES =
             listOf(
