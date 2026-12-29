@@ -267,8 +267,9 @@ Each refresh brings the cache up to date with as little as the server allows:
   cannot follow the changes, one `Mailbox/get` reads them all.
 - A list whose `Email/query` said `canCalculateChanges` keeps its query state. The next refresh
   asks `Email/queryChanges` (RFC 8620, section 5.6) up to the list's last row and splices the
-  removed and added ids into it. A list without a state, one whose changes the server refuses, or
-  one left with less than a page while the server has more, runs `Email/query` again.
+  removed and added ids into it. A list without a state, one whose changes the server refuses,
+  one with 250 changes or more, or one left with less than a page while the server has more, runs
+  `Email/query` again.
 - A saved list keeps every id it ever loaded, but each process starts it with its first page
   (`ListLengths`), so a start or refresh reads only the rows on show. Mail that is new to the list is
   fetched wherever it stands in it. Scrolling adds the older ids from the device: one page, up to

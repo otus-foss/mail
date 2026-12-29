@@ -32,8 +32,8 @@ internal suspend fun JmapConnection.refreshPages(
 /**
  * One call per list. A saved listing with a query state follows the changes since:
  * `Email/queryChanges` (RFC 8620, section 5.6) up to its last row, spliced into its ids. The others
- * load with `Email/query`. An answer is null when the server refuses the call, or when the changes
- * would leave fewer than [minimum] rows while the server has more.
+ * load with `Email/query`. An answer is null when the server refuses the call or has more changes than
+ * [MAX_LIST_CHANGES], or when the changes would leave fewer than [minimum] rows while the server has more.
  */
 internal fun ListPages.refreshCalls(
     accountId: String,
@@ -75,9 +75,12 @@ private fun PageRequest.changesMethod(
 
 /**
  * The listing after [changes]: removed ids leave, then each added id goes in at its index, lowest
- * first. An id added past the rows loaded so far waits for the next page.
+ * first. An id added past the rows loaded so far waits for the next page. Null when [changes] name as
+ * many ids as asked for: Stalwart then sends the oldest ones, without the newest mail or an error.
  */
-private fun Listing.followed(changes: QueryChangesResult): Listing {
+private fun Listing.followed(changes: QueryChangesResult): Listing? {
+    val changed = changes.removed.toSet() + changes.added.map { it.id }
+    if (changed.size >= MAX_LIST_CHANGES) return null
     val kept = ids - changes.removed.toSet()
     val spliced =
         changes.added.fold(kept) { rows, added ->

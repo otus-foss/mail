@@ -52,6 +52,18 @@ class SyncFollowTest {
         }
 
     @Test
+    fun aListWithMoreChangesThanTheServerSendsIsReadAgain() =
+        runTest {
+            server.followsQueries = true
+            // A list shorter than its first page is read again anyway.
+            (1..60).forEach { server.add(emailAt("o$it", 10)) }
+            loaded()
+            (1..300).forEach { server.add(emailAt("n$it", 11)) }
+            val shown = loaded()
+            assertEquals(server.listed("a").take(shown.size), shown, "The newest mail, without a gap")
+        }
+
+    @Test
     fun aListTheServerCannotFollowIsReadAgain() =
         runTest {
             loaded()
