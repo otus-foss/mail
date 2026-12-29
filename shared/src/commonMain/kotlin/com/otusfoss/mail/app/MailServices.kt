@@ -136,7 +136,7 @@ class MailServices(
 
     /** Each login's folders, the one keeper of them in the cache, which every feature reads. */
     internal val mailboxes by lazy { Mailboxes(cache) }
-    private val client by lazy(createClient)
+    internal val client by lazy(createClient)
     internal val connections by lazy { JmapConnections(client, logins, io) }
     internal val serverSites by lazy { ServerSites(domains) }
     internal val avatarServices by lazy { AvatarServices(connections, cache, domains, avatarStore) }

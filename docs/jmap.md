@@ -6,6 +6,15 @@ documented in
 [core's JMAP guide](https://github.com/otus-foss/core/blob/main/docs/jmap.md). This
 guide covers what Mail builds on top of it.
 
+## Connections
+
+The HTTP client keeps its connections open between requests. One can die without a sign of it, as
+when the phone changes network or a router forgets it while the phone sleeps, and a request on it then
+waits 30 seconds and fails. Core's client opens a new one after more than a minute without a request
+(see its JMAP guide), and Mail has it do so each time the device gets a network
+(`followNetworks`). Both are Android only. A request already waiting on a lost network still
+waits out its limit.
+
 ## Mail on top of it
 
 `core/mail` defines `MailboxType` and `EmailType` (RFC 8621). Connecting fetches the session, checks

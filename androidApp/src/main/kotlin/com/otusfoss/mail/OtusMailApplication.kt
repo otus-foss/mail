@@ -21,6 +21,7 @@ import com.otusfoss.mail.app.MailPickers
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.app.NightlyUpdates
+import com.otusfoss.mail.app.followNetworks
 import com.otusfoss.mail.app.trimCache
 import com.otusfoss.mail.core.cache.SealedMailCache
 import com.otusfoss.mail.core.cache.SqlMailCache
@@ -187,6 +188,7 @@ open class OtusMailApplication :
         MailNotifications(this).createChannels()
         NewMailWorker.schedule(this)
         processScope.launch { services.trimCache() }
+        processScope.launch { services.followNetworks() }
     }
 
     /**
