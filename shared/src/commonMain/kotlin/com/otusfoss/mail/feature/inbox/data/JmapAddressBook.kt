@@ -15,8 +15,10 @@ import com.otusfoss.mail.core.messages.data.receivedAt
 import com.otusfoss.mail.core.messages.domain.AddressBook
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.matching
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
@@ -40,7 +42,7 @@ class JmapAddressBook(
         people
             .of(accountId)
             .orEmpty()
-            .matching(query)
+            .let { withContext(Dispatchers.Default) { it.matching(query) } } // Thousands of cards, off the main thread.
             .take(limit)
 
     override suspend fun prepare(accountId: String) {
@@ -78,7 +80,7 @@ class JmapAddressBook(
 
     private companion object {
         const val DEFAULT_LIMIT = 20
-        const val CONTACT_SCAN = 500
+        const val CONTACT_SCAN = 10_000
         const val MAIL_SCAN = 200
         val EMAIL_PROPERTIES = listOf("id", "receivedAt", "from", "to", "cc")
     }

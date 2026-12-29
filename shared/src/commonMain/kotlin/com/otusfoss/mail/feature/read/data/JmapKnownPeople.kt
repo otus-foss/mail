@@ -77,7 +77,7 @@ class JmapKnownPeople(
     }
 
     private companion object {
-        const val CONTACT_SCAN = 500
+        const val CONTACT_SCAN = 10_000
         const val SENT_SCAN = 500
         val PROPERTIES = listOf("id", "receivedAt", "to", "cc", "bcc")
     }
