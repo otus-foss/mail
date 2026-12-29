@@ -190,6 +190,27 @@ class InboxFeedCacheTest {
             assertEquals(1, source.cachedReads.size, "Its own rows are all on screen already")
         }
 
+    @Test
+    fun aLoadStillRunningReadsTheDeviceOnceMoreAfterTheFirstReadIsDone() =
+        gatedTest { source, state ->
+            state.refresh()
+            runCurrent()
+            source.cachedReads.single().complete(snapshot())
+            source.loads.single().complete(snapshot("kept"))
+            runCurrent()
+            state.refresh()
+            waitASecond()
+            advanceTimeBy(10.seconds)
+            assertEquals(2, source.cachedReads.size, "No read starts while one still runs")
+
+            source.cachedReads.last().complete(snapshot("kept"))
+            advanceTimeBy(5.seconds)
+            source.cachedReads.last().complete(snapshot("new", "kept"))
+            advanceTimeBy(20.seconds)
+            assertEquals(3, source.cachedReads.size, "Two reads for a load")
+            assertEquals(listOf("new", "kept"), state.messages.map { it.id })
+        }
+
     /** Releases what the source still holds, so a failed assertion fails the test instead of hanging it. */
     private fun gatedTest(body: TestScope.(GatedSource, InboxFeedState) -> Unit) =
         runTest {

@@ -9,6 +9,7 @@ import com.otusfoss.mail.feature.inbox.domain.MailSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -28,7 +29,7 @@ internal class FeedLoad(
     var late = false
 }
 
-/** Loads from [source]. After a second, with several accounts, [show] puts up the device's copy until the load ends. */
+/** Loads from [source]. With several accounts, [show] puts up the device's copy at 1 s and about 5 s while it runs. */
 internal suspend fun FeedLoad.showingWhenSlow(
     source: MailSource,
     show: suspend () -> Unit,
@@ -36,8 +37,14 @@ internal suspend fun FeedLoad.showingWhenSlow(
     coroutineScope {
         val answer = async(start = CoroutineStart.UNDISPATCHED) { source.messages(scope, query) }
         late = withTimeoutOrNull(1.seconds) { answer.join() } == null
-        val early = if (late) launch { if (source.accountCount(scope) > 1) show() } else null
-        answer.await().also { early?.cancel() }
+        val early =
+            launch(start = CoroutineStart.LAZY) {
+                show()
+                delay(4.seconds)
+                show()
+            }
+        if (late && source.accountCount(scope) > 1) early.start()
+        answer.await().also { early.cancel() }
     }
 
 internal fun loadNotice(
