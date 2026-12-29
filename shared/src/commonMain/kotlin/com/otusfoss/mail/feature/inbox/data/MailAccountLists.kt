@@ -196,7 +196,7 @@ private const val SYNC_CALLS = 7
  * listing has when its anchor was not the last row, such as after a move the server has not taken
  * yet. The ids only follow later changes when the page came from the same query state.
  */
-private fun Listing.appended(next: Listing): Listing =
+internal fun Listing.appended(next: Listing): Listing =
     Listing((ids + next.ids).distinct(), next.hasMore, next.queryState.takeIf { it == queryState })
 
 /**

@@ -34,7 +34,8 @@ internal suspend fun JmapConnection.refreshPages(
  * One call per list. A saved listing with a query state follows the changes since:
  * `Email/queryChanges` (RFC 8620, section 5.6) up to its last row, spliced into its ids. The others
  * load with `Email/query`. An answer is null when the server refuses the call or has more changes than
- * [MAX_LIST_CHANGES], or when the changes would leave fewer than [minimum] rows while the server has more.
+ * [MAX_LIST_CHANGES], when the changes would leave fewer than [minimum] rows while the server has more,
+ * or when a query is short of its page.
  */
 internal fun ListPages.refreshCalls(
     accountId: String,
@@ -43,7 +44,9 @@ internal fun ListPages.refreshCalls(
     requests.map { page ->
         val listing = saved[page.query.key]?.takeIf { it.queryState != null && it.ids.isNotEmpty() }
         if (listing == null) {
-            queryGroup(accountId, page) { unlessRefused(it)?.over(saved[page.query.key], page.limit) }
+            queryGroup(accountId, page) { query ->
+                unlessRefused(query)?.takeUnless { it.isShort(page.limit) }?.over(saved[page.query.key], page.limit)
+            }
         } else {
             CallGroup(size = 1) {
                 val changes = call(page.changesMethod(accountId, listing))
