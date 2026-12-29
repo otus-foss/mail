@@ -23,6 +23,10 @@ data class ContactPerson(
     val letter: String
         get() = name.firstOrNull()?.takeIf { it.isLetter() }?.uppercase() ?: "#"
 
+    // Lower-cased once, not on every typed letter for every contact.
+    private val names by lazy { cards.map { it.displayName.lowercase() } }
+    private val addresses by lazy { emails.map { it.value.lowercase() } }
+
     fun matches(query: String): Boolean =
         query
             .trim()
@@ -30,8 +34,7 @@ data class ContactPerson(
             .split(' ')
             .filter { it.isNotEmpty() }
             .all { word ->
-                cards.any { card -> word in card.displayName.lowercase() } ||
-                    emails.any { word in it.value.lowercase() }
+                names.any { word in it } || addresses.any { word in it }
             }
 }
 

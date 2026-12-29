@@ -82,15 +82,17 @@ internal class ContactsState(
 
     private val blobPhotos = ContactBlobPhotos(repository, scope)
 
-    val cards: List<ContactCard> by derivedStateOf {
-        applyEdits(snapshot?.cards.orEmpty().withFetchedPhotos(blobPhotos.fetched), sync.edits, sync.refused)
-    }
-    val people: List<ContactPerson> by derivedStateOf { people(cards, sync.links) }
+    // Grouping, sorting and pairing read no photo, so an arriving photo repeats none of them.
+    private val edited by derivedStateOf { applyEdits(snapshot?.cards.orEmpty(), sync.edits, sync.refused) }
+    private val grouped by derivedStateOf { people(edited, sync.links) }
+    val cards: List<ContactCard> by derivedStateOf { edited.withFetchedPhotos(blobPhotos.fetched) }
+    val people: List<ContactPerson> by derivedStateOf { grouped.withPhotos(blobPhotos.fetched) }
 
     /** The [FREQUENT_SHOWN] people the user deals with most, by their best-scoring address. */
-    val mostFrequent: List<ContactPerson> by derivedStateOf {
+    val mostFrequent: List<ContactPerson> by derivedStateOf { ranked.withPhotos(blobPhotos.fetched) }
+    private val ranked by derivedStateOf {
         val scores = frequent?.scores.orEmpty()
-        people
+        grouped
             .map { person ->
                 person to
                     (person.emails.maxOfOrNull { scores[EmailAddressKey(it.value).value] ?: 0.0 } ?: 0.0)
@@ -102,7 +104,7 @@ internal class ContactsState(
     val groups: List<ContactCard> by derivedStateOf {
         cards.filter { it.isGroup }.sortedBy { it.displayName.lowercase() }
     }
-    val duplicates by derivedStateOf { duplicates(cards, sync.links, sync.dismissed) }
+    val duplicates by derivedStateOf { duplicates(edited, sync.links, sync.dismissed) }
 
     /** How many changes are waiting to reach the server, not counting refused ones. */
     val waiting: Int get() = sync.edits.count { it.isReady(sync.refused) }
