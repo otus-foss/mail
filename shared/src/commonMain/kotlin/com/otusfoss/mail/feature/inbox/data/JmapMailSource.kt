@@ -60,6 +60,8 @@ class JmapMailSource(
     private val finder = JmapMailSearch(connections, cache, waiting, mailboxes, zone, sites, clock)
     private val rows = JmapMailRows(connections, cache, waiting, mailboxes, zone, sites, lengths)
 
+    override val accountCount: suspend (MailScope) -> Int = { connections.loginsReading(it).size }
+
     override suspend fun messages(scope: MailScope): InboxSnapshot = messages(scope, MailQuery())
 
     override suspend fun messages(

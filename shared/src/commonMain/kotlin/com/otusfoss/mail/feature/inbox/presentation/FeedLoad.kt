@@ -2,8 +2,10 @@ package com.otusfoss.mail.feature.inbox.presentation
 
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.mail.core.messages.domain.MailScope
+import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.InboxStorage
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
+import com.otusfoss.mail.feature.inbox.domain.MailSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -26,15 +28,15 @@ internal class FeedLoad(
     var late = false
 }
 
-/** Runs [fetch]. After a second, [show] puts up what answered accounts saved on the device, only until [fetch] ends. */
-internal suspend fun <T> FeedLoad.showingWhenSlow(
+/** Loads from [source]. After a second, with several accounts, [show] puts up the device's copy until the load ends. */
+internal suspend fun FeedLoad.showingWhenSlow(
+    source: MailSource,
     show: suspend () -> Unit,
-    fetch: suspend () -> T,
-): T =
+): InboxSnapshot =
     coroutineScope {
-        val answer = async(start = CoroutineStart.UNDISPATCHED) { fetch() }
+        val answer = async(start = CoroutineStart.UNDISPATCHED) { source.messages(scope, query) }
         late = withTimeoutOrNull(1.seconds) { answer.join() } == null
-        val early = if (late) launch { show() } else null
+        val early = if (late) launch { if (source.accountCount(scope) > 1) show() } else null
         answer.await().also { early?.cancel() }
     }
 

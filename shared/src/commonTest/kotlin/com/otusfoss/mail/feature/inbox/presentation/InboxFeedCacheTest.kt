@@ -176,6 +176,20 @@ class InboxFeedCacheTest {
             assertEquals(listOf("a", "older"), state.messages.map { it.id })
         }
 
+    @Test
+    fun aSlowLoadOfOneAccountDoesNotReadTheDevice() =
+        gatedTest { source, state ->
+            source.accounts = 1
+            state.refresh()
+            waitASecond()
+            source.cachedReads.single().complete(snapshot())
+            source.loads.single().complete(snapshot("kept"))
+            runCurrent()
+            state.refresh()
+            waitASecond()
+            assertEquals(1, source.cachedReads.size, "Its own rows are all on screen already")
+        }
+
     /** Releases what the source still holds, so a failed assertion fails the test instead of hanging it. */
     private fun gatedTest(body: TestScope.(GatedSource, InboxFeedState) -> Unit) =
         runTest {

@@ -26,6 +26,9 @@ data class InboxSnapshot(
 )
 
 interface MailSource {
+    /** How many accounts a load of [scope] asks. */
+    val accountCount: suspend (MailScope) -> Int get() = { 1 }
+
     suspend fun messages(scope: MailScope): InboxSnapshot
 
     /** [scope]'s messages that [query] keeps, in its order. Sources without a server ignore the query. */

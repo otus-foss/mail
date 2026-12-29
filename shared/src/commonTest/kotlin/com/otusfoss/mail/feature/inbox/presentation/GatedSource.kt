@@ -45,10 +45,14 @@ internal class GatedSource : MailSource {
     val cachedReads = mutableListOf<CompletableDeferred<InboxSnapshot>>()
     val pages = mutableListOf<CompletableDeferred<InboxSnapshot>>()
 
+    var accounts = 2
+
     val searches = mutableListOf<CompletableDeferred<InboxSnapshot>>()
 
     /** What each search asked for, and how many rows of it. */
     val searched = mutableListOf<Pair<InboxSearch, Int>>()
+
+    override val accountCount: suspend (MailScope) -> Int = { accounts }
 
     override suspend fun messages(scope: MailScope): InboxSnapshot = answer(loads)
 

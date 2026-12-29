@@ -185,7 +185,7 @@ class InboxFeedState(
         start(onEnd = { listLoading = false }) { load ->
             if (lists) {
                 if (cachedFirst) place.showFirst(this) { showCached(load) }
-                load.showingWhenSlow({ showCached(load) }) { source.messages(load.scope, load.query) }
+                load.showingWhenSlow(source) { showCached(load) }
             } else {
                 showCached(load)
                 null
