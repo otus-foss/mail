@@ -65,6 +65,9 @@ internal class FeedSearch(
     private var request = 0
     private var job: Job? = null
 
+    /** The list this search made whole, which shows in pages again once the search moves on. */
+    private var whole: Pair<MailScope, MailQuery>? = null
+
     /** Asks for [search] in [mailScope], again from its first page, once typing pauses. */
     fun find(
         search: InboxSearch,
@@ -72,8 +75,10 @@ internal class FeedSearch(
         query: MailQuery,
     ) {
         asked = search
+        showPaged()
         // What the device matches must not depend on how far the list has scrolled.
         source.showWhole(mailScope, query)
+        whole = mailScope to query
         limit = PAGE
         autoPages = 0
         loading = true
@@ -105,6 +110,12 @@ internal class FeedSearch(
         asked = null
         loading = false
         loadingMore = false
+        showPaged()
+    }
+
+    private fun showPaged() {
+        whole?.let { (scope, query) -> source.showWhole(scope, query, on = false) }
+        whole = null
     }
 
     private fun run(

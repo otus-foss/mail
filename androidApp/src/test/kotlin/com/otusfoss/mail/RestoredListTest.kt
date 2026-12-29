@@ -120,8 +120,9 @@ class RestoredListTest {
         override fun showWhole(
             scope: MailScope,
             query: MailQuery,
+            on: Boolean,
         ) {
-            whole = true
+            whole = on
         }
 
         override suspend fun messages(scope: MailScope): InboxSnapshot {

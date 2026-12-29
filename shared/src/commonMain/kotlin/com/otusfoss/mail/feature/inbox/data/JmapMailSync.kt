@@ -38,11 +38,12 @@ internal class JmapMailSync(
     /** Why the last request for each login failed, which a page from the device alone still tells. */
     private val unreached = MutableStateFlow(emptyMap<String, UnavailableAccount>())
 
-    /** Shows every row the device has of these lists from now on. */
+    /** Shows every row the device has of these lists from now on, or no longer when not [on]. */
     fun showWhole(
         scope: MailScope,
         query: MailQuery,
-    ) = whole.update { it + (scope to query) }
+        on: Boolean,
+    ) = whole.update { if (on) it + (scope to query) else it - (scope to query) }
 
     fun isWhole(
         scope: MailScope,

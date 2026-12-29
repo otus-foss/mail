@@ -79,7 +79,7 @@ internal fun ContactsState.mergePlan(cards: List<ContactCard>): MergePlan? = Mer
 
 /** How the two cards of [duplicate] would merge. */
 internal fun ContactsState.mergePlan(duplicate: PossibleDuplicate): MergePlan? =
-    mergePlan(listOf(duplicate.first, duplicate.second))
+    mergePlan(cards.filter { it.key == duplicate.first.key || it.key == duplicate.second.key }) // With their photos.
 
 /** Opens the file picker for an import, or null when there is nowhere to import to. */
 internal fun ContactsState.importAction(): (() -> Unit)? =

@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.inbox.presentation
 import com.otusfoss.core.avatar.AvatarImage
 import com.otusfoss.core.avatar.AvatarService
 import com.otusfoss.core.avatar.avatarOptions
+import com.otusfoss.core.avatar.generatedAvatar
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -15,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
@@ -188,6 +190,57 @@ class FeedAvatarBatchTest {
             load.cancel()
             testScheduler.advanceUntilIdle()
             assertEquals(listOf(image, null, null), messages.map { it.sender.avatar?.image })
+        }
+
+    @Test
+    fun aRowStaysTheSameObjectUntilItsPhotoOrItsAccountsPhotoChanges() =
+        runTest {
+            val location = MailLocation("Inbox", "Work", accountAddress = "me@example.org")
+            var messages = listOf(message("ada").copy(location = location))
+            var photo: ByteArray? = null
+
+            suspend fun lookUp() {
+                val avatars = AvatarService(photoSource { _, _ -> photo?.let { AvatarImage(it.copyOf()) } })
+                FeedAvatars(avatars).resolve(messages, avatarOptions(websiteIcons = false), { true }) { edit ->
+                    messages = messages.map(edit)
+                }
+            }
+
+            // No photo yet, one that arrives late, another one, and none again.
+            listOf(null, byteArrayOf(1), byteArrayOf(2), null).forEach { bytes ->
+                photo = bytes
+                lookUp()
+                val row = messages.single()
+                listOf(row.sender.avatar, row.location.accountAvatar)
+                    .forEach { assertContentEquals(bytes, it?.image?.bytes) }
+                lookUp()
+                assertSame(row, messages.single(), "The same photos again change nothing")
+            }
+        }
+
+    @Test
+    fun onePersonUnderOtherNamesAndSpellingsKeepsEachRowsInitials() =
+        runTest {
+            val image = AvatarImage(byteArrayOf(10))
+            val avatars = AvatarService(photoSource { _, _ -> image })
+            val rows =
+                listOf("Ada Lovelace" to "ada", "Countess Byron" to "ADA", "Ada Lovelace" to "Ada", "" to "ada")
+                    .map { (name, local) ->
+                        message("ada").copy(sender = MailSender(name, "$local@example.org", "work"))
+                    }
+            val expected = rows.map { generatedAvatar(it.sender.name, it.sender.address) }
+            assertEquals(listOf("AL", "CB", "AL", "A"), expected.map { it.initials })
+
+            var resolved = rows
+            FeedAvatars(avatars).resolve(rows, avatarOptions(websiteIcons = false), { true }) { edit ->
+                resolved = resolved.map(edit)
+            }
+            val restored = FeedAvatars(avatars).restored(rows, emptyList(), avatarOptions(websiteIcons = false))
+
+            listOf(resolved, restored).forEach { list ->
+                assertEquals(expected, list.map { it.sender.avatar?.fallback })
+                assertTrue(list.all { it.sender.avatar?.image === image })
+            }
         }
 
     private fun message(name: String) =

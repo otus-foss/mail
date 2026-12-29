@@ -222,7 +222,7 @@ internal class FakeMailServer(
                         put("index", JsonPrimitive(it.index))
                     }
                 }
-            put("added", JsonArray(added))
+            put("added", JsonArray(added.takeLast(arguments.getValue("maxChanges").jsonPrimitive.int)))
         }
     }
 
