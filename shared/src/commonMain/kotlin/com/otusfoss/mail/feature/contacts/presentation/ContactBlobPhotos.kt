@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.jscontact.Media
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
+import com.otusfoss.mail.feature.contacts.domain.ContactPerson
 import com.otusfoss.mail.feature.contacts.domain.ContactRepository
 import com.otusfoss.mail.feature.contacts.domain.photo
 import kotlinx.coroutines.CancellationException
@@ -70,6 +71,9 @@ internal data class BlobPhoto(
 /** [cards], each whose photo is a blob in [fetched] showing it as an inline photo instead. */
 internal fun List<ContactCard>.withFetchedPhotos(fetched: Map<BlobPhoto, Media>): List<ContactCard> =
     if (fetched.isEmpty()) this else map { it.withFetchedPhoto(fetched) }
+
+internal fun List<ContactPerson>.withPhotos(fetched: Map<BlobPhoto, Media>): List<ContactPerson> =
+    if (fetched.isEmpty()) this else map { ContactPerson(it.cards.withFetchedPhotos(fetched)) }
 
 private fun ContactCard.withFetchedPhoto(fetched: Map<BlobPhoto, Media>): ContactCard {
     val shown = blobPhoto()?.let(fetched::get) ?: return this
