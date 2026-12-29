@@ -3,7 +3,6 @@ package com.otusfoss.mail.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.retain.retain
@@ -42,14 +41,15 @@ internal val MailBehavior.startChoice: SidebarPin
 
 /**
  * The page on screen, which Mail opens as [launchPage] of [start]. A recreated activity, as after a
- * rotation, goes on with the same page, a draft included. When the system ended the app in between,
+ * theme change, goes on with the same page, a draft included. When the system ended the app in between,
  * the page is what [MailPageSaver] restores.
  */
 @Composable
 internal fun rememberPage(start: SidebarPin): MutableState<MailPage> {
     var saved by rememberSaveable(stateSaver = MailPageSaver) { mutableStateOf(launchPage(start)) }
     val page = retain { mutableStateOf(saved) }
-    SideEffect { saved = page.value }
+    // Collected, not read in composition: a turn no longer rebuilds Mail, which used to bring `saved` up to date.
+    LaunchedEffect(page) { snapshotFlow { page.value }.collect { saved = it } }
     return page
 }
 
