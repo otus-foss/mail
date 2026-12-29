@@ -5,6 +5,9 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.messages.data.receivedAt
+import com.otusfoss.mail.testing.MAIL_AND_CONTACTS_SESSION
+import com.otusfoss.mail.testing.adaConnections
+import com.otusfoss.mail.testing.contactPage
 import com.otusfoss.mail.testing.stalwartLike
 import io.ktor.client.engine.mock.MockEngine
 import kotlinx.coroutines.CompletableDeferred
@@ -56,6 +59,19 @@ class JmapAddressBookTest {
                 release.complete(Unit)
                 assertEquals(listOf("grace@x.example"), slow.await().map { it.address })
             }
+        }
+
+    @Test
+    fun aContactPastTheFirstPageIsSuggested() =
+        runTest {
+            val connections =
+                adaConnections(MAIL_AND_CONTACTS_SESSION) { body ->
+                    if ("ContactCard/query" in body) contactPage(body, 501) else MAIL
+                }
+
+            val found = JmapAddressBook(connections).suggestions("ada", "c500@")
+
+            assertEquals(listOf("c500@example.org"), found.map { it.address })
         }
 
     private companion object {

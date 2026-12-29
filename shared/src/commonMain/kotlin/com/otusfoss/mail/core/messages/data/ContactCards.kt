@@ -8,6 +8,7 @@ import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.messages.domain.MailSender
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The names and addresses on the first [limit] contact cards of the login's address books
@@ -23,13 +24,21 @@ internal suspend fun MailAccount.contactCards(limit: Int): List<MailSender> = co
 internal suspend fun MailAccount.contactCardsOrNull(limit: Int): List<MailSender>? {
     val books = session.accountFor(JmapCapability.CONTACTS) ?: return emptyList()
     return try {
+        val page = session.getBatch
         val cards =
-            connection.request {
-                val query = call(QueryMethod(ContactCardType, books, limit = limit))
-                getFound(query, ContactCardType, CARD_PROPERTIES)
+            buildList {
+                do {
+                    val next = mapOf("position" to JsonPrimitive(size))
+                    val found =
+                        connection.request {
+                            val query = call(QueryMethod(ContactCardType, books, limit = page, extra = next))
+                            getFound(query, ContactCardType, CARD_PROPERTIES)
+                        }
+                    addAll(found.list)
+                } while (found.list.size == page && size < limit)
             }
         jmapDecoding {
-            cards.list.flatMap { card ->
+            cards.flatMap { card ->
                 card.emails
                     .orEmpty()
                     .values

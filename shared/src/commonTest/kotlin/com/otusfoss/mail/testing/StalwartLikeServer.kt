@@ -40,6 +40,34 @@ val DOWNLOAD_SESSION =
         "\"state\": \"s1\", \"downloadUrl\": \"/download/{accountId}/{blobId}/{name}?type={type}\"}",
     )
 
+/** [STALWART_SESSION] whose mail account also holds address books. */
+const val MAIL_AND_CONTACTS_SESSION = """
+{"capabilities": {"urn:ietf:params:jmap:core": {}, "urn:ietf:params:jmap:mail": {}, "urn:ietf:params:jmap:contacts": {}},
+ "accounts": {"d333333": {"name": "ada@example.org", "isPersonal": true,
+   "accountCapabilities": {"urn:ietf:params:jmap:mail": {}, "urn:ietf:params:jmap:contacts": {}}}},
+ "primaryAccounts": {"urn:ietf:params:jmap:mail": "d333333", "urn:ietf:params:jmap:contacts": "d333333"},
+ "username": "ada@example.org", "apiUrl": "/jmap/", "state": "s1"}
+"""
+
+/** The answer to the query and get of [body], for [count] cards from `c0@example.org` on. */
+fun contactPage(
+    body: String,
+    count: Int,
+): String {
+    fun argument(name: String) =
+        Regex("\"$name\":(\\d+)")
+            .find(body)
+            ?.groupValues
+            ?.get(1)
+            ?.toInt()
+    val from = argument("position") ?: 0
+    val cards =
+        (from until minOf(count, from + checkNotNull(argument("limit"))))
+            .joinToString { """{"id": "c$it", "emails": {"e": {"address": "c$it@example.org"}}}""" }
+    return """{"methodResponses": [["ContactCard/query", {"ids": []}, "c0"],
+        ["ContactCard/get", {"state": "c", "list": [$cards]}, "c1"]]}"""
+}
+
 /** A session whose only account holds contacts, so the login has no mail account. */
 const val CONTACTS_ONLY_SESSION = """
 {"capabilities": {"urn:ietf:params:jmap:core": {}, "urn:ietf:params:jmap:contacts": {}},
