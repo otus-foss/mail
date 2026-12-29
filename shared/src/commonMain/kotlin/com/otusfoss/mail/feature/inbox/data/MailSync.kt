@@ -16,6 +16,7 @@ import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.ThreadType
+import com.otusfoss.mail.core.mail.unlessCannotFollow
 import com.otusfoss.mail.core.mail.unlessRefused
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.Mailboxes
@@ -120,11 +121,11 @@ private suspend fun JmapConnection.objectChanges(
     first: JmapCall<ChangesResult>?,
 ): ObjectChanges =
     first
-        ?.let { call -> unlessRefused { response[call] } }
+        ?.let { call -> unlessCannotFollow { response[call] } }
         ?.let { page -> followChanges(type, accountId, page) }
         ?: ObjectChanges(state = unlessRefused { response[now] }?.state?.ifEmpty { null }, reset = true)
 
-/** Every page of changes from [first] on; null when the server stops answering or has too many. */
+/** Every page of changes from [first] on; null when the server refuses one or has too many. */
 private suspend fun JmapConnection.followChanges(
     type: JmapType<*>,
     accountId: String,
@@ -134,7 +135,7 @@ private suspend fun JmapConnection.followChanges(
     var changes = ObjectChanges(state = null).then(page)
     var pages = 1
     while (page.hasMoreChanges && pages < MAX_PAGES) {
-        page = unlessRefused { call(ChangesMethod(type, accountId, page.newState, MAX_CHANGES)) } ?: return null
+        page = unlessCannotFollow { call(ChangesMethod(type, accountId, page.newState, MAX_CHANGES)) } ?: return null
         changes = changes.then(page)
         pages++
     }

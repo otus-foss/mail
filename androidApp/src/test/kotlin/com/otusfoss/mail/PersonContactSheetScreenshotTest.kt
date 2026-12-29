@@ -84,6 +84,7 @@ class PersonContactSheetScreenshotTest {
     fun allTheirMailOpensAsAListAndLeadsBackToTheMail() {
         openSender(GRACE_CARD)
         compose.onNodeWithText("Show all mail").performClick()
+        compose.waitForText("Order shipped")
         leaveBackToTheMail("contacts/sender_all_mail")
     }
 
