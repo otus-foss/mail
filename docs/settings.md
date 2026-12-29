@@ -221,8 +221,8 @@ not ask again.
 
 `ImageRouteState` and `OwnRelayForm` in `feature/mailsettings/presentation` hold this behavior, so
 the sheets only draw it. The open form, its address, and the offer survive a recreated screen,
-such as a rotation; a typed token does not and is typed again. The first run does not show the
-row, and no preset changes the route.
+such as after a text size change; a typed token does not and is typed again. A turn of the phone
+keeps them all. The first run does not show the row, and no preset changes the route.
 
 ## Start page
 

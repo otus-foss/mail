@@ -111,5 +111,6 @@ nothing. Four settings have a limit:
 If a store refuses a change, the changes before it are undone and a toast says that nothing changed.
 
 The sheet, the file, and its choices come back after Android ends the app, for files of up to 64K
-characters. A longer file closes the sheet. A rotation while the system's file dialog is open loses
-the picked file, and the user picks it again.
+characters. A longer file closes the sheet. A turn of the phone while the system's file dialog is
+open keeps the picked file. A change that rebuilds the screen then, such as a switch to dark mode,
+loses it, and the user picks it again.

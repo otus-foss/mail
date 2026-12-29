@@ -34,10 +34,12 @@
     <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
     <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
     <!-- One activity, so a tapped alert or a mailto: link reaches the Mail that is already open. -->
+    <!-- configChanges: a turn or a new window size reaches the running activity, so the screen and cursor stay. -->
     <activity
       android:name=".MainActivity"
       android:exported="true"
       android:launchMode="singleTask"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
       android:windowSoftInputMode="adjustResize"
     >
       <!-- mailto: links (RFC 6068) open a draft; MailIntents.kt reads them. -->

@@ -244,7 +244,7 @@ class MailServices(
     /**
      * Toasts and the work their actions and closing start, such as an unsubscribe sent once its Undo
      * window ends. They belong to the process, so a toast shown before the activity was recreated, as
-     * on rotation, still shows and still finishes its work. Pages it opens go through [requests].
+     * on a theme change, still shows and still finishes its work. Pages it opens go through [requests].
      */
     internal val work: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
     internal val moveToasts by lazy { MoveToasts(ToastState(), work) }

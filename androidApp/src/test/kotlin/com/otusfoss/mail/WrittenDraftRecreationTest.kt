@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -15,8 +16,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
-/** Write keeps everything in it when the activity is recreated, as after a rotation, or the user leaves Mail. */
+/** Write keeps everything in it through a turn of the phone, a recreated activity, and the user leaving Mail. */
 @RunWith(RobolectricTestRunner::class)
 class WrittenDraftRecreationTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -69,6 +71,23 @@ class WrittenDraftRecreationTest {
             compose.onNodeWithContentDescription("Back").performClick()
             compose.waitForText("Welcome")
             compose.onNodeWithText("New message").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun typingStaysInTheBodyThroughATurn() {
+        val services = FakeFolderServer().services()
+        launchTurnableApp(services).use { mail ->
+            compose.waitForText("Welcome")
+            services.requests.compose(ComposeRequest.New())
+            compose.waitForText("New message")
+            type("Write your message", "Thursday ")
+            RuntimeEnvironment.setQualifiers("+land")
+            // A recreated activity still needs its window attached.
+            mail.configurationChange().visible()
+            compose.waitForIdle()
+            compose.onNode(isFocused()).performTextInput("works")
+            waitForField("Write your message", "Thursday works")
         }
     }
 

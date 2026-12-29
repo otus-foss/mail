@@ -37,7 +37,7 @@ fun OutOfOfficeReplyScreen(
     val reply = account.reply
     var pickingDates by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state, account.id) { state.checkRules(account.id) }
-    // A rotation recreates the page without the user leaving it.
+    // A theme change recreates the page without the user leaving it.
     RetainedEffect(state, account.id) { onRetire { state.leave(account.id) } }
     Subpage(OUT_OF_OFFICE, onBack) {
         accountLabel(listOf(account.name), state.accounts.size)?.let {
