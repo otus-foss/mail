@@ -238,7 +238,7 @@ class InboxFeedState(
 
     private suspend fun showCached(load: FeedLoad) {
         try {
-            publish(load, place.cached(source, load.scope, load.query), fromServer = false)
+            publish(load, place.cached(source, load.scope, load.query, search.asked != null), fromServer = false)
         } catch (expected: InboxStorageException) {
             // The server load reports it.
         }
