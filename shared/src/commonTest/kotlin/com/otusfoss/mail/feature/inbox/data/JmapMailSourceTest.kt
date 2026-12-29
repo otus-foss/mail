@@ -141,7 +141,9 @@ class JmapMailSourceTest {
             val junk = """, {"id": "j", "name": "Junk Mail", "role": "junk"}"""
             val server = FakeMailServer(MAILBOXES + junk, email("m1", "j"))
             val work = login.copy(id = "work", name = "Work")
-            val snapshot = server.source(adaLogins(work)).messages(MailScope.Role(MailboxRole.Junk))
+            val source = server.source(adaLogins(work))
+            assertEquals(2, source.accountCount(MailScope.AllMail))
+            val snapshot = source.messages(MailScope.Role(MailboxRole.Junk))
             assertTrue(snapshot.unavailable.isEmpty())
             assertEquals(setOf("ada", "work"), snapshot.messages.map { it.location.accountId }.toSet())
             assertTrue(snapshot.messages.all { it.location.mailbox == "Spam" && it.location.mailboxId == "j" })
