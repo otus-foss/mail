@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
 
 /**
  * What tapping and holding the links of a mail from [sender] does. A tap opens a link with [open]
- * unless [check] finds that its text names another site; then, and on every hold, a sheet shows
- * the address first.
+ * unless [check] finds that its text names another site or its address hides the site; then, and on
+ * every hold, a sheet shows the address first.
  */
 @Stable
 internal class PageLinks(
@@ -42,7 +42,8 @@ internal class PageLinks(
         scope.launch {
             val report = report(link)
             // A link hidden from the check may show any text, so its address shows before it opens.
-            if (report.claims != null || link.text == null) held = link to report else open(link.url)
+            val unclear = report.claims != null || report.hidesSite || link.text == null
+            if (unclear) held = link to report else open(link.url)
         }
     }
 
@@ -65,7 +66,7 @@ internal fun rememberPageLinks(
     }
 }
 
-/** The sheet of the link that was held, or tapped while its text names another site. */
+/** The sheet of the link that was held, or tapped while it is unclear where it goes. */
 @Composable
 internal fun PageLinks.Sheet() {
     val (link, report) = held ?: return

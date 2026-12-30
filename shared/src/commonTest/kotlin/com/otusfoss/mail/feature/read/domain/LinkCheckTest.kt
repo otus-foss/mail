@@ -5,8 +5,10 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** When a link's text names another site than the link opens, and which part of an address is the site. */
 class LinkCheckTest {
@@ -157,5 +159,12 @@ class LinkCheckTest {
             assertEquals("[::1]", site("http://[::1]:80/"))
             assertEquals("localhost", site("http://localhost/"))
             assertNull(site("https://exa mple/"))
+        }
+
+    @Test
+    fun aUserPartThatPosesAsTheSiteIsReported() =
+        runTest {
+            assertTrue(check.report("https://companya.example@evil.example/", "Click here", stranger).hidesSite)
+            assertFalse(check.report("https://evil.example/@companya.example", "Click here", stranger).hidesSite)
         }
 }
