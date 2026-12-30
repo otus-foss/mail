@@ -12,16 +12,25 @@ interface SenderHistory {
 }
 
 /**
- * The folder of [eligible] that holds the most messages of [history]. A tie goes to the folder of
- * the newer message. Null when no message is in an eligible folder.
+ * The folder of [eligible] where the messages of [history] usually go: it holds the most of them, at
+ * least [HABIT_MESSAGES], and at least half of those filed. A message only in [current], the folder
+ * the user is filing from, is not filed yet and does not count. A tie goes to the folder of the
+ * newer message.
  */
 fun suggestedFolder(
     history: List<Set<String>>,
     eligible: Set<String>,
-): String? =
-    history
+    current: String,
+): String? {
+    val filed = history.map { it - current }.filter { it.isNotEmpty() }
+    return filed
         .flatMap { folders -> folders.filter { it in eligible } }
         .groupingBy { it }
         .eachCount()
         .maxByOrNull { it.value }
+        ?.takeIf { it.value >= HABIT_MESSAGES && it.value * 2 >= filed.size }
         ?.key
+}
+
+/** How many messages in one folder make a habit; a single one can be a mistake or an exception. */
+private const val HABIT_MESSAGES = 2
