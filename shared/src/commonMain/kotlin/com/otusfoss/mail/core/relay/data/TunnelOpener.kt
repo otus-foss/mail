@@ -9,7 +9,7 @@ import kotlinx.io.IOException
 
 /** What asking a relay for a tunnel came to. */
 internal sealed interface TunnelAttempt {
-    /** The relay answered 200: [connection] now carries the tunnel, read through [reader]. */
+    /** The relay answered with success: [connection] now carries the tunnel, read through [reader]. */
     class Opened(
         val connection: RelayConnection,
         val reader: ByteReader,
@@ -97,7 +97,7 @@ internal class TunnelOpener(
         val reader = ByteReader(connection::read)
         return when (val status = answerStatus(connection, reader, request)) {
             null -> TunnelAttempt.Failed(TunnelFailure.Unreachable)
-            OK -> TunnelAttempt.Opened(connection, reader)
+            in SUCCESS -> TunnelAttempt.Opened(connection, reader)
             else -> TunnelAttempt.Failed(tunnelFailure(status), rejected = status == PROXY_AUTHENTICATION_REQUIRED)
         }
     }
@@ -111,7 +111,7 @@ internal class TunnelOpener(
         try {
             withTimeoutOrNull(answerTimeoutMillis) {
                 connection.write(request.encodeToByteArray())
-                statusCode(reader.readHead(MAX_ANSWER_HEAD_BYTES).startLine)
+                reader.readFinalHead(MAX_ANSWER_HEAD_BYTES).status
             }
         } catch (expected: IOException) {
             null
@@ -138,7 +138,11 @@ private const val FIRST_HEADER_CHAR = 0x20
 private const val LAST_HEADER_CHAR = 0x7e
 private val HEADER_VALUE_CHARS = FIRST_HEADER_CHAR..LAST_HEADER_CHAR
 private const val MAX_ANSWER_HEAD_BYTES = 8 * 1024
+
+/** Any 2xx answer to a CONNECT opens the tunnel (RFC 9110, section 9.3.6). */
+private val SUCCESS = OK..LAST_SUCCESS
 private const val OK = 200
+private const val LAST_SUCCESS = 299
 private const val FORBIDDEN = 403
 private const val PROXY_AUTHENTICATION_REQUIRED = 407
 private const val TOO_MANY_REQUESTS = 429

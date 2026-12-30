@@ -12,9 +12,8 @@ internal suspend fun ByteReader.readResponse(
     method: String,
     maxBytes: Int,
 ): RelayResponse {
-    val head = readHead(minOf(maxBytes, MAX_HEAD_BYTES))
-    val status = statusCode(head.startLine)
-    if (status < MIN_FINAL_STATUS) throw MalformedHttp("an interim answer to a request that asked for none")
+    val head = readFinalHead(minOf(maxBytes, MAX_HEAD_BYTES))
+    val status = head.status
     val budget = maxBytes - head.byteCount
     val body =
         when {
@@ -24,6 +23,22 @@ internal suspend fun ByteReader.readResponse(
             else -> readToEnd(budget)
         }
     return RelayResponse(status, head.headers, body)
+}
+
+/**
+ * The head of the final answer, past any interim ones, which a server may send unasked (RFC 9110,
+ * section 15.2). All of them together hold at most [maxBytes], which the head's byte count covers.
+ */
+internal suspend fun ByteReader.readFinalHead(maxBytes: Int): HttpHead {
+    var skipped = 0
+    while (true) {
+        val head = readHead(maxBytes - skipped)
+        if (head.status >= MIN_FINAL_STATUS) {
+            return HttpHead(head.startLine, head.headers, head.byteCount + skipped)
+        }
+        if (head.status == SWITCHING_PROTOCOLS) throw MalformedHttp("a switch of protocol nobody asked for")
+        skipped += head.byteCount
+    }
 }
 
 private fun contentLength(
@@ -115,6 +130,7 @@ private suspend fun ByteReader.readToEnd(budget: Int): ByteArray {
 }
 
 private const val MAX_HEAD_BYTES = 16 * 1024
+private const val SWITCHING_PROTOCOLS = 101
 private const val MIN_FINAL_STATUS = 200
 private const val NO_CONTENT = 204
 private const val NOT_MODIFIED = 304
