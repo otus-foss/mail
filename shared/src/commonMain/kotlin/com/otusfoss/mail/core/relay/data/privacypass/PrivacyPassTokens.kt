@@ -84,6 +84,12 @@ class PrivacyPassTokens(
         scope.launch(dispatcher) { pool.load() }
     }
 
+    override suspend fun prepare(endpoint: RelayEndpoint) {
+        val name = endpoint.poolName
+        if (endpoint.auth != RelayAuth.PrivacyPass || name in activities.checkingMirror.value) return
+        if (pool.record(name).usableCount(clock.now()) == 0) refill(endpoint, below = 1)
+    }
+
     override suspend fun next(endpoint: RelayEndpoint): String? {
         val name = endpoint.poolName
         val token =

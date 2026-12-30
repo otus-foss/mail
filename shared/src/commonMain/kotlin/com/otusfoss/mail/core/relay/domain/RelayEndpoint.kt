@@ -28,6 +28,9 @@ sealed interface RelayAuth {
  * spent by the CONNECT that carries it and is never handed out twice.
  */
 interface RelayCredentials {
+    /** Fetches missing credentials before the relay starts its request timer. Does not spend a token. */
+    suspend fun prepare(endpoint: RelayEndpoint) = Unit
+
     /** The header value for the next CONNECT, or null when none is available, such as an empty token pool. */
     suspend fun next(endpoint: RelayEndpoint): String?
 

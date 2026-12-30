@@ -78,6 +78,8 @@ internal class ImageRelay(
 
     /** The Privacy Pass pool, built only when a tunnel to the Otus relay asks for a token. */
     private inner class LazyPrivacyPass : RelayCredentials {
+        override suspend fun prepare(endpoint: RelayEndpoint) = privacyPass.prepare(endpoint)
+
         override suspend fun next(endpoint: RelayEndpoint): String? = privacyPass.next(endpoint)
 
         override suspend fun rejected(

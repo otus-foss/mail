@@ -105,7 +105,9 @@ Android and iOS share one design, behind `RelayTransport` in `core/relay/data`.
   host:443`, and pipes bytes. No two tunnels, and no tunnel and token request, share a connection
   or a resumed session, so the relay cannot link them by it. One tunnel never serves two accounts.
 - **Privacy Pass.** The Otus relay takes one anonymous token per tunnel: token type `0x0002`,
-  blind RSA 2048 with SHA-384 and PSS (RFC 9578, RFC 9474). Tokens are issued in batches, each
+  blind RSA 2048 with SHA-384 and PSS (RFC 9578, RFC 9474). When the pool is empty, Mail fetches
+  tokens before opening the tunnel connection so the refill cannot use up the relay's 10 seconds
+  for receiving CONNECT. Mail takes a token only after TLS succeeds. Tokens are issued in batches, each
   batch paid for with a proof of work instead of an identity. The app keeps a pool per relay and
   key and refills it below 20 at a random time that no sync decides, on connections apart from
   the tunnels, so issuance and use do not line up. It refuses a key directory with more than three

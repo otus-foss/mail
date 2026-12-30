@@ -11,6 +11,10 @@ import com.otusfoss.mail.core.relay.domain.RelayEndpoint
 class RelayCredentialsByAuth(
     private val privacyPass: RelayCredentials,
 ) : RelayCredentials {
+    override suspend fun prepare(endpoint: RelayEndpoint) {
+        if (endpoint.auth == RelayAuth.PrivacyPass) privacyPass.prepare(endpoint)
+    }
+
     override suspend fun next(endpoint: RelayEndpoint): String? =
         when (val auth = endpoint.auth) {
             RelayAuth.PrivacyPass -> privacyPass.next(endpoint)

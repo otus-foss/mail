@@ -60,6 +60,8 @@ internal class TunnelOpener(
         endpoint: RelayEndpoint,
         target: ConnectTarget,
     ): TunnelAttempt {
+        // The relay allows only 10 seconds after TLS for CONNECT. A cold token refill can take longer.
+        credentials.prepare(endpoint)
         val connection = connectOrNull(endpoint) ?: return TunnelAttempt.Failed(TunnelFailure.Unreachable)
         var attempt: TunnelAttempt = TunnelAttempt.Failed(TunnelFailure.Unauthorized)
         try {
