@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
+import com.otusfoss.mail.core.files.SaveOutcome
 import com.otusfoss.mail.core.files.SavedFiles
 import com.otusfoss.mail.core.files.StoredFile
 import com.otusfoss.mail.core.files.safeFileName
@@ -36,8 +37,10 @@ class AndroidSavedFiles(
         bytes: ByteArray,
     ): Boolean = saveAs(name, type) { it.write(bytes) }
 
-    override suspend fun save(file: StoredFile): Boolean =
-        saveAs(file.name, file.type) { output -> File(file.path).inputStream().use { it.copyTo(output) } }
+    override suspend fun save(file: StoredFile): SaveOutcome {
+        val saved = saveAs(file.name, file.type) { output -> File(file.path).inputStream().use { it.copyTo(output) } }
+        return if (saved) SaveOutcome.Downloads else SaveOutcome.Failed
+    }
 
     /** True once [copy] wrote the file to Downloads as [name]; a large file streams through. */
     private suspend fun saveAs(

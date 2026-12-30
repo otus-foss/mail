@@ -246,6 +246,16 @@
       android:exported="true"
       android:permission="${applicationId}.permission.COPY_LOGINS"
     />
+    <!--
+      Reads PDFs apart from Mail, in a process without network, permissions or app files, since a
+      mail's file comes from anybody. Mail hands it each file already open; see PdfSandboxService.kt.
+    -->
+    <service
+      android:name=".PdfSandboxService"
+      android:exported="false"
+      android:isolatedProcess="true"
+      android:process=":pdf"
+    />
     <!-- Hears the alarm of the next reminder. -->
     <receiver android:name=".ReminderAlarmReceiver" android:exported="false" />
     <!-- Lends opened attachments to the app that shows them, one file at a time. -->

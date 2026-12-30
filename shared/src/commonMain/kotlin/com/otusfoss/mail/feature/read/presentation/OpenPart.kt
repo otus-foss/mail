@@ -22,6 +22,14 @@ internal fun ReadState.isOpen(
     kind: OpenPart.Kind,
 ): Boolean = open == OpenPart(owner, kind)
 
+/** Opens what an upward drag on the card [pulled]: a part of the card, or a sheet over the page. */
+internal fun ReadState.openPulled(pulled: Any) {
+    when (pulled) {
+        is OpenPart -> open = pulled
+        is ReadSheet -> sheet = pulled
+    }
+}
+
 /** Opens this part of the card in place of the last one, or folds it. */
 internal fun ReadState.toggle(
     owner: String,

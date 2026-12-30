@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation(projects.shared)
     implementation(libs.androidx.activity.compose)
+    implementation(appLibs.androidx.exifinterface)
     implementation(appLibs.androidx.work.runtime)
     implementation(appLibs.unifiedpush.connector)
     implementation(appLibs.unifiedpush.fcm)
@@ -41,7 +42,10 @@ android {
         buildConfigField("String", "FASTMAIL_CLIENT_ID", "\"$fastmailClientId\"")
         buildConfigField("String", "COMMIT", "\"${commit.get()}\"")
     }
-    buildFeatures { buildConfig = true }
+    buildFeatures {
+        aidl = true
+        buildConfig = true
+    }
     buildTypes {
         getByName("release") {
             buildConfigField("String", "CHANNEL", "\"Stable\"")

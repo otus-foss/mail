@@ -1,6 +1,7 @@
 # Versions only Mail uses. Everything else comes from core's gradle/libs.versions.toml, which
 # settings.gradle.kts loads as `libs`.
 [versions]
+androidx-exifinterface = "1.4.2"
 androidx-work = "2.11.0"
 unifiedpush = "3.3.5"
 unifiedpush-fcm = "3.1.0"
@@ -15,6 +16,7 @@ sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sq
 sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
 sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
+androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidx-exifinterface" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "androidx-work" }
 ktor-network = { module = "io.ktor:ktor-network", version.ref = "ktor-network" }

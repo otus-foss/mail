@@ -34,14 +34,17 @@ internal fun filesWord(
     lines: PageLines,
     page: MailMessage,
     files: List<MailAttachment>,
-): MailWord =
-    attachmentWord(
-        lines.shown(page, files),
+): MailWord {
+    val open = lines.state.isOpen(page.id, OpenPart.Kind.Files)
+    return attachmentWord(
+        lines.attachments(page, files),
         sizeText(files.sumOf { it.size }),
-        lines.state.isOpen(page.id, OpenPart.Kind.Files),
+        open,
         onToggle = { lines.state.toggle(page.id, OpenPart.Kind.Files) },
         lines.act.files(page, files),
+        pulls = OpenPart(page.id, OpenPart.Kind.Files).takeUnless { open },
     )
+}
 
 /** Several [files] of [page], a row each. */
 @Composable
@@ -49,9 +52,9 @@ internal fun PageFileRows(
     lines: PageLines,
     page: MailMessage,
     files: List<MailAttachment>,
-) = AttachmentRows(lines.shown(page, files), lines.act.files(page, files))
+) = AttachmentRows(lines.attachments(page, files), lines.act.files(page, files))
 
-private fun PageLines.shown(
+private fun PageLines.attachments(
     page: MailMessage,
     files: List<MailAttachment>,
 ): List<AttachmentFile> = files.map { it.shown(act.isKept(page, it), state.thumbnails.of(page, it)) }

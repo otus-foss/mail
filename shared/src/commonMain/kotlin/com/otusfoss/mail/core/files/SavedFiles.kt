@@ -9,12 +9,18 @@ interface SavedFiles {
         bytes: ByteArray,
     ): Boolean
 
-    /** Copies a downloaded [file] to the device's downloads; false when it failed. */
-    suspend fun save(file: StoredFile): Boolean
+    /** Copies a downloaded [file] out of the app, to the device's downloads or where the user chooses. */
+    suspend fun save(file: StoredFile): SaveOutcome
 
-    /** Opens a downloaded [file] in an app that shows it; false when none can. */
+    /**
+     * Opens a downloaded [file] in the user's default app for its type, or lets the user pick one where
+     * there is no default; false when none can.
+     */
     suspend fun open(file: StoredFile): Boolean
 }
+
+/** Where a saved file went, or why it went nowhere. */
+enum class SaveOutcome { Downloads, ChosenPlace, Canceled, Failed }
 
 /**
  * A downloaded attachment on the device. [path] is where its bytes lie, for the platform's file
