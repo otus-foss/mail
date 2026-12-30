@@ -15,9 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -29,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,8 +44,9 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.quotes.QuoteLevelText
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
-import com.otusfoss.mail.core.text.presentation.components.LinkedText
+import com.otusfoss.mail.core.settings.domain.PhraseHighlights
 import com.otusfoss.mail.feature.read.domain.LinkCheck
+import com.otusfoss.mail.feature.read.presentation.HighlightRequest
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageScroll
 import com.otusfoss.mail.feature.read.presentation.PlainPage
@@ -75,6 +74,7 @@ internal fun ReadPageBody(
     quotes: PageQuotes = PageQuotes(),
     insets: PaddingValues = PaddingValues(),
     linesRoom: Dp = 0.dp,
+    highlights: PhraseHighlights = PhraseHighlights.Off,
     lines: @Composable ColumnScope.() -> Unit = {},
 ) {
     // The lines are measured first, so the text gets its room before it first draws.
@@ -100,7 +100,9 @@ internal fun ReadPageBody(
                 insetTop + linesRoom,
             )
         val bodies =
-            subcompose(BODY) { MessageText(message, body, images, links, quotes, room, scroll) }
+            subcompose(
+                BODY,
+            ) { MessageText(message, body, images, links, quotes, room, scroll, highlights = highlights) }
                 .map { it.measure(constraints) }
         layout(constraints.maxWidth, constraints.maxHeight) {
             bodies.forEach { it.place(0, 0) }
@@ -131,14 +133,24 @@ internal fun MessageText(
     room: PageRoom,
     scroll: PageScroll = remember { PageScroll() },
     preview: Boolean = false,
+    highlights: PhraseHighlights = PhraseHighlights.Off,
 ) {
     val content = (body as? PageBody.Loaded)?.content
     val html = content?.html
+    val request = HighlightRequest.forPage(message, content, highlights, preview, quotes.hide)
     SideEffect { scroll.showsHtml = html != null }
     var painted by remember(message.id) { mutableStateOf(false) }
     if (html != null) {
         // Designed HTML runs edge to edge; HtmlView keeps only HTML without a layout off the sides.
-        HtmlBody(html, images, rememberPageLinks(message.sender, links), quotes.hide, room, scroll.html, preview) {
+        HtmlBody(
+            html,
+            images,
+            rememberPageLinks(message.sender, links),
+            quotes.hide,
+            room,
+            scroll.html,
+            HtmlDisplay(preview, request),
+        ) {
             painted = true
         }
     }
@@ -153,9 +165,14 @@ internal fun MessageText(
                 plain?.truncated == true -> "Only the start of this message was loaded."
                 else -> null
             }
-        PlainBody(text, note, quotes, room.insets, scroll.list, preview)
+        PlainBody(text, note, quotes, room.insets, scroll.list, preview, request.takeIf { html == null })
     }
 }
+
+private data class HtmlDisplay(
+    val preview: Boolean,
+    val request: HighlightRequest?,
+)
 
 /**
  * The message's HTML with its quote folded. A short message splits at once; a long one takes a
@@ -170,18 +187,20 @@ private fun HtmlBody(
     hideQuote: Boolean,
     room: PageRoom,
     scroll: HtmlScroll,
-    preview: Boolean,
+    display: HtmlDisplay,
     onShown: () -> Unit = {},
 ) {
+    val (preview, request) = display
     val quick = remember(html.html) { html.html.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::htmlFold) }
     val slow by produceState<Pair<String, HtmlFold>?>(null, html.html) {
         if (quick == null) value = html.html to withContext(Dispatchers.Default) { htmlFold(html.html) }
     }
-    val shown = quick ?: slow?.takeIf { it.first == html.html }?.second ?: return
+    val shown = quick ?: slow?.takeIf { it.first == html.html }?.second
     // On the relay route the page waits for its images' states, so it does not load twice.
-    if (images.waiting) return
+    if (shown == null || images.waiting) return
+    val main = highlightedHtml(shown.main, html.reader, request) ?: return
     HtmlView(
-        shown.main,
+        main,
         images.load,
         links::tap,
         bodySize(preview),
@@ -211,12 +230,14 @@ private fun PlainBody(
     room: PaddingValues,
     list: LazyListState,
     preview: Boolean,
+    request: HighlightRequest?,
 ) {
     val quick = remember(text) { text.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::plainPage) }
     val slow by produceState<Pair<String, PlainPage>?>(null, text) {
         if (quick == null) value = text to withContext(Dispatchers.Default) { plainPage(text) }
     }
     val page = quick ?: slow?.takeIf { it.first == text }?.second ?: return
+    val marks = rememberHighlights(request, page)
     var expanded by remember(text) { mutableStateOf(false) }
     val levels =
         page.quoteLevels
@@ -239,7 +260,7 @@ private fun PlainBody(
             ) {
                 // An item, not padding, so the lines above the text know how far it scrolled under them.
                 item { Spacer(Modifier.height(room.calculateTopPadding())) }
-                items(page.chunks) { PlainText(it) }
+                itemsIndexed(page.chunks) { index, chunk -> PlainText(chunk, marks?.getOrNull(index)) }
                 if (levels.isNotEmpty()) {
                     item {
                         QuoteFold(levels.first(), expanded, { expanded = !expanded }, partTop, deeper = levels.drop(1))
@@ -253,18 +274,6 @@ private fun PlainBody(
 
 /** The whole page, or for a [preview] no more height than its content takes. */
 private fun bodySize(preview: Boolean): Modifier = if (preview) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
-
-/**
- * A piece of the text, with its links. Each paragraph takes the direction of its first letter, so
- * Arabic or Hebrew reads right to left; the full width lets it start at the right edge.
- */
-@Composable
-private fun PlainText(text: String) =
-    LinkedText(
-        text,
-        Modifier.fillMaxWidth(),
-        LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
-    )
 
 /** This level as the fold shows it: the person's pill, when the quote names them, runs [showPerson]. */
 private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?): QuotedLevel =

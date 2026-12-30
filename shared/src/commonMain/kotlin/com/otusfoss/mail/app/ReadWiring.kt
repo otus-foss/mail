@@ -134,6 +134,8 @@ internal class ReadWiring(
                     showQuotes = { behavior.behavior.read.showQuotes },
                     today = ::today,
                     codeEnds = codeEnds,
+                    highlights = { behavior.behavior.read.highlights },
+                    visible = services.visibility.shown,
                 ),
             replies = ReadReplies(own, onCompose, scheduled),
         )

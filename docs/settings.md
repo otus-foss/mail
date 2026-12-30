@@ -58,7 +58,9 @@ and large section titles. Search covers every page; see [Search](#search).
   - **Actions**: **Swipe right** and **Swipe left** open a `ChoiceSheet` of message actions, whose
     **Move to folder…**, **Label as folder…**, and **Chain of actions…** rows each open a second
     sheet, and **Action bar** opens its page.
-  - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**,
+  - **Reading**: **Mark as read when opened**, **Show quoted text**,
+    **Highlight key phrases**,
+    **Highlight amount** while highlighting is on, **Download mail ahead**,
     which opens a `ChoiceSheet` and also decides whether mail is
     [read ahead for its dates](dates.md#reading-ahead) with its
     [calendar files](dates.md#calendar-files), the **Find dates in mail** switch (see

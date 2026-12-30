@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -29,6 +30,7 @@ internal fun LinkedText(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val color = OtusColors.accentLight
@@ -36,6 +38,7 @@ internal fun LinkedText(
         remember(text, color, uriHandler) { linked(text, color) { openLink(uriHandler::openUri, it) } },
         modifier.keepHeldLinksClosed(),
         style = style,
+        onTextLayout = onTextLayout,
     )
 }
 

@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.messages.presentation.empty
 import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.settings.domain.ImageRoute
+import com.otusfoss.mail.core.settings.domain.PhraseHighlights
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.Deliveries
 import com.otusfoss.mail.feature.read.domain.Invites
@@ -34,6 +35,7 @@ import com.otusfoss.mail.feature.read.domain.SenderMails
 import com.otusfoss.mail.feature.read.presentation.components.NewFolderSheet
 import com.otusfoss.mail.feature.read.presentation.components.PersonSheet
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -89,6 +91,8 @@ class ReadDisplay(
             .date
     },
     val codeEnds: CodeEnds = CodeEnds(),
+    val highlights: () -> PhraseHighlights = { PhraseHighlights.Off },
+    val visible: StateFlow<Boolean>? = null,
 )
 
 /**

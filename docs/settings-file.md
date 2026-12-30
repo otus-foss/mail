@@ -49,7 +49,7 @@ is in no section and has no reason to be left out.
 | Mail behavior: inbox, pills, filter panel, list, categories and their senders, Read later | `inbox` | |
 | Mail behavior: sidebar, start page, letter index side | `sidebar` | |
 | Mail behavior: swipes and action bars | `actions` | |
-| Mail behavior: mark as read, quotes, download ahead, find dates and find more | `reading` | |
+| Mail behavior: mark as read, quotes, highlight length and amount, download ahead, find dates and find more | `reading` | Only a recognized string replaces a highlighting choice. Missing or invalid values keep that choice on this device. |
 | Mail behavior: signature in replies, undo send | `writing` | |
 | Mail behavior: load images, photo details, avatars, screen, keyboard | `privacy` | |
 | Mail behavior: alert buttons, update toasts | `alerts` | |
