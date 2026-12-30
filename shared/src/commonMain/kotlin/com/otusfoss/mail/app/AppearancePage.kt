@@ -82,6 +82,7 @@ internal fun MailBehaviorPage(
     back: () -> Unit,
 ) {
     LaunchedEffect(states) { states.outOfOffice.refresh() }
+    LoadDefaultCalendars(states)
     val pages = behaviorPages(states) { page -> { navigation.go(page) } }
     MailBehaviorScreen(
         states.behavior,

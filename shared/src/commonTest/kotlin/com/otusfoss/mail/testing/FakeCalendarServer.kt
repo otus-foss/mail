@@ -18,11 +18,12 @@ import kotlinx.serialization.json.jsonPrimitive
  * [calendars] names others. It holds the [stored] events and whatever a `/set` makes of them. A
  * query filters by `uid` alone, so a test stores only the events of the day it looks at. The
  * first event it creates gets the id `new`, the next `new2`. Every call is recorded in [calls].
+ * `Calendar/set` moves the default, unless it is in [refused], which it ignores without an error.
  */
 internal class FakeCalendarServer(
     private val file: String = "",
     vararg stored: String,
-    private val calendars: String = CALENDARS,
+    calendars: String = CALENDARS,
     dispatcher: CoroutineDispatcher? = null,
 ) {
     val calls = mutableListOf<Pair<String, JsonObject>>()
@@ -32,6 +33,17 @@ internal class FakeCalendarServer(
 
     /** Whether the network is down. */
     var down = false
+
+    private var calendarList = Json.parseToJsonElement("[$calendars]").jsonArray.map { it.jsonObject }
+
+    /** The id of the default calendar, if there is one. */
+    val defaultCalendar: String?
+        get() =
+            calendarList
+                .firstOrNull { it["isDefault"] == JsonPrimitive(true) }
+                ?.getValue("id")
+                ?.jsonPrimitive
+                ?.content
 
     /** The events the server holds now. */
     var events = stored.map { Json.parseToJsonElement(it).jsonObject }
@@ -58,13 +70,22 @@ internal class FakeCalendarServer(
     ): String =
         when (method) {
             "CalendarEvent/parse" -> """{"accountId": "d333333", "parsed": {"ics": [$file]}}"""
-            "Calendar/get" -> """{"state": "c", "list": [$calendars], "notFound": []}"""
+            "Calendar/get" -> """{"state": "c", "list": ${JsonArray(calendarList)}, "notFound": []}"""
+            "Calendar/set" -> setDefault(arguments)
             "ParticipantIdentity/get" -> """{"state": "p", "list": [$IDENTITY], "notFound": []}"""
             "CalendarEvent/query" -> query(arguments)
             "CalendarEvent/get" -> """{"state": "e", "list": ${JsonArray(found)}, "notFound": []}"""
             "CalendarEvent/set" -> set(arguments)
             else -> error("unexpected method $method")
         }
+
+    private fun setDefault(arguments: JsonObject): String {
+        val id = arguments.getValue("onSuccessSetIsDefault")
+        if ("Calendar/set" !in refused) {
+            calendarList = calendarList.map { JsonObject(it + ("isDefault" to JsonPrimitive(it["id"] == id))) }
+        }
+        return """{"newState": "c2"}"""
+    }
 
     // What the last query matched, which the /get in the same request refers to.
     private var found = emptyList<JsonObject>()
