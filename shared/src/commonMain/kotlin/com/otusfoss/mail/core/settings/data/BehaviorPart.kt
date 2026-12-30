@@ -59,7 +59,7 @@ private class BehaviorPart(
         target: ImportTarget,
     ): MailBehavior {
         val pills = JsonValues(saved).string(PILLS)?.takeIf { PILLS in section.keys }?.let(InboxPill::decode)
-        return KeyValueMailBehaviorStore(jsonOf(this).with(saved, section.keys))
+        return KeyValueMailBehaviorStore(jsonOf(this).with(saved, section.importKeys(saved)))
             .read()
             .let { file -> file.withPills(pills?.let { list.pills.replacedBy(it, target) } ?: list.pills) }
             .let { file -> if (SIDEBAR in section.keys) file.withViewsOf(this) else file }

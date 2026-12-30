@@ -13,6 +13,7 @@ data class MessageHtml(
     val html: String,
     val remoteContent: Boolean,
     val truncated: Boolean = false,
+    val reader: HtmlTextReader? = null,
 )
 
 /**

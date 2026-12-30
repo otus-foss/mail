@@ -7,6 +7,8 @@ import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.resources.symbol_forum
 import com.otusfoss.core.designsystem.resources.symbol_mark_email_read
 import com.otusfoss.core.designsystem.resources.symbol_psychology
+import com.otusfoss.core.designsystem.resources.symbol_text_fields
+import com.otusfoss.core.designsystem.resources.symbol_tune
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
@@ -18,6 +20,8 @@ import com.otusfoss.core.settings.presentation.components.waitingOn
 import com.otusfoss.mail.core.datemodel.domain.DATE_MODEL
 import com.otusfoss.mail.core.datemodel.presentation.DateModelStatus
 import com.otusfoss.mail.core.messages.domain.BodyPrefetch
+import com.otusfoss.mail.core.settings.domain.HighlightAmount
+import com.otusfoss.mail.core.settings.domain.HighlightLength
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.text.sizeText
@@ -31,7 +35,7 @@ internal fun readingRows(
     sources: ReadingSources,
 ): List<SettingRowSpec> {
     val read = state.behavior.read
-    return listOf(
+    return listOfNotNull(
         ToggleRowSpec(
             "Mark as read when opened",
             read.markReadOnOpen,
@@ -45,6 +49,20 @@ internal fun readingRows(
             Res.drawable.symbol_forum,
             info = InfoText("Show quoted text", "Swipe through the conversation to read earlier messages."),
         ),
+        ChoiceRowSpec(
+            HIGHLIGHT_TITLE,
+            read.highlights.length.title,
+            { HighlightSheet(state, it) },
+            HighlightLength.entries.map { it.title },
+            Res.drawable.symbol_text_fields,
+        ),
+        ChoiceRowSpec(
+            AMOUNT_TITLE,
+            read.highlights.amount.title,
+            { AmountSheet(state, it) },
+            HighlightAmount.entries.map { it.title },
+            Res.drawable.symbol_tune,
+        ).takeUnless { read.highlights.length == HighlightLength.Off },
         ChoiceRowSpec(
             PREFETCH_TITLE,
             read.prefetch.title,
@@ -108,4 +126,55 @@ private val BodyPrefetch.title: String
             BodyPrefetch.Never -> "Never"
         }
 
+@Composable
+private fun HighlightSheet(
+    state: MailBehaviorState,
+    onDismiss: () -> Unit,
+) {
+    ChoiceSheet(
+        HIGHLIGHT_TITLE,
+        ChoiceOptions(HighlightLength.entries, state.behavior.read.highlights.length),
+        row = { choice ->
+            val words = choice.minimumWords
+            ChoiceRow(choice.title, if (words == null || words == 0) null else "$words+ words")
+        },
+        onSelect = { choice -> state.updateRead { it.copy(highlights = it.highlights.copy(length = choice)) } },
+        onDismiss = onDismiss,
+    )
+}
+
+private val HighlightLength.title: String
+    get() =
+        when (this) {
+            HighlightLength.Off -> "Off"
+            HighlightLength.All -> "All emails"
+            HighlightLength.MediumAndLong -> "Medium and long emails"
+            HighlightLength.Long -> "Long emails"
+            HighlightLength.VeryLong -> "Very long emails"
+        }
+
+@Composable
+private fun AmountSheet(
+    state: MailBehaviorState,
+    onDismiss: () -> Unit,
+) {
+    ChoiceSheet(
+        AMOUNT_TITLE,
+        ChoiceOptions(HighlightAmount.entries, state.behavior.read.highlights.amount),
+        row = { ChoiceRow(it.title) },
+        onSelect = { choice -> state.updateRead { it.copy(highlights = it.highlights.copy(amount = choice)) } },
+        onDismiss = onDismiss,
+    )
+}
+
+private val HighlightAmount.title: String
+    get() =
+        when (this) {
+            HighlightAmount.Less -> "Less"
+            HighlightAmount.Balanced -> "Balanced"
+            HighlightAmount.More -> "More"
+        }
+
+private const val AMOUNT_TITLE = "Highlight amount"
+private const val HIGHLIGHT_TITLE = "Highlight key phrases"
 private const val PREFETCH_TITLE = "Download mail ahead"

@@ -7,9 +7,12 @@ import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.domain.AvatarBehavior
+import com.otusfoss.mail.core.settings.domain.HighlightAmount
+import com.otusfoss.mail.core.settings.domain.HighlightLength
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.domain.ListBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehavior
+import com.otusfoss.mail.core.settings.domain.PhraseHighlights
 import com.otusfoss.mail.core.settings.domain.PinSize
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
 import com.otusfoss.mail.core.settings.domain.SidebarBehavior
@@ -21,6 +24,8 @@ import com.otusfoss.mail.core.settingsfile.domain.SettingsFile
 import com.otusfoss.mail.core.settingsfile.domain.SettingsImportMode
 import com.otusfoss.mail.core.settingsfile.domain.encoded
 import com.otusfoss.mail.testing.FileDevice
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -45,6 +50,60 @@ class BehaviorPartTest {
     }
 
     private fun pills(vararg pills: InboxPill) = MailBehavior(list = ListBehavior(pills.toList()))
+
+    @Test
+    fun readingCarriesBothChoicesAndOlderFilesLeaveThemAlone() {
+        val choice = PhraseHighlights(HighlightLength.Long, HighlightAmount.More)
+        val here = MailBehavior(read = ReadBehavior(highlights = choice))
+        val file = here.exported()
+        val reading = file.sections.getValue("reading")
+        assertEquals(JsonPrimitive("long"), reading[PHRASE_HIGHLIGHTS])
+        assertEquals(JsonPrimitive("more"), reading[HIGHLIGHT_AMOUNT])
+        val older = file.copy(sections = mapOf("reading" to JsonObject(reading - PHRASE_HIGHLIGHTS - HIGHLIGHT_AMOUNT)))
+        for (mode in SettingsImportMode.entries) {
+            assertEquals(choice, MailBehavior().importing(file, mode).read.highlights)
+            assertEquals(choice, here.importing(older, mode).read.highlights)
+        }
+    }
+
+    @Test
+    fun unreadableHighlightChoicesKeepOnlyTheirOwnLocalValue() {
+        val local = PhraseHighlights(HighlightLength.Long, HighlightAmount.Less)
+        val here = MailBehavior(read = ReadBehavior(highlights = local))
+
+        fun reading(vararg values: Pair<String, JsonElement>) =
+            SettingsFile(accounts = emptyList(), sections = mapOf("reading" to JsonObject(mapOf(*values))))
+
+        val invalid = listOf(JsonPrimitive("future"), JsonPrimitive(1), JsonArray(listOf(JsonPrimitive("all"))))
+        for (mode in SettingsImportMode.entries) {
+            for (value in invalid) {
+                val amount = reading(PHRASE_HIGHLIGHTS to value, HIGHLIGHT_AMOUNT to JsonPrimitive("more"))
+                assertEquals(local.copy(amount = HighlightAmount.More), here.importing(amount, mode).read.highlights)
+                val length = reading(PHRASE_HIGHLIGHTS to JsonPrimitive("off"), HIGHLIGHT_AMOUNT to value)
+                assertEquals(local.copy(length = HighlightLength.Off), here.importing(length, mode).read.highlights)
+            }
+        }
+    }
+
+    @Test
+    fun highlightArraysStayLocalWhileMultilinePillsImport() {
+        val saved = listOf(InboxPill.Filter.Flagged, InboxPill.Filter.Unread)
+        val file = pills(*saved.toTypedArray()).exported()
+        assertTrue(file.sections.getValue("inbox")[PILLS] is JsonArray)
+        val reading =
+            JsonObject(
+                mapOf(
+                    PHRASE_HIGHLIGHTS to JsonArray(listOf(JsonPrimitive("all"))),
+                    HIGHLIGHT_AMOUNT to JsonArray(listOf(JsonPrimitive("more"))),
+                ),
+            )
+        val incoming = file.copy(sections = file.sections + ("reading" to reading))
+        for (mode in SettingsImportMode.entries) {
+            val after = MailBehavior().importing(incoming, mode)
+            assertEquals(PhraseHighlights.Off, after.read.highlights)
+            assertEquals(saved, after.list.pills)
+        }
+    }
 
     @Test
     fun everySettingReachesAnotherDevice() {

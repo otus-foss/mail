@@ -4,6 +4,24 @@ An open mail gives its text the screen. What Mail knows about the mail sits abov
 (`ReadLines`) and scrolls away with it: one item on a card, then a quiet row of words. Nothing but
 the header and the [action bar](action-bar.md) stays in place.
 
+## Highlights
+
+Highlighting is off by default. In **Mail behavior > Reading > Highlight key phrases**, choose
+**All emails** for any length, **Medium and long emails** for 75 or more meaningful words,
+**Long emails** for 150 or more, or **Very long emails** for 300 or more.
+
+**Highlight amount** limits how many of those words Mail can mark. **Less** allows up to 8%,
+**Balanced** (the default) 15% and **More** 25%. Mail keeps whole phrases and gives requests
+in different paragraphs priority over extra details in one. A message can have no highlights.
+Turning highlighting off preserves the amount.
+
+Mail checks the open message on the device. It skips previews, incomplete messages, sign-in
+codes and folded quotes. Only the beginning and end of a phrase have rounded corners.
+Wrapped edges stay square.
+
+For HTML, Mail uses the visible text and preserves links and inline formatting. It skips HTML
+over 262,144 UTF-16 code units or 16,384 visible characters.
+
 ## The item
 
 The item is the one thing the mail is opened for. `pageFacts` lists what the page has in this order,
