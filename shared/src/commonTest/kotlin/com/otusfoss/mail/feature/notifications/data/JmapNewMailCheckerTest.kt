@@ -1,15 +1,30 @@
 package com.otusfoss.mail.feature.notifications.data
 
+import com.otusfoss.core.jmap.JmapClient
+import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
+import com.otusfoss.mail.testing.ADA_LOGIN
+import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.SUBMISSION_SESSION
 import com.otusfoss.mail.testing.adaConnections
+import com.otusfoss.mail.testing.adaLogins
+import com.otusfoss.mail.testing.stalwartLike
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 class JmapNewMailCheckerTest {
     @Test
@@ -213,4 +228,71 @@ class JmapNewMailCheckerTest {
             }
             assertEquals(listOf(AlertedMail("ada", "m1")), alerts.cleared)
         }
+
+    @Test
+    fun aSlowAccountHoldsBackNoOtherAlerts() =
+        runTest {
+            val states = States(mapOf("ada" to "e1", "soon" to "s1", "slow" to "w1"))
+            val alerts = Alerts()
+            var beforeSlow = 0 to emptyList<String>()
+
+            threeAccounts(states, alerts) {
+                delay(10.seconds)
+                beforeSlow = alerts.rings to alerts.shown.map { it.loginId }
+            }.check(alerts)
+
+            assertEquals(1 to listOf("ada", "soon"), beforeSlow, "Answers half a second apart ring once")
+            assertEquals(listOf("ada", "soon", "slow"), alerts.shown.map { it.loginId })
+            assertEquals(mapOf("ada" to "e2", "soon" to "e2", "slow" to "e2"), states.saved)
+        }
+
+    @Test
+    fun aCheckCutShortKeepsWhatItAlreadyPosted() =
+        runTest {
+            val states = States(mapOf("ada" to "e1", "soon" to "s1", "slow" to "w1"))
+            val alerts = Alerts()
+            lateinit var check: Job
+            val checker =
+                threeAccounts(states, alerts) {
+                    delay(10.seconds)
+                    // The states are written on a real thread; busy waiting holds virtual time still.
+                    val patience = TimeSource.Monotonic.markNow() + 2.seconds
+                    while (states.saved["ada"] != "e2" && patience.hasNotPassedNow()) {}
+                    check.cancel()
+                    awaitCancellation()
+                }
+
+            check = launch { checker.check(alerts) }
+            check.join()
+
+            assertEquals(listOf("ada", "soon"), alerts.shown.map { it.loginId })
+            assertEquals(mapOf("ada" to "e2", "soon" to "e2", "slow" to "w1"), states.saved)
+        }
+
+    /** Ada answers at once, `soon` half a second later, and `slow` only after [wait]. */
+    private fun TestScope.threeAccounts(
+        states: States,
+        alerts: Alerts,
+        wait: suspend () -> Unit,
+    ): JmapNewMailChecker {
+        val logins = adaLogins(ADA_LOGIN.copy(id = "soon"), ADA_LOGIN.copy(id = "slow"))
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val server =
+            stalwartLike(STALWART_SESSION, emptyMap(), api = { body ->
+                when {
+                    "\"sinceState\":\"s1\"" in body -> delay(500.milliseconds)
+                    "\"sinceState\":\"w1\"" in body -> wait()
+                }
+                if ("Email/changes" in body) {
+                    """{"methodResponses": [["Email/changes", {"oldState": "e1", "newState": "e2",
+                       "hasMoreChanges": false, "created": ["m1"]}, "c0"]]}"""
+                } else {
+                    """{"methodResponses": [
+                       ["Mailbox/get", {"state": "b1", "list": [{"id": "i", "role": "inbox"}]}, "c0"],
+                       ["Email/get", {"state": "e2", "list": [${emailJson("m1", "i", "{}")}]}, "c1"]]}"""
+                }
+            }, dispatcher = dispatcher)
+        val connections = JmapConnections(JmapClient(server), logins, dispatcher)
+        return newMailChecker(connections, states)
+    }
 }

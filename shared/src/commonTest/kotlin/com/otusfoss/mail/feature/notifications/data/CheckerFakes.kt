@@ -31,9 +31,13 @@ internal class Alerts(
     val shown = mutableListOf<NewMail>()
     val cleared = mutableListOf<AlertedMail>()
 
+    /** How often mail was shown; alerts shown in one go ring together. */
+    var rings = 0
+
     override fun showing() = current
 
     override fun show(mail: List<NewMail>) {
+        rings++
         shown += mail
         current = current + mail.map { AlertedMail(it.loginId, it.emailId) }
     }
