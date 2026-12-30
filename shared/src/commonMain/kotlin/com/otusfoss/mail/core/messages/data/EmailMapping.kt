@@ -37,9 +37,10 @@ internal fun EmailObject.toMessage(
 ): MailMessage {
     val accountId = place.accountId
     val shortText = preview.displayText()
+    val sender = from?.firstOrNull().toSender(accountId).checked(judgedResults(serverSite), serverSite)
     return MailMessage(
         id = "$accountId/$id",
-        sender = from?.firstOrNull().toSender(accountId).checked(judgedResults(serverSite), serverSite),
+        sender = sender,
         subject = subject.orEmpty().displayLine(),
         body = shortText,
         received = receivedAt(receivedTime, zone),
@@ -60,6 +61,7 @@ internal fun EmailObject.toMessage(
         cc = cc.orEmpty().map { it.toSender(accountId) },
         bcc = bcc.orEmpty().map { it.toSender(accountId) },
         replyTo = replyTo.orEmpty().map { it.toSender(accountId) },
+        delivery = delivery(sender),
         messageIds = messageId.orEmpty(),
         references = references.orEmpty(),
         bodyTruncated = shortText.isNotEmpty(),

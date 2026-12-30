@@ -66,11 +66,11 @@ private fun OriginalMessage.forward(
 /**
  * The identity to send from, among every account's [identities]. While the account the request
  * starts in has identities, one of them is picked: for a reply or forward the address the original
- * went to, for a follow-up the one that sent it, else its first. Another account could otherwise
- * take a reply, and its quote, to another server by listing that address. Without one, as in a new
- * message from all accounts, an address picks an account only when no second one lists it: the one
- * the original went to, or for a new message the first of the [recent] ones. Otherwise the first
- * identity of all.
+ * went to, else the one the server delivered it to, for a follow-up the one that sent it, else its
+ * first. Another account could otherwise take a reply, and its quote, to another server by listing
+ * that address. Without one, as in a new message from all accounts, an address picks an account only
+ * when no second one lists it: the one the original went to, or for a new message the first of the
+ * [recent] ones. Otherwise the first identity of all.
  */
 fun ComposeRequest.preferredIdentity(
     identities: List<MailSender>,
@@ -88,22 +88,18 @@ fun ComposeRequest.preferredIdentity(
             ?.first()
     }
     val lastUsed = { recent.firstNotNullOfOrNull { named(setOf(EmailAddressKey(it))) } }
+    val delivered = {
+        deliveredTo().firstNotNullOfOrNull { address ->
+            own.firstOrNull { EmailAddressKey(it.address) == EmailAddressKey(address) }
+        }
+    }
     return own.firstOrNull { EmailAddressKey(it.address) in addressed }
+        ?: delivered()
         ?: own.firstOrNull()
         ?: named(addressed)
         ?: lastUsed().takeIf { this is ComposeRequest.New && home == null }
         ?: identities.firstOrNull()
 }
-
-/** The people the original went to, whose address a reply or forward is sent from. */
-internal fun ComposeRequest.addressedTo(): List<MailSender> =
-    when (this) {
-        is ComposeRequest.New -> emptyList()
-        is ComposeRequest.Reply -> original.to + original.cc
-        is ComposeRequest.FollowUp -> listOf(original.from)
-        is ComposeRequest.Forward -> original.to + original.cc
-        is ComposeRequest.Resume -> from.addressedTo()
-    }
 
 /**
  * A reply that goes to [from], or [fromSelf] to the recipients of a message the account sent. A

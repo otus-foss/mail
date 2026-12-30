@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.messages.domain.SendIdentity
 import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.messages.domain.sendableAs
 import com.otusfoss.mail.feature.compose.domain.addressedTo
+import com.otusfoss.mail.feature.compose.domain.deliveredTo
 import com.otusfoss.mail.feature.compose.domain.preferredIdentity
 import com.otusfoss.mail.feature.compose.domain.startDraft
 import kotlinx.coroutines.CoroutineScope
@@ -102,6 +103,7 @@ internal fun DraftRepository.offered(
 /** The addresses a catch-all identity may send this request's draft from, the likeliest first. */
 internal fun ComposeRequest.aliasCandidates(origin: ComposeOrigin): List<String> =
     addressedTo().map { it.address } +
+        deliveredTo() +
         listOfNotNull((this as? ComposeRequest.Resume)?.draft?.from?.address) +
         origin.ownAddresses +
         origin.recentFrom

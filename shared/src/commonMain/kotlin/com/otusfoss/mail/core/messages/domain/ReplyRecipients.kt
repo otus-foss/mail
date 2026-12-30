@@ -10,8 +10,9 @@ internal data class ReplyRecipients(
 
 /**
  * A reply goes to the Reply-To addresses, else the sender, or [fromSelf] to the recipients of a
- * message the user sent. With [all] it keeps everyone else on the message. The draft and the reply
- * button both ask here, so the button names whom the draft goes to.
+ * message the user sent. With [all] it keeps everyone else on the message, without the addresses it
+ * reached the user by. The draft and the reply button both ask here, so the button names whom the
+ * draft goes to.
  */
 internal fun OriginalMessage.replyRecipients(
     all: Boolean,
@@ -19,10 +20,11 @@ internal fun OriginalMessage.replyRecipients(
     isOwn: (MailSender) -> Boolean,
 ): ReplyRecipients {
     val primary = if (fromSelf) to else replyTo.ifEmpty { listOf(from) }.map { it.unlessPosingAs(from) }
-    val addressed = if (all && !fromSelf) primary + to else primary
+    val others = { people: List<MailSender> -> people.filterNot { delivery.isOwn(it.address) } }
+    val addressed = if (all && !fromSelf) primary + others(to) else primary
     val addressedKeys = addressed.map { EmailAddressKey(it.address) }.toSet()
     val (direct, copied) =
-        (addressed + if (all) cc else emptyList())
+        (addressed + if (all) others(cc) else emptyList())
             .distinctBy { EmailAddressKey(it.address) }
             // Mail without a From header still has a sender, with no address.
             .filterNot { it.address.isBlank() || isOwn(it) }
