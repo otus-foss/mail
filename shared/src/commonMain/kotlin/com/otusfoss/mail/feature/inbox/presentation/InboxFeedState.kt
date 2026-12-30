@@ -170,7 +170,7 @@ class InboxFeedState(
     ) {
         if (recentStale) rows.recent.clear()
         if (!keepReport) notices.forgetReport()
-        rows.poolIsOld = true
+        rows.startRefresh(mailScope, source.takeIf { showsOwnMail && search.asked == null && place.atRest })
         load(search.asked, cachedFirst)
     }
 

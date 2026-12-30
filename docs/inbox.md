@@ -10,7 +10,9 @@ conversations first, and scrolling within 10 rows of the end loads the next 50 o
 has more, with the pull-to-refresh spinner under the last row while it loads. A refresh keeps every
 page loaded since the app started. A new start shows the first page again, and scrolling brings back
 the older rows the device has, also offline. A list the system closed while it was scrolled down
-opens at the same row. An opened message's body comes from the device when it has one, so it opens
+opens at the same row. One refresh does not keep its pages: at the top, with nothing open or
+selected and no category pill, a list that grew goes back to its first page. An opened message's
+body comes from the device when it has one, so it opens
 again at once and offline. Reading the body and splitting off its quote run off the main thread,
 in time that grows only with the body's length, so markup made to stall a parser cannot freeze
 the app.

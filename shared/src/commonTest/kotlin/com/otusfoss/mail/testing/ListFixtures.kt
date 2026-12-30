@@ -8,10 +8,12 @@ import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.WaitingMail
 import com.otusfoss.mail.core.messages.domain.MailConversation
+import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.feature.inbox.data.JmapMailSource
+import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import kotlinx.datetime.TimeZone
 
 /**
@@ -58,3 +60,19 @@ internal fun conversationOf(members: List<ThreadMember>): MailConversation =
         answered = false,
         members = members,
     )
+
+/** The ids of the Inbox's rows once the server answered. */
+internal suspend fun JmapMailSource.shown() = messages(MailScope.Inbox, MailQuery()).messages.map { it.emailId }
+
+/** The ids of the Inbox's rows the device has. */
+internal suspend fun JmapMailSource.kept() = cached(MailScope.Inbox, MailQuery()).messages.map { it.emailId }
+
+/** The ids of the Inbox's rows with one more page. */
+internal suspend fun JmapMailSource.next() = more(MailScope.Inbox, MailQuery()).messages.map { it.emailId }
+
+internal suspend fun JmapMailSource.scrolledToTheEnd(): List<String> {
+    while (true) {
+        val page = more(MailScope.Inbox, MailQuery())
+        if (!page.hasMore) return page.messages.map { it.emailId }
+    }
+}

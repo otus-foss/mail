@@ -35,6 +35,9 @@ internal class JmapMailSync(
 ) {
     private val whole = MutableStateFlow(emptySet<Pair<MailScope, MailQuery>>())
 
+    /** The saved lists each list has read, by login and key. */
+    private val read = MutableStateFlow(emptyMap<Pair<MailScope, MailQuery>, Set<Pair<String, String>>>())
+
     /** Why the last request for each login failed, which a page from the device alone still tells. */
     private val unreached = MutableStateFlow(emptyMap<String, UnavailableAccount>())
 
@@ -43,7 +46,11 @@ internal class JmapMailSync(
         scope: MailScope,
         query: MailQuery,
         on: Boolean,
-    ) = whole.update { if (on) it + (scope to query) else it - (scope to query) }
+        fromStart: Boolean,
+    ): Int? {
+        whole.update { if (on) it + (scope to query) else it - (scope to query) }
+        return lengths.page.takeIf { fromStart && lengths.cut(read.value[scope to query].orEmpty()) }
+    }
 
     fun isWhole(
         scope: MailScope,
@@ -63,6 +70,8 @@ internal class JmapMailSync(
     ): UnavailableAccount? {
         val conditions = emailConditions(query, login.id, now, zone()) ?: return null
         val known = scope.listingQueries(mailboxes.cached(login.id), login.id, query, conditions)
+        val keys = known.map { login.id to it.key }
+        read.update { it + ((scope to query) to it[scope to query].orEmpty() + keys) }
         if (isWhole(scope, query)) lengths.showAll(login.id, known.map { it.key })
         val older = if (nextPage) cache.showOlder(login.id, known, lengths, certain = true) else emptyMap()
         val held = nextPage && holdsPage(login.id, known, older)

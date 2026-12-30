@@ -50,6 +50,9 @@ internal fun InboxResults(
     val results = listed.matching(state.matching)
     val inboxScroll = rememberLazyListState()
     KeepRowsInView(frame.place, inboxScroll)
+    SideEffect {
+        frame.place.atTop = { !state.searching && listed.category == null && inboxScroll.firstVisibleItemIndex == 0 }
+    }
     val searchScroll = rememberLazyListState()
     // Under a search surface the inbox stays as it was; the search's own list starts with its results.
     val listState = if (state.resultsShown) searchScroll else inboxScroll

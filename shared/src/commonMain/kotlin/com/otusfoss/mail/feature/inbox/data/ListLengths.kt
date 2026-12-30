@@ -38,6 +38,10 @@ internal class ListLengths(
         keys: List<String>,
     ) = keys.forEach { show(loginId, it, Int.MAX_VALUE) }
 
+    /** Shows [lists], by login and key, with their first page again, and says whether one showed more. */
+    fun cut(lists: Set<Pair<String, String>>): Boolean =
+        lists.any { (lengths.value[it] ?: page) > page }.also { lengths.update { it - lists } }
+
     /**
      * How many rows of [now] show after a refresh of the list [key], saved as [before]: those the
      * server just listed, or when it only told the changes, all down to the last one shown before.

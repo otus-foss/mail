@@ -97,7 +97,8 @@ class JmapMailSource(
         scope: MailScope,
         query: MailQuery,
         on: Boolean,
-    ) = sync.showWhole(scope, query, on)
+        fromStart: Boolean,
+    ) = sync.showWhole(scope, query, on, fromStart)
 
     override fun narrowed(
         shown: List<MailMessage>,

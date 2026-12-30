@@ -63,12 +63,14 @@ interface MailSource {
      * From now on [cached] and [messages] give every row the device has of this list, not only
      * those shown since the app started, such as for a search or to return to a place far down. When
      * not [on], a list that has not loaded from the server meanwhile shows in pages again.
+     * [fromStart] also takes a list that grew back to its first page, whose length this then gives.
      */
     fun showWhole(
         scope: MailScope,
         query: MailQuery,
         on: Boolean = true,
-    ) = Unit
+        fromStart: Boolean = false,
+    ): Int? = null
 
     /**
      * The newest [limit] messages of each account in [scope] that the server finds for [query] and

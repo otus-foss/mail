@@ -11,6 +11,10 @@ import com.otusfoss.mail.testing.INBOX_AND_RECEIPTS
 import com.otusfoss.mail.testing.adaLogins
 import com.otusfoss.mail.testing.at
 import com.otusfoss.mail.testing.emailAt
+import com.otusfoss.mail.testing.kept
+import com.otusfoss.mail.testing.next
+import com.otusfoss.mail.testing.scrolledToTheEnd
+import com.otusfoss.mail.testing.shown
 import com.otusfoss.mail.testing.source
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonNull
@@ -32,19 +36,6 @@ class ListLengthTest {
     private fun restarted() = server.source(store, cache, limit = 2)
 
     private fun mail(n: Int) = mailAt("m$n", day = 10, hour = 23 - n)
-
-    private suspend fun JmapMailSource.shown() = messages(MailScope.Inbox, MailQuery()).messages.map { it.emailId }
-
-    private suspend fun JmapMailSource.kept() = cached(MailScope.Inbox, MailQuery()).messages.map { it.emailId }
-
-    private suspend fun JmapMailSource.next() = more(MailScope.Inbox, MailQuery()).messages.map { it.emailId }
-
-    private suspend fun JmapMailSource.scrolledToTheEnd(): List<String> {
-        while (true) {
-            val page = more(MailScope.Inbox, MailQuery())
-            if (!page.hasMore) return page.messages.map { it.emailId }
-        }
-    }
 
     private suspend fun scrolledBefore(follows: Boolean) {
         server.followsQueries = follows

@@ -24,6 +24,7 @@ suspend fun InboxFeedState.openListing(
 ): MailMessage? {
     val row = { messages.listing(loginId, emailId) ?: reminder?.let { messages.firstOrNull(it::isAbout) } }
     show(null)
+    row()?.let { place.restored = it.id }
     refresh()
     val loaded = suspend { snapshotFlow { !busy() && (!loading || (showsOwnMail && row() != null)) }.first { it } }
     loaded()
