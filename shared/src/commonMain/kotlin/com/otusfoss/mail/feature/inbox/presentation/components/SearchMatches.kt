@@ -40,8 +40,11 @@ import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.core.messages.presentation.components.firstName
 import com.otusfoss.mail.core.messages.presentation.components.mailToday
+import com.otusfoss.mail.core.text.folded
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.SearchField
 import com.otusfoss.mail.feature.inbox.domain.looksLikeAddress
+import com.otusfoss.mail.feature.inbox.domain.terms
 import com.otusfoss.mail.feature.inbox.presentation.FilterCount
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
@@ -220,11 +223,9 @@ internal fun matchingPeople(
     hits: List<MailMessage>,
     query: String,
 ): List<MailSender> {
-    val terms = query.trim().split(WHITESPACE)
+    val terms = InboxSearch(query).terms.map(String::folded)
     return hits
         .map { it.sender }
         .distinctBy { EmailAddressKey(it.address) }
-        .filter { sender -> terms.all { sender.name.contains(it, true) || sender.address.contains(it, true) } }
+        .filter { sender -> terms.all { it in sender.name.folded() || it in sender.address.folded() } }
 }
-
-private val WHITESPACE = Regex("\\s+")

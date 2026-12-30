@@ -1,9 +1,12 @@
 package com.otusfoss.mail.feature.inbox.domain
 
 import com.otusfoss.mail.core.messages.domain.FilterSort
+import com.otusfoss.mail.core.messages.domain.MailConversation
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.RowPlacement
+import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.feature.inbox.presentation.feedMessage
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
@@ -63,5 +66,55 @@ class SearchableMailTest {
     @Test
     fun askingTheSameAgainKeepsTheAnswer() {
         assertSame(mail.matching(lake), mail.matching(lake.copy()))
+    }
+
+    @Test
+    fun wordsMatchWithoutTheirAccents() {
+        val accented = SearchableMail(listOf(message("a", "Einladung nach Zürich"), message("b", "Zurich office")))
+        assertEquals(setOf("a", "b"), accented.matching(InboxSearch("zurich")).map { it.id }.toSet())
+        assertEquals(setOf("a", "b"), accented.matching(InboxSearch("Zürich")).map { it.id }.toSet())
+    }
+
+    @Test
+    fun aQuotedPhraseMatchesOnlyItsWordsTogether() {
+        val rows = SearchableMail(listOf(message("a", "Rent for May"), message("b", "May I ask for the rent")))
+        assertEquals(setOf("a", "b"), rows.matching(InboxSearch("for may")).map { it.id }.toSet())
+        assertEquals(listOf("a"), rows.matching(InboxSearch("\"for may\"")).map { it.id })
+        assertEquals(listOf("a"), rows.matching(InboxSearch("\"for ma")).map { it.id }, "While it is typed")
+    }
+
+    @Test
+    fun recipientsAndFileNamesMatchAnywhereOnly() {
+        val sent =
+            message("a", "Lease").let {
+                it.copy(
+                    attributes = it.attributes.copy(attachments = listOf("floorplan.pdf")),
+                    conversation =
+                        MailConversation(
+                            "t",
+                            messageCount = 1,
+                            senders = listOf(it.sender),
+                            answered = false,
+                            members = emptyList(),
+                            last =
+                                ThreadEmail(
+                                    it.sender,
+                                    listOf(MailSender("Nora Weiss", "nora@example.org")),
+                                    it.received,
+                                ),
+                        ),
+                )
+            }
+        val rows = SearchableMail(listOf(sent))
+        listOf("weiss", "nora@example", "floorplan").forEach { term ->
+            assertEquals(listOf("a"), rows.matching(InboxSearch(term)).map { it.id }, term)
+            assertEquals(emptyList(), rows.matching(InboxSearch(term, field = SearchField.Subject)), term)
+        }
+    }
+
+    @Test
+    fun anAnswerHoldsWhileAPhraseIsTyped() {
+        val typed = FoundMail(InboxSearch("\"lake pl"), setOf("email:b"))
+        assertTrue(typed.appliesTo(InboxSearch("\"lake plans\"")))
     }
 }

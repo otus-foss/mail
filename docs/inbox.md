@@ -173,9 +173,9 @@ failed empty load offers Try again.
 
 A search, and the page of a [saved view](#saved-views) with a text, shows the union of two answers.
 
-- **The device** matches the mail it holds on every keystroke. `SearchableMail` sorts the list and
-  lowercases its text once, and keeps its last answer, which the list, its bar, and the search room
-  share. The cache seals each email on its own, so the database cannot search inside them and the
+- **The device** matches the mail it holds on every keystroke. `SearchableMail` sorts the list,
+  and lowercases its text and takes the accents off, once. It keeps its last answer, which the list,
+  its bar, and the search room share. The cache seals each email on its own, so the database cannot search inside them and the
   match runs in memory.
 - **The server** searches all mail in the scope, 300 ms after the last keystroke. `JmapMailSearch`
   sends each login one `Email/query` over all of its chosen mailboxes, then loads only the found mail
@@ -185,6 +185,11 @@ Opening a search reads the scope's mail from the device and syncs no folder list
 the page's messages it covers, so something shows at once. `FeedSearch` owns the question to the
 server: a new text cancels the one still running, and scrolling near the end asks for 50 more
 conversations of each account.
+
+All words of a search must match, each in any field. Words in double quotes must stand together:
+the device looks for them as one text, and the server gets them quoted (RFC 8621, section 4.4.1).
+The device looks in the subject, the text a row holds, the sender, the recipients of the newest
+email, and the names of the files.
 
 The server matches whole words in full bodies and the device any part of a word in what a row holds,
 so either can find mail the other misses. `FoundMail` names the conversations the server found, and

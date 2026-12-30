@@ -8,9 +8,10 @@ import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.TypeFacet
 import com.otusfoss.mail.core.messages.domain.isDated
 import com.otusfoss.mail.core.messages.domain.threadKey
+import com.otusfoss.mail.core.text.folded
 
 /**
- * Loaded [messages] ready to search as the user types. They are sorted, and their text lowercased,
+ * Loaded [messages] ready to search as the user types. They are sorted, and their text folded,
  * once for the list instead of on every keystroke, and the last answer is kept, because the list,
  * its bar, and the search room all ask for the same one.
  */
@@ -36,7 +37,7 @@ class SearchableMail(
     ): List<MailMessage> {
         val asked = Triple(search, filters, found)
         last?.let { (key, matches) -> if (key == asked) return matches }
-        val terms = search.terms.map { it.lowercase() }
+        val terms = search.terms.map { it.folded() }
         val onServer = found?.takeIf { it.appliesTo(search) }?.threads.orEmpty()
         val narrowed = search != InboxSearch() || filters.activeCount > 0
         val order = if (filters.sort == FilterSort.NewestFirst) newestFirst else newestFirst.reversed()
@@ -52,14 +53,23 @@ class SearchableMail(
     }
 }
 
-/** A message with its searched text in lower case, made the first time a term looks in it. */
+/** A message with its searched text in lower case without accents, made the first time a term looks in it. */
 private class SearchableMessage(
     val message: MailMessage,
 ) {
-    private val subject by lazy(LazyThreadSafetyMode.NONE) { message.subject.lowercase() }
-    private val body by lazy(LazyThreadSafetyMode.NONE) { message.body.lowercase() }
-    private val name by lazy(LazyThreadSafetyMode.NONE) { message.sender.name.lowercase() }
-    private val address by lazy(LazyThreadSafetyMode.NONE) { message.sender.address.lowercase() }
+    private val subject by lazy(LazyThreadSafetyMode.NONE) { message.subject.folded() }
+    private val body by lazy(LazyThreadSafetyMode.NONE) { message.body.folded() }
+    private val people by lazy(LazyThreadSafetyMode.NONE) {
+        (
+            listOf(message.sender) +
+                message.conversation
+                    ?.last
+                    ?.to
+                    .orEmpty()
+        ).flatMap { listOf(it.name, it.address) }
+            .map(String::folded)
+    }
+    private val files by lazy(LazyThreadSafetyMode.NONE) { message.attributes.attachments.map(String::folded) }
 
     fun holds(
         terms: List<String>,
@@ -67,7 +77,7 @@ private class SearchableMessage(
     ): Boolean =
         terms.all { term ->
             when (field) {
-                SearchField.Anywhere -> term in subject || term in name || term in address || term in body
+                SearchField.Anywhere -> term in subject || term in body || (people + files).any { term in it }
                 SearchField.Subject -> term in subject
                 SearchField.Body -> term in body
             }

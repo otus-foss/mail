@@ -252,4 +252,15 @@ class InboxSearchTest {
         val empty = MailLocation("", "Empty account", "empty", "empty@example.org")
         assertEquals(listOf(empty), selectedAccounts(messages, setOf("empty"), listOf(empty)))
     }
+
+    @Test
+    fun quotesHoldWordsTogether() {
+        assertEquals(listOf("lake plans", "may"), InboxSearch("  \"lake   plans\" may").terms)
+        assertEquals(listOf("lake plans"), InboxSearch("\u201Clake plans\u201D").terms, "As phone keyboards type them")
+        assertEquals(listOf("lake plans"), InboxSearch("\u201Elake plans\u201C").terms, "As German has them")
+        assertEquals(listOf("lake pl"), InboxSearch("\"lake pl").terms, "Still being typed")
+        assertEquals(listOf("27\"", "monitor"), InboxSearch("27\" monitor").terms, "Inches open no phrase")
+        assertEquals(emptyList(), InboxSearch("\"").terms)
+        assertEquals("\"lake plans\" may", InboxSearch(" \u201Clake  plans\u201D  may").spaced.query)
+    }
 }
