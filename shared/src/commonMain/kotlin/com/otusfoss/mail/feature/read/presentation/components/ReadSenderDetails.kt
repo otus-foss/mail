@@ -31,6 +31,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
+import com.otusfoss.mail.feature.read.presentation.listed
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
@@ -56,6 +57,7 @@ internal fun messageDetailLines(
         people("Bcc", message.bcc)
         people("Reply-to", message.replyTo.filterNot { it.address.equals(message.sender.address, ignoreCase = true) })
         add(DetailLine("Date") { DetailText(fullDate) })
+        if (message.reactions.isNotEmpty()) add(DetailLine("Reactions") { DetailText(message.reactions.listed) })
         if (folders.isNotEmpty()) add(DetailLine("Folders") { FolderLines(folders, onFolders) })
         val marks = message.marks()
         if (marks.isNotEmpty()) add(DetailLine("Marks") { Marks(marks) })

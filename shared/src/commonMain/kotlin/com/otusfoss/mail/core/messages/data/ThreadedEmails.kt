@@ -133,7 +133,9 @@ internal val MEMBER_PROPERTIES =
         "keywords",
         "mailboxIds",
         "hasAttachment",
+        "inReplyTo",
         "attachments",
+        "textBody",
         LIST_ID_PROPERTY,
         LIST_UNSUBSCRIBE_PROPERTY,
     )

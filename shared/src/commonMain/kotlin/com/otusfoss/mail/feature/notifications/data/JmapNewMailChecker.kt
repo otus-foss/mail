@@ -23,6 +23,7 @@ import com.otusfoss.mail.core.mail.ThreadType
 import com.otusfoss.mail.core.mail.isMuted
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.messages.data.isReaction
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.MailAlerts
@@ -203,6 +204,8 @@ class JmapNewMailChecker(
             .list
             .filter { it.waitsIn(inboxes) }
             .filterNot { it.threadId in muted }
+            // A reaction, such as a 👍, is no new mail worth an alert; it shows on the email it answers.
+            .filterNot { it.isReaction }
             .map { it.toNewMail(account).copy(mailboxRoles = roles, canSend = canSend) }
     }
 
@@ -262,6 +265,9 @@ class JmapNewMailChecker(
                 "subject",
                 "preview",
                 "receivedAt",
+                "inReplyTo",
+                "attachments",
+                "textBody",
                 DELIVERED_TO_PROPERTY,
                 ORIGINAL_TO_PROPERTY,
                 LIST_ID_PROPERTY,

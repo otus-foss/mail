@@ -25,13 +25,13 @@ internal val EmailObject.hasInvite: Boolean
 
 /**
  * The server's `hasAttachment`, unless every attachment is a calendar invitation, which the row
- * marks with a calendar instead of the paperclip. Without an `attachments` list the server's answer
- * stands.
+ * marks with a calendar instead of the paperclip, or Gmail's reaction part, which is no file.
+ * Without an `attachments` list the server's answer stands.
  */
 internal val EmailObject.hasFile: Boolean
     get() {
         val parts = attachments.orEmpty()
-        return hasAttachment && (parts.isEmpty() || parts.any { !it.isInvite() })
+        return hasAttachment && (parts.isEmpty() || parts.any { !it.isInvite() && !it.isReactionPart })
     }
 
 private val INVITE_TYPES = setOf("text/calendar", "application/ics")

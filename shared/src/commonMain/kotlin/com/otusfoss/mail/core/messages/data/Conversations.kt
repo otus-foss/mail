@@ -35,7 +35,11 @@ internal fun MailMessage.inConversation(
     val newestFirst = (listOf(row) + thread).distinctBy { it.id }.sortedByDescending { it.received }
     val listed = listOf(row) + newestFirst.filter { it.id != row.id && mailboxId in it.boxes }
     val listedIds = listed.map { it.id }.toSet()
-    val counted = newestFirst.filter { view.counts(it) || it.id in listedIds }
+    // A reaction, such as a 👍, is no message: the row counts, dates, and names only written ones.
+    val counted =
+        newestFirst
+            .filter { view.counts(it) || it.id in listedIds }
+            .let { emails -> emails.filterNot { it.isReaction }.ifEmpty { emails } }
     val last = counted.first()
     val conversation =
         MailConversation(

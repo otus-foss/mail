@@ -45,7 +45,16 @@ internal fun EmailObject.toMessage(
         attributes =
             MailAttributes(
                 unread = !isSeen && !isDraft && place.mailboxRole?.holdsUnsent != true,
-                attachments = if (hasAttachment) attachments.orEmpty().map { it.displayName() } else emptyList(),
+                attachments =
+                    if (hasAttachment) {
+                        attachments
+                            .orEmpty()
+                            .filterNot {
+                                it.isReactionPart
+                            }.map { it.displayName() }
+                    } else {
+                        emptyList()
+                    },
                 flagged = isFlagged,
                 invite = hasInvite,
                 answered = isAnswered,

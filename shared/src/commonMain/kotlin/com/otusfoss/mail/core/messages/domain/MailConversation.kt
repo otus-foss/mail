@@ -8,9 +8,15 @@ import com.otusfoss.mail.core.mailbox.MailboxRole
  */
 data class MailConversation(
     val threadId: String,
-    /** Emails in the thread, without drafts, and without Trash or Junk unless one of those is shown. */
+    /**
+     * Emails in the thread, without drafts and reactions, and without Trash or Junk unless one of
+     * those is shown.
+     */
     val messageCount: Int,
-    /** The newest counted email of the whole thread, Sent included, which dates the row and names its sender. */
+    /**
+     * The newest counted email of the whole thread, Sent included and reactions left out, which
+     * dates the row and names its sender.
+     */
     val last: ThreadEmail,
     /**
      * Who wrote the counted emails, each address once, newest email first. Recipients who never

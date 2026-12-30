@@ -25,9 +25,9 @@ import kotlinx.datetime.TimeZone
 
 /**
  * Reads every email of a message's thread with the row properties (RFC 8621, sections 3 and 4.2),
- * so each becomes a page of the Read view. Offline, it falls back to the thread and emails the
- * list saved in [cache], which may lack some of them. A page trusts DMARC results only from the
- * server domain [sites] already knows for its login.
+ * so each becomes a page of the Read view, except reactions, which show on the page they answer.
+ * Offline, it falls back to the thread and emails the list saved in [cache], which may lack some of
+ * them. A page trusts DMARC results only from the server domain [sites] already knows for its login.
  */
 class JmapConversationMessages(
     private val connections: JmapConnections,
@@ -49,20 +49,29 @@ class JmapConversationMessages(
                 .toSet()
                 .takeUnless { message.location.mailboxId in it }
                 .orEmpty()
-        return emails
-            .filter { !it.isDraft }
-            .filterNot { it.boxes.isNotEmpty() && hidden.containsAll(it.boxes) }
+        val reactions =
+            emails
+                .filter { !it.isDraft }
+                .filterNot { it.boxes.isNotEmpty() && hidden.containsAll(it.boxes) }
+                .foldReactions(loginId)
+        return reactions.shown
             .sortedByDescending { it.received }
-            .map { it.page(message, folders) }
+            .map { it.page(message, folders).withReactions(reactions) }
             .ifEmpty { listOf(message.copy(conversation = null)) }
     }
+
+    private fun MailMessage.withReactions(reactions: ThreadReactions): MailMessage =
+        copy(
+            reactions = reactions.byEmail[emailId].orEmpty(),
+            reactionMailboxes = reactions.mailboxes[emailId].orEmpty(),
+        )
 
     /** The thread's emails from the server, or from the device when the server cannot be reached. */
     private suspend fun emails(message: MailMessage): List<EmailObject>? =
         try {
             connections
                 .mailAccount(message.location.accountId)
-                ?.threadEmails(message.emailId, EMAIL_PROPERTIES)
+                ?.run { withReactionValues(threadEmails(message.emailId, EMAIL_PROPERTIES)) }
         } catch (expected: JmapException) {
             cached(message)
         } catch (expected: LoginStoreException) {

@@ -89,10 +89,16 @@ class ReadState(
         return pages.indexOfFirst { it.id == shownId }.takeIf { it >= 0 }
     }
 
-    /** Each email's mailboxes by Email id: the loaded pages', else the [row]'s listed emails'. */
+    /**
+     * Each email's mailboxes by Email id: the loaded pages' and the reactions folded into them, else
+     * the [row]'s listed emails'.
+     */
     fun mailboxes(row: MailMessage): Map<String, Set<String>> =
         if (loaded) {
-            pages.filter { it.emailId.isNotEmpty() }.associate { it.emailId to it.location.mailboxIds }
+            pages
+                .filter { it.emailId.isNotEmpty() }
+                .flatMap { page -> page.reactionMailboxes.toList() + (page.emailId to page.location.mailboxIds) }
+                .toMap()
         } else {
             row.memberMailboxes
         }

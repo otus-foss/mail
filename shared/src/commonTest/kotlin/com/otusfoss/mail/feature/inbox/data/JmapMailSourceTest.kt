@@ -82,7 +82,8 @@ class JmapMailSourceTest {
             val rows = inbox.bodies.single { "\"preview\"" in it }
             assertTrue("\"messageId\"" in rows && "\"cc\"" in rows, "Requests what a reply needs")
             assertTrue("\"Thread/get\"" in rows && "\"#ids\"" in rows, "Threads chain by back-reference")
-            assertTrue(inbox.bodies.none { "\"textBody\"" in it }, "The list shows previews and loads no bodies")
+            // `textBody` names the parts, which mark reactions, but no text comes without `bodyValues`.
+            assertTrue(inbox.bodies.none { "\"bodyValues\"" in it || "BodyValues\"" in it }, "The list loads no bodies")
         }
 
     @Test

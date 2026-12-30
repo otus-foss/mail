@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.otusfoss.core.designsystem.mail.attachments.components.FilesPill
 import com.otusfoss.core.designsystem.mail.compose.elements.AddressPill
+import com.otusfoss.core.designsystem.mail.read.elements.ReactionsPill
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
 import com.otusfoss.core.designsystem.resources.symbol_bookmark_fill
@@ -32,14 +33,18 @@ import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 import com.otusfoss.core.designsystem.theme.tokens.people.SenderTokens
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.MessageReaction
 import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.ReadLaterChange
 import com.otusfoss.mail.core.messages.presentation.components.OptionsButton
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
+import com.otusfoss.mail.feature.read.presentation.pillEmoji
+import com.otusfoss.mail.feature.read.presentation.pillLabel
+import com.otusfoss.mail.feature.read.presentation.spoken
 
 /**
- * The Read view's control panel: Back and the [subject] alone, over pills for the [page]'s sender
- * and date, the bookmark, the page's files, and ⋯. Its [motion] grows it into the quick view and details.
+ * The Read view's control panel: Back and the [subject] alone, over pills for the [page]'s sender,
+ * date, and reactions, the bookmark, the page's files, and ⋯. Its [motion] grows it into the quick view and details.
  * The date reads [dateLabel], and screen readers read [fullDate]; like the sender pill, it shows or
  * hides the details, which hold the full date. The sender's pill takes whatever room is left, so
  * the date never shortens and no gap opens beside a cut-off name.
@@ -72,6 +77,11 @@ internal fun ReadHeader(
                         SenderPill(page, actions.senderOpen, actions.onDetails, Modifier.weight(1f, fill = false))
                     }
                     item(DATE) { DatePill(dateLabel, fullDate, actions.onDetails) }
+                    page.reactions.takeIf { it.isNotEmpty() }?.let {
+                        item(
+                            REACTIONS,
+                        ) { Reactions(it, actions.onDetails) }
+                    }
                 }
                 actions.readLater?.let { change -> item(BOOKMARK) { Bookmark(change) } }
                 actions.files.takeIf { it.isNotEmpty() }?.let { item(FILES) { FilesPill(it, actions.onFiles) } }
@@ -123,6 +133,15 @@ private fun SenderPill(
     }
 }
 
+/** The page's reactions beside its date; like the date, a tap shows the details, which name everyone. */
+@Composable
+private fun Reactions(
+    reactions: List<MessageReaction>,
+    onClick: () -> Unit,
+) {
+    ReactionsPill(reactions.pillEmoji, reactions.pillLabel, reactions.spoken, onClick)
+}
+
 @Composable
 private fun Bookmark(change: ReadLaterChange) {
     IconPill(
@@ -136,5 +155,6 @@ private fun Bookmark(change: ReadLaterChange) {
 
 private const val SENDER = "sender"
 private const val DATE = "date"
+private const val REACTIONS = "reactions"
 private const val BOOKMARK = "bookmark"
 private const val FILES = "files"

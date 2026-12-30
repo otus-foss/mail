@@ -38,6 +38,10 @@ data class MailMessage(
     val conversation: MailConversation? = null,
     /** The Inbox category the device sorted the row's email into, with why; null when it has not. */
     val category: CategoryVerdict? = null,
+    /** The emoji people reacted to this email with, which the Read view loads with its pages. */
+    val reactions: List<MessageReaction> = emptyList(),
+    /** The mailboxes of the reaction emails behind [reactions] by Email id, so filing takes them along. */
+    val reactionMailboxes: Map<String, Set<String>> = emptyMap(),
 )
 
 /**
