@@ -7,11 +7,14 @@ import com.otusfoss.core.jmap.JmapRequestBuilder
 import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheWrite
+import com.otusfoss.mail.core.mail.AUTO_SUBMITTED_PROPERTY
+import com.otusfoss.mail.core.mail.CONTENT_TYPE_PROPERTY
 import com.otusfoss.mail.core.mail.EMAIL_PROPERTIES
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.LIST_ID_PROPERTY
 import com.otusfoss.mail.core.mail.LIST_UNSUBSCRIBE_PROPERTY
+import com.otusfoss.mail.core.mail.RETURN_PATH_PROPERTY
 import com.otusfoss.mail.core.mail.ThreadObject
 import com.otusfoss.mail.core.mail.ThreadType
 import com.otusfoss.mail.core.mail.putObject
@@ -137,6 +140,9 @@ internal val MEMBER_PROPERTIES =
         "attachments",
         LIST_ID_PROPERTY,
         LIST_UNSUBSCRIBE_PROPERTY,
+        AUTO_SUBMITTED_PROPERTY,
+        CONTENT_TYPE_PROPERTY,
+        RETURN_PATH_PROPERTY,
     )
 
 private const val ROW_CALLS = 3

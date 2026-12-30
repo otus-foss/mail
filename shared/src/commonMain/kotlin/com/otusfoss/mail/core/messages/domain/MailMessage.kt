@@ -1,7 +1,6 @@
 package com.otusfoss.mail.core.messages.domain
 
 import com.otusfoss.core.avatar.ResolvedAvatar
-import com.otusfoss.mail.core.categories.domain.CategoryVerdict
 import com.otusfoss.mail.core.dates.domain.MailDate
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import kotlinx.datetime.LocalDate
@@ -43,8 +42,6 @@ data class MailMessage(
     val preview: String = "",
     /** The thread this row stands for; null for supplied messages, which list one by one. */
     val conversation: MailConversation? = null,
-    /** The Inbox category the device sorted the row's email into, with why; null when it has not. */
-    val category: CategoryVerdict? = null,
     /** Where a list places the row instead of by its newest email; null for a row in its own place. */
     val placedBy: RowPlacement? = null,
     /** Why the mail came back, which the row's second line says until it is opened; null for any other mail. */
@@ -95,9 +92,10 @@ internal val MailMessage.threadKey: String
 /**
  * A row's place in a list by the time [at] instead of by when its newest email arrived. An [upcoming]
  * row is listed before all others, the soonest first, as on the Reminders page. A [dated] row is
- * there for a date its mail names, so it still shows when it arrived. A row that [shows] a date, as on
- * the Upcoming page, names it in place of that. A row for a [wholeDay] comes before those at a time of
- * that day, midnight too.
+ * there for a date its mail names, so it keeps when it arrived, which its row leaves out while its
+ * pill says when its event is. A row that [shows] a date, as on the Upcoming page, names it in place
+ * of that. A row for a [wholeDay] comes before those at a time of
+ * that day, midnight too. A row on top for an unread [reply] stands [at] the time that came.
  */
 data class RowPlacement(
     val at: LocalDateTime,
@@ -105,11 +103,19 @@ data class RowPlacement(
     val dated: Boolean = false,
     val shows: MailDate? = null,
     val wholeDay: Boolean = false,
-)
+    val reply: UnreadReply? = null,
+) {
+    /** Whether the row is on top of the Inbox for what its mail says, not for when it came. */
+    val onTopOfInbox: Boolean get() = dated || reply != null
+}
 
 /** Whether the row is placed by a date its mail names, on top of the Inbox. */
 internal val MailMessage.isDated: Boolean
     get() = placedBy?.dated == true
+
+/** Whether the row is on top of the Inbox, for a date its mail names or a reply to read. */
+internal val MailMessage.isOnTop: Boolean
+    get() = placedBy?.onTopOfInbox == true
 
 /** Whether every email the list holds of this row is in a folder that stays quiet, such as Sent or Trash. */
 internal val MailMessage.listedQuietly: Boolean
@@ -117,9 +123,9 @@ internal val MailMessage.listedQuietly: Boolean
         conversation?.members?.all { it.mailboxRole?.staysQuiet == true }
             ?: (location.mailboxRole?.staysQuiet == true)
 
-/** The date and time the row shows, which also place it in a list unless a date its mail names does. */
+/** The date and time the row shows, which also place it in a list unless it is on top of the Inbox. */
 internal val MailMessage.listedAt: ReceivedAt
-    get() = placedBy?.takeUnless { it.dated }?.at?.toReceivedAt() ?: lastReceived
+    get() = placedBy?.takeUnless { it.onTopOfInbox }?.at?.toReceivedAt() ?: lastReceived
 
 /**
  * A folder shown on a message's row. [color] is the saved folder color's name, null while it has

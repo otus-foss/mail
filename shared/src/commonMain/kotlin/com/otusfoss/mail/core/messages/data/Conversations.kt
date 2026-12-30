@@ -3,6 +3,8 @@ package com.otusfoss.mail.core.messages.data
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.isAnswered
+import com.otusfoss.mail.core.mail.isAutomatic
+import com.otusfoss.mail.core.mail.isDraft
 import com.otusfoss.mail.core.mail.isFlagged
 import com.otusfoss.mail.core.mail.isSeen
 import com.otusfoss.mail.core.mail.receivedTime
@@ -16,6 +18,7 @@ import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.ReplyState
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
 import com.otusfoss.mail.core.messages.domain.ThreadMember
+import com.otusfoss.mail.core.messages.domain.UnreadReply
 import com.otusfoss.mail.core.messages.domain.lastReceived
 import com.otusfoss.mail.core.messages.domain.threadKey
 import kotlinx.datetime.TimeZone
@@ -75,6 +78,10 @@ internal fun MailMessage.inConversation(
                     lastToMe = view.isToMe(last),
                     lastIsList = last.fromList,
                 ),
+            unreadReply =
+                view.unreadReply(counted, listedIds)?.let {
+                    UnreadReply(it.from?.firstOrNull().toSender(location.accountId), it.receivedTime)
+                },
         )
     return copy(
         conversation = conversation,
@@ -86,6 +93,23 @@ internal fun MailMessage.inConversation(
             ),
         location = location.copy(mailboxIds = newestFirst.flatMap { it.boxes }.toSet()),
     )
+}
+
+/**
+ * The email [UnreadReply] describes, among [newestFirst], in one of the [listed] mailboxes.
+ * Automatic mail, such as an out-of-office note or a delivery report, and newsletters are not
+ * replies, and the user's own automatic mail does not answer one.
+ */
+private fun ThreadView.unreadReply(
+    newestFirst: List<EmailObject>,
+    listed: Set<String>,
+): EmailObject? {
+    val written = newestFirst.filterNot { it.isDraft }
+    val sinceTheUser = written.takeWhile { !isMine(it) || it.isAutomatic }
+    if (sinceTheUser.size == written.size) return null
+    return sinceTheUser.firstOrNull {
+        it.id in listed && !isMine(it) && !it.isAutomatic && !it.fromList && !it.isSeen && !it.isAnswered
+    }
 }
 
 /** This email as listed in the first of the mailboxes in [roles] that holds it, or in the row's [own]. */
@@ -132,6 +156,8 @@ private fun merge(
                 emails = emails,
                 exchanged = conversation.exchanged || other.conversation?.exchanged == true,
                 invite = conversation.invite || other.conversation?.invite == true,
+                unreadReply =
+                    listOfNotNull(conversation.unreadReply, other.conversation?.unreadReply).maxByOrNull { it.arrived },
                 last = latest.last,
                 reply =
                     latest.reply.copy(

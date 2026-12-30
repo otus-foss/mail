@@ -32,13 +32,18 @@ data class MailConversation(
     val invite: Boolean = false,
     /** Verified shipment emails grouped locally across separate server threads, newest first. */
     val shipmentPages: List<MailMessage> = emptyList(),
-    /** Identical sign-in code deliveries across separate threads, newest first. */
+    /** Repeated sign-in code deliveries across separate threads, newest first. */
     val codePages: List<MailMessage> = emptyList(),
     /**
      * Every email of the thread the row knows, in any folder, newest first. A date is picked from
      * these, so a row and its open mail name the same one. Actions use [members] instead.
      */
     val emails: List<FiledEmail> = emptyList(),
+    /**
+     * The newest unread mail a person wrote in the shown mailboxes after the user's own last mail,
+     * not yet answered. Null where the user never wrote, has written since, or has read it.
+     */
+    val unreadReply: UnreadReply? = null,
 ) {
     /** The user wrote the newest email, so the thread waits for someone else. */
     val awaitingReply: Boolean
@@ -51,6 +56,12 @@ data class MailConversation(
     val needsMyReply: Boolean
         get() = !reply.lastFromMe && (reply.participated || reply.lastToMe) && !reply.lastIsList
 }
+
+/** A person's answer to the user's mail that waits to be read: who wrote it, and when it arrived. */
+data class UnreadReply(
+    val sender: MailSender,
+    val arrived: Instant,
+)
 
 /**
  * The reply facts of one thread: whether the user wrote its newest email ([lastFromMe]), wrote any

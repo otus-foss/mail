@@ -44,7 +44,7 @@ fun MailMessage.previewShipment(
     return findShipment(sender, subject, texts, preview = true, trackForwards = trackForwards)
 }
 
-private fun MailMessage.inJunk(junk: Set<String>): Boolean =
+internal fun MailMessage.inJunk(junk: Set<String>): Boolean =
     location.mailboxRole == MailboxRole.Junk || location.mailboxIds.any(junk::contains)
 
 /** Limit body reads to plausible shipment mail. The full parser still checks the sender and number. */

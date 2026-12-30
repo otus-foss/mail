@@ -30,8 +30,8 @@ val VacationResponseType: JmapType<VacationResponseObject> =
 /**
  * Email properties the inbox requests for each row (RFC 8621, section 4.1). Recipients and ids let
  * a reply quote and thread. The list shows `preview`; an open message loads its body separately.
- * The list headers tell newsletters apart, and with [CATEGORY_HEADER_PROPERTIES] sort the Inbox's
- * categories; see docs/categories.md.
+ * The list headers tell newsletters apart; `Auto-Submitted` and the two headers after them tell
+ * automatic mail.
  */
 val EMAIL_PROPERTIES =
     listOf(
@@ -54,7 +54,10 @@ val EMAIL_PROPERTIES =
         LIST_ID_PROPERTY,
         LIST_UNSUBSCRIBE_PROPERTY,
         AUTHENTICATION_RESULTS_PROPERTY,
-    ) + CATEGORY_HEADER_PROPERTIES
+        AUTO_SUBMITTED_PROPERTY,
+        CONTENT_TYPE_PROPERTY,
+        RETURN_PATH_PROPERTY,
+    )
 
 /**
  * The Email properties that tell where a mail is, who sent it, and when it came, which the
@@ -154,33 +157,9 @@ data class EmailObject(
     /** Every `Authentication-Results` field (RFC 8601), raw and topmost first, which tell a DMARC pass. */
     @SerialName(AUTHENTICATION_RESULTS_PROPERTY)
     val authenticationResults: List<String>? = null,
-    /** The automation and bulk headers the Inbox's categories read. */
-    @SerialName(LIST_POST_PROPERTY)
-    val listPost: String? = null,
-    @SerialName(PRECEDENCE_PROPERTY)
-    val precedence: String? = null,
+    /** RFC 3834's field on mail that software sent without a person writing it. */
     @SerialName(AUTO_SUBMITTED_PROPERTY)
     val autoSubmitted: String? = null,
-    @SerialName(FEEDBACK_ID_PROPERTY)
-    val feedbackId: String? = null,
-    @SerialName(MAILCHIMP_PROPERTY)
-    val mailchimp: String? = null,
-    @SerialName(SENDGRID_PROPERTY)
-    val sendGrid: String? = null,
-    @SerialName(AMAZON_SES_PROPERTY)
-    val amazonSes: String? = null,
-    @SerialName(MAILGUN_PROPERTY)
-    val mailgun: String? = null,
-    @SerialName(CSA_PROPERTY)
-    val certifiedSender: String? = null,
-    @SerialName(GITHUB_PROPERTY)
-    val githubReason: String? = null,
-    @SerialName(GITLAB_PROPERTY)
-    val gitlabProject: String? = null,
-    @SerialName(GITEA_PROPERTY)
-    val giteaReason: String? = null,
-    @SerialName(FORGEJO_PROPERTY)
-    val forgejoReason: String? = null,
     /** The Message-IDs of the messages this one answers. */
     val inReplyTo: List<String>? = null,
     /** The whole message's media type, raw, such as `multipart/report` for a delivery report. */
@@ -232,7 +211,8 @@ const val DELIVERED_TO_PROPERTY = "header:Delivered-To:asAddresses:all"
 const val ORIGINAL_TO_PROPERTY = "header:X-Original-To:asAddresses:all"
 val DELIVERY_PROPERTIES = listOf(DELIVERED_TO_PROPERTY, ORIGINAL_TO_PROPERTY)
 
-/** The `Email/get` properties that, beside `Auto-Submitted`, tell automatic mail by [EmailObject.isAutomatic]. */
+/** The `Email/get` properties that tell automatic mail by [EmailObject.isAutomatic]. */
+const val AUTO_SUBMITTED_PROPERTY = "header:Auto-Submitted:asText"
 const val CONTENT_TYPE_PROPERTY = "header:Content-Type:asRaw"
 const val RETURN_PATH_PROPERTY = "header:Return-Path:asRaw"
 

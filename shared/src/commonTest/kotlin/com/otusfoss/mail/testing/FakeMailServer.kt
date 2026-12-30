@@ -21,6 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * `Mailbox/get`, `Email/query` by mailbox from a position or an anchor, `Email/get`, `Thread/get`,
  * `Email/changes`, `Thread/changes`, and `Email/set` updates, with result references. Other filter
  * conditions are ignored, so tests check them in [calls]. Threads hold their emails oldest first.
+ * Requests that come at once are answered one after another.
  */
 internal class FakeMailServer(
     mailboxes: String,
@@ -35,12 +36,17 @@ internal class FakeMailServer(
             .associateBy { it.id }
     private var state = 0
     private val log = mutableListOf<Change>()
+    private val oneAtATime = OneAtATime()
 
     /** Every request body so far. */
-    val bodies = mutableListOf<String>()
+    var bodies = emptyList<String>()
+        get() = oneAtATime { field }
+        private set
 
     /** Every method call so far, as its name and arguments. */
-    val calls = mutableListOf<Pair<String, JsonObject>>()
+    var calls = emptyList<Pair<String, JsonObject>>()
+        get() = oneAtATime { field }
+        private set
 
     /** Methods that answer with an error, such as `Thread/get`, of [refusalType] when it is set. */
     var refused: Set<String> = emptySet()
@@ -75,45 +81,48 @@ internal class FakeMailServer(
         calls("Email/get").mapNotNull { it["ids"] as? JsonArray }.map { it.strings() }
 
     /** The email stored as [id], with every property, or null when the account has none. */
-    fun email(id: String): JsonObject? = emails[id]
+    fun email(id: String): JsonObject? = oneAtATime { emails[id] }
 
-    fun add(email: String) {
-        val added = Json.parseToJsonElement(email).jsonObject
-        emails = emails + (added.id to added)
-        changed(setOf(added.id), threads = setOf(added.threadId))
-    }
+    fun add(email: String) =
+        oneAtATime {
+            val added = Json.parseToJsonElement(email).jsonObject
+            emails = emails + (added.id to added)
+            log += Change(++state, setOf(added.id), emptySet(), setOf(added.threadId))
+        }
 
-    fun destroy(id: String) {
-        val thread = emails.getValue(id).threadId
-        emails = emails - id
-        log += Change(++state, emptySet(), setOf(id), setOf(thread))
-    }
+    fun destroy(id: String) =
+        oneAtATime {
+            val thread = emails.getValue(id).threadId
+            emails = emails - id
+            log += Change(++state, emptySet(), setOf(id), setOf(thread))
+        }
 
     fun update(
         id: String,
         change: (JsonObject) -> JsonObject,
-    ) {
+    ) = oneAtATime {
         emails = emails + (id to change(emails.getValue(id)))
-        changed(setOf(id), threads = emptySet())
+        log += Change(++state, setOf(id), emptySet(), emptySet())
     }
 
-    fun answer(body: String): String {
-        if (down) throw IOException("The network is down")
-        bodies += body
-        val results = mutableMapOf<String, JsonObject>()
-        val responses =
-            Json.parseToJsonElement(body).jsonObject.getValue("methodCalls").jsonArray.map { call ->
-                val (name, arguments, id) = call.jsonArray
-                val method = name.jsonPrimitive.content
-                val resolved = resolved(arguments.jsonObject, results)
-                if (resolved != null) calls += method to resolved
-                val result = if (resolved == null || method in refused) null else respond(method, resolved)
-                if (result != null) results[id.jsonPrimitive.content] = result
-                val reply = result ?: refusal(method, resolved)
-                JsonArray(listOf(JsonPrimitive(if (result == null) "error" else method), reply, id))
-            }
-        return buildJsonObject { put("methodResponses", JsonArray(responses)) }.toString()
-    }
+    fun answer(body: String): String =
+        oneAtATime {
+            if (down) throw IOException("The network is down")
+            bodies += body
+            val results = mutableMapOf<String, JsonObject>()
+            val responses =
+                Json.parseToJsonElement(body).jsonObject.getValue("methodCalls").jsonArray.map { call ->
+                    val (name, arguments, id) = call.jsonArray
+                    val method = name.jsonPrimitive.content
+                    val resolved = resolved(arguments.jsonObject, results)
+                    if (resolved != null) calls += method to resolved
+                    val result = if (resolved == null || method in refused) null else respond(method, resolved)
+                    if (result != null) results[id.jsonPrimitive.content] = result
+                    val reply = result ?: refusal(method, resolved)
+                    JsonArray(listOf(JsonPrimitive(if (result == null) "error" else method), reply, id))
+                }
+            buildJsonObject { put("methodResponses", JsonArray(responses)) }.toString()
+        }
 
     private fun refusal(
         method: String,
@@ -278,13 +287,6 @@ internal class FakeMailServer(
             val error = buildJsonObject { put("type", JsonPrimitive(updateRefusal)) }
             put("notUpdated", JsonObject(refusals.associate { it.key to error }))
         }
-    }
-
-    private fun changed(
-        ids: Set<String>,
-        threads: Set<String>,
-    ) {
-        log += Change(++state, ids, emptySet(), threads)
     }
 
     private class Change(
