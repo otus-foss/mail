@@ -19,6 +19,11 @@ Mail checks the open message on the device. It skips previews, incomplete messag
 codes and folded quotes. Only the beginning and end of a phrase have rounded corners.
 Wrapped edges stay square.
 
+A phrase is skipped when the text around it may change what it asks, such as "If you are free,"
+before it or "Unless you hear from me" after it. A greeting on its own line, and an offer such as
+"If you have any questions, call me", change nothing. A sign-off such as "Thanks" ends the message
+unless it stands at the top with more than a name after it.
+
 For HTML, Mail uses the visible text and preserves links and inline formatting. It skips HTML
 over 262,144 UTF-16 code units or 16,384 visible characters.
 

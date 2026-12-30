@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -139,4 +140,45 @@ class PhraseReaderTest {
             assertNull(withContext(Dispatchers.Default) { reader.read(chunks, 0, 8) })
             assertTrue(assertNotNull(chunks.highlightBody()).links.isNotEmpty())
         }
+
+    @Test
+    fun aGreetingOnItsOwnLineDoesNotHideTheRequestAfterIt() =
+        runTest {
+            val greetings =
+                listOf(
+                    "Good morning,",
+                    "Hey Ruby,",
+                    "Sehr geehrte Frau Stein,",
+                    "Hi Dr. Stein,",
+                    "Chère Nora,",
+                    "Ruby,",
+                )
+            for (greeting in greetings) assertEquals(phrase, onlyPhrase("$greeting\n$phrase"), greeting)
+        }
+
+    @Test
+    fun aConditionCutByALineBreakStillHidesTheRequest() =
+        runTest {
+            for (start in listOf("If you are free,", "Before Friday,")) assertNull(onlyPhrase("$start\n$phrase"), start)
+        }
+
+    @Test
+    fun anOfferToHelpDoesNotWithdrawTheRequestBeforeIt() =
+        runTest {
+            val offers =
+                listOf(
+                    "If you have any questions, call me.",
+                    "Wenn Sie Fragen haben, rufen Sie mich an.",
+                    "Se hai dubbi, scrivimi.",
+                )
+            for (offer in offers) assertEquals(phrase, onlyPhrase("$phrase $offer"), offer)
+            assertNotEquals(phrase, onlyPhrase("$phrase If the order was cancelled, wait for me."))
+        }
+
+    /** The one phrase highlighted in [opening], which a long plain text follows. */
+    private suspend fun onlyPhrase(opening: String): String? {
+        val input =
+            assertNotNull(plainPage("$opening\n" + "The studio has a new desk. ".repeat(24)).chunks.highlightBody())
+        return highlightPhrases(input, 0, 8).singleOrNull()?.let { input.text.substring(it.start, it.endExclusive) }
+    }
 }

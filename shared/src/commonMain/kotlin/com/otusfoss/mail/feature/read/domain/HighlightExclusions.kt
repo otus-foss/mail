@@ -14,9 +14,7 @@ internal fun List<String>.exclusions(size: Int): List<HighlightRange> =
             if (content.isNotEmpty()) {
                 if (line.isMarked()) {
                     add(HighlightRange(start, start + line.length))
-                } else if (startsSignature(index) || endsMessage(content, this@exclusions.getOrNull(index + 1)) ||
-                    opensQuoteHeader(this@exclusions.subList(index, this@exclusions.size).asSequence())
-                ) {
+                } else if (messageEndsAt(index)) {
                     add(HighlightRange(start, size))
                     break
                 } else if (FOOTER.containsMatchIn(content)) {
@@ -26,6 +24,35 @@ internal fun List<String>.exclusions(size: Int): List<HighlightRange> =
             start += line.length + 1
         }
     }
+
+/** Whether what a person wrote ends before the line at [index], at a sign-off, a notice, or a quoted mail. */
+private fun List<String>.messageEndsAt(index: Int): Boolean =
+    startsSignature(index) || signsOff(index) || endsMessage(this[index].trim(), getOrNull(index + 1)) ||
+        opensQuoteHeader(subList(index, size).asSequence())
+
+/**
+ * Whether the line at [index] says goodbye. Thanks at the top of a message, before anything but a
+ * greeting, open it instead, unless a name follows.
+ */
+private fun List<String>.signsOff(index: Int): Boolean {
+    if (!SIGN_OFF.matches(this[index].trim().folded())) return false
+    val opens = subList(0, index).all { it.isBlank() || it.isGreeting() }
+    val next = subList(index + 1, size).firstOrNull(String::isNotBlank)?.trim().orEmpty()
+    return !opens || SIGNER.matches(next) || next.wordCount() < MIN_REQUEST_WORDS
+}
+
+/** Whether this whole line only addresses the reader, such as "Good morning," or "Hi Dr. Stein,". */
+private fun String.isGreeting(): Boolean {
+    val line = trim()
+    return line.endsWith(',') && line.length <= MAX_GREETING && line.wordCount() <= GREETING_WORDS &&
+        line.folded().let { !CONDITION.containsMatchIn(it) && !DEADLINE.containsMatchIn(it) }
+}
+
+/** Where the greeting at the top of this text ends, or 0 without one. */
+internal fun String.greetingEnd(): Int {
+    val line = lineSequence().firstOrNull(String::isNotBlank)?.takeIf { it.isGreeting() } ?: return 0
+    return indexOf(line) + line.length
+}
 
 private fun List<String>.startsSignature(index: Int): Boolean {
     if (index < 2 || this[index - 1].isNotBlank()) return false
@@ -41,6 +68,9 @@ private const val SIGNATURE_LINES = 3
 private const val MAX_NAME = 48
 private const val MAX_ROLE = 65
 private const val ROLE_WORDS = 8
+private const val MAX_GREETING = 48
+private const val GREETING_WORDS = 6
+private const val MIN_REQUEST_WORDS = 3
 private val SIGNER = Regex("""\p{Lu}[\p{Ll}’'-]+(?:(?: (?:and|und|et|e))? \p{Lu}[\p{Ll}’'-]+){0,2}""")
 
 private fun endsMessage(
@@ -48,7 +78,7 @@ private fun endsMessage(
     next: String?,
 ): Boolean {
     if (line.isEmpty()) return false
-    val closing = SEPARATOR.matches(line) || ORIGINAL.matches(line) || SIGN_OFF.matches(line.folded())
+    val closing = SEPARATOR.matches(line) || ORIGINAL.matches(line)
     return closing || FOOTER_START.containsMatchIn(line) || attributionHeader(line) != null ||
         (next != null && next.trimEnd().endsWith(':') && attributionHeader("$line ${next.trim()}") != null)
 }

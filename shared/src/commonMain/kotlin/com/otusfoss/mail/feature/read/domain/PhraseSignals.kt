@@ -9,6 +9,7 @@ private const val MAX_PHRASE_WORDS = 40
 internal suspend fun HighlightBody.phrases(input: HighlightText): List<Phrase> {
     val values = input.sentences.map { text.substring(it.start, it.endExclusive).folded() }
     if (values.any { WITHDRAWAL.containsMatchIn(it) }) return emptyList()
+    val greetingEnd = text.greetingEnd()
     val lastRevision = values.indexOfLast { REVISES.containsMatchIn(it) }
     return input.sentences.mapIndexedNotNull { index, range ->
         if (index % YIELD_INTERVAL == 0) yield()
@@ -18,8 +19,9 @@ internal suspend fun HighlightBody.phrases(input: HighlightText): List<Phrase> {
         if (words !in 2..MAX_PHRASE_WORDS) return@mapIndexedNotNull null
         val before = values.getOrNull(index - 1)
         val after = values.getOrNull(index + 1)
-        if (before != null && before.incomplete()) return@mapIndexedNotNull null
-        if (after != null && QUALIFIES.containsMatchIn(after)) return@mapIndexedNotNull null
+        val greeted = index > 0 && input.sentences[index - 1].endExclusive <= greetingEnd
+        if (before != null && !greeted && before.incomplete()) return@mapIndexedNotNull null
+        if (after != null && after.qualifies()) return@mapIndexedNotNull null
         if (BOILERPLATE.containsMatchIn(value) || value.incomplete()) return@mapIndexedNotNull null
         val standalone = text.isOwnLine(range)
         val score = value.phraseScore(words, emphasis.any(range::overlaps), standalone)
@@ -45,6 +47,9 @@ private fun String.startsLine(start: Int): Boolean {
 }
 
 private fun String.incomplete(): Boolean = CONTINUES.containsMatchIn(this) && !GREETING.matches(this)
+
+/** Whether this limits the sentence before it. An offer to help only looks like a condition. */
+private fun String.qualifies(): Boolean = QUALIFIES.containsMatchIn(this) && !OFFER.containsMatchIn(this)
 
 private fun String.usable(): Boolean =
     length <= MAX_PHRASE_CHARS && none { it == '@' || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069' } &&
@@ -182,6 +187,15 @@ private val QUALIFIES =
     Regex(
         """^(?:only |except|unless|but |however|provided |if |otherwise|not |nur |ausser|außer|falls |wenn |""" +
             """aber |sofern |sauf|mais |si |uniquement |solo |se |tranne |ma |a meno che|sinon )""",
+    )
+
+private val OFFER =
+    Regex(
+        """^(?:if (?:you have (?:any |further |other |more )*questions?|you need (?:any )?help)|""" +
+            """if anything is unclear|""" +
+            """(?:wenn|falls) (?:du|sie|ihr) (?:noch |weitere )*fragen|""" +
+            """si (?:vous avez|tu as) (?:des |d'autres |une )?questions?|""" +
+            """se (?:hai|ha|avete) (?:altre )?(?:domande|dubbi))\b""",
     )
 
 private val REVISES =

@@ -76,4 +76,24 @@ class HighlightExclusionsTest {
             assertEquals(listOf("ruby@example.org", "https://example.org/a"), linked)
             assertNull(body.byChunk(chunks, listOf(HighlightRange(3, body.text.indexOf('\n')))))
         }
+
+    @Test
+    fun thanksAtTheTopDoesNotEndTheMessage() =
+        runTest {
+            for (opening in listOf("Thanks!", "Many thanks,", "Hi Ruby,\n\nThanks!")) {
+                val body = assertNotNull(plainPage("$opening\n$visible\n$filler").chunks.highlightBody(), opening)
+                val start = body.text.indexOf(visible)
+                assertEquals(
+                    listOf(HighlightRange(start, start + visible.length)),
+                    highlightPhrases(body, 0, 8),
+                    opening,
+                )
+            }
+        }
+
+    @Test
+    fun aMessageOfOnlyThanksAndANameStillEndsThere() =
+        runTest {
+            assertNull(plainPage("Thanks,\nRuby Stein\n$old").chunks.highlightBody())
+        }
 }
