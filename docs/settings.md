@@ -45,10 +45,8 @@ and large section titles. Search covers every page; see [Search](#search).
 - **Mail behavior** (`MailBehaviorScreen`) holds how Mail acts, in the order the user meets it:
   - **Inbox**: **Inbox shows** opens a sheet with Archive, Your folders, Spam, and Trash switches
     (see [Inbox contents](inbox.md#inbox-contents)); **Pills** opens `InboxPillsSheet`, where the
-    shown pills are reordered by their handles and others are added; **Categories** opens
-    `CategoriesSheet`, which turns the category pills on and shows or hides each category (see
-    [categories](categories.md)); the **Read later** switch gives each account a Read later
-    folder (see [Read later](folders.md#read-later)).
+    user can add, remove and reorder filters, saved views and folders; the **Read later** switch
+    gives each account a Read later folder (see [Read later](folders.md#read-later)).
   - **Panels**: **Start page** opens a `ChoiceSheet` of the page Mail opens on: **Inbox** (the
     default, alone at the top), then every mailbox the sidebar can pin, such as Read later,
     Convos, **Contacts**, Upcoming while Find dates in mail is on, a combined system folder like Sent,
@@ -58,13 +56,22 @@ and large section titles. Search covers every page; see [Search](#search).
   - **Actions**: **Swipe right** and **Swipe left** open a `ChoiceSheet` of message actions, whose
     **Move to folder…**, **Label as folder…**, and **Chain of actions…** rows each open a second
     sheet, and **Action bar** opens its page.
-  - **Reading**: **Mark as read when opened**, **Show quoted text**, **Download mail ahead**,
+  - **Reading**: **Mark as read when opened**, **Show quoted text**, **Show outdated details**,
+    **Highlight key phrases**,
+    **Highlight amount** while highlighting is on, **Download mail ahead**,
     which opens a `ChoiceSheet` and also decides whether mail is
     [read ahead for its dates](dates.md#reading-ahead) with its
     [calendar files](dates.md#calendar-files), the **Find dates in mail** switch (see
     [dates](dates.md)), the **Find more dates** switch, which downloads the [date
     model](date-model.md#the-switch-and-the-file), says how far it is, and waits while Find dates in
-    mail is off, and **Storage**, which opens its page.
+    mail is off, **Default calendar**, and **Storage**, which opens its page.
+  - **Default calendar** picks where the events of invitations and dates in mail go. It reuses the
+    event sheet's calendar picker and sets the account's default on the server
+    (`onSuccessSetIsDefault`), which Otus Calendar reads too; Mail keeps no setting of its own. The
+    row shows the server's default, or the first calendar while there is none, and only for an
+    account with a calendar the user can add events to. With several accounts it is a section of its
+    own with one row per account. A pick shows at once; when the server does not take it, the old
+    calendar returns and a toast offers **Retry**. Events already saved stay where they are.
   - **Writing**: **Undo send** opens a `ChoiceSheet`. **Signatures** opens its page, which has
     **Add to replies** and one signature for each address the user sends from. **Templates** says
     how many are saved and opens their page (see [Templates](compose.md#templates)). **Out of
@@ -168,17 +175,18 @@ Pinned section), and Icons from (waits on Website icons).
 
 The row sits under **Load remote images** and decides how the images that Load images allows
 travel; see [image relay](image-relay.md). Its `ChoiceSheet` offers **Directly** (the default,
-alone at the top: senders can see the IP address and when their mail is opened), **Otus relay**,
-and **My own relay**. The relay options say what a relay changes and what it does not: images
-download when mail arrives, senders see the relay's address instead of the device's and may count
-an open the user never made, and the relay sees the device's IP address, which image hosts are
-contacted, and when, but never the images. My own relay adds that a relay only one person uses
-links that person's mail across senders, and that at home its address is the user's own. The
-sheet's footnote and the section's info button add that only mail arriving after the choice is
-covered and that a device that is asleep or offline may not have the images ready.
+alone at the top: senders can see the IP address and when mail is opened), **Otus relay** (hides the
+IP address from senders), and **My own relay (Selfhosted)** (a home relay can reveal the home IP).
+The footnote says relays download images in the background for new mail only.
 
-Directly and Otus relay apply at once. **My own relay** opens a second sheet (`OwnRelaySheet`, a
-`SheetFrame`) over the first, and nothing is saved before its Done:
+The help button at the header's start, where a page of the sheet has its back arrow, opens **How
+relays work** as such a page. It recommends the Otus relay and says what senders see, what the Otus
+relay can and cannot see, and why a relay of one's own belongs in a data center. The section's info
+button on the page adds what else to expect, such as that a device that is asleep or offline may not
+have the images ready.
+
+Directly and Otus relay apply at once. **My own relay (Selfhosted)** opens a second sheet
+(`OwnRelaySheet`, a `SheetFrame`) over the first, and nothing is saved before its Done:
 
 - **Relay address** takes an `https://` origin, or a bare host, with an optional port.
   `parseRelayUrl` refuses `http://`, a user name, a path, a query, and a fragment rather than
@@ -212,12 +220,12 @@ off the main thread. If the device refuses to store or forget a token, the route
 and the form comes back with its address and says so under the token field, where screen readers
 announce it.
 
-After a relay is picked in place of Directly while Load images is not Always, a dialog offers
-**Switch to Always** and says what that means: senders see the relay's address and the time mail
-arrived instead of the device's address and the time it was read, every sender whose mail is not
-in Spam can still tell the address receives mail, and loading images by hand shows the sender
-when. **Not now** keeps the rule. Switching between relays, or changing a relay's address, does
-not ask again.
+After a relay is picked in place of Directly while Load images is not Always, a dialog offers to
+show the images Load images holds back: **Show images from people outside your contacts?** with In
+your contacts, and **Show images from everyone?** with Never. It says that automatic downloads through
+a relay don't reveal when mail is read, and that senders can still tell the address is active. **Show
+images** switches Load images to Always; **Keep hidden** keeps the rule. Switching between relays, or
+changing a relay's address, does not ask again.
 
 `ImageRouteState` and `OwnRelayForm` in `feature/mailsettings/presentation` hold this behavior, so
 the sheets only draw it. The open form, its address, and the offer survive a recreated screen,

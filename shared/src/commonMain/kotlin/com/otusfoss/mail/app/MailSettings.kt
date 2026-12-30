@@ -1,6 +1,7 @@
 package com.otusfoss.mail.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.otusfoss.core.designsystem.resources.Res
@@ -36,6 +37,7 @@ import com.otusfoss.mail.feature.mailsettings.presentation.components.OutOfOffic
 import com.otusfoss.mail.feature.mailsettings.presentation.components.ReadingSources
 import com.otusfoss.mail.feature.mailsettings.presentation.components.TemplatesRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
+import com.otusfoss.mail.feature.mailsettings.presentation.components.defaultCalendarRows
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailBehaviorSettings
 import com.otusfoss.mail.feature.mailsettings.presentation.components.mailListRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.privacySettings
@@ -64,6 +66,7 @@ internal fun mailSettingsIndex(
     val folderPills = rememberFolderPills(states)
     val open = navigation::finder
     val behaviorPages = behaviorPages(states, open)
+    LoadDefaultCalendars(states)
     return settingsIndex {
         page(
             EMAIL_ACCOUNTS_TITLE,
@@ -110,7 +113,18 @@ internal fun mailSettingsIndex(
 internal fun readingSources(
     states: MailStates,
     pages: BehaviorPages,
-) = ReadingSources(states.dateModel, storageRow(states.storage, states.accounts.accounts, pages.storage))
+) = ReadingSources(
+    states.dateModel,
+    storageRow(states.storage, states.accounts.accounts, pages.storage),
+    defaultCalendarRows(states.defaultCalendars, states.accounts.accounts),
+)
+
+/** Reads each account's default calendar as a page that shows it opens. */
+@Composable
+internal fun LoadDefaultCalendars(states: MailStates) {
+    val loginIds = states.accounts.accounts.map { it.id }
+    LaunchedEffect(states, loginIds) { states.defaultCalendars.refresh(loginIds) }
+}
 
 /** The pages Mail behavior's rows lead to, each opened with [open]. */
 @Composable

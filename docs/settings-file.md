@@ -46,10 +46,10 @@ is in no section and has no reason to be left out.
 | Store | In the file | Reason |
 | --- | --- | --- |
 | Theme with custom themes, app icon, animation, font, date format | `appearance` | |
-| Mail behavior: inbox, pills, filter panel, list, categories and their senders, Read later | `inbox` | |
+| Mail behavior: inbox, pills, filter panel, list, Read later | `inbox` | |
 | Mail behavior: sidebar, start page, letter index side | `sidebar` | |
 | Mail behavior: swipes and action bars | `actions` | |
-| Mail behavior: mark as read, quotes, download ahead, find dates and find more | `reading` | |
+| Mail behavior: mark as read, quotes, highlight length and amount, download ahead, find dates and find more | `reading` | Only a recognized string replaces a highlighting choice. Missing or invalid values keep that choice on this device. |
 | Mail behavior: signature in replies, undo send | `writing` | |
 | Mail behavior: load images, photo details, avatars, screen, keyboard | `privacy` | |
 | Mail behavior: alert buttons, update toasts | `alerts` | |
@@ -59,7 +59,7 @@ is in no section and has no reason to be left out.
 | Allowed senders | No | They would load images from hosts not allowed on the other device. |
 | Keep mail for, on the Storage page | No | How much mail fits depends on the device. |
 | Reminders | No | They name mail on one device. |
-| Saved views and their sidebar pins | No | Views are not exported yet, so an import keeps the pins of this device. |
+| Saved views, their sidebar pins and Inbox pills | No | Import keeps local view shortcuts and places them after imported items. |
 | Templates | No | Not exported yet; they stay on this device. |
 | Newsletters the user left | No | A record of what this device sent. |
 | Load images through | No | A relay is a host to choose on each device. |
@@ -90,8 +90,7 @@ with the same address, and the user can pick another or **Don't import**. One ac
 settings of at most one account of the file.
 
 - **Merge** keeps the entries here and adds the file's, which win where both have one. This covers
-  custom themes, folder pills, category senders, notification previews, folder colors, and pinned
-  addresses. Other settings take the file's value.
+  custom themes, folder pills, notification previews, folder colors, and pinned addresses. Other settings take the file's value.
 - **Replace** keeps only the file's entries. An account here that no account of the file goes to
   keeps its folder colors, folder pills, pins, and previews.
 

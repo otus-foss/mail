@@ -2,8 +2,6 @@ package com.otusfoss.mail
 
 import android.content.Context
 import com.otusfoss.core.avatar.IconSource
-import com.otusfoss.mail.core.categories.domain.InboxCategories
-import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.ActionBarLayout
 import com.otusfoss.mail.core.messages.domain.ActionBarMode
@@ -44,7 +42,7 @@ class AndroidMailBehaviorStoreTest {
 
     @Test
     fun eachSettingSurvivesReopeningTheStore() {
-        listOf(pillsAndSidebar, actionBars, bulwarkIcons, categories, images, mailList).forEach {
+        listOf(pillsAndSidebar, actionBars, bulwarkIcons, images, mailList).forEach {
             preferences.edit().clear().apply()
             AndroidMailBehaviorStore(context).write(it)
             assertEquals(it, AndroidMailBehaviorStore(context).read())
@@ -52,27 +50,11 @@ class AndroidMailBehaviorStoreTest {
     }
 
     @Test
-    fun emptyPillsAndHiddenCategoriesReplaceSavedOnes() {
-        val hiding = categories.list.categories
-        val saved = pillsAndSidebar.copy(list = pillsAndSidebar.list.copy(categories = hiding))
-        AndroidMailBehaviorStore(context).write(saved)
-        val everyCategory = hiding.copy(hidden = emptySet())
-        val emptied = saved.copy(list = saved.list.copy(pills = emptyList(), categories = everyCategory))
+    fun emptyPillsReplaceSavedOnes() {
+        AndroidMailBehaviorStore(context).write(pillsAndSidebar)
+        val emptied = pillsAndSidebar.copy(list = pillsAndSidebar.list.copy(pills = emptyList()))
         AndroidMailBehaviorStore(context).write(emptied)
         assertEquals(emptied, AndroidMailBehaviorStore(context).read())
-    }
-
-    @Test
-    fun categoryLinesThisVersionDoesNotKnowAreLeftOut() {
-        preferences
-            .edit()
-            .clear()
-            .putString("hidden_inbox_categories", "notifications\nforums")
-            .putString("sender_categories", "x@y.example\tnotifications\nbad\tforums\nnotab\n\tnewsletters")
-            .apply()
-        val categories = AndroidMailBehaviorStore(context).read().list.categories
-        assertEquals(setOf(MailCategory.Notifications), categories.hidden)
-        assertEquals(mapOf("x@y.example" to MailCategory.Notifications), categories.senders)
     }
 
     private val pillsAndSidebar =
@@ -80,7 +62,12 @@ class AndroidMailBehaviorStoreTest {
             readLater = true,
             list =
                 ListBehavior(
-                    listOf(InboxPill.Role(MailboxRole.Archive), InboxPill.Filter.Flagged, InboxPill.ReadLater),
+                    listOf(
+                        InboxPill.Role(MailboxRole.Archive),
+                        InboxPill.View("receipts"),
+                        InboxPill.Filter.Flagged,
+                        InboxPill.ReadLater,
+                    ),
                 ),
             sidebar =
                 SidebarBehavior(
@@ -117,23 +104,6 @@ class AndroidMailBehaviorStoreTest {
                     websiteIcons = true,
                     iconSource = IconSource.Bulwark,
                     bulwarkAddress = "mail.example.net",
-                ),
-        )
-
-    private val categories =
-        MailBehavior(
-            list =
-                ListBehavior(
-                    categories =
-                        InboxCategories(
-                            enabled = true,
-                            hidden = setOf(MailCategory.Notifications, MailCategory.Newsletters),
-                            senders =
-                                mapOf(
-                                    "news@shop.example" to MailCategory.Primary,
-                                    "a@b.example" to MailCategory.Newsletters,
-                                ),
-                        ),
                 ),
         )
 

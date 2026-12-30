@@ -55,9 +55,6 @@ as `ListPage` for the Inbox and every folder page. It holds no feature behavior 
   an event can go to, and in `presentation` the sheet that chooses one.
 - `core/settingsfile`: the [settings file](settings-file.md): its format, its limits, and
   `SettingsPart`, one section of it, which the feature that owns the settings implements.
-- `core/categories`: the Inbox's categories that the list, the Read view, and settings share: the
-  categories, a message's verdict and its reasons, the user's category settings, and their labels.
-  The classifier that makes verdicts stays in `inbox`; see [categories](categories.md).
 - `core/newsletters`: leaving a mailing list, for the Read view and Subscriptions: its headers,
   the mail and one-click routes, the flow with its Undo toast and web page prompt, and what the
   user left; see [Subscriptions](subscriptions.md).
@@ -144,6 +141,23 @@ require review. Promote important boundaries to Gradle modules as the system gro
 The Android host currently uses the system placeholder icon. Production launcher artwork is a
 separate design task. Application backup is disabled until account-data backup requirements are
 defined.
+
+## CPU work
+
+Everything Mail computes off the main thread goes through Core's `CpuScheduler.shared`; see
+[scheduling](https://github.com/otus-foss/core/blob/main/docs/scheduling.md). New code picks a priority by
+who waits for it:
+
+| Priority | In Mail |
+| --- | --- |
+| `Immediate` | reading and folding the body of an opened mail |
+| `High` | the rows of a list: opening and decoding them, codes, and parcels; server answers the app asks for from the main thread; saving an opened mail and finding its dates |
+| `Normal` | nothing yet, since each sync of Mail ends in a list on screen |
+| `Low` | [reading ahead](dates.md#reading-ahead), fetching bodies and images ahead, and the dates of that mail |
+| `Low`, as a model | the [date model](date-model.md) |
+
+Background work keeps to one task at a time while a message list scrolls, with the battery saver on, and
+when the device is hot. Decoding avatars and drawing the pages of a file do not go through it yet.
 
 ## Device storage
 

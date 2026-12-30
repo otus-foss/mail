@@ -26,6 +26,21 @@ data class MailBehavior(
     val onboarded: Boolean = true,
     val keepMail: Map<String, KeepMail> = emptyMap(),
 ) {
+    fun withNewView(
+        id: String,
+        pinToInbox: Boolean,
+    ): MailBehavior =
+        copy(
+            sidebar = sidebar.withPinned(SidebarPin.View(id)),
+            list = if (pinToInbox) list.copy(pills = list.pills + InboxPill.View(id)) else list,
+        )
+
+    fun withoutView(id: String): MailBehavior =
+        copy(
+            sidebar = sidebar.without(SidebarPin.View(id)),
+            list = list.copy(pills = list.pills - InboxPill.View(id)),
+        )
+
     /**
      * Turning Read later on adds its pill to the end of the row. Turning it off removes the pill,
      * returns a swipe set to it to that swipe's default, and takes it out of every bar.

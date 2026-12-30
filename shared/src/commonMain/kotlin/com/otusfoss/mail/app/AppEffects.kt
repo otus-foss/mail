@@ -38,7 +38,6 @@ internal fun AppEffects(
     ServerChangeEffects(services, states) { current() == MailPage.Inbox }
     AvatarEffects(states, behaviorState)
     ImageEffects(services, states, behaviorState)
-    CategoryEffects(states, behaviorState)
     DateEffects(services, behaviorState)
     PageRequestEffects(services, states, show)
     MessageOpenEffects(states, navigation::go)
@@ -180,22 +179,6 @@ private fun ImageEffects(
         snapshotFlow { behaviorState.behavior.read.imageRoute }
             .drop(1)
             .collect { services.remoteImages.routeChanged() }
-    }
-}
-
-/**
- * Turning categories on sorts the mail already listed, which only a new list read does, so the
- * Inbox loads again. Turning them off needs nothing: the pills go and rows keep their order.
- */
-@Composable
-private fun CategoryEffects(
-    states: MailStates,
-    behaviorState: MailBehaviorState,
-) {
-    LaunchedEffect(states) {
-        snapshotFlow { behaviorState.behavior.list.categories.enabled }
-            .drop(1)
-            .collect { on -> if (on) states.list.feed.refresh() }
     }
 }
 

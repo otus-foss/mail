@@ -10,9 +10,9 @@ import com.otusfoss.mail.core.settings.domain.UNDO_SEND_CHOICES
 import com.otusfoss.mail.core.settingsfile.domain.FileIds
 import com.otusfoss.mail.core.settingsfile.domain.ImportTarget
 import com.otusfoss.mail.core.settingsfile.domain.SettingsChange
-import com.otusfoss.mail.core.settingsfile.domain.SettingsImportMode
 import com.otusfoss.mail.core.settingsfile.domain.SettingsPart
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The settings file's sections of [MailBehavior], which [read] gives and [update] saves. */
 fun behaviorParts(
@@ -31,9 +31,7 @@ private class BehaviorPart(
     override fun export(ids: FileIds): JsonObject {
         val behavior = read()
         val named =
-            if (PILLS in
-                section.keys
-            ) {
+            if (PILLS in section.keys) {
                 behavior.withPills(behavior.list.pills.renamed(ids::folder))
             } else {
                 behavior
@@ -59,15 +57,29 @@ private class BehaviorPart(
         target: ImportTarget,
     ): MailBehavior {
         val pills = JsonValues(saved).string(PILLS)?.takeIf { PILLS in section.keys }?.let(InboxPill::decode)
-        return KeyValueMailBehaviorStore(jsonOf(this).with(saved, section.keys))
+        return KeyValueMailBehaviorStore(jsonOf(this).with(saved, section.importKeys(saved)))
             .read()
             .let { file -> file.withPills(pills?.let { list.pills.replacedBy(it, target) } ?: list.pills) }
             .let { file -> if (SIDEBAR in section.keys) file.withViewsOf(this) else file }
-            .withSendersOf(this, target.mode)
             .withUndoSendOf(this)
             .staysAsClosedAs(this)
     }
 }
+
+private fun BehaviorSection.importKeys(saved: JsonObject): Set<String> {
+    if (this != BehaviorSection.Reading) return keys
+    // JsonValues accepts lists of lines. A highlight choice must be a single known string.
+    return keys.filterTo(mutableSetOf()) { key ->
+        when (key) {
+            PHRASE_HIGHLIGHTS -> decodeHighlightLength(saved.scalarString(key)) != null
+            HIGHLIGHT_AMOUNT -> decodeHighlightAmount(saved.scalarString(key)) != null
+            else -> true
+        }
+    }
+}
+
+private fun JsonObject.scalarString(key: String): String? =
+    (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 /** [behavior] as the store keeps it. */
 private fun jsonOf(behavior: MailBehavior): JsonValues =
@@ -75,23 +87,26 @@ private fun jsonOf(behavior: MailBehavior): JsonValues =
 
 private fun MailBehavior.withPills(pills: List<InboxPill>): MailBehavior = copy(list = list.copy(pills = pills))
 
-/** These pills with each folder's ids changed by [rename]; a folder it does not know loses its pill. */
+/** Only filters and known folders travel between devices. Views stay on the device that saved them. */
 private fun List<InboxPill>.renamed(rename: (FolderKey) -> FolderKey?): List<InboxPill> =
     mapNotNull { pill ->
-        if (pill is InboxPill.Folder) {
-            rename(FolderKey(pill.accountId, pill.folderId))?.let { InboxPill.Folder(it.accountId, it.mailboxId) }
-        } else {
-            pill
+        when (pill) {
+            is InboxPill.View -> null
+            is InboxPill.Folder -> rename(FolderKey(pill.accountId, pill.folderId))?.toPill()
+            else -> pill
         }
     }
 
-/** The file's pills in its order, then the folder pills that stay here. */
+private fun FolderKey.toPill() = InboxPill.Folder(accountId, mailboxId)
+
+/** Keep local views in both import modes. A settings file cannot supply their filters. */
 private fun List<InboxPill>.replacedBy(
     file: List<InboxPill>,
     target: ImportTarget,
 ): List<InboxPill> {
     val folders = filterIsInstance<InboxPill.Folder>().associateBy { it }
-    return (file.renamed(target::folder) + target.kept(folders) { it.accountId }.values).distinct()
+    val imported = (file.renamed(target::folder) + target.kept(folders) { it.accountId }.values).distinct()
+    return imported + filterIsInstance<InboxPill.View>()
 }
 
 /**
@@ -108,15 +123,6 @@ private fun MailBehavior.withViewsOf(here: MailBehavior): MailBehavior {
         )
     val startPage = sidebar.startPage.takeUnless { it is SidebarPin.View } ?: here.sidebar.startPage
     return copy(sidebar = SidebarBehavior(layout, startPage))
-}
-
-private fun MailBehavior.withSendersOf(
-    here: MailBehavior,
-    mode: SettingsImportMode,
-): MailBehavior {
-    if (mode == SettingsImportMode.Replace) return this
-    val senders = here.list.categories.senders + list.categories.senders
-    return copy(list = list.copy(categories = list.categories.copy(senders = senders)))
 }
 
 /** A delay Settings does not offer could hold a message for days, so it is not taken. */

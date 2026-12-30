@@ -22,9 +22,6 @@ internal enum class BehaviorSection(
             FILTERS,
             QUICK_VIEW,
             LIST,
-            CATEGORIES,
-            HIDDEN_CATEGORIES,
-            SENDER_CATEGORIES,
         ),
     ),
     Sidebar("sidebar", "Sidebar", setOf(SIDEBAR, START_PAGE, LETTERS_AT_END)),
@@ -36,7 +33,16 @@ internal enum class BehaviorSection(
     Reading(
         "reading",
         "Reading",
-        setOf(MARK_READ_ON_OPEN, SHOW_QUOTES, SHOW_CHANGES, PREFETCH, FIND_DATES, DATE_MODEL),
+        setOf(
+            MARK_READ_ON_OPEN,
+            SHOW_QUOTES,
+            SHOW_CHANGES,
+            PHRASE_HIGHLIGHTS,
+            HIGHLIGHT_AMOUNT,
+            PREFETCH,
+            FIND_DATES,
+            DATE_MODEL,
+        ),
     ),
     Writing("writing", "Writing", setOf(SIGNATURE_IN_REPLIES, UNDO_SEND_SECONDS)),
     Privacy(

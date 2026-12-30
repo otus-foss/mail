@@ -15,6 +15,8 @@ import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
 import com.otusfoss.mail.core.settings.domain.AvatarBehavior
 import com.otusfoss.mail.core.settings.domain.FilterLayout
+import com.otusfoss.mail.core.settings.domain.HighlightAmount
+import com.otusfoss.mail.core.settings.domain.HighlightLength
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.core.settings.domain.InboxContents
 import com.otusfoss.mail.core.settings.domain.InboxPill
@@ -24,6 +26,7 @@ import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.domain.MailBehaviorStore
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import com.otusfoss.mail.core.settings.domain.PhotoCleaning
+import com.otusfoss.mail.core.settings.domain.PhraseHighlights
 import com.otusfoss.mail.core.settings.domain.PrivacyBehavior
 import com.otusfoss.mail.core.settings.domain.QuickViewModule
 import com.otusfoss.mail.core.settings.domain.ReadBehavior
@@ -86,7 +89,6 @@ private fun KeyValueStore.listBehavior(readLater: Boolean): ListBehavior {
         filters = decoded(FILTERS, defaults.filters, FilterLayout::decode),
         quickView = decoded(QUICK_VIEW, defaults.quickView, QuickViewModule::decode),
         layout = decoded(LIST, defaults.layout, MailListLayout::decode),
-        categories = inboxCategories(),
     )
 }
 
@@ -96,8 +98,13 @@ private fun KeyValueEditor.put(list: ListBehavior) {
     put(FILTERS, FilterLayout.encode(list.filters))
     put(QUICK_VIEW, QuickViewModule.encode(list.quickView))
     put(LIST, MailListLayout.encode(list.layout))
-    put(list.categories)
 }
+
+internal fun decodeHighlightLength(value: String?): HighlightLength? =
+    HighlightLength.entries.firstOrNull { it.storageValue == value }
+
+internal fun decodeHighlightAmount(value: String?): HighlightAmount? =
+    HighlightAmount.entries.firstOrNull { it.storageValue == value }
 
 private fun KeyValueStore.readBehavior(): ReadBehavior {
     val defaults = ReadBehavior()
@@ -113,6 +120,11 @@ private fun KeyValueStore.readBehavior(): ReadBehavior {
         imageRoute = decodeImageRoute(string(IMAGE_ROUTE)),
         findDates = flag(FIND_DATES, defaults.findDates),
         dateModel = flag(DATE_MODEL, defaults.dateModel),
+        highlights =
+            PhraseHighlights(
+                decodeHighlightLength(string(PHRASE_HIGHLIGHTS)) ?: defaults.highlights.length,
+                decodeHighlightAmount(string(HIGHLIGHT_AMOUNT)) ?: defaults.highlights.amount,
+            ),
     )
 }
 
@@ -126,6 +138,8 @@ private fun KeyValueEditor.put(read: ReadBehavior) {
     put(IMAGE_ROUTE, read.imageRoute.storageValue)
     put(FIND_DATES, read.findDates)
     put(DATE_MODEL, read.dateModel)
+    put(PHRASE_HIGHLIGHTS, read.highlights.length.storageValue)
+    put(HIGHLIGHT_AMOUNT, read.highlights.amount.storageValue)
 }
 
 private fun KeyValueStore.writeBehavior(): WriteBehavior {
@@ -145,10 +159,7 @@ private fun KeyValueEditor.put(write: WriteBehavior) {
     put(PHOTO_CLEANING, write.photoCleaning.storageValue)
 }
 
-private val RemoteImages.storageValue: String
-    get() = name.lowercase()
-
-private val BodyPrefetch.storageValue: String
+private val Enum<*>.storageValue: String
     get() = name.lowercase()
 
 /**
@@ -194,6 +205,8 @@ private const val DIRECT_ROUTE = "direct"
 private const val OTUS_ROUTE = "otus"
 private const val OWN_ROUTE = "own:"
 private const val IMAGE_ROUTE = "image_route"
+internal const val HIGHLIGHT_AMOUNT = "highlight_amount"
+internal const val PHRASE_HIGHLIGHTS = "phrase_highlights"
 
 internal const val MARK_READ_ON_OPEN = "mark_read_on_open"
 internal const val READ_LATER = "read_later"

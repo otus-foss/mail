@@ -7,12 +7,14 @@ import com.otusfoss.core.storage.KeychainTextCipher
 import com.otusfoss.core.storage.SealedMapStore
 import com.otusfoss.core.storage.UserDefaultsMap
 import com.otusfoss.mail.app.MailDeviceStores
+import com.otusfoss.mail.app.MailPickers
 import com.otusfoss.mail.app.MailPlatform
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.core.cache.MailDatabase
 import com.otusfoss.mail.core.cache.SealedMailCache
 import com.otusfoss.mail.core.cache.SqlMailCache
 import com.otusfoss.mail.core.files.FileDownloadFolder
+import com.otusfoss.mail.core.files.IosSavedFiles
 import com.otusfoss.mail.core.files.prepareDownloadRoot
 import com.otusfoss.mail.core.relay.data.IosRelayTokenStore
 import com.otusfoss.mail.core.remoteimages.data.FileRemoteImageCache
@@ -21,6 +23,7 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.storage.FileMapStore
 import com.otusfoss.mail.feature.folders.domain.ReadLaterStore
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
+import com.otusfoss.mail.feature.read.presentation.IosPagedFiles
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import platform.Foundation.NSApplicationSupportDirectory
@@ -70,12 +73,12 @@ internal fun iosMailServices(push: InstantPush?): MailServices {
         host =
             MailPlatform(
                 instantPush = push,
-                categoriesOn = { iosMailBehavior.behavior.list.categories.enabled },
                 network = IosNetworkCost(),
                 readBehavior = { iosMailBehavior.behavior.read },
                 relayTokens = IosRelayTokenStore(),
                 savedBehavior = { iosMailBehavior },
             ),
+        pickers = MailPickers(savedFiles = IosSavedFiles(), pagedFiles = IosPagedFiles()),
     )
 }
 

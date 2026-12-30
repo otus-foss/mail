@@ -40,7 +40,7 @@ internal class RouteScene(
 
     val route: ImageRoute get() = behavior.behavior.read.imageRoute
 
-    /** Picks My own relay, types [address] and [token], and taps Done. */
+    /** Picks My own relay (Selfhosted), types [address] and [token], and taps Done. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun saveRelay(
         address: String,

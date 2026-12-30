@@ -11,6 +11,7 @@ import com.otusfoss.core.settings.presentation.ContributorsState
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.datemodel.presentation.DateModelStatus
 import com.otusfoss.mail.core.dates.presentation.DateEvents
+import com.otusfoss.mail.core.dates.presentation.forgetAnswers
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.data.AvatarAddressBook
 import com.otusfoss.mail.core.messages.domain.AddressBook
@@ -25,6 +26,8 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.folders.presentation.components.folderActions
 import com.otusfoss.mail.feature.inbox.presentation.SavedViewsState
+import com.otusfoss.mail.feature.mailsettings.data.JmapDefaultCalendars
+import com.otusfoss.mail.feature.mailsettings.presentation.DefaultCalendarState
 import com.otusfoss.mail.feature.mailsettings.presentation.ImageRouteState
 import com.otusfoss.mail.feature.mailsettings.presentation.StorageState
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
@@ -93,6 +96,15 @@ internal class MailStates(
 
     /** How long each account's mail stays on the device; a shorter time trims in [work]. */
     val storage = StorageState(behavior, services::storageUse, services::trimMail, services.work)
+
+    /** Where each account's new events go, its default calendar. */
+    val defaultCalendars =
+        DefaultCalendarState(
+            JmapDefaultCalendars(services.connections),
+            services.work,
+            services.moveToasts.toasts,
+            services.dates.events::forgetAnswers,
+        )
 
     /** The newsletters page's rows, kept while the app runs. */
     val subscriptions =

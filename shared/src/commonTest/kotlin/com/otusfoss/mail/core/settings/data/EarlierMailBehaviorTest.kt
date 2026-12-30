@@ -1,7 +1,6 @@
 package com.otusfoss.mail.core.settings.data
 
 import com.otusfoss.core.storage.InMemoryKeyValueStore
-import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import kotlin.test.Test
@@ -13,8 +12,7 @@ class EarlierMailBehaviorTest {
         KeyValueMailBehaviorStore(InMemoryKeyValueStore(saved.toMap())).read()
 
     @Test
-    fun settingsSavedBeforeCategoriesAndTheMailListPageReadTheirDefaults() {
-        assertEquals(InboxCategories(), read("read_later" to true).list.categories)
+    fun settingsSavedBeforeTheMailListPageReadItsDefaults() {
         assertEquals(MailListLayout(), read("read_later" to true).list.layout)
     }
 

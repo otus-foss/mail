@@ -15,6 +15,7 @@ import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStore
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.core.jmap.push.PushSubscriptions
+import com.otusfoss.core.scheduling.CpuScheduler
 import com.otusfoss.core.settings.presentation.ContributorsState
 import com.otusfoss.core.storage.StringMapStore
 import com.otusfoss.mail.core.cache.AccountMailCache
@@ -62,8 +63,6 @@ import com.otusfoss.mail.feature.folders.domain.ReadLaterFolders
 import com.otusfoss.mail.feature.folders.domain.RuleSenderBlocks
 import com.otusfoss.mail.feature.folders.domain.SenderHistory
 import com.otusfoss.mail.feature.folders.presentation.FolderRulesState
-import com.otusfoss.mail.feature.inbox.data.CategorizedMailSource
-import com.otusfoss.mail.feature.inbox.data.CategoryRecords
 import com.otusfoss.mail.feature.inbox.data.JmapAddressBook
 import com.otusfoss.mail.feature.inbox.data.JmapMailSource
 import com.otusfoss.mail.feature.inbox.data.JmapPeopleSearch
@@ -112,7 +111,7 @@ class MailServices(
     internal val domains: PublicSuffixDomainResolver = PublicSuffixDomainResolver(),
     /** The time the screens read, which moves while Mail is in [visibility]. A test brings its own. */
     internal val clock: MailClock = MailClock(),
-    createClient: () -> JmapClient = { JmapClient() },
+    createClient: () -> JmapClient = { JmapClient(cpu = CpuScheduler.shared) },
 ) : PushServices {
     internal val nightly: NightlyUpdates get() = host.nightly
     internal val instantPush: InstantPush? get() = host.instantPush
@@ -176,11 +175,6 @@ class MailServices(
     /** The changes a notification's buttons make to one email. */
     val byIdWriter: EmailByIdWriter by lazy { JmapEmailByIdWriter(connections, changes, mailboxes) }
     internal val mail: MailSource by lazy {
-        CategorizedMailSource(folderMail, cache, CategoryRecords(::senderCategories, host.categoriesOn))
-    }
-
-    /** [mail] without the Inbox's categories, for folder pages, which show none; see docs/categories.md. */
-    internal val folderMail: MailSource by lazy {
         JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites)
     }
     internal val trackForwards: Boolean get() = host.trackForwards

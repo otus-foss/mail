@@ -14,6 +14,8 @@ import com.otusfoss.core.settings.presentation.components.SettingRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingsSectionSpec
 import com.otusfoss.core.settings.presentation.components.ToggleRowSpec
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.settings.domain.InboxPill
+import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -23,8 +25,9 @@ import com.otusfoss.mail.feature.mailsettings.presentation.inboxSummary
 
 /**
  * Settings › Mail behavior: how Mail acts, in the order the user meets it. Inbox holds what the
- * Inbox lists, its pills, and its categories, Panels the start page, the sidebar, and the filter
- * panel, then Actions, Reading, and Writing. [folderPills] are the folder pills the accounts'
+ * Inbox lists and its pills, Panels the start page, the sidebar, and the filter
+ * panel, then Actions, Reading, and Writing, with the default calendars between the last two when
+ * there are several accounts. [folderPills] are the folder pills the accounts'
  * folders can fill, [startPages] the sidebar mailboxes Mail can open on, and [rtl] names the swipes
  * by their physical direction. [reading] is what the Reading rows take from elsewhere. [moveFolders]
  * are the folders a swipe can move mail to, each with its icon color name; search, which only lists
@@ -39,20 +42,27 @@ fun mailBehaviorSettings(
     reading: ReadingSources,
     moveFolders: List<FolderOption> = emptyList(),
 ): List<SettingsSectionSpec> =
-    listOf(
-        SettingsSectionSpec("Inbox", inboxRows(state, folderPills)),
+    listOfNotNull(
+        SettingsSectionSpec("Inbox", inboxRows(state, folderPills, startPages)),
         SettingsSectionSpec("Panels", panelRows(state, startPages, pages)),
         SettingsSectionSpec("Actions", actionRows(state, rtl, moveFolders, pages.actionBar)),
         SettingsSectionSpec("Reading", readingRows(state, reading)),
+        reading.calendars.section,
         SettingsSectionSpec("Writing", writingRows(state, pages)),
     )
 
-/** What the Inbox lists, the inbox pills, and its categories, each in a sheet, and Read later. */
+/** What the Inbox lists and the inbox pills, each in a sheet, and Read later. */
 private fun inboxRows(
     state: MailBehaviorState,
     folderPills: List<FolderPillOption>,
+    startPages: List<SidebarPinOption>,
 ): List<SettingRowSpec> {
     val behavior = state.behavior
+    val views =
+        startPages.mapNotNull { option ->
+            (option.pin as? SidebarPin.View)?.let { InboxPill.View(it.id) to option.title }
+        }
+    val pills = InboxPills(behavior.list.pills, folderPills, views = views.toMap())
     return listOf(
         ChoiceRowSpec(
             "Inbox shows",
@@ -63,19 +73,11 @@ private fun inboxRows(
         ),
         ChoiceRowSpec(
             "Pills",
-            shownCount(InboxPills(behavior.list.pills, folderPills).shown.size),
-            { PillsSheet(state, folderPills, it) },
+            shownCount(pills.shown.size),
+            { PillsSheet(state, pills, it) },
             icon = Res.drawable.symbol_filter_list,
-            description = "Filters and folders above your mail",
-            keywords = listOf("Chips", "Tabs"),
-        ),
-        ChoiceRowSpec(
-            "Categories",
-            categoriesSummary(behavior.list.categories),
-            { CategoriesSheet(state, it) },
-            icon = Res.drawable.symbol_label,
-            description = "Primary, Transactions, Notifications, and Newsletters",
-            keywords = listOf("Primary", "Transactions", "Notifications", "Newsletters", "Promotions", "Sort"),
+            description = if (views.isEmpty()) "Filters and folders above your mail" else "Filters, views and folders",
+            keywords = listOf("Chips", "Tabs", "Views", "Shortcuts"),
         ),
         ToggleRowSpec(
             "Read later",
@@ -89,15 +91,14 @@ private fun inboxRows(
 }
 
 @Composable
-private fun PillsSheet(
+internal fun PillsSheet(
     state: MailBehaviorState,
-    folderPills: List<FolderPillOption>,
+    pills: InboxPills,
     onDismiss: () -> Unit,
 ) {
     InboxPillsSheet(
-        state.behavior.list.pills,
-        folderPills,
-        onApply = { pills -> state.updateList { it.copy(pills = pills) } },
+        pills,
+        onApply = { chosen -> state.updateList { it.copy(pills = chosen) } },
         onDismiss = onDismiss,
     )
 }

@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.accounts.domain.ConnectedAccount
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.files.AttachmentFiles
 import com.otusfoss.mail.core.files.FileExport
 import com.otusfoss.mail.core.files.UploadException
@@ -24,7 +26,6 @@ import com.otusfoss.mail.core.settingsfile.domain.import
 import com.otusfoss.mail.core.settingsfile.domain.readSettingsFile
 import com.otusfoss.mail.core.settingsfile.domain.suggestedLogins
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
@@ -55,7 +56,7 @@ class SettingsFileState(
     private val dialogs: SettingsFileDialogs,
     private val scope: CoroutineScope,
     private val notify: (String) -> Unit,
-    private val parsing: CoroutineContext = Dispatchers.Default,
+    private val parsing: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
 ) {
     /** What the import sheet shows; null while it is closed. */
     var step: SettingsImport? by mutableStateOf(null)
