@@ -2,6 +2,8 @@ package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
+import com.otusfoss.mail.core.cache.MailCache
+import com.otusfoss.mail.core.categories.domain.CategoryVerdict
 import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.mail.EmailAddress
 import com.otusfoss.mail.core.mail.EmailBodyPart
@@ -42,10 +44,19 @@ class CategoryRecordsTest {
         enabled: Boolean = true,
     ) = CategoryRecords({ senders }, { enabled }, EmptyCoroutineContext)
 
+    /** The verdicts of [emails], which the cache holds. */
+    private suspend fun CategoryRecords.verdictsOf(
+        vararg emails: EmailObject,
+        verified: Set<String> = emptySet(),
+    ): Map<String, CategoryVerdict> {
+        cache.write(LOGIN) { emails.forEach { putObject(CacheKind.Email, it.id, EmailObject.serializer(), it) } }
+        return verdicts(cache, LOGIN, emails.map { it.id }, verified)
+    }
+
     @Test
     fun verdictsAreSavedBesideTheEmail() =
         runTest {
-            val verdicts = records().verdicts(cache, LOGIN, listOf(sale, receipt))
+            val verdicts = records().verdictsOf(sale, receipt)
             assertEquals(MailCategory.Newsletters, verdicts["e1"]?.category)
             val automated = verdicts["e2"]?.category
             assertEquals(MailCategory.Notifications, automated, "orders@ is automated, and the subject names no order")
@@ -56,9 +67,9 @@ class CategoryRecordsTest {
     @Test
     fun aNewSenderListClassifiesAgain() =
         runTest {
-            records().verdicts(cache, LOGIN, listOf(receipt))
+            records().verdictsOf(receipt)
             val listed = SenderDirectory.parse("version 2\ntransactions shop.example")
-            val again = records(listed).verdicts(cache, LOGIN, listOf(receipt), verified = setOf("e2"))
+            val again = records(listed).verdictsOf(receipt, verified = setOf("e2"))
             assertEquals(MailCategory.Transactions, again["e2"]?.category)
             assertEquals("$CLASSIFIER_VERSION.2", again["e2"]?.version)
         }
@@ -68,7 +79,7 @@ class CategoryRecordsTest {
         runTest {
             val unknown = StoredCategory("$CLASSIFIER_VERSION.0", "forums")
             cache.write(LOGIN) { putObject(CacheKind.Category, "e1", StoredCategory.serializer(), unknown) }
-            assertEquals(MailCategory.Newsletters, records().verdicts(cache, LOGIN, listOf(sale))["e1"]?.category)
+            assertEquals(MailCategory.Newsletters, records().verdictsOf(sale)["e1"]?.category)
         }
 
     @Test
@@ -83,7 +94,7 @@ class CategoryRecordsTest {
                     bodyValues = mapOf("1" to EmailBodyValue(markup)),
                 )
             cache.write(LOGIN) { putObject(CacheKind.Body, "e2", EmailObject.serializer(), body) }
-            val verdict = records().verdicts(cache, LOGIN, listOf(receipt))["e2"]
+            val verdict = records().verdictsOf(receipt)["e2"]
             assertEquals(MailCategory.Transactions, verdict?.category)
         }
 
@@ -91,7 +102,7 @@ class CategoryRecordsTest {
     fun aListedSenderCountsOnlyAfterADmarcPass() =
         runTest {
             val listed = records(SenderDirectory.parse("version 2\ntransactions shop.example"))
-            val spoofed = listed.verdicts(cache, LOGIN, listOf(receipt))["e2"]
+            val spoofed = listed.verdictsOf(receipt)["e2"]
             assertEquals(MailCategory.Notifications, spoofed?.category, "Without DMARC orders@ is only automated")
         }
 
@@ -99,7 +110,7 @@ class CategoryRecordsTest {
     fun aVerdictStaysPutWhileMailRuns() =
         runTest {
             val running = records()
-            assertEquals(MailCategory.Notifications, running.verdicts(cache, LOGIN, listOf(receipt))["e2"]?.category)
+            assertEquals(MailCategory.Notifications, running.verdictsOf(receipt)["e2"]?.category)
             val markup = """<script type="application/ld+json">{"@type": "Order"}</script>"""
             val body =
                 EmailObject(
@@ -112,16 +123,36 @@ class CategoryRecordsTest {
                 putObject(CacheKind.Body, "e2", EmailObject.serializer(), body)
                 remove(CacheKind.Category, listOf("e2"))
             }
-            val opened = running.verdicts(cache, LOGIN, listOf(receipt))["e2"]
+            val opened = running.verdictsOf(receipt)["e2"]
             assertEquals(MailCategory.Notifications, opened?.category, "Opening a message does not move it")
-            val nextStart = records().verdicts(cache, LOGIN, listOf(receipt))["e2"]
+            val nextStart = records().verdictsOf(receipt)["e2"]
             assertEquals(MailCategory.Transactions, nextStart?.category)
+        }
+
+    @Test
+    fun anEmailWithAVerdictIsNotReadAgain() =
+        runTest {
+            val running = records()
+            running.verdictsOf(sale)
+            val reads = mutableListOf<CacheKind>()
+            val watched =
+                object : MailCache by cache {
+                    override suspend fun read(
+                        loginId: String,
+                        kind: CacheKind,
+                        ids: Collection<String>,
+                    ) = cache.read(loginId, kind, ids).also { if (ids.isNotEmpty()) reads += kind }
+                }
+            assertEquals(setOf("e1"), running.verdicts(watched, LOGIN, listOf("e1")).keys)
+            assertEquals(emptyList(), reads, "The running app knows the verdict")
+            assertEquals(setOf("e1"), records().verdicts(watched, LOGIN, listOf("e1")).keys)
+            assertEquals(listOf(CacheKind.Category), reads, "The next start reads only the saved verdict")
         }
 
     @Test
     fun nothingIsClassifiedWhileCategoriesAreOff() =
         runTest {
-            assertEquals(emptyMap(), records(enabled = false).verdicts(cache, LOGIN, listOf(sale)))
+            assertEquals(emptyMap(), records(enabled = false).verdictsOf(sale))
             assertEquals(emptyMap(), cache.read(LOGIN, CacheKind.Category, listOf("e1")))
         }
 

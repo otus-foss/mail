@@ -1,15 +1,10 @@
 package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginStoreException
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.MailCache
-import com.otusfoss.mail.core.cache.withAccount
-import com.otusfoss.mail.core.mail.mailAccount
-import com.otusfoss.mail.core.mail.toMailFailure
-import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.ListingPage
@@ -18,8 +13,12 @@ import com.otusfoss.mail.core.messages.data.WaitingMail
 import com.otusfoss.mail.core.messages.data.merged
 import com.otusfoss.mail.core.messages.data.mergedByThread
 import com.otusfoss.mail.core.messages.data.receivedAt
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.TypeFacet
+import com.otusfoss.mail.core.messages.domain.WaitingDraft
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
+import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.InboxStorage
 import com.otusfoss.mail.feature.inbox.domain.InboxStorageException
@@ -33,7 +32,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 /**
  * Loads all or named mailboxes of each login, or chosen folders, through [cache]: a load brings the
@@ -56,29 +54,37 @@ class JmapMailSource(
     private val sites: ServerSites = ServerSites { null },
 ) : MailSource {
     private val clock: Clock = Clock.System
+    private val lengths = ListLengths(limit)
+    private val sync = JmapMailSync(connections, cache, waiting, mailboxes, lengths, zone, clock)
     private val counts = JmapMailCounts(connections, mailboxes, zone, clock)
+    private val finder = JmapMailSearch(connections, cache, waiting, mailboxes, zone, sites, clock)
+    private val rows = JmapMailRows(connections, cache, waiting, mailboxes, zone, sites, lengths)
+
+    override val accountCount: suspend (MailScope) -> Int = { connections.loginsReading(it).size }
 
     override suspend fun messages(scope: MailScope): InboxSnapshot = messages(scope, MailQuery())
 
     override suspend fun messages(
         scope: MailScope,
         query: MailQuery,
-    ): InboxSnapshot = load(scope, query, refreshDrafts = true) { refresh(it) }
+    ): InboxSnapshot = load(scope, query, nextPage = false)
 
     override suspend fun more(
         scope: MailScope,
         query: MailQuery,
-    ): InboxSnapshot = load(scope, query, refreshDrafts = false) { more(it) }
+    ): InboxSnapshot = load(scope, query, nextPage = true)
 
     override suspend fun count(
         scope: MailScope,
         query: MailQuery,
     ): Long? {
-        if (query.filters.clientOnly) return deviceCount(scope, query)
-        val total = counts.count(selected(scope), scope, query)
+        val logins = connections.loginsReading(scope)
+        val onDevice = suspend { cacheErrors { rows.count(logins, scope, query, clock.now()) } }
+        if (query.filters.clientOnly) return onDevice()
+        val total = counts.count(logins, scope, query)
         // A server that ignores `header` conditions finds no newsletters, so the device counts them; see cachedPages.
         val newsletters = TypeFacet.Newsletters in query.filters.types
-        return if (total == 0L && newsletters) deviceCount(scope, query) ?: total else total
+        return if (total == 0L && newsletters) onDevice() ?: total else total
     }
 
     override suspend fun cached(
@@ -86,150 +92,87 @@ class JmapMailSource(
         query: MailQuery,
     ): InboxSnapshot =
         cacheErrors {
-            snapshot(selected(scope), scope, query, clock.now(), unavailable = emptyList()) { sites.known(it.id) }
+            rows.listed(connections.loginsReading(scope), scope, query, clock.now(), whole = sync.isWhole(scope, query))
         }
 
-    private suspend fun selected(scope: MailScope): List<JmapLogin> =
-        try {
-            connections.savedLogins()
-        } catch (error: LoginStoreException) {
-            throw InboxStorageException(error)
-        }.filter { scope.reads(it.id) }
+    override fun showWhole(
+        scope: MailScope,
+        query: MailQuery,
+        on: Boolean,
+    ) = sync.showWhole(scope, query, on)
 
-    /** Runs [sync] for each login [scope] reads, then reads the lists from the cache. */
+    override fun narrowed(
+        shown: List<MailMessage>,
+        query: MailQuery,
+    ): List<MailMessage>? = shown.narrowedTo(query, clock.now(), zone())
+
+    override suspend fun search(
+        scope: MailScope,
+        query: MailQuery,
+        search: InboxSearch,
+        limit: Int,
+    ): InboxSnapshot =
+        cacheErrors {
+            finder.find(connections.loginsReading(scope), ServerSearch(scope, query, search, limit))
+        }
+
+    override suspend fun rowsOf(
+        mails: Set<MessageKey>,
+        cached: Boolean,
+        listed: Boolean,
+    ): InboxSnapshot = cacheErrors { rows.of(connections.loginsReading(MailScope.AllMail), mails, cached, listed) }
+
+    /** Refreshes each login [scope] reads, or loads its [nextPage], then reads the lists from the cache. */
     private suspend fun load(
         scope: MailScope,
         query: MailQuery,
-        refreshDrafts: Boolean,
-        sync: suspend MailAccountLists.(ListingsOf) -> Unit,
+        nextPage: Boolean,
     ): InboxSnapshot =
         cacheErrors {
-            val selected = selected(scope)
+            val selected = connections.loginsReading(scope)
             val now = clock.now()
             val failures =
                 coroutineScope {
                     selected
                         .map { login ->
-                            async { syncLogin(login, scope, query, now, refreshDrafts, sync) }
+                            async { sync.bring(login, scope, query, now, nextPage) }
                         }.awaitAll()
                 }
-            snapshot(selected, scope, query, now, failures.filterNotNull(), sites::find)
+            rows.listed(selected, scope, query, now, failures.filterNotNull(), siteOf = sites::find)
         }
-
-    /** Why [login] could not be brought up to date, or null when it was or the query reads none of it. */
-    private suspend fun syncLogin(
-        login: JmapLogin,
-        scope: MailScope,
-        query: MailQuery,
-        now: Instant,
-        refreshDrafts: Boolean,
-        sync: suspend MailAccountLists.(ListingsOf) -> Unit,
-    ): UnavailableAccount? {
-        val conditions = emailConditions(query, login.id, now, zone()) ?: return null
-        return try {
-            cache.withAccount(login.id) { accountCache ->
-                val lists =
-                    MailAccountLists(connections.mailAccount(login), mailboxes, accountCache, limit) {
-                        clock.now().toEpochMilliseconds()
-                    }
-                val waitingBefore = waiting.draftIds(login.id)
-                waiting.drafts?.flush(login.id)
-                val draftsFlushed =
-                    refreshDrafts && waitingBefore.isNotEmpty() &&
-                        (waitingBefore - waiting.draftIds(login.id)).isNotEmpty()
-                waiting.changes.syncing(login.id) {
-                    lists.sync { folders ->
-                        val requested = scope.listingQueries(folders, login.id, query, conditions)
-                        if (draftsFlushed) {
-                            (requested + DRAFTS_SCOPE.listingQueries(folders, login.id, MailQuery(), emptyList()))
-                                .distinctBy { it.key }
-                        } else {
-                            requested
-                        }
-                    }
-                }
-                null
-            }
-        } catch (error: JmapException) {
-            UnavailableAccount(login.name, error.toMailFailure(), cache.syncedAt(login.id))
-        }
-    }
-
-    /**
-     * The cached rows of every selected login, merged so no list shows rows past where another
-     * list with more stops. A thread can be in several chosen mailboxes; it is listed once, with
-     * all of their emails.
-     */
-    private suspend fun snapshot(
-        selected: List<JmapLogin>,
-        scope: MailScope,
-        query: MailQuery,
-        now: Instant,
-        unavailable: List<UnavailableAccount>,
-        siteOf: suspend (JmapLogin) -> String,
-    ): InboxSnapshot {
-        val local = zone()
-        val pages =
-            coroutineScope {
-                selected
-                    .map { login -> async { cachedPages(login, scope, query, now, local, siteOf) } }
-                    .awaitAll()
-                    .flatten()
-            }
-        // Merging every loaded row is list-sized work, kept off the UI thread that asks for it.
-        return withContext(Dispatchers.Default) {
-            val merged = pages.merged(query.filters.sort) { it.receivedAt }
-            val messages =
-                merged.rows
-                    .map { it.message }
-                    .groupBy { it.location.accountId }
-                    .values
-                    .flatMap { it.mergedByThread() }
-                    .filter(query.filters::keepsLoaded)
-            InboxSnapshot(messages, unavailable, merged.hasMore, selected.count { query.reads(it.id) })
-        }
-    }
-
-    /** [login]'s cached pages for [query]; none when the query reads none of its mail. */
-    private suspend fun cachedPages(
-        login: JmapLogin,
-        scope: MailScope,
-        query: MailQuery,
-        now: Instant,
-        zone: TimeZone,
-        siteOf: suspend (JmapLogin) -> String,
-    ): List<ListingPage<ListedRow>> {
-        val folders = mailboxes.cached(login.id)
-        val site = siteOf(login)
-        val drafts =
-            waiting.drafts
-                ?.list
-                ?.waiting(login.id)
-                .orEmpty()
-        return cache.withAccount(login.id) { kept ->
-            kept.cachedPages(login, folders, scope, query, CachedView(now, zone, site), drafts)
-        }
-    }
 
     private companion object {
         const val DEFAULT_LIMIT = 50
-        val DRAFTS_SCOPE = MailScope.Role(MailboxRole.Drafts)
     }
 }
 
 /**
- * The mail on the device for a choice the server cannot tell. With none of it there, the device
- * may just not have loaded it, so the count stays unknown rather than 0.
+ * These pages as one list in [query]'s order, with one row per thread. Merging every loaded row is
+ * list-sized work, kept off the UI thread that asks for it.
  */
-private suspend fun JmapMailSource.deviceCount(
-    scope: MailScope,
+internal suspend fun List<ListingPage<ListedRow>>.toSnapshot(
     query: MailQuery,
-): Long? =
-    cached(scope, query)
-        .messages
-        .size
-        .takeIf { it > 0 }
-        ?.toLong()
+    unavailable: List<UnavailableAccount>,
+    accounts: Int,
+): InboxSnapshot =
+    withContext(Dispatchers.Default) {
+        val merged = merged(query.filters.sort) { it.receivedAt }
+        val messages =
+            merged.rows
+                .map { it.message }
+                .groupBy { it.location.accountId }
+                .values
+                .flatMap { it.mergedByThread() }
+                .filter(query.filters::keepsLoaded)
+        InboxSnapshot(messages, unavailable, merged.hasMore, accounts)
+    }
+
+private suspend fun JmapConnections.loginsReading(scope: MailScope): List<JmapLogin> =
+    try {
+        savedLogins()
+    } catch (error: LoginStoreException) {
+        throw InboxStorageException(error)
+    }.filter { scope.reads(it.id) }
 
 internal suspend fun <T> cacheErrors(operation: suspend () -> T): T =
     try {
@@ -238,10 +181,9 @@ internal suspend fun <T> cacheErrors(operation: suspend () -> T): T =
         throw InboxStorageException(error, InboxStorage.Cache)
     }
 
-private suspend fun WaitingMail.draftIds(loginId: String): Set<String> =
+/** The drafts of [loginId] that wait on the device. */
+internal suspend fun WaitingMail.draftsOf(loginId: String): List<WaitingDraft> =
     drafts
         ?.list
         ?.waiting(loginId)
         .orEmpty()
-        .map { it.id }
-        .toSet()

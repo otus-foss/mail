@@ -8,12 +8,16 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFlag
 import com.otusfoss.mail.core.messages.domain.ThreadMember
+import com.otusfoss.mail.core.messages.domain.memberMailboxes
+import com.otusfoss.mail.core.messages.domain.threadMailboxes
+import com.otusfoss.mail.core.messages.domain.withMailboxes
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class ConversationsTest {
     private val grace = EmailAddress("Grace Hopper", "grace@example.org")
@@ -66,6 +70,13 @@ class ConversationsTest {
         assertFalse(onlySent.conversation!!.exchanged, "Nobody answered the user yet")
         val onlyReceived = row(first, listOf(first, second), rowView = withSent)
         assertFalse(onlyReceived.conversation!!.exchanged, "The user never wrote")
+    }
+
+    @Test
+    fun aRowKeepsTheMomentItsOwnEmailArrived() {
+        val message = row(second, listOf(first, second, reply))
+
+        assertEquals(Instant.parse("2026-10-03T09:30:00Z"), message.arrived, "Not the newer reply's")
     }
 
     @Test
@@ -130,10 +141,79 @@ class ConversationsTest {
     }
 
     @Test
+    fun aRowKnowsEveryEmailOfItsThread() {
+        val message = row(second, listOf(first, second, reply, deleted))
+        assertEquals(listOf("e2", "e1"), message.conversation!!.members.map { it.emailId }, "Actions stay on these")
+        assertEquals(listOf("e5", "e3", "e2", "e1"), message.threadMailboxes.keys.toList(), "Newest first")
+        assertEquals(setOf("trash"), message.threadMailboxes["e5"])
+    }
+
+    @Test
+    fun mergedRowsKeepEveryEmailNewestFirst() {
+        val inbox = row(second, listOf(first, second))
+        val sent = row(reply, listOf(first, reply), mailbox = "sent")
+        val merged = listOf(inbox, sent).mergedByThread().single()
+        assertEquals(listOf("e3", "e2", "e1"), merged.threadMailboxes.keys.toList())
+    }
+
+    @Test
+    fun aFolderChangeMovesTheThreadsEmailsToo() {
+        val message = row(second, listOf(first, second, reply))
+        val moved = message.withMailboxes(mapOf("e2" to setOf("archive"), "e3" to setOf("trash")))
+        assertEquals(setOf("archive"), moved.threadMailboxes["e2"])
+        assertEquals(setOf("trash"), moved.threadMailboxes["e3"], "An email outside the row's own too")
+        assertEquals(setOf("inbox"), moved.threadMailboxes["e1"])
+    }
+
+    @Test
+    fun aFolderChangeKeepsTheFoldersOfTheThreadsOtherMail() {
+        val message = row(second, listOf(first, second, reply))
+        val moved = message.withMailboxes(message.memberMailboxes.mapValues { setOf("archive") })
+        assertEquals(setOf("archive", "sent"), moved.location.mailboxIds)
+    }
+
+    @Test
     fun aMessageWithoutConversationIsListedOnce() {
         val plain = first.toMessage(MailLocation("Inbox", "Ada", "ada", mailboxId = "inbox"), TimeZone.UTC)
         val merged = listOf(plain, plain.copy(location = plain.location.copy(mailboxId = "label"))).mergedByThread()
         assertEquals("inbox", merged.single().location.mailboxId, "The first stays")
         assertNull(merged.single().conversation)
+    }
+
+    private val adasView =
+        ThreadView(
+            shown = setOf("inbox"),
+            trashAndJunk = emptySet(),
+            sent = setOf("sent"),
+            own = setOf("ada@example.org"),
+        )
+
+    @Test
+    fun anAutomaticReplyLeavesTheThreadWaitingForThePerson() {
+        val away = second.copy(id = "e6", receivedAt = "2026-10-05T09:30:00Z", autoSubmitted = "auto-replied")
+        val conversation = row(away, listOf(first, reply, away), rowView = adasView).conversation!!
+        assertTrue(conversation.awaitingReply, "Grace has not answered, only her out-of-office note")
+        assertFalse(conversation.needsMyReply)
+        assertEquals("2026-10-05", conversation.last.received.date, "The note still dates the row")
+    }
+
+    @Test
+    fun theUsersOwnAutomaticReplyIsNoAnswer() {
+        val away = reply.copy(autoSubmitted = "auto-replied")
+        val conversation = row(first, listOf(first, away), rowView = adasView).conversation!!
+        assertTrue(conversation.needsMyReply)
+        assertFalse(conversation.awaitingReply)
+    }
+
+    @Test
+    fun aThreadOfOnlyAutomaticMailNeedsNoReply() {
+        val notice = first.copy(autoSubmitted = "auto-generated")
+        assertTrue(
+            row(first, listOf(first), rowView = adasView).conversation!!.needsMyReply,
+            "Grace wrote this herself",
+        )
+        val conversation = row(notice, listOf(notice), rowView = adasView).conversation!!
+        assertFalse(conversation.needsMyReply)
+        assertFalse(conversation.awaitingReply)
     }
 }

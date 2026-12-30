@@ -36,7 +36,8 @@ sealed interface FilterCount {
  * the last change, cancelling a count still running. The counter gets the mail scope a search
  * counts in, or null for the page's own.
  * [onApplied] hears every new applied value, so the page can load it and keep it. [senders] and
- * [recipients] search people for the panel's From and To lines with [findPeople].
+ * [recipients] search people for the panel's From and To lines with [findPeople]. Reset returns to
+ * [home]: no filters, or a saved view's own.
  */
 class InboxFilterState(
     applied: InboxFilters = InboxFilters(),
@@ -44,6 +45,7 @@ class InboxFilterState(
     private val counter: suspend (InboxFilters, MailScope?) -> Long? = { _, _ -> null },
     private val onApplied: (InboxFilters) -> Unit = {},
     findPeople: suspend (PeopleField, String) -> List<FoundPerson> = { _, _ -> emptyList() },
+    val home: InboxFilters = InboxFilters(),
 ) {
     var applied by mutableStateOf(applied)
         private set
@@ -93,7 +95,7 @@ class InboxFilterState(
         recipients.clear()
     }
 
-    fun reset() = edit { InboxFilters() }
+    fun reset() = edit { home }
 
     fun edit(transform: (InboxFilters) -> InboxFilters) {
         val current = draft ?: return

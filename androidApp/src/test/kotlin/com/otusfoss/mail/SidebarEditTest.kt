@@ -73,14 +73,14 @@ class SidebarEditTest {
         closeChoice()
         compose.onNodeWithText("ada@example.org").assertIsDisplayed()
         compose.onNodeWithText("Ada").assertIsDisplayed()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         // The one message has no To or Cc and another sender, so it does not involve the address.
         compose.onNodeWithText("Welcome").assertDoesNotExist()
         compose.onNodeWithContentDescription("Open navigation").performClick()
         openScopeSheet()
         row("All mail").performClick()
         closeChoice()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.waitForNode(hasText("Welcome"))
     }
 
@@ -144,9 +144,9 @@ class SidebarEditTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onAllNodes(hasText("Receipts") and isSelectable()).assertCountEquals(1)
-        compose.onAllNodes(hasContentDescription("Receipts, 2") and isSelectable()).assertCountEquals(1)
-        compose.onAllNodes(hasContentDescription("Inbox", substring = true) and isSelectable()).assertCountEquals(0)
+        // Once pinned, and once in the folder tree.
+        compose.onAllNodes(hasText("Receipts") and hasText("2") and isSelectable()).assertCountEquals(2)
+        compose.onAllNodes(hasText("Inbox") and isSelectable()).assertCountEquals(0)
     }
 
     @Test
@@ -169,7 +169,7 @@ class SidebarEditTest {
     }
 
     private fun closeChoice() {
-        compose.onNodeWithContentDescription("Done").performClick()
-        compose.waitForNoNode(hasContentDescription("Done"))
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForNoNode(hasText("Done"))
     }
 }

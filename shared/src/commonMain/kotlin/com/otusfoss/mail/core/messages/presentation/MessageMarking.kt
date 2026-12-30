@@ -13,8 +13,8 @@ import kotlinx.coroutines.async
  * goes to the server together, with an Undo toast that sets each message back as it was. Messages
  * the server refuses go back as they were, and a toast offers to retry just those. Undo and Retry
  * run in the toasts' work, which outlives the activity, so they still reach the server after a
- * rotation, and then reload the screen on show. The save itself runs in the [edits]' scope, the
- * screen's, which a rotation can cancel; Undo then sets back every message it was changing.
+ * theme change, and then reload the screen on show. The save itself runs in the [edits]' scope, the
+ * screen's, which a theme change can cancel; Undo then sets back every message it was changing.
  */
 internal class MessageMarking(
     private val edits: MailEdits,

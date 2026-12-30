@@ -5,30 +5,26 @@ import com.otusfoss.core.avatar.generatedAvatar
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.mail.inbox.components.CompactRowText
 import com.otusfoss.core.designsystem.mail.inbox.components.CountPlacement
-import com.otusfoss.core.designsystem.mail.inbox.components.RowFolderIcon
+import com.otusfoss.core.designsystem.mail.inbox.components.RowEnd
 import com.otusfoss.core.designsystem.mail.inbox.components.RowLine
 import com.otusfoss.core.designsystem.mail.inbox.components.RowMark
-import com.otusfoss.core.designsystem.mail.inbox.components.RowTextPart
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_inbox
-import com.otusfoss.core.designsystem.resources.symbol_reply
 import com.otusfoss.core.designsystem.shared.rows.components.EntrySize
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
-import com.otusfoss.mail.core.codes.domain.CodeMail
 import com.otusfoss.mail.core.codes.domain.SignInCode
-import com.otusfoss.mail.core.codes.domain.findSignInCode
+import com.otusfoss.mail.core.codes.domain.previewCode
+import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.FolderKind
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.RowFolder
 import com.otusfoss.mail.core.messages.domain.SenderLine
-import com.otusfoss.mail.core.messages.domain.lastReceived
 import com.otusfoss.mail.core.messages.domain.receivedOn
 import com.otusfoss.mail.core.messages.domain.senderLine
 import com.otusfoss.mail.core.messages.domain.threadSubject
 import com.otusfoss.mail.core.messages.presentation.avatar
-import com.otusfoss.mail.core.messages.presentation.listDateLabel
 import com.otusfoss.mail.core.settings.domain.ListOrder
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import com.otusfoss.mail.core.settings.domain.PreviewLines
@@ -51,10 +47,10 @@ data class RowLook(
     val trackForwards: Boolean = false,
     val cachedShipment: ShipmentLookup? = null,
     val inboxShipments: Map<String, Shipment?> = emptyMap(),
+    val codeEnds: CodeEnds = CodeEnds(),
+    /** The date pills of the rows; null where rows show none, as in a preview. */
+    val dates: RowDates? = null,
 ) {
-    internal fun previewCode(message: MailMessage) =
-        findSignInCode(CodeMail(message.subject, listOf(message.preview.ifBlank { message.body })))
-
     internal fun previewShipment(
         message: MailMessage,
         code: SignInCode?,
@@ -76,10 +72,11 @@ data class RowLook(
 }
 
 /**
- * One conversation row, worked out before composition so scrolling only draws. [read] rows step
- * back unless they are selected. [size] is how tall the row is. [badge] is the address the
- * conversation came to, shown only when the list mixes addresses. [code] is the one-time code its
- * subject and preview give.
+ * One conversation row as its list draws it. [read] rows step back unless they are selected. [size]
+ * is how tall the row is. [badge] is the address the conversation came to, shown only when the list
+ * mixes addresses. [code] is the one-time code its subject and preview give, and [codeEnds] says
+ * while drawing whether the row still offers it. [dates] give the row's date pill while drawing,
+ * since they change on their own.
  */
 data class ConversationRowModel(
     val text: CompactRowText,
@@ -87,31 +84,28 @@ data class ConversationRowModel(
     val badge: ResolvedAvatar?,
     val size: EntrySize,
     val code: SignInCode? = null,
+    val codeEnds: CodeEnds = CodeEnds(),
     val shipment: Shipment? = null,
     val cachedShipment: ShipmentLookup? = null,
+    val dates: RowDates? = null,
 )
 
 /**
- * Each of [messages]' rows by message id, with the badge of the address each came to when
- * [mixed], by default when they came to several of the user's addresses.
+ * [message]'s row, with the badge of the address it came to when the list is [mixed]. Finding codes
+ * and parcels takes the most time, so a list works a row out when it shows, not for all its mail.
  */
-fun conversationRows(
-    messages: List<MailMessage>,
+fun conversationRow(
+    message: MailMessage,
     look: RowLook,
     dateFormatter: DateFormatter,
     today: LocalDate,
-    mixed: Boolean = mixesAddresses(messages, look.own),
-): Map<String, ConversationRowModel> {
-    val receivedOn = messages.associate { it.id to it.receivedOn(look.own) }
-    return messages.associate { message ->
-        message.id to
-            message.rowModel(
-                look,
-                receivedOn[message.id]?.takeIf { mixed },
-                dateFormatter.listDateLabel(message.lastReceived, today, look.layout),
-            )
-    }
-}
+    mixed: Boolean,
+): ConversationRowModel =
+    message.rowModel(
+        look,
+        message.receivedOn(look.own).takeIf { mixed },
+        message.dateLabel(look.layout, dateFormatter, today),
+    )
 
 /** Whether [messages] came to more than one of the user's addresses, so their rows say which. */
 fun mixesAddresses(
@@ -130,23 +124,18 @@ private fun MailMessage.rowModel(
 ): ConversationRowModel {
     val layout = look.layout
     val people = senderLine(look.own)
-    val shownSubject = threadSubject(subject).ifBlank { NO_SUBJECT }
     val count = conversation?.messageCount?.takeIf { it >= 2 }
     val shownFolders = if (layout.folderIcons) labels.filterNot { it.readLater } else emptyList()
-    val subjectLine = RowLine(listOf(RowTextPart(shownSubject)))
-    val peopleLine = people.toLine()
+    val subjectLine = RowLine(shownSubject)
+    val peopleLine = awaitedLine ?: people.toLine()
     val previewText = preview.ifBlank { body }
-    val rowMarks = marks(people)
     val text =
         CompactRowText(
             first = if (layout.order == ListOrder.SenderFirst && layout.showSender) peopleLine else subjectLine,
-            second =
-                when {
-                    !layout.showSender -> RowLine(listOf(RowTextPart(previewText)))
-                    layout.order == ListOrder.SenderFirst -> subjectLine
-                    else -> peopleLine
-                },
+            second = secondLine(layout, subjectLine, peopleLine, previewText),
             trailing = date,
+            // The date is why the row is here, so it leads, also once read.
+            trailingLeads = showsDate,
             count = count?.toString(),
             countPlacement =
                 when {
@@ -154,15 +143,13 @@ private fun MailMessage.rowModel(
                     layout.order == ListOrder.SenderFirst -> CountPlacement.AfterSecond
                     else -> CountPlacement.AfterFirst
                 },
-            marks = rowMarks,
-            folders = shownFolders.take(MAX_FOLDERS).map { it.icon() },
-            moreFolders = (shownFolders.size - MAX_FOLDERS).coerceAtLeast(0),
+            end = end(shownFolders),
             preview = previewText,
             previewLines = if (layout.showSender) layout.preview.lines else 0,
-            description = description(shownSubject, count, people, date, rowMarks, shownFolders, receivedOn),
+            description = description(shownSubject, count, people, date, shownFolders, receivedOn),
             stateLabel = if (attributes.unread) "Unread" else "Read",
         )
-    val code = look.previewCode(this)
+    val code = previewCode()
     val shipment = look.previewShipment(this, code)
     return ConversationRowModel(
         text,
@@ -174,71 +161,72 @@ private fun MailMessage.rowModel(
                     ?: ResolvedAvatar(generatedAvatar(location.account, it))
             },
         code = code,
+        codeEnds = look.codeEnds,
         shipment = shipment,
         cachedShipment = look.bodyLookup(this, code),
+        // A row that names its date where the arrival date stands needs no pill for it.
+        dates = look.dates.takeUnless { showsDate },
     )
 }
 
-private fun MailMessage.marks(people: SenderLine): List<RowMark> =
+/**
+ * The one thing that ends the row, the most useful first: an invitation, what the user marked, files,
+ * then a folder. A mail that came back already says why before its people. A code or a parcel takes the
+ * place of any of them.
+ */
+private fun MailMessage.end(folders: List<RowFolder>): RowEnd? =
+    when {
+        returnedLine != null -> null
+        invites -> RowEnd.Mark(RowMark.Invite)
+        attributes.flagged -> RowEnd.Mark(RowMark.Flagged)
+        readLater -> RowEnd.Mark(RowMark.ReadLater)
+        attributes.hasAttachment -> RowEnd.Mark(RowMark.Attachment)
+        else -> folders.firstOrNull()?.icon()
+    }
+
+private val MailMessage.invites: Boolean get() = conversation?.invite ?: attributes.invite
+private val MailMessage.readLater: Boolean get() = labels.any { it.readLater }
+
+private fun MailMessage.spokenMarks(people: SenderLine): List<String> =
     listOfNotNull(
-        RowMark.Answered.takeIf { (conversation?.answered ?: attributes.answered) && people !is SenderLine.YouTo },
-        RowMark.Attachment.takeIf { attributes.hasAttachment },
-        RowMark.Invite.takeIf { conversation?.invite ?: attributes.invite },
-        RowMark.Flagged.takeIf { attributes.flagged },
-        RowMark.ReadLater.takeIf { labels.any { it.readLater } },
+        "Answered".takeIf { (conversation?.answered ?: attributes.answered) && people !is SenderLine.YouTo },
+        "Attachment".takeIf { attributes.hasAttachment },
+        "Invitation".takeIf { invites },
+        "Flagged".takeIf { attributes.flagged },
+        "Read later".takeIf { readLater },
     )
 
 private fun SenderLine.toLine(): RowLine =
     when (this) {
-        is SenderLine.From -> RowLine(listOf(RowTextPart(name)) + others.morePart())
-        is SenderLine.YouTo -> repliedLine
+        is SenderLine.From -> RowLine(name)
+        is SenderLine.YouTo -> RowLine("You to $name")
     }
 
-private val SenderLine.YouTo.repliedLine: RowLine
-    get() =
-        RowLine(
-            listOf(RowTextPart("You"), RowTextPart(" to", quiet = true), RowTextPart(" $name")) + others.morePart(),
-            icon = Res.drawable.symbol_reply,
-        )
-
-private fun Int.morePart(): List<RowTextPart> =
-    if (this > 0) listOf(RowTextPart(" +$this", quiet = true)) else emptyList()
-
-private fun RowFolder.icon(): RowFolderIcon =
+private fun RowFolder.icon(): RowEnd.Folder =
     when (kind) {
-        FolderKind.Inbox -> RowFolderIcon(color = null, icon = Res.drawable.symbol_inbox)
-        FolderKind.Folder -> RowFolderIcon(FolderColor.named(color).takeIf { it != FolderColor.Default })
+        FolderKind.Inbox -> RowEnd.Folder(color = null, icon = Res.drawable.symbol_inbox)
+        FolderKind.Folder -> RowEnd.Folder(FolderColor.named(color).takeIf { it != FolderColor.Default })
     }
 
-/** What TalkBack reads for the row, built from what it shows. */
+/** What screen readers say for the row, which names every mark, not only the one it shows. */
 private fun MailMessage.description(
     subject: String,
     count: Int?,
     people: SenderLine,
     date: String,
-    marks: List<RowMark>,
     folders: List<RowFolder>,
     receivedOn: String?,
 ): String =
     buildList {
         add(if (attributes.unread) "Unread" else "Read")
         add(subject + (count?.let { ", $it messages" } ?: ""))
-        add(people.spoken())
+        if (awaitedLine == null) add(people.spoken())
         add(date)
-        addAll(marks.map { it.spoken })
+        returnedLine?.let(::add)
+        addAll(spokenMarks(people))
         if (folders.isNotEmpty()) add(folders.joinToString(prefix = "Folders: ") { it.name })
         if (receivedOn != null) add("Received on $receivedOn")
     }.joinToString(". ", postfix = ".")
-
-private val RowMark.spoken: String
-    get() =
-        when (this) {
-            RowMark.Answered -> "Answered"
-            RowMark.Attachment -> "Attachment"
-            RowMark.Invite -> "Invitation"
-            RowMark.Flagged -> "Flagged"
-            RowMark.ReadLater -> "Read later"
-        }
 
 private fun SenderLine.spoken(): String =
     when (this) {
@@ -268,9 +256,10 @@ private val RowSize.entrySize: EntrySize
             RowSize.Comfortable -> EntrySize.Comfortable
         }
 
-private const val MAX_FOLDERS = 2
 private const val NO_SUBJECT = "(No subject)"
 
-/** Whether the row steps back as read mail does; drafts and mail in Drafts, Scheduled, and Sent never do. */
-private val MailMessage.looksRead: Boolean
-    get() = !attributes.unread && !attributes.draft && location.mailboxRole?.holdsOwnMail != true
+/** The subject without the prefixes of replies and forwards, as a row and its preview show it. */
+internal val MailMessage.shownSubject: String get() = threadSubject(subject).ifBlank { NO_SUBJECT }
+
+/** Whether the row steps back: all mail but unread mail and mail that came back without a reply. */
+private val MailMessage.looksRead: Boolean get() = !attributes.unread && awaitedLine == null

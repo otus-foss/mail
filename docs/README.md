@@ -105,13 +105,18 @@ See [the full commit rules](../AGENTS.md#commit-messages) and
 
 See [First run](onboarding.md) for the setup a new device opens on,
 [Inbox](inbox.md) for the default screen and search scope, and
-[Action bar](action-bar.md) for the open message page, selection, and configurable actions, and
+[Read view](read-view.md) for an open message, and
+[Action bar](action-bar.md) for selection and configurable actions, and
 [Compose](compose.md) for new messages, replies, forwards, and drafts, and
 [Context panel](context-panel.md) for the reusable API and component test playground, and
-[Sidebar](sidebar.md) for page navigation, [Notifications](notifications.md) for instant
+[Sidebar](sidebar.md) for page navigation, [Reminders](reminders.md) for mail that comes back at a
+time, [Subscriptions](subscriptions.md) for leaving newsletters, [Notifications](notifications.md) for instant
 delivery and the new-mail check, [One-time codes](codes.md) for finding and copying sign-in
-codes, [Package tracking](tracking.md) for shipping mail, and [Settings](settings.md) for subpages and
-JMAP account setup, and [JMAP](jmap.md) for the protocol client.
+codes, [Dates in mail](dates.md) for due dates, bookings, and appointments, with
+[the words they are read from](date-words.md) and the optional [date model](date-model.md),
+[Package tracking](tracking.md) for shipping mail, and [Settings](settings.md) for subpages and
+JMAP account setup, [Settings file](settings-file.md) for exporting and importing settings,
+[Out of office](out-of-office.md) for automatic replies, and [JMAP](jmap.md) for the protocol client.
 
 See [image relay](image-relay.md) for loading remote images in the background through a blind
 relay, so senders see neither the device's IP address nor when a message is read.

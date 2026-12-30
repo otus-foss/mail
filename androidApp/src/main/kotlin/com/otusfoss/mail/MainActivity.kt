@@ -12,7 +12,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -45,7 +47,9 @@ class MainActivity : ComponentActivity() {
         val app = application as OtusMailApplication
         app.photoPicker.attach(this)
         app.attachmentFiles.attach(this)
+        app.fileExport.attach(this)
         app.printer.attach(this)
+        app.signInBrowser.attach(this)
         val services = app.services
         if (savedInstanceState == null) {
             askForNotifications(services)
@@ -80,10 +84,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             // System bar icons stay readable on the theme's page color.
             val light = themeState.palette.isLight
-            SideEffect {
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = light
-                    isAppearanceLightNavigationBars = light
+            // A turn resets the icons to the phone's light or dark mode, so set them again after one.
+            key(LocalConfiguration.current) {
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = light
+                        isAppearanceLightNavigationBars = light
+                    }
                 }
             }
             val secure = behaviorState.behavior.privacy.screenSecurity
@@ -106,16 +113,26 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!on)
     }
 
-    /** A `mailto:` link, or a tapped alert, while Mail runs comes here instead of to a new activity. */
+    /** A `mailto:` link, a tapped alert, or a sign-in's redirect while Mail runs comes here. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
         take(intent)
     }
 
-    /** Hands [intent]'s `mailto:` draft to Mail; a tapped alert's message comes through [AlertOpenActivity]. */
+    /**
+     * Hands [intent]'s `mailto:` draft or its sign-in's redirect to Mail; a tapped alert's message
+     * comes through [AlertOpenActivity]. The activity does not keep a redirect, which holds a code.
+     */
     private fun take(intent: Intent) {
-        (application as OtusMailApplication).services.requests.take(intent)
+        val app = application as OtusMailApplication
+        val isRedirect = app.signInBrowser.take(intent)
+        setIntent(if (isRedirect) Intent(Intent.ACTION_MAIN) else intent)
+        if (!isRedirect) app.services.requests.take(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        (application as OtusMailApplication).signInBrowser.resumed()
     }
 
     override fun onStart() {

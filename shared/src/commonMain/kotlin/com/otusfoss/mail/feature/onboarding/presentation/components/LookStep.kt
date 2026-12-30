@@ -1,16 +1,18 @@
 package com.otusfoss.mail.feature.onboarding.presentation.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.designsystem.mail.inbox.components.InboxPhoneScreen
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
+import com.otusfoss.core.designsystem.shared.controls.elements.wideButtonSize
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingStepBody
-import com.otusfoss.core.designsystem.shared.pages.components.PageSection
+import com.otusfoss.core.designsystem.shared.rows.elements.StepCaption
 import com.otusfoss.core.designsystem.shared.settings.components.ThemePhonePreview
 import com.otusfoss.core.designsystem.shared.settings.components.rememberPhoneExpansion
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
@@ -41,16 +43,18 @@ internal fun ColumnScope.LookStep(
                     trying?.let(theme::select)
                     onNext()
                 },
-                Modifier.fillMaxWidth(),
+                Modifier.wideButtonSize(),
                 primary = true,
             )
         },
     ) {
-        ThemePhonePreview(preview, phone)
-        PageSection("Any color you like") { controls { trying = it } }
-        PageSection("Themes") { ThemePicker(theme.choice, theme::select, columns = THEME_COLUMNS) }
+        ThemePhonePreview(preview, phone) { InboxPhoneScreen(preview, phone) }
+        // One column, so each caption sets the room above itself.
+        Column {
+            StepCaption("Any color you like")
+            controls { trying = it }
+            StepCaption("Themes")
+            ThemePicker(theme.choice, theme::select)
+        }
     }
 }
-
-/** Three theme cards a row, so the shipped themes take two rows and the step needs no scrolling. */
-private const val THEME_COLUMNS = 3

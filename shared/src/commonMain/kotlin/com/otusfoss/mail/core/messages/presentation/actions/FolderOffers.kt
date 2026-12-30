@@ -20,25 +20,41 @@ internal fun MessageActions.offerFiling(
     action: BarButton,
 ): OfferedAction? = offerMoves(messages, action.label, action.label, action) { shortcutTarget(it, shortcut) }
 
+/**
+ * Files each message into its account's Archive. One that is on a list only for a reminder or a
+ * ticket, which would not hold it otherwise, only leaves the list and stays in its folder.
+ */
+internal fun MessageActions.offerArchive(messages: List<MailMessage>): OfferedAction? {
+    val runs =
+        messages.mapNotNull { message ->
+            putAway(message)
+                ?: shortcutTarget(message, MailboxRole.Archive)?.let { archive -> { moves.onMove(message, archive) } }
+        }
+    if (runs.isEmpty()) return null
+    return OfferedAction(MailAction.Archive.label, MailAction.Archive.symbol, OfferEffect.Leaves) {
+        runs.forEach { it() }
+    }
+}
+
 /** Opens the Move to sheet with the folders every message can move to, all from one account. */
 internal fun MessageActions.offerMove(
     messages: List<MailMessage>,
     chooseFolder: ChooseFolder,
 ): OfferedAction? {
     val oneAccount = messages.distinctBy { it.location.accountId }.size == 1
-    val targets =
-        if (oneAccount) {
-            messages
-                .map { moves.targets(it) }
-                .reduce { common, next -> common.filter { target -> next.any { it.folderId == target.folderId } } }
-        } else {
-            emptyList()
-        }
+    val targets = if (oneAccount) messages.map { moves.targets(it) }.inEvery() else emptyList()
     if (targets.isEmpty()) return null
     return OfferedAction(MailAction.Move.label, MailAction.Move.symbol, OfferEffect.Asks) {
         chooseFolder(messages, targets)
     }
 }
+
+/** The targets of the first list that every other list has too, in its order. */
+private fun List<List<MoveTarget>>.inEvery(): List<MoveTarget> =
+    reduce { common, next ->
+        val folderIds = next.mapTo(HashSet()) { it.folderId }
+        common.filter { it.folderId in folderIds }
+    }
 
 /** Moves each message to the folder at [button]'s path in its own account, where it has one. */
 internal fun MessageActions.offerMoveTo(

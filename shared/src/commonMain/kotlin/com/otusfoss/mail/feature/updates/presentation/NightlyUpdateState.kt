@@ -3,11 +3,11 @@ package com.otusfoss.mail.feature.updates.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.otusfoss.mail.feature.updates.domain.ChangeGroup
+import com.otusfoss.core.settings.domain.ChangeGroup
 import com.otusfoss.mail.feature.updates.domain.NightlyBuild
 import com.otusfoss.mail.feature.updates.domain.NightlyFeed
 import com.otusfoss.mail.feature.updates.domain.UpdateInstaller
-import com.otusfoss.mail.feature.updates.domain.changesIn
+import com.otusfoss.mail.feature.updates.domain.changes
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -39,8 +39,8 @@ class NightlyUpdateState(
         val builds = attempt { feed.releases() }?.sortedByDescending { it.number } ?: return
         val newer = builds.filter { it.number > installed }
         available = newer.firstOrNull()
-        changes = changesIn(newer)
-        history = builds.map { ReleaseNotes(it.released.shortDate(), it.number <= installed, changesIn(listOf(it))) }
+        changes = newer.changes()
+        history = builds.map { ReleaseNotes(it.released.shortDate(), it.number <= installed, listOf(it).changes()) }
     }
 
     /** Downloads and installs [available]; false when that failed, so the caller can say so. */

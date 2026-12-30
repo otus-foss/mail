@@ -16,7 +16,7 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.Unsubscribe
-import com.otusfoss.mail.feature.read.domain.UnsubscribeResult
+import com.otusfoss.mail.core.newsletters.domain.UnsubscribeResult
 import com.otusfoss.mail.testing.ADA_LOGIN
 import com.otusfoss.mail.testing.FakeDrafts
 import com.otusfoss.mail.testing.emailWriter
@@ -74,7 +74,7 @@ class JmapNewslettersTest {
     }
 
     @Test
-    fun aListFindsItsOlderMailByListIdAndHowOftenItSends() =
+    fun aListFindsItsOlderMailByListId() =
         runTest {
             val list =
                 newsletters { body ->
@@ -82,7 +82,6 @@ class JmapNewslettersTest {
                 }.list(newsletter)
             assertEquals("Sentry weekly digest", list?.name)
             assertEquals(listOf("n4", "n3"), list?.olderIds, "Mail in Trash or of another list does not count")
-            assertEquals(1.0, list?.perWeek)
             assertEquals(2, requests.size)
             val query = requests.last()
             val filter =
@@ -108,7 +107,6 @@ class JmapNewslettersTest {
                 }.list(newsletter)
             assertEquals("Sentry", list?.name)
             assertEquals(listOf("n4", "n3"), list?.olderIds, "Mail only named after the sender does not count")
-            assertEquals(1.0, list?.perWeek)
             assertEquals(2, requests.size)
             val query = requests.last()
             val filter =
@@ -137,7 +135,6 @@ class JmapNewslettersTest {
                 val list = assertNotNull(newsletters { first }.list(newsletter), from)
                 assertEquals("Sentry", list.name, from)
                 assertTrue(list.olderIds.isEmpty(), from)
-                assertNull(list.perWeek, from)
                 assertEquals(1, requests.size, from)
             }
         }

@@ -13,8 +13,10 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.core.messages.domain.pictured
 import com.otusfoss.mail.core.messages.presentation.avatar
 import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
+import com.otusfoss.mail.testing.RUBY
 import com.otusfoss.mail.testing.photoSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
@@ -211,6 +213,20 @@ class InboxAvatarTest {
             feed.refresh()
             testScheduler.advanceUntilIdle()
             assertTrue(feed.messages.all { it.location.accountAvatar?.image === image })
+        }
+
+    @Test
+    fun mailWithoutAReplyShowsThePictureOfWhoDidNotReply() =
+        runTest {
+            val image = AvatarImage(byteArrayOf(1))
+            val avatars = AvatarService(photoSource { request, _ -> image.takeIf { request.email == RUBY.address } })
+            val returned = message("one").copy(awaited = RUBY)
+            val feed = InboxFeedState(mailSourceOf { InboxSnapshot(listOf(returned)) }, this, avatars)
+            feed.refresh()
+            testScheduler.advanceUntilIdle()
+            val row = feed.messages.single()
+            assertSame(image, row.pictured.avatar?.image)
+            assertNull(row.sender.avatar)
         }
 
     private fun message(id: String) =

@@ -209,4 +209,13 @@ class ConnectionRelayHttpTest {
             assertEquals(io, connectedOn)
             assertTrue(scripted.opened.single().closed)
         }
+
+    @Test
+    fun anInterimAnswerIsSkipped() =
+        runTest {
+            val answer = "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"
+            val response = exchange(answer).first
+            assertEquals(200, response.status)
+            assertEquals("ok", response.body.decodeToString())
+        }
 }

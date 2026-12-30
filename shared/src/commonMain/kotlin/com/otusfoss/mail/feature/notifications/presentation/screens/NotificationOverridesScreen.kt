@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.accounts.domain.ConnectedAccount
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_account_circle
+import com.otusfoss.core.designsystem.resources.symbol_alternate_email
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
@@ -25,7 +28,8 @@ import com.otusfoss.mail.feature.notifications.presentation.title
 
 /**
  * Previews per account and per address, each following the setting for all mail until the user
- * gives it its own. A row says "Same" while it follows, and names its own choice once it has one.
+ * gives it its own. A row names the choice in use, and its button says whether that is
+ * the "Same" or its "Own".
  */
 @Composable
 fun NotificationOverridesScreen(
@@ -42,16 +46,17 @@ fun NotificationOverridesScreen(
                 SettingRow(
                     if (accounts.size > 1) "All mail of this account" else "All mail",
                     { editing = PreviewTarget.Login(account.id, account.name) },
-                    // The button shows a choice of its own; the line below only says what "Same" means.
-                    description = previews.forLogin(account.id).short.takeIf { login == null },
-                ) { ValueButton(login?.short ?: "Same") }
+                    description = previews.forLogin(account.id).short,
+                    icon = Res.drawable.symbol_account_circle,
+                ) { ValueButton(followed(login)) }
                 account.addresses.forEach { address ->
                     val own = previews.forAddress(account.id, address)
                     SettingRow(
                         address,
                         { editing = PreviewTarget.Address(address, account.id) },
-                        description = previews.forLogin(account.id).short.takeIf { own == null },
-                    ) { ValueButton(own?.short ?: "Same") }
+                        description = (own ?: previews.forLogin(account.id)).short,
+                        icon = Res.drawable.symbol_alternate_email,
+                    ) { ValueButton(followed(own)) }
                 }
             }
         }
@@ -77,3 +82,5 @@ fun NotificationOverridesScreen(
         )
     }
 }
+
+private fun followed(own: NotificationPreviews?): String = if (own == null) "Same" else "Own"

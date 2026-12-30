@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -17,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
+import androidx.test.espresso.Espresso
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.dates.components.MonthNavigation
@@ -63,14 +63,14 @@ class DateNavigationPickerTest {
         compose.onNodeWithText("${relativeIsoDate(start.toString())} → Choose an end date").assertIsDisplayed()
         compose.onNodeWithText("January 2020").performClick()
         choose("Day", "2")
-        compose.onNodeWithContentDescription("Close date chooser").performClick()
+        Espresso.pressBack()
         compose.onNodeWithText("${relativeIsoDate(start.toString())} → Choose an end date").assertIsDisplayed()
         compose.onNodeWithText("January 2020").performClick()
         choose("Day", "2")
         compose.onNodeWithText("Go").performClick()
         val end = LocalDate.of(2020, 1, 2)
         compose.onNodeWithText(relativeIsoRange(end.toString(), start.toString())).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.appliedDateRange(end.toString(), start.toString()).performScrollTo().assertIsDisplayed()
     }
 
@@ -106,7 +106,7 @@ class DateNavigationPickerTest {
         choose("Year", "2021")
         compose.onNodeWithContentDescription("Day choices").performScrollToNode(hasText("28"))
         day("28").assertIsSelected().assertIsDisplayed()
-        compose.onNodeWithContentDescription("Close date chooser").assertIsDisplayed()
+        compose.onNodeWithText("Choose date").assertIsDisplayed()
         compose.onNodeWithText("Go").assertIsDisplayed()
     }
 

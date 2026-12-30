@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.mail
 
 import com.otusfoss.core.jmap.JmapException
+import com.otusfoss.core.jmap.isTemporary
 
 /**
  * How a change queue treats a [JmapException]:
@@ -16,12 +17,12 @@ internal enum class QueueFailure { RetryLater, WaitForUser, Refused, Unclear }
 
 /**
  * Classifies [this] for a change queue. Only a missing connection, a sign-in or account block, or
- * a server that asks to be tried later keeps the queue waiting. A method error or client request
- * error refuses the call. Anything else is unclear.
+ * a server that asks to be tried later keeps the queue waiting. A known method error or client
+ * request error refuses the call. Anything else, such as an unknown method error, is unclear.
  */
 internal fun JmapException.queueFailure(): QueueFailure =
     when (this) {
-        is JmapException.MethodError -> methodQueueFailure(type)
+        is JmapException.MethodError -> methodQueueFailure()
 
         is JmapException.RequestFailed -> requestQueueFailure()
 
@@ -35,11 +36,11 @@ internal fun JmapException.queueFailure(): QueueFailure =
         else -> QueueFailure.WaitForUser
     }
 
-private fun methodQueueFailure(type: String): QueueFailure =
-    when (type) {
-        SERVER_UNAVAILABLE -> QueueFailure.RetryLater
-        ACCOUNT_READ_ONLY -> QueueFailure.WaitForUser
-        SERVER_FAIL, SERVER_PARTIAL_FAIL -> QueueFailure.Unclear
+private fun JmapException.MethodError.methodQueueFailure(): QueueFailure =
+    when {
+        type == SERVER_UNAVAILABLE -> QueueFailure.RetryLater
+        type == ACCOUNT_READ_ONLY -> QueueFailure.WaitForUser
+        isTemporary -> QueueFailure.Unclear
         else -> QueueFailure.Refused
     }
 
@@ -88,8 +89,6 @@ internal const val QUEUE_MAX_UNCLEAR = 2
 internal const val MAX_CONCURRENT_REQUESTS = "maxConcurrentRequests"
 internal const val SERVER_UNAVAILABLE = "serverUnavailable"
 private const val ACCOUNT_READ_ONLY = "accountReadOnly"
-private const val SERVER_FAIL = "serverFail"
-private const val SERVER_PARTIAL_FAIL = "serverPartialFail"
 private const val UNAUTHORIZED = 401
 private const val FORBIDDEN_STATUS = 403
 internal const val REQUEST_TIMEOUT = 408

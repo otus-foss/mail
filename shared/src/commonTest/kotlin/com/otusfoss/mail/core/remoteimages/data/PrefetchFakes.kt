@@ -117,6 +117,9 @@ internal class TestImageCache : RemoteImageCache {
         return true
     }
 
+    override suspend fun bytes(loginId: String): Long =
+        images.filterKeys { it.first == loginId }.values.sumOf { it.bytes.size.toLong() }
+
     override suspend fun forget(loginId: String): Boolean {
         forgotten += loginId
         images.keys.removeAll { it.first == loginId }

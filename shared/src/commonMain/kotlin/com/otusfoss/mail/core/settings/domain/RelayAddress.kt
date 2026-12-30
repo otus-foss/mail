@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.settings.domain
 
+import com.otusfoss.mail.core.text.punycodeLabel
+
 /**
  * Where a relay listens: TLS to [host] on [port]. The host is lowercase ASCII; a name in another
  * script is kept in its `xn--` form, the one certificates and DNS use.
@@ -60,10 +62,21 @@ private fun asciiLabel(label: String): String? {
         when {
             !shaped -> null
             label.all { it.code < FIRST_NON_ASCII } -> label.takeIf { it.all(::isAsciiHostChar) }
-            else -> punycodeLabel(label)
+            else -> punycodeLabel(label, ::isLabelPoint)
         }
     return ascii?.takeIf { it.length <= MAX_LABEL_LENGTH }
 }
+
+/**
+ * Whether [point] is a letter, a digit, or a hyphen. Beyond the basic plane, where Kotlin knows no
+ * character classes, only the planes that hold scripts are accepted: not the unassigned planes,
+ * tags and variation selectors, private use, or noncharacters.
+ */
+private fun isLabelPoint(point: Int): Boolean =
+    when {
+        point < SUPPLEMENTARY_START -> point.toChar().let { it == '-' || it.isLetterOrDigit() }
+        else -> point < FIRST_UNASSIGNED_PLANE && point and PLANE_MASK < FIRST_NONCHARACTER
+    }
 
 private fun isAsciiHostChar(char: Char): Boolean = char == '-' || char in 'a'..'z' || char in '0'..'9'
 
@@ -83,3 +96,9 @@ private const val MAX_IPV4_PART = 255
 // A user name, path, query, fragment, IPv6 literal, or escape: none belongs in a relay's origin.
 private const val NOT_IN_AN_ORIGIN = "/\\?#@[]%"
 private const val FIRST_NON_ASCII = 0x80
+
+// Planes 1 to 3 hold scripts and ideographs; 4 to 13 are unassigned, 14 holds tags, 15 and 16 are private.
+private const val SUPPLEMENTARY_START = 0x10000
+private const val FIRST_UNASSIGNED_PLANE = 0x40000
+private const val PLANE_MASK = 0xFFFF
+private const val FIRST_NONCHARACTER = 0xFFFE

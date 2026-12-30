@@ -23,6 +23,7 @@ kotlin {
             api(libs.otus.settings)
             api(libs.otus.accounts)
             api(libs.otus.jmap.push)
+            implementation(libs.otus.text)
             implementation(libs.otus.jscontact)
             implementation(libs.otus.jmap.calendars)
             implementation(libs.otus.jmap.contacts)
@@ -52,6 +53,15 @@ kotlin {
     }
 }
 
+// The tests in com.otusfoss.mail.live drive the server these -Dotus.live.* properties name; without
+// them they are skipped. See docs/live-servers.md.
+val liveServer = providers.systemPropertiesPrefixedBy("otus.live.")
+tasks.withType<Test>().configureEach {
+    systemProperties(liveServer.get())
+    // The tests share one server's accounts, so they run one after another.
+    if (liveServer.get().isNotEmpty()) maxParallelForks = 1
+}
+
 // The device's copy of each login's mail. SqlMailCache in core/cache reads and writes it.
 sqldelight {
     databases {
@@ -61,5 +71,5 @@ sqldelight {
     }
 }
 
-// Data files Mail ships with, such as the sender list Inbox categories start from.
+// Data files Mail ships with, such as its changelog and the sender list Inbox categories start from.
 compose.resources { packageOfResClass = "com.otusfoss.mail.resources" }

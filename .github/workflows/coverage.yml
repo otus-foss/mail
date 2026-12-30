@@ -41,16 +41,20 @@ jobs:
           path: core
           fetch-depth: 0
           persist-credentials: false
-      # Core's branch with this branch's name when there is one, else main, so every Core action
-      # and the build come from the Core that lands with this change.
+      # Core's branch with this branch's name, else with the name of the pull request's base, else
+      # main, so every Core action and the build come from the Core that lands with this change.
       - name: Use the Core partner branch
         working-directory: core
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
+          BASE_BRANCH: ${{ github.base_ref }}
         run: |
-          if git rev-parse --verify --quiet "origin/$BRANCH" > /dev/null; then
-            git checkout --quiet --detach "origin/$BRANCH"
-          fi
+          for name in "$BRANCH" "$BASE_BRANCH"; do
+            if git rev-parse --verify --quiet "origin/$name" > /dev/null; then
+              git checkout --quiet --detach "origin/$name"
+              break
+            fi
+          done
           git log --oneline -1
       - id: gate
         uses: ./core/.github/actions/ready-gate
@@ -79,9 +83,11 @@ jobs:
           INPUT_PR: ${{ inputs.pr }}
           EVENT_PR: ${{ github.event.pull_request.number }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
+          BASE_BRANCH: ${{ github.base_ref }}
         run: |
           if [ -z "$INPUT_PR" ]; then
-            printf 'pr=%s\nbase=%s\nbranch=%s\nref=\n' "$EVENT_PR" "${EVENT_PR:+HEAD^1}" "$BRANCH" >> "$GITHUB_OUTPUT"
+            printf 'pr=%s\nbase=%s\nbranch=%s\nbase-branch=%s\nref=\n' \
+              "$EVENT_PR" "${EVENT_PR:+HEAD^1}" "$BRANCH" "$BASE_BRANCH" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           case "$INPUT_PR" in
@@ -94,7 +100,7 @@ jobs:
               "a run by hand builds only this repository's pull requests."
             exit 1
           fi
-          jq -r '"branch=\(.head.ref)"' <<< "$pull" >> "$GITHUB_OUTPUT"
+          jq -r '"branch=\(.head.ref)\nbase-branch=\(.base.ref)"' <<< "$pull" >> "$GITHUB_OUTPUT"
           printf 'pr=%s\nbase=HEAD^1\nref=refs/pull/%s/merge\n' "$INPUT_PR" "$INPUT_PR" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,16 +115,20 @@ jobs:
           path: core
           fetch-depth: 0
           persist-credentials: false
-      # Core's branch with this branch's name when there is one, else main, so every Core action
-      # and the build come from the Core that lands with this change.
+      # Core's branch with this branch's name, else with the name of the pull request's base, else
+      # main, so every Core action and the build come from the Core that lands with this change.
       - name: Use the Core partner branch
         working-directory: core
         env:
           BRANCH: ${{ steps.target.outputs.branch }}
+          BASE_BRANCH: ${{ steps.target.outputs.base-branch }}
         run: |
-          if git rev-parse --verify --quiet "origin/$BRANCH" > /dev/null; then
-            git checkout --quiet --detach "origin/$BRANCH"
-          fi
+          for name in "$BRANCH" "$BASE_BRANCH"; do
+            if git rev-parse --verify --quiet "origin/$name" > /dev/null; then
+              git checkout --quiet --detach "origin/$name"
+              break
+            fi
+          done
           git log --oneline -1
       # A run by hand never saves Gradle caches, so the pull request's build cannot replace
       # main's through setup-gradle. Code in the build could still write cache entries itself

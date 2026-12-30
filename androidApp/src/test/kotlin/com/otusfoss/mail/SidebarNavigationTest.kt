@@ -7,7 +7,6 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -38,13 +37,13 @@ class SidebarNavigationTest {
         compose.onNodeWithText("No accounts yet").assertIsDisplayed()
         compose
             .onNode(
-                hasContentDescription("Inbox", substring = true) and isSelectable(),
+                hasText("Inbox") and isSelectable(),
             ).assertIsDisplayed()
             .assertIsSelected()
         val inbox =
             compose
                 .onNode(
-                    hasContentDescription("Inbox", substring = true) and isSelectable(),
+                    hasText("Inbox") and isSelectable(),
                 ).fetchSemanticsNode()
                 .boundsInRoot
         val settings = compose.onNodeWithContentDescription("Settings").fetchSemanticsNode().boundsInRoot
@@ -64,7 +63,7 @@ class SidebarNavigationTest {
         compose.onNodeWithContentDescription("Open navigation").performClick()
         compose
             .onNode(
-                hasContentDescription("Inbox", substring = true) and isSelectable(),
+                hasText("Inbox") and isSelectable(),
             ).assertIsNotSelected()
             .performClick()
         compose.onNodeWithText("Search mail").assertIsDisplayed()
@@ -81,7 +80,7 @@ class SidebarNavigationTest {
         compose.onNodeWithText("All mail").assertDoesNotExist()
         compose.onNodeWithContentDescription("Open navigation").performClick()
         compose.onNodeWithText("All mail").assertIsDisplayed()
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.back()
         compose.onNodeWithText("All mail").assertDoesNotExist()
         compose.onNodeWithText("Search mail").assertIsDisplayed()
     }

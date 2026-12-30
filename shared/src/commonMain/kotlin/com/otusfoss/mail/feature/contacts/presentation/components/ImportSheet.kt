@@ -1,44 +1,42 @@
 package com.otusfoss.mail.feature.contacts.presentation.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_expand_less
-import com.otusfoss.core.designsystem.resources.symbol_expand_more
-import com.otusfoss.core.designsystem.shared.contacts.components.ContactValueRow
+import com.otusfoss.core.designsystem.resources.symbol_draft
 import com.otusfoss.core.designsystem.shared.controls.components.SegmentedToggle
-import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
-import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
-import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
-import com.otusfoss.core.designsystem.shared.rows.components.RowGroup
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
+import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
+import com.otusfoss.core.designsystem.shared.selection.components.PickMark
+import com.otusfoss.core.designsystem.shared.selection.components.PickRow
+import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
+import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
-import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
-import com.otusfoss.core.jscontact.Card
 import com.otusfoss.mail.feature.contacts.domain.ContactBook
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactFile
 import com.otusfoss.mail.feature.contacts.domain.ImportMode
 import com.otusfoss.mail.feature.contacts.domain.ImportPlan
+import com.otusfoss.mail.feature.contacts.presentation.icon
+import com.otusfoss.mail.feature.contacts.presentation.owner
 
 /**
  * Confirms a vCard import: which book the cards go to, what happens to people already in it,
@@ -60,24 +58,50 @@ internal fun ImportSheet(
         "Import contacts",
         onDismiss,
         done = UiAction("Import $count", enabled = count > 0, onClick = { if (plan != null) onImport(plan, mode) }),
-        closeButton = true,
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
+        var previewed by remember { mutableStateOf(false) }
+        val fold = rememberPreviewFold(previewed, file.cards.size)
+        // A file can hold thousands of cards, so only the rows on screen are composed.
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f, fill = false),
+            contentPadding = PaddingValues(bottom = SheetTokens.inset),
         ) {
-            val cards = if (file.cards.size == 1) "1 card" else "${file.cards.size} cards"
-            Text("${file.name} · $cards", Modifier.sheetInset(), color = OtusColors.text2)
-            ChoiceHeading("Import into")
-            BookChoices(books, book?.key) { book = it }
-            val chosen = book
-            if (chosen != null && plan != null) MatchedPeople(plan, chosen, mode) { mode = it }
-            Failures(file.failures)
-            Preview(file.cards, plan, mode)
+            item {
+                Column {
+                    FileAndBooks(file, books, book) { book = it }
+                    val chosen = book
+                    if (chosen != null && plan != null) MatchedPeople(plan, chosen, mode) { mode = it }
+                }
+            }
+            failures(file.failures)
+            importPreview(file.cards, plan, mode, fold) { previewed = !previewed }
         }
+    }
+}
+
+/** The [file] being read, over the [books] its cards can go into, with [book] checked. */
+@Composable
+private fun FileAndBooks(
+    file: ContactFile,
+    books: List<ContactBook>,
+    book: ContactBook?,
+    onBook: (ContactBook) -> Unit,
+) {
+    SettingRow(
+        file.name,
+        onClick = null,
+        Modifier.sheetRowInset(),
+        description = cardCount(file.cards.size),
+        icon = Res.drawable.symbol_draft,
+    )
+    RowCaption("Import into", Modifier.sheetRowInset())
+    books.forEach { choice ->
+        PickRow(
+            choice.name,
+            choice.owner(),
+            PickMark(choice.key == book?.key, style = PickStyle.Check),
+            { onBook(choice) },
+        ) { Symbol(choice.icon) }
     }
 }
 
@@ -92,83 +116,30 @@ private fun MatchedPeople(
     val matched = plan.matched.size
     if (matched == 0) return
     val people = if (matched == 1) "1 person is" else "$matched people are"
-    ChoiceHeading("$people already in ${book.name}")
+    RowCaption("$people already in ${book.name}", Modifier.sheetRowInset())
     SegmentedToggle(
-        ImportMode.entries.map {
-            it.label
-        },
+        ImportMode.entries.map { it.label },
         mode.ordinal,
         { onMode(ImportMode.entries[it]) },
         Modifier.sheetInset(),
     )
-    Text(mode.note, Modifier.sheetInset(), color = OtusColors.text2)
+    SheetNote(mode.note, Modifier.padding(top = PageTokens.rowGap))
 }
 
 /** The cards the file could not read, by position when known, with why. */
-@Composable
-private fun Failures(failures: List<Pair<Int, String>>) {
+private fun LazyListScope.failures(failures: List<Pair<Int, String>>) {
     if (failures.isEmpty()) return
-    val cards = if (failures.size == 1) "1 card can’t be read" else "${failures.size} cards can’t be read"
-    ChoiceHeading(cards)
-    failures.forEach { (position, reason) ->
-        Text(if (position > 0) "Card $position: $reason" else reason, Modifier.sheetInset(), color = OtusColors.text2)
-    }
+    item { RowCaption("${cardCount(failures.size)} can’t be read", Modifier.sheetRowInset()) }
+    items(failures) { (position, reason) -> SheetNote(if (position > 0) "Card $position: $reason" else reason) }
 }
 
-/**
- * Every card by name over address, folded away until the heading is tapped. A card whose person is
- * already in the book carries [mode] as its label.
- */
+/** A small `text2` note under a part of the sheet. */
 @Composable
-private fun Preview(
-    cards: List<Card>,
-    plan: ImportPlan?,
-    mode: ImportMode,
+private fun SheetNote(
+    text: String,
+    modifier: Modifier = Modifier,
 ) {
-    if (cards.isEmpty()) return
-    var expanded by remember { mutableStateOf(false) }
-    PreviewHeading(expanded) { expanded = !expanded }
-    Collapsible(expanded) {
-        RowGroup(
-            cards.map { card ->
-                { PreviewRow(card, mode.label.takeIf { plan?.match(card) != null }) }
-            },
-            Modifier.sheetInset(),
-        )
-    }
+    Text(text, modifier.sheetInset(), color = OtusColors.text2, fontSize = SheetTokens.detailSize)
 }
 
-@Composable
-private fun PreviewHeading(
-    expanded: Boolean,
-    onToggle: () -> Unit,
-) {
-    val action = if (expanded) "Hide preview" else "Show preview"
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = action, onClick = onToggle)
-            .padding(start = SheetTokens.inset, end = Spacing.iconGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Preview", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-        IconButton(action, onToggle, look = IconButtonLook.Bare) {
-            Symbol(if (expanded) Res.drawable.symbol_expand_less else Res.drawable.symbol_expand_more)
-        }
-    }
-}
-
-/** A card's name over its first address, or the address alone when the card has no other name. */
-@Composable
-private fun PreviewRow(
-    card: Card,
-    label: String?,
-) {
-    val address =
-        card.emails
-            ?.values
-            ?.firstOrNull()
-            ?.address
-    val name = card.name?.full ?: address ?: "No name"
-    ContactValueRow(name, address.takeIf { it != name }, label = label)
-}
+private fun cardCount(count: Int): String = if (count == 1) "1 card" else "$count cards"

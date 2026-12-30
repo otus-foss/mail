@@ -8,16 +8,20 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
+/** A [MessageKey] as a store's key: the login, then the email, a line each. */
+internal val MESSAGE_KEY_TEXT =
+    TextCodec(
+        { key: MessageKey -> "${key.loginId}\n${key.emailId}" },
+        { text -> text.split('\n').takeIf { it.size == 2 }?.let { (login, email) -> MessageKey(login, email) } },
+    )
+
 /**
  * The relay route's queue: one job per message. The image addresses name the recipient to their
  * senders, so the store is sealed like every device store, and it is written at once.
  */
 object PrefetchQueueStore : StoreSpec<MessageKey, PrefetchJob>(
     "image_prefetch_queue",
-    TextCodec(
-        { key -> "${key.loginId}\n${key.emailId}" },
-        { text -> text.split('\n').takeIf { it.size == 2 }?.let { (login, email) -> MessageKey(login, email) } },
-    ),
+    MESSAGE_KEY_TEXT,
     TextCodec.json(PrefetchJob.serializer(), JmapJson),
     commit = true,
 )

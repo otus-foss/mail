@@ -52,6 +52,12 @@ sealed interface MailScope {
     data object AllMailboxes : MailScope
 
     /**
+     * The Upcoming page: every conversation whose date is today or later, from whatever folder it is
+     * in. The device finds them by their dates, so it names no mailbox.
+     */
+    data object Upcoming : MailScope
+
+    /**
      * The chosen mailboxes of [accounts]. Empty choices load every mailbox or account; without
      * [includeBins], an empty mailbox choice leaves out Spam and Trash (and folders under them).
      */
@@ -71,6 +77,12 @@ sealed interface MailScope {
     data class Folders(
         val folders: Set<Folder>,
     ) : MailScope
+
+    /**
+     * Whether mail filed away stays on this list: Upcoming is not a folder, so only Trash, Spam, and
+     * deleting take a row off it.
+     */
+    val keepsFiled: Boolean get() = this == Upcoming
 
     companion object {
         /** Every account's inbox. */

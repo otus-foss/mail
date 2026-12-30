@@ -20,8 +20,10 @@ import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.core.remoteimages.domain.RemoteImageCache
 import com.otusfoss.mail.core.settings.domain.ImageRoute
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
+import com.otusfoss.mail.feature.read.domain.ConversationPages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.domain.LinkCheck
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
@@ -81,25 +83,31 @@ internal class RelayFixture {
     /** Runs the work launched, such as a load through the relay. */
     suspend fun runWork() = work.forEach { it() }
 
-    private fun context(
-        setting: RemoteImages,
-        route: ImageRoute,
-        relay: ReadRelay,
+    /** The Read view's context with [setting] on [route], and the attachments of [files]. */
+    fun context(
+        setting: RemoteImages = RemoteImages.Never,
+        route: ImageRoute = ImageRoute.Direct,
+        relay: ReadRelay = ReadRelay(),
+        files: ReadFiles = ReadFiles(downloads = null, saved = null, printer = null),
     ) = ReadContext(
-        ReadLoads(ConversationMessages { listOf(it) }, content = { flowOf(null) }),
-        ReadFolders(of = { emptyList() }, cameFrom = { emptySet() }, newFolder = null),
+        ReadLoads(
+            ConversationMessages { ConversationPages(listOf(it), complete = true) },
+            content = { flowOf(null) },
+            LinkCheck { null },
+        ),
+        ReadFolders(of = { emptyList() }, newFolder = null),
         ReadPrivacy({ setting }, { emptyList() }, KnownPeople { emptySet() }, {}, { route }, relay),
         ReadServices(
             newsletters = null,
             headers = null,
             edits = null,
             person = null,
-            files = ReadFiles(downloads = null, saved = null, printer = null),
+            files = files,
             categories = null,
             sender = ReadSender(blocks = null),
         ),
-        ReadEffects(toasts, launch = { work += it }, NewsletterSteps()),
-        ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {}),
+        ReadEffects(toasts, launch = { work += it }, CopiedCodes()),
+        ReadDisplay(showQuotes = { false }),
         ReadReplies(OwnAddresses(emptyMap()), onCompose = {}),
     )
 
@@ -145,6 +153,8 @@ internal class RelayFixture {
             url: String,
             image: CachedImage,
         ) = false
+
+        override suspend fun bytes(loginId: String) = 0L
 
         override suspend fun forget(loginId: String) = true
 

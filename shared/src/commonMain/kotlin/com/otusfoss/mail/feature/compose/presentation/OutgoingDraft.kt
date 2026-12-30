@@ -19,7 +19,8 @@ class OutgoingDraft(
 
 /**
  * A draft handed over for sending, and [open], which shows [reopen] for Undo. [open] returns once a
- * page has taken the draft, so a message leaves the outbox only then. [scheduledBefore] is the time
+ * page has taken the draft, so a message leaves the outbox only then. What [reopen] says of the
+ * reminder also goes with the send. [scheduledBefore] is the time
  * an edited scheduled mail had, and [filed] runs once a scheduled send is filed in Scheduled or back
  * in Drafts, so open lists can show it.
  */
@@ -50,6 +51,7 @@ fun ComposeState.reopening(): ComposeRequest.Resume {
         attachments.sourceFiles,
         sendAt,
         held = resumed?.held,
+        replyWait = reminder.wait,
     )
 }
 

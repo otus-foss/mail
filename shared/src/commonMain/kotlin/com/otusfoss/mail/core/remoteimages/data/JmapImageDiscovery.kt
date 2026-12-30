@@ -1,17 +1,16 @@
 package com.otusfoss.mail.core.remoteimages.data
 
-import com.otusfoss.core.jmap.ChangesMethod
-import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapConnections
-import com.otusfoss.core.jmap.JmapException
-import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.mail.EmailAddressKey
-import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.mailbox.Mailboxes
+import com.otusfoss.mail.core.messages.data.CreatedMail
+import com.otusfoss.mail.core.messages.data.UnreadRuns
+import com.otusfoss.mail.core.messages.data.createdSince
+import com.otusfoss.mail.core.messages.data.emailStateNow
 import com.otusfoss.mail.core.remoteimages.domain.MAX_MESSAGE_IMAGES
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchCandidate
 import com.otusfoss.mail.core.remoteimages.domain.PrefetchRule
@@ -40,8 +39,8 @@ class JmapImageDiscovery(
     private val knownPeople: suspend (String) -> Set<EmailAddressKey>?,
     private val imageUrls: (String) -> List<String>,
 ) {
-    /** Each login's state whose new bodies could not be read, and in how many runs in a row; runs never overlap. */
-    private val unread = mutableMapOf<String, Pair<String?, Int>>()
+    /** The runs that could read none of a login's new bodies, by the state they followed; runs never overlap. */
+    private val unread = UnreadRuns()
 
     /** [login]'s new mail since [since] under [rule]; null when the login failed and its state stays. */
     suspend fun discover(
@@ -51,12 +50,12 @@ class JmapImageDiscovery(
     ): Discovery? =
         jmapCallOr(null) {
             val account = connections.mailAccount(login)
-            val changes = since?.let { changesSince(account, it) } ?: return@jmapCallOr startFromNow(account)
-            if (!rule.allowsAny || changes.created.isEmpty()) return@jmapCallOr Discovery(changes.state)
-            val created = changes.created.takeLast(MAX_CREATED)
+            val changes = since?.let { account.createdSince(it) } ?: return@jmapCallOr startFromNow(account)
+            if (!rule.allowsAny || changes.ids.isEmpty()) return@jmapCallOr Discovery(changes.state)
+            val created = changes.ids.takeLast(MAX_CREATED)
             val allowed = allowed(account, created, rule) ?: return@jmapCallOr null
             val bodies = account.prefetchHtml(allowed) ?: unreadBodies(login.id, since) ?: return@jmapCallOr null
-            unread.remove(login.id)
+            unread.read(login.id)
             val images = bodies.mapValues { (_, html) -> imageUrls(html).take(MAX_MESSAGE_IMAGES) }
             Discovery(changes.state, images.filterValues { it.isNotEmpty() })
         }
@@ -79,48 +78,16 @@ class JmapImageDiscovery(
 
     /**
      * What a run that could read none of [loginId]'s new bodies since [since] goes on with: null,
-     * which keeps the state for the next run, until [MAX_UNREAD_RUNS] runs in a row failed on the
-     * same mail; then no bodies, so mail that never reads cannot hold discovery up for good.
+     * which keeps the state for the next run, until the same mail failed often enough; then no
+     * bodies, so mail that never reads cannot hold discovery up for good.
      */
     private fun unreadBodies(
         loginId: String,
         since: String?,
-    ): Map<String, String>? {
-        val (state, runs) = unread[loginId]?.takeIf { it.first == since } ?: (since to 0)
-        unread[loginId] = state to runs + 1
-        return if (runs + 1 >= MAX_UNREAD_RUNS) emptyMap() else null
-    }
+    ): Map<String, String>? = if (unread.givesUp(loginId, since)) emptyMap() else null
 
     private suspend fun startFromNow(account: MailAccount): Discovery =
-        Discovery(account.connection.call(GetMethod(EmailType, account.id, JmapIds.Of(emptyList()))).state)
-
-    /**
-     * Every page of changes since [since]; null when the server forgot that state or the login is
-     * more than [MAX_PAGES] pages behind, so it starts again from now.
-     */
-    private suspend fun changesSince(
-        account: MailAccount,
-        since: String,
-    ): Changes? =
-        try {
-            changePages(account, since)
-        } catch (error: JmapException.MethodError) {
-            if (error.type != CANNOT_CALCULATE_CHANGES) throw error
-            null
-        }
-
-    private suspend fun changePages(
-        account: MailAccount,
-        since: String,
-    ): Changes? {
-        var changes = Changes(since)
-        repeat(MAX_PAGES) {
-            val page = account.connection.call(ChangesMethod(EmailType, account.id, changes.state, MAX_CHANGES))
-            changes = Changes(page.newState, changes.created + page.created)
-            if (!page.hasMoreChanges) return changes
-        }
-        return null
-    }
+        Discovery(account.connection.call(emailStateNow(account.id)).state)
 
     /**
      * The ids of the mail in [ids] that [rule] allows; null when the rule needs the people the user
@@ -140,22 +107,8 @@ class JmapImageDiscovery(
         return candidates.filter { rule.queues(it, known) }.map(PrefetchCandidate::emailId)
     }
 
-    private class Changes(
-        val state: String,
-        val created: List<String> = emptyList(),
-    )
-
     private companion object {
-        const val CANNOT_CALCULATE_CHANGES = "cannotCalculateChanges"
-        const val MAX_CHANGES = 100
-
-        /** Pages carry only ids; a login further behind starts again from now. */
-        const val MAX_PAGES = 50
-
         /** The newest created mail one run looks at, after a long time offline. */
         const val MAX_CREATED = 500
-
-        /** How many runs in a row keep a login's state while none of its new bodies read. */
-        const val MAX_UNREAD_RUNS = 3
     }
 }

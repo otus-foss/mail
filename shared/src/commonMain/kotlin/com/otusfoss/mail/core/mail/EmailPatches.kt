@@ -39,6 +39,9 @@ internal fun refilePatch(
         (after - before).forEach { set(JsonPrimitive(true), MAILBOX_IDS, it) }
     }
 
+/** Whether this patch puts its email into a mailbox or takes it out of one. */
+internal val JsonObject.movesMail: Boolean get() = keys.any { it.substringBefore('/') == MAILBOX_IDS }
+
 /**
  * The patch that puts [key] into the set-like [property] (RFC 8621, section 4.1.1), or takes it
  * out when it is no [member]. Other keys stay as they are.

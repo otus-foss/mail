@@ -3,97 +3,87 @@ package com.otusfoss.mail.feature.contacts.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_contacts
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipLook
 import com.otusfoss.core.designsystem.shared.controls.elements.ChipRole
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipStyle
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
-import com.otusfoss.core.designsystem.shared.filters.components.FilterPanel
-import com.otusfoss.core.designsystem.shared.filters.components.FilterPanelFooter
-import com.otusfoss.core.designsystem.shared.filters.components.FilterPanelTitle
-import com.otusfoss.core.designsystem.shared.filters.components.FilterResetAction
 import com.otusfoss.core.designsystem.shared.filters.components.FilterSection
-import com.otusfoss.core.designsystem.shared.pages.components.belowControlPanel
-import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.panels.components.PanelSheet
+import com.otusfoss.core.designsystem.shared.panels.components.PanelSheetHeader
+import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
 import com.otusfoss.core.designsystem.theme.tokens.selection.FilterTokens
-import com.otusfoss.mail.feature.contacts.domain.BookKey
-import com.otusfoss.mail.feature.contacts.domain.ContactBook
 import com.otusfoss.mail.feature.contacts.presentation.icon
 import com.otusfoss.mail.feature.contacts.presentation.owner
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
- * Which address books the list shows, any number of them, on the filter panel that grows out of the Contacts header,
- * [collapsedHeight] tall. Books are grouped by whose they are, so a long list stays readable.
- * The choice applies with Show; back, the scrim, or a swipe up closes it unchanged.
+ * Which address books the list shows, any number of them, in the Contacts panel unfolded from
+ * [collapsedHeight] tall to no further than the page's bar, [barHeight] from the bottom. Books are
+ * grouped by whose they are, so a long list stays readable, and the page's [search] stays in reach
+ * above them. A choice applies at once; back, the chevron, a tap outside, or a swipe up closes the
+ * panel.
  */
 @Composable
 internal fun ContactsFilterPanel(
     open: Boolean,
-    books: List<ContactBook>,
-    applied: Set<BookKey>,
-    countOf: (Set<BookKey>) -> Int,
+    filter: BookFilter,
     collapsedHeight: Dp,
-    onApply: (Set<BookKey>) -> Unit,
+    barHeight: Dp,
     onDismiss: () -> Unit,
+    search: @Composable () -> Unit,
 ) {
-    var draft by remember(open) { mutableStateOf(applied) }
-    FilterPanel(
-        open = open,
-        collapsedHeight = collapsedHeight,
-        onDismiss = onDismiss,
+    PanelSheet(
+        open,
+        collapsedHeight,
+        onDismiss,
         header = {
-            FilterPanelTitle(
-                "Contacts",
-                onDismiss,
-            ) { FilterResetAction({ draft = emptySet() }, enabled = draft.isNotEmpty()) }
-        },
-        footer = {
-            val count = countOf(draft)
-            FilterPanelFooter(
-                if (count == 1) "Show 1 contact" else "Show $count contacts",
-                onApply = { onApply(draft) },
-                applyEnabled = count > 0,
+            PanelSheetHeader(
+                navigation = { PanelNavigation("Close filters", onDismiss) },
+                modifier = Modifier.semantics { paneTitle = "Address books" },
+                content = search,
             )
         },
-        modifier =
-            Modifier
-                .belowControlPanel()
-                .padding(bottom = FilterTokens.screenInset),
+        Modifier.padding(bottom = barHeight.coerceAtLeast(FilterTokens.screenInset)),
     ) {
         Column(
-            Modifier.padding(horizontal = FilterTokens.bodyInset),
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).sheetInset(),
             verticalArrangement = Arrangement.spacedBy(FilterTokens.sectionGap),
         ) {
-            FilterSection("Show") {
-                Chip("All contacts", {
-                    draft = emptySet()
-                }, selected = draft.isEmpty(), style = ChipStyle(ChipRole.Radio, ChipLook.Raised)) {
-                    Symbol(Res.drawable.symbol_contacts, size = ControlTokens.chipIconSize)
-                }
+            BookChip("All contacts", Res.drawable.symbol_contacts, filter.chosen.isEmpty(), ChipRole.Radio) {
+                filter.onChange(emptySet())
             }
-            books.groupBy { it.owner() }.forEach { (owner, owned) ->
+            filter.books.groupBy { it.owner() }.forEach { (owner, owned) ->
                 FilterSection(owner) {
                     owned.forEach { book ->
-                        Chip(
-                            book.name,
-                            { draft = draft.toggled(book.key) },
-                            selected = book.key in draft,
-                            style = ChipStyle(look = ChipLook.Raised),
-                        ) {
-                            Symbol(book.icon, size = ControlTokens.chipIconSize)
+                        BookChip(book.name, book.icon, book.key in filter.chosen) {
+                            filter.onChange(filter.chosen.toggled(book.key))
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun BookChip(
+    name: String,
+    icon: DrawableResource,
+    selected: Boolean,
+    role: ChipRole = ChipRole.Checkbox,
+    onClick: () -> Unit,
+) {
+    Chip(name, onClick, selected = selected, role = role, look = ChipLook.Quiet) { Symbol(icon) }
 }

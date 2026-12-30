@@ -63,6 +63,22 @@ internal class PendingChanges {
     }
 }
 
+/**
+ * The change [key] adds as a [LocalChange]: confirming keeps it until the load after [request];
+ * rolling back drops it.
+ */
+internal fun PendingChanges.tracked(
+    key: Int,
+    request: () -> Int,
+    rollBack: () -> Unit,
+) = LocalChange(
+    onConfirm = { confirm(key, request()) },
+    onRollBack = {
+        drop(key)
+        rollBack()
+    },
+)
+
 private data class PendingChange(
     val key: Int,
     val messageId: String,

@@ -14,7 +14,8 @@ git config --local core.hooksPath .githooks
 ```
 
 CI checks Mail out to `mail` and core beside it, on the Core branch with this
-branch's name when there is one, else `main`. core is public, so the checkout needs no key.
+branch's name, else the one named after the pull request's base, else `main`. core is public, so
+the checkout needs no key.
 
 The `nightly` workflow publishes a signed APK of `main` each night that Mail or Core changes; see
 [nightly builds](nightly.md). The `quality` workflow also builds the release APK and comments its

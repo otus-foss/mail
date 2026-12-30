@@ -3,8 +3,12 @@ package com.otusfoss.mail.feature.read.data
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.messages.data.receivedAt
+import com.otusfoss.mail.testing.MAIL_AND_CONTACTS_SESSION
 import com.otusfoss.mail.testing.STALWART_SESSION
 import com.otusfoss.mail.testing.adaConnections
+import com.otusfoss.mail.testing.contactPage
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,31 +17,22 @@ import kotlin.test.assertTrue
 class JmapKnownPeopleTest {
     private val requests = mutableListOf<String>()
 
-    /** The mail account also holds address books. */
-    private val contactsSession =
-        STALWART_SESSION
-            .replace(
-                "\"urn:ietf:params:jmap:mail\": {}},",
-                "\"urn:ietf:params:jmap:mail\": {}, \"urn:ietf:params:jmap:contacts\": {}},",
-            ).replace(
-                "\"urn:ietf:params:jmap:mail\": {}}}}",
-                "\"urn:ietf:params:jmap:mail\": {}, \"urn:ietf:params:jmap:contacts\": {}}}}",
-            ).replace(
-                "\"primaryAccounts\": {\"urn:ietf:params:jmap:mail\": \"d333333\"}",
-                "\"primaryAccounts\": {\"urn:ietf:params:jmap:mail\": \"d333333\", " +
-                    "\"urn:ietf:params:jmap:contacts\": \"d333333\"}",
-            )
+    /** Contacts and sent mail are asked for at the same time, on the server's threads. */
+    private val recording = Mutex()
 
     /** Makes every contacts request fail. */
     private var contactsFail = false
 
-    private fun people(session: String = contactsSession): JmapKnownPeople {
+    /** How many contact cards the server holds, or null for the one named in [CARDS]. */
+    private var contacts: Int? = null
+
+    private fun people(session: String = MAIL_AND_CONTACTS_SESSION): JmapKnownPeople {
         val connections =
             adaConnections(session) { body ->
-                requests += body
+                recording.withLock { requests += body }
                 when {
                     "ContactCard/query" in body && contactsFail -> FAILED
-                    "ContactCard/query" in body -> CARDS
+                    "ContactCard/query" in body -> contacts?.let { contactPage(body, it) } ?: CARDS
                     "Mailbox/get" in body -> SENT_FOLDER
                     "Email/query" in body -> SENT_QUERY
                     else -> sentMail(body)
@@ -84,6 +79,14 @@ class JmapKnownPeopleTest {
             assertEquals(emptySet(), people.addresses("ada"))
             contactsFail = false
             assertEquals(5, people.loaded("ada")?.size)
+        }
+
+    @Test
+    fun aContactPastTheFirstPageIsKnown() =
+        runTest {
+            contacts = 501
+            assertTrue("c500@example.org" in people().addresses("ada").map { it.value })
+            assertEquals(2, requests.count { "ContactCard/query" in it }, requests.toString())
         }
 
     /** The sent emails an `Email/get` [body] names, in one response. */

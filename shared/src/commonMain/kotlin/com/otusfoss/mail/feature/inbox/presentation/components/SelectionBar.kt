@@ -31,7 +31,8 @@ internal fun SelectionBar(
     val role = actions.cleanup?.listRole?.invoke()
     val suggestion =
         rememberSuggestedMove(selected, actions, saved.showsSuggestedMove(ActionBarPlace.Selection, role))
-    val subject = ActionSubject(actions, selected, moves = MoveOptions(moveChoice::choose, suggestion))
+    val subject =
+        ActionSubject(actions, selected, moves = MoveOptions(moveChoice::choose, suggestion), onChosen = onDone)
     MailActionBar(
         saved.barFor(ActionBarPlace.Selection, role, subject::offer),
         onAction = { action ->

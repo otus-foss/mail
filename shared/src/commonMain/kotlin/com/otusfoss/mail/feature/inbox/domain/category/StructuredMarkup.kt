@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.inbox.domain.category
 
+import com.otusfoss.core.text.findAllWithOneMatcher
+
 /**
  * The schema.org types an HTML body declares, in JSON-LD (`"@type": "Order"`) or microdata
  * (`itemtype="https://schema.org/Order"`), among [TRANSACTION_TYPES] and [PROMOTION_TYPES]. Only
@@ -9,7 +11,7 @@ package com.otusfoss.mail.feature.inbox.domain.category
  */
 fun schemaTypes(html: String): Set<String> {
     val head = if (html.length > MAX_MARKUP_CHARS) html.substring(0, MAX_MARKUP_CHARS) else html
-    return (JSON_LD_TYPE.findAll(head) + MICRODATA_TYPE.findAll(head))
+    return (JSON_LD_TYPE.findAllWithOneMatcher(head) + MICRODATA_TYPE.findAllWithOneMatcher(head))
         .map { it.groupValues[1] }
         .filter { it in KNOWN_TYPES }
         .toSet()

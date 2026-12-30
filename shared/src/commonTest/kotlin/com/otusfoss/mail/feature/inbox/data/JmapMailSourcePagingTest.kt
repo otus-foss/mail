@@ -79,4 +79,20 @@ class JmapMailSourcePagingTest {
             assertEquals(JsonPrimitive("m2"), anchored["anchor"])
             assertEquals(JsonPrimitive(4), reloaded["limit"])
         }
+
+    @Test
+    fun aServerThatListsFewerThanAskedStillGivesTheWholeList() =
+        runTest {
+            val all = (1..6).map { "m$it" }
+            server.queryLimit = 3
+            for (anchors in listOf(true, false)) {
+                server.takesAnchors = anchors
+                val source = server.source(store, InMemoryMailCache(), limit = 2)
+                var page = source.messages(MailScope.Inbox, MailQuery())
+                while (page.hasMore) page = source.more(MailScope.Inbox, MailQuery())
+                assertEquals(all, page.messages.map { it.emailId }, "anchors: $anchors")
+                val refreshed = source.messages(MailScope.Inbox, MailQuery()).messages
+                assertEquals(all, refreshed.map { it.emailId }, "anchors: $anchors")
+            }
+        }
 }

@@ -274,7 +274,7 @@ class DeviceDraftsTest {
             drafts.save(hello).getOrThrow()
             drafts.save(hello.copy(accountId = "bob")).getOrThrow()
 
-            drafts.removing("ada")
+            drafts.removed("ada")
 
             assertEquals(emptyList(), drafts.list.waiting("ada"))
             assertEquals(1, drafts.list.waiting("bob").size)

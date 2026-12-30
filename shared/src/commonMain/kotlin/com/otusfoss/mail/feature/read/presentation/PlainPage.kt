@@ -1,5 +1,9 @@
 package com.otusfoss.mail.feature.read.presentation
 
+import com.otusfoss.mail.core.messages.domain.quotes.QuoteLevelText
+import com.otusfoss.mail.core.messages.domain.quotes.levels
+import com.otusfoss.mail.core.messages.domain.quotes.splitPlainQuote
+
 /**
  * A plain-text message as the Read view lays it out: the text the sender wrote in [chunks], and
  * the [quoteLevels] that fold under it, none when it quotes nothing.

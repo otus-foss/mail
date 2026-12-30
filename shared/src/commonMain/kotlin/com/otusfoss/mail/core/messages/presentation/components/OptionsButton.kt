@@ -22,6 +22,6 @@ internal fun OptionsButton(
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(description, { open = true }) { Symbol(Res.drawable.symbol_more_horiz) }
-        if (open) OptionsMenu(options) { open = false }
+        OptionsMenu(options, open) { open = false }
     }
 }

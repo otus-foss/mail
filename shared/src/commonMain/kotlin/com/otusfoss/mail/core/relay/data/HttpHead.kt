@@ -16,6 +16,9 @@ internal class HttpHead(
     val headers: List<Pair<String, String>>,
     val byteCount: Int,
 ) {
+    /** The status code of an answer's start line. */
+    val status: Int get() = statusCode(startLine)
+
     fun values(name: String): List<String> =
         headers.filter { it.first.equals(name, ignoreCase = true) }.map { it.second }
 

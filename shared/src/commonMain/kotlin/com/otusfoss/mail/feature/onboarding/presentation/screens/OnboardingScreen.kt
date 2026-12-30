@@ -1,12 +1,16 @@
 package com.otusfoss.mail.feature.onboarding.presentation.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.accounts.domain.AccountService
 import com.otusfoss.core.accounts.presentation.AccountsState
+import com.otusfoss.core.accounts.presentation.components.ConnectStep
+import com.otusfoss.core.avatar.ui.presentation.components.rememberOfferedAvatar
+import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingAnswer
 import com.otusfoss.core.designsystem.shared.onboarding.components.OnboardingFrame
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
 import com.otusfoss.core.settings.presentation.themeTitle
@@ -14,13 +18,12 @@ import com.otusfoss.mail.core.settings.domain.privacyPreset
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.title
 import com.otusfoss.mail.feature.onboarding.presentation.OnboardingStep
-import com.otusfoss.mail.feature.onboarding.presentation.components.ConnectStep
 import com.otusfoss.mail.feature.onboarding.presentation.components.LookStep
+import com.otusfoss.mail.feature.onboarding.presentation.components.MailProvidersSheet
 import com.otusfoss.mail.feature.onboarding.presentation.components.NotificationsStep
 import com.otusfoss.mail.feature.onboarding.presentation.components.OnboardingSlots
 import com.otusfoss.mail.feature.onboarding.presentation.components.PrivacyStep
 import com.otusfoss.mail.feature.onboarding.presentation.components.ReadyStep
-import com.otusfoss.mail.feature.onboarding.presentation.components.StepChoice
 import com.otusfoss.mail.feature.onboarding.presentation.components.WelcomeStep
 
 /**
@@ -40,6 +43,8 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
 ) {
     var index by rememberSaveable { mutableIntStateOf(0) }
+    // From the first step on, so Calendar has answered by the time the sign-in shows.
+    LaunchedEffect(accounts) { accounts.offers.load() }
     val step = OnboardingStep.entries[index]
     val go = { next: OnboardingStep -> index = next.ordinal }
     val delivery = slots.delivery
@@ -58,7 +63,13 @@ fun OnboardingScreen(
             }
 
             OnboardingStep.Connect -> {
-                ConnectStep(accounts, service) { go(OnboardingStep.Privacy) }
+                ConnectStep(
+                    accounts,
+                    service,
+                    otherApp = "Calendar",
+                    avatar = { rememberOfferedAvatar(accounts.offers.picture(it), it.name, it.username) },
+                    providersSheet = { MailProvidersSheet(it) },
+                ) { go(OnboardingStep.Privacy) }
             }
 
             OnboardingStep.Privacy -> {
@@ -78,7 +89,7 @@ fun OnboardingScreen(
             }
 
             OnboardingStep.Ready -> {
-                ReadyStep(choices(accounts, behavior, theme, slots), onOpen = go, onAddAccount, onFinish)
+                ReadyStep(answers(accounts, behavior, theme, slots, go), onAddAccount, onFinish)
             }
         }
     }
@@ -100,16 +111,19 @@ private fun previousStep(
         OnboardingStep.Look -> if (hasDelivery) OnboardingStep.Notifications else OnboardingStep.Privacy
     }
 
-/** What the user chose in each step, for the last step's rows. */
-private fun choices(
+/** What the user chose in each step, for the last step, where each answer goes back to it through [go]. */
+private fun answers(
     accounts: AccountsState,
     behavior: MailBehaviorState,
     theme: ThemeSettingsState,
     slots: OnboardingSlots,
-): List<StepChoice> =
+    go: (OnboardingStep) -> Unit,
+): List<OnboardingAnswer> =
     listOfNotNull(
-        StepChoice(OnboardingStep.Connect, "Account", accounts.accounts.joinToString { it.name }),
-        StepChoice(OnboardingStep.Privacy, "Privacy", behavior.behavior.privacyPreset()?.title ?: "Custom"),
-        slots.deliveryLabel?.let { StepChoice(OnboardingStep.Notifications, "Notifications", it) },
-        StepChoice(OnboardingStep.Look, "Look", theme.choice.themeTitle),
+        OnboardingAnswer("Account", accounts.accounts.joinToString { it.name }) { go(OnboardingStep.Connect) },
+        OnboardingAnswer("Privacy", behavior.behavior.privacyPreset()?.title ?: "Custom") {
+            go(OnboardingStep.Privacy)
+        },
+        slots.deliveryLabel?.let { OnboardingAnswer("Notifications", it) { go(OnboardingStep.Notifications) } },
+        OnboardingAnswer("Look", theme.choice.themeTitle) { go(OnboardingStep.Look) },
     )

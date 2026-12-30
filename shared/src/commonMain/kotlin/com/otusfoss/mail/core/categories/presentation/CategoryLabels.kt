@@ -1,9 +1,15 @@
 package com.otusfoss.mail.core.categories.presentation
 
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_inbox
+import com.otusfoss.core.designsystem.resources.symbol_newspaper
+import com.otusfoss.core.designsystem.resources.symbol_notifications
+import com.otusfoss.core.designsystem.resources.symbol_storefront
 import com.otusfoss.mail.core.categories.domain.CategoryPlacement
 import com.otusfoss.mail.core.categories.domain.CategoryReason
 import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.categories.domain.ReasonKind
+import org.jetbrains.compose.resources.DrawableResource
 
 /** The category as its pill, the settings, and the menu name it. */
 val MailCategory.label: String
@@ -16,6 +22,15 @@ val MailCategory.label: String
         }
 
 /** What the category holds, under its name in settings. */
+val MailCategory.icon: DrawableResource
+    get() =
+        when (this) {
+            MailCategory.Primary -> Res.drawable.symbol_inbox
+            MailCategory.Transactions -> Res.drawable.symbol_storefront
+            MailCategory.Notifications -> Res.drawable.symbol_notifications
+            MailCategory.Newsletters -> Res.drawable.symbol_newspaper
+        }
+
 val MailCategory.description: String
     get() =
         when (this) {

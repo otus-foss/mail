@@ -116,9 +116,14 @@ class InboxSearchTest {
         val replied = messages[0].copy(conversation = thread("2026-10-05", exchanged = true))
         val unanswered = messages[1].copy(conversation = thread("2026-10-04", exchanged = false))
         val conversations = InboxFilters(quick = setOf(QuickFacet.Conversations))
-        val shown = searchMessages(listOf(unanswered, replied), InboxSearch(), conversations)
+        val shown = SearchableMail(listOf(unanswered, replied)).matching(InboxSearch(), conversations)
         assertEquals(listOf("older"), shown.map { it.id })
-        assertEquals(listOf("older", "newer"), searchMessages(listOf(unanswered, replied), InboxSearch()).map { it.id })
+        assertEquals(
+            listOf("older", "newer"),
+            SearchableMail(listOf(unanswered, replied)).matching(InboxSearch()).map {
+                it.id
+            },
+        )
     }
 
     @Test
@@ -183,7 +188,7 @@ class InboxSearchTest {
     private fun results(
         search: InboxSearch,
         filters: InboxFilters = InboxFilters(),
-    ): List<String> = searchMessages(messages, search, filters).map { it.id }
+    ): List<String> = SearchableMail(messages).matching(search, filters).map { it.id }
 
     @Test
     fun selectedSendersResolveNamesAndKeepUnknownAddresses() {
@@ -246,5 +251,16 @@ class InboxSearchTest {
         assertEquals(listOf("Personal", "gone", "Work"), accounts.map { it.account })
         val empty = MailLocation("", "Empty account", "empty", "empty@example.org")
         assertEquals(listOf(empty), selectedAccounts(messages, setOf("empty"), listOf(empty)))
+    }
+
+    @Test
+    fun quotesHoldWordsTogether() {
+        assertEquals(listOf("lake plans", "may"), InboxSearch("  \"lake   plans\" may").terms)
+        assertEquals(listOf("lake plans"), InboxSearch("\u201Clake plans\u201D").terms, "As phone keyboards type them")
+        assertEquals(listOf("lake plans"), InboxSearch("\u201Elake plans\u201C").terms, "As German has them")
+        assertEquals(listOf("lake pl"), InboxSearch("\"lake pl").terms, "Still being typed")
+        assertEquals(listOf("27\"", "monitor"), InboxSearch("27\" monitor").terms, "Inches open no phrase")
+        assertEquals(emptyList(), InboxSearch("\"").terms)
+        assertEquals("\"lake plans\" may", InboxSearch(" \u201Clake  plans\u201D  may").spaced.query)
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.otusfoss.core.dateformat.DateFormatter
-import com.otusfoss.core.dateformat.currentLocalDate
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.mail.core.messages.domain.MailAttributes
 import com.otusfoss.mail.core.messages.domain.MailConversation
@@ -15,9 +14,10 @@ import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.RowFolder
 import com.otusfoss.mail.core.messages.domain.ThreadEmail
+import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.settings.domain.MailListLayout
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
-import com.otusfoss.mail.feature.inbox.presentation.conversationRows
+import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 
 /** One sample conversation drawn with [layout], so the Mail list settings show their effect at once. */
 @Composable
@@ -25,11 +25,11 @@ fun MailListPreview(
     layout: MailListLayout,
     dateFormatter: DateFormatter,
 ) {
-    val today = currentLocalDate()
+    val today = mailToday()
     val message = remember(today) { sampleConversation(ReceivedAt(today.toString(), "09:14")) }
     val model =
         remember(layout, today) {
-            conversationRows(listOf(message), RowLook(layout), dateFormatter, today).getValue(message.id)
+            conversationRow(message, RowLook(layout), dateFormatter, today, mixed = false)
         }
     ConversationRow(message, model, Modifier.clearAndSetSemantics {}) {}
 }

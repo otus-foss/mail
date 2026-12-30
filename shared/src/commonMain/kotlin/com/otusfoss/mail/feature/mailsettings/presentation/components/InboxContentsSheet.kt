@@ -1,10 +1,13 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_folder
+import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.pages.components.PageNote
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.presentation.symbol
@@ -28,30 +31,32 @@ internal fun InboxContentsSheet(
         state.updateList { it.copy(inbox = update(it.inbox)) }
     }
     SheetFrame("Inbox shows", onDismiss) {
-        SettingToggleRow(
-            MailboxRole.Archive.title,
-            checked = contents.archive,
-            onCheckedChange = { on -> change { it.copy(archive = on) } },
-            icon = MailboxRole.Archive.symbol,
-        )
-        SettingToggleRow(
-            "Your folders",
-            checked = contents.ownFolders,
-            onCheckedChange = { on -> change { it.copy(ownFolders = on) } },
-            icon = Res.drawable.symbol_folder,
-        )
-        SettingToggleRow(
-            MailboxRole.Junk.title,
-            checked = contents.spam,
-            onCheckedChange = { on -> change { it.copy(spam = on) } },
-            icon = MailboxRole.Junk.symbol,
-        )
-        SettingToggleRow(
-            MailboxRole.Trash.title,
-            checked = contents.trash,
-            onCheckedChange = { on -> change { it.copy(trash = on) } },
-            icon = MailboxRole.Trash.symbol,
-        )
-        PageNote("Mail stays in its own folders.")
+        Column(Modifier.sheetRowInset()) {
+            SettingToggleRow(
+                MailboxRole.Archive.title,
+                checked = contents.archive,
+                onCheckedChange = { on -> change { it.copy(archive = on) } },
+                icon = MailboxRole.Archive.symbol,
+            )
+            SettingToggleRow(
+                "Your folders",
+                checked = contents.ownFolders,
+                onCheckedChange = { on -> change { it.copy(ownFolders = on) } },
+                icon = Res.drawable.symbol_folder,
+            )
+            SettingToggleRow(
+                MailboxRole.Junk.title,
+                checked = contents.spam,
+                onCheckedChange = { on -> change { it.copy(spam = on) } },
+                icon = MailboxRole.Junk.symbol,
+            )
+            SettingToggleRow(
+                MailboxRole.Trash.title,
+                checked = contents.trash,
+                onCheckedChange = { on -> change { it.copy(trash = on) } },
+                icon = MailboxRole.Trash.symbol,
+            )
+        }
+        SheetFootnote("Mail stays in its own folders.")
     }
 }

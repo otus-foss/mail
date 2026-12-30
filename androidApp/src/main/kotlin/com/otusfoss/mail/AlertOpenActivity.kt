@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import android.app.Activity
 import android.os.Bundle
+import kotlinx.coroutines.launch
 
 /**
  * Opens Mail on the message of a tapped alert, or on a reply from the alert's Reply button, and
@@ -11,9 +12,13 @@ import android.os.Bundle
 class AlertOpenActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        (application as OtusMailApplication).services.requests.takeAlert(intent)
-        // Android leaves an alert showing after a button that opens an app.
-        intent.repliedAlert()?.let { MailNotifications(this).clear(listOf(it)) }
+        val app = application as OtusMailApplication
+        app.services.requests.takeAlert(intent)
+        // Android leaves an alert showing after a button that opens an app. The clear waits while
+        // alerts post, so it runs off the main thread, in a scope that outlives this activity.
+        intent.repliedAlert()?.let { replied ->
+            app.processScope.launch { MailNotifications(app).clear(listOf(replied)) }
+        }
         startActivity(mailInPlace())
         finish()
     }

@@ -28,7 +28,6 @@ import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
 import com.otusfoss.mail.feature.folders.domain.AddressMatch
 import com.otusfoss.mail.feature.folders.domain.RuleCondition
 import com.otusfoss.mail.feature.folders.presentation.anyoneAt
-import com.otusfoss.mail.feature.folders.presentation.chipText
 import com.otusfoss.mail.feature.folders.presentation.suggestedDomain
 import kotlinx.coroutines.delay
 import com.otusfoss.mail.feature.folders.domain.AddressField as RuleField
@@ -107,11 +106,7 @@ private fun DomainRow(
 ) {
     val condition = RuleCondition.Address(RuleField.From, AddressMatch.Domain(domain))
     PersonPickRow(anyoneAt(domain), null, PickMark(false, style = PickStyle.Card), onClick) {
-        condition
-            .chipText()
-            .chipLine()
-            .avatar
-            ?.let { PersonAvatar(it, AvatarTokens.menuSize) }
+        ConditionAvatar(condition, AvatarTokens.menuSize)
     }
 }
 

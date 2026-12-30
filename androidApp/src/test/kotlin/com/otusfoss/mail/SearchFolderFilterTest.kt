@@ -61,7 +61,7 @@ class SearchFolderFilterTest {
                         inboxContext {
                             this.filters = filters
                             filterOptions = FilterPanelFixtures.options
-                            mailboxSearch = MailboxSearch(load = { loaded += it })
+                            mailboxSearch = MailboxSearch(load = { scope, _ -> loaded += scope })
                         },
                 )
             }
@@ -73,7 +73,7 @@ class SearchFolderFilterTest {
         compose.onNodeWithContentDescription("All filters").performClick()
         compose.onNodeWithContentDescription("Folders, Any, opens page").performScrollTo().performClick()
         compose.onNodeWithText("Spam").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithContentDescription("Folders, Any + Spam, opens page").assertIsDisplayed()
         compose.onNodeWithContentDescription("Show 3 mails").performClick()
         compose.runOnIdle {
@@ -102,7 +102,7 @@ class SearchFolderFilterTest {
                             this.filters = filters
                             filterOptions =
                                 FilterPanelFixtures.options.copy(folders = false, kind = ListKind.Folder)
-                            mailboxSearch = MailboxSearch(load = { loaded += it })
+                            mailboxSearch = MailboxSearch(load = { scope, _ -> loaded += scope })
                             searchFolders = setOf(dev)
                         },
                 )
@@ -111,7 +111,7 @@ class SearchFolderFilterTest {
         compose.openSearch("Search Dev")
         // The search starts on the page's own scope, with no load of all mail on the way.
         compose.runOnIdle {
-            assertEquals(listOf<MailScope?>(null), loaded)
+            assertEquals(setOf<MailScope?>(null), loaded.toSet())
             assertEquals(InboxFilters(), filterState?.applied)
         }
         // Default folder selection is not counted as an active filter in the pane.
@@ -120,7 +120,7 @@ class SearchFolderFilterTest {
         compose.onNodeWithContentDescription("Folders, Dev, opens page").performScrollTo().performClick()
         // Adding Travel differs from the default, so the feed widens and the pane pill appears.
         compose.onNodeWithText("Travel").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithContentDescription("Folders, Dev and 1 more, opens page").assertIsDisplayed()
         compose.onNodeWithContentDescription("Show 5 mails").performClick()
         compose.runOnIdle {
@@ -155,7 +155,7 @@ class SearchFolderFilterTest {
                             this.filters = filters
                             filterOptions =
                                 FilterPanelFixtures.options.copy(folders = false, kind = ListKind.Folder)
-                            mailboxSearch = MailboxSearch(load = { loaded += it })
+                            mailboxSearch = MailboxSearch(load = { scope, _ -> loaded += scope })
                             searchFolders = setOf(dev)
                         },
                 )
@@ -167,7 +167,7 @@ class SearchFolderFilterTest {
         compose.onNodeWithContentDescription("Open filters").performClick()
         compose.onNodeWithContentDescription("Folders, Dev, opens page").performScrollTo().performClick()
         compose.onNodeWithText("Clear").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithContentDescription("Folders, All folders, opens page").assertIsDisplayed()
         compose.onNodeWithContentDescription("Show 12 mails").performClick()
         compose.runOnIdle {

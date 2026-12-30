@@ -5,13 +5,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.filters.components.FilterShowBar
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
-import com.otusfoss.mail.core.messages.presentation.actions.ChooseFolder
 import com.otusfoss.mail.core.messages.presentation.actions.ListExtras
 import com.otusfoss.mail.core.messages.presentation.actions.ListFilters
 import com.otusfoss.mail.core.messages.presentation.actions.ListSubject
@@ -19,13 +20,13 @@ import com.otusfoss.mail.core.messages.presentation.actions.barFor
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.messages.presentation.components.MailActionBar
 import com.otusfoss.mail.feature.inbox.domain.has
-import com.otusfoss.mail.feature.inbox.domain.searchMessages
 import com.otusfoss.mail.feature.inbox.domain.with
 import com.otusfoss.mail.feature.inbox.presentation.FilterCount
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
 import com.otusfoss.mail.feature.inbox.presentation.showLabel
+import com.otusfoss.mail.feature.inbox.presentation.viewToSave
 
 /**
  * The bar under the list: the selection's while rows are selected, none while searching, and the
@@ -34,20 +35,31 @@ import com.otusfoss.mail.feature.inbox.presentation.showLabel
  * filter, its Show button takes the bar's place, and while it shows a typed search, the search's.
  */
 internal fun inboxBar(
-    listed: ListedMail,
+    loaded: LoadedMail,
     state: InboxState,
     rows: InboxRows,
     actions: MessageActions?,
     page: InboxContext,
     header: InboxHeaderActions,
+    dateFormatter: DateFormatter,
 ): (@Composable () -> Unit)? =
     when {
         header.showsFilters -> {
-            { InboxFilterBar(header.overlays.filters, header::showFiltered) }
+            {
+                val filters = header.overlays.filters
+                val view = filters.draft?.let { page.viewToSave(it, filters.home, state, dateFormatter) }
+                InboxFilterBar(filters, header::showFiltered, page.views?.barActions(view, header).orEmpty())
+            }
         }
 
         header.showsSearchBar(state) -> {
-            { SearchResultsBar(listed, state) { header.expansion.let { !it.moving && it.position >= 1f } } }
+            {
+                SearchResultsBar(
+                    loaded.listed,
+                    state,
+                    loaded.status,
+                ) { header.expansion.let { !it.moving && it.position >= 1f } }
+            }
         }
 
         actions == null ||
@@ -67,15 +79,16 @@ internal fun inboxBar(
                 rows.selectAll,
                 page.onCompose,
                 page.folderPage,
-            ).let { bar -> { InboxBar(listed, state, actions, bar) } }
+            ).let { bar -> { InboxBar(loaded.listed, state, actions, bar) } }
         }
     }
 
-/** [state]'s Show and Reset in an action bar of their own; Show runs [onApply]. */
+/** [state]'s Show, Reset, and [more] actions in an action bar of their own; Show runs [onApply]. */
 @Composable
 private fun InboxFilterBar(
     state: InboxFilterState,
     onApply: () -> Unit,
+    more: List<UiAction>,
 ) {
     // The last count stays while the next one is counted, so the label rolls from one to the other.
     var count by remember { mutableStateOf(state.count) }
@@ -85,7 +98,8 @@ private fun InboxFilterBar(
         onApply,
         state::reset,
         applyEnabled = count != FilterCount.Known(0),
-        resetEnabled = state.draft?.isDefault == false,
+        resetEnabled = state.draft != state.home,
+        more = more,
     )
 }
 
@@ -104,7 +118,7 @@ private fun InboxBar(
 ) {
     val matching = state.matching
     val filters = listed.filters
-    val results = remember(listed.messages, matching, filters) { searchMessages(listed.messages, matching, filters) }
+    val results = listed.matching(matching)
     val extras =
         ListExtras(
             ListFilters(filters::has) { filter, on -> page.onFilter(filters.with(filter, on)) },
@@ -121,18 +135,19 @@ private fun InboxBar(
 }
 
 /**
- * Row taps, long presses, drags, and swipes: opening marks a message read as the saved behavior
- * asks, and a Move swipe picks its folder through [chooseFolder].
+ * Row taps, holds, drags, and swipes: opening marks a message read as the saved behavior
+ * asks. A Move swipe picks its folder in [sheets], where a date pill opens too.
  */
 internal fun rowGestures(
     actions: MessageActions?,
     selected: List<MailMessage>,
-    chooseFolder: ChooseFolder,
+    sheets: RowSheets,
     onToggle: (MailMessage) -> Unit,
     onSelect: (Set<String>) -> Unit,
+    preview: PreviewHold,
     onOpen: (MailMessage) -> Unit,
 ): RowGestures =
-    RowGestures(actions, selected, chooseFolder, onToggle, onSelect) { message ->
+    RowGestures(actions, selected, sheets.move::choose, onToggle, onSelect, preview, sheets.date::open) { message ->
         actions?.opened(message)
         onOpen(message)
     }

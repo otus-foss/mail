@@ -7,6 +7,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.feature.notifications.domain.AlertedMail
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
@@ -19,7 +20,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+
+/** A message as the new-mail check reports it. */
+internal fun mail(
+    id: String,
+    login: String = "ada",
+    subject: String = "Order shipped",
+) = NewMail(login, id, "Grace", subject, "Your parcel is on its way", Instant.parse("2026-10-14T08:00:00Z"))
 
 /** New mail becomes one notification per message plus a summary for each account. */
 @RunWith(RobolectricTestRunner::class)
@@ -27,12 +36,6 @@ import kotlin.time.Instant
 class MailNotificationsTest {
     private val app = ApplicationProvider.getApplicationContext<OtusMailApplication>()
     private val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-    private fun mail(
-        id: String,
-        login: String = "ada",
-        subject: String = "Order shipped",
-    ) = NewMail(login, id, "Grace", subject, "Your parcel is on its way", Instant.parse("2026-10-14T08:00:00Z"))
 
     @Test
     fun eachMessageIsShownAndGroupedByAccount() {
@@ -57,6 +60,16 @@ class MailNotificationsTest {
         assertEquals(Notification.VISIBILITY_PRIVATE, first.visibility)
         assertEquals("mail/ada", first.group)
         assertTrue(posted.getValue("ada").flags and Notification.FLAG_GROUP_SUMMARY != 0)
+    }
+
+    @Test
+    fun aDraftThatCameBackHasNoButtons() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val alerts = MailNotifications(app, chosenActions = { listOf(MailAction.Read) }) { PreviewChoices() }
+        alerts.show(listOf(mail("m1"), mail("d1").copy(draft = true)))
+        val buttons = manager.activeNotifications.associate { it.tag to it.notification.actions?.size }
+        assertEquals(1, buttons["ada/m1"])
+        assertEquals(null, buttons["ada/d1"])
     }
 
     @Test
@@ -112,6 +125,60 @@ class MailNotificationsTest {
         notifications.clear(listOf(AlertedMail("ada", "m1"), AlertedMail("bob", "m3")))
         assertEquals(setOf("ada/m2", "ada"), manager.activeNotifications.map { it.tag }.toSet())
     }
+
+    @Test
+    fun anAlertThatHidesItsMessageGoesWithItsSummary() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = MailNotifications(app) { PreviewChoices(all = NotificationPreviews.Hidden) }
+        notifications.show(listOf(mail("m1")))
+        assertEquals(setOf(AlertedMail("ada", "m1")), notifications.showing())
+        notifications.clear(notifications.showing().toList())
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun theSameEmailIdInTwoAccountsClearsOnlyItsOwnAlert() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = MailNotifications(app) { PreviewChoices() }
+        notifications.show(listOf(mail("m1"), mail("m1", login = "bob")))
+        notifications.clear(listOf(AlertedMail("ada", "m1")))
+        assertEquals(setOf("bob/m1", "bob"), manager.activeNotifications.map { it.tag }.toSet())
+    }
+
+    @Test
+    fun aFullShadeMakesRoomByDroppingTheOldestMailAlerts() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = MailNotifications(app) { PreviewChoices() }
+        // The reminder and the code are the oldest, and stay.
+        val kept = listOf(arrived(0).copy(returned = true), arrived(1).copy(code = "123456"))
+        notifications.show(kept + (2..48).map(::arrived))
+        assertEquals(50, manager.activeNotifications.size)
+        notifications.show(listOf(arrived(49, login = "bob"), arrived(50, login = "bob")))
+        val expected = listOf(0, 1) + (5..48)
+        assertEquals(
+            expected.map { "ada/m$it" }.toSet() + setOf("ada", "bob/m49", "bob/m50", "bob"),
+            manager.activeNotifications.map { it.tag }.toSet(),
+        )
+        // Android counts the standing summary twice while it is posted again, so it takes a slot too.
+        notifications.show(listOf(arrived(51)))
+        assertEquals(49, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun moreMailThanFitsKeepsTheNewest() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        MailNotifications(app) { PreviewChoices() }.show((1..60).map(::arrived))
+        assertEquals(
+            (12..60).map { "ada/m$it" }.toSet() + "ada",
+            manager.activeNotifications.map { it.tag }.toSet(),
+        )
+    }
+
+    /** Mail that arrived [second]s after the first. */
+    private fun arrived(
+        second: Int,
+        login: String = "ada",
+    ) = mail("m$second", login).let { it.copy(receivedAt = it.receivedAt + second.seconds) }
 
     @Test
     fun nothingIsPostedWithoutPermission() {

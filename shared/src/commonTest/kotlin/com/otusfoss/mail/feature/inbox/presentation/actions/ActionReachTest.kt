@@ -13,6 +13,7 @@ import com.otusfoss.mail.core.messages.presentation.FolderCleanup
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.MessageMarks
 import com.otusfoss.mail.core.messages.presentation.MessageMoves
+import com.otusfoss.mail.core.messages.presentation.MessageReminders
 import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.ReadLaterChange
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
@@ -22,7 +23,6 @@ import com.otusfoss.mail.core.messages.presentation.actions.MoveOptions
 import com.otusfoss.mail.core.messages.presentation.actions.OfferedAction
 import com.otusfoss.mail.core.messages.presentation.actions.PageExtras
 import com.otusfoss.mail.core.messages.presentation.actions.PageSubject
-import com.otusfoss.mail.core.messages.presentation.actions.ZenSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.barFor
 import com.otusfoss.mail.core.messages.presentation.actions.offer
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
@@ -134,7 +134,7 @@ class ActionReachTest {
         actions(role),
         messages,
         moves = MoveOptions(suggestion = folders.last()),
-        page = page?.let { PageSubject(it, role, onCompose = {}, zen = ZenSwitch(on = false) {}, extras = extras) },
+        page = page?.let { PageSubject(it, role, onCompose = {}, onForward = {}, extras = extras) },
     )
 
     private fun actions(role: MailboxRole) =
@@ -160,6 +160,7 @@ class ActionReachTest {
                     onDelete = {},
                     emptying = { null },
                 ),
+            reminders = MessageReminders({ true }, { _, _, _ -> }, {}),
         )
 
     /** Ada's message to the user and two others, so the big button replies to all. */

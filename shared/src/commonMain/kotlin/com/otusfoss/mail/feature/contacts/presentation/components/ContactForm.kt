@@ -17,6 +17,7 @@ import com.otusfoss.core.designsystem.shared.contacts.components.ContactFieldRow
 import com.otusfoss.core.designsystem.shared.contacts.components.ContactHeader
 import com.otusfoss.core.designsystem.shared.contacts.components.PrimaryStar
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoTip
+import com.otusfoss.core.designsystem.shared.input.elements.FieldGroup
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem

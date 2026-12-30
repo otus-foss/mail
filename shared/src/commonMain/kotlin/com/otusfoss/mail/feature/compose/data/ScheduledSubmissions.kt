@@ -4,6 +4,8 @@ import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.GetResult
 import com.otusfoss.core.jmap.JmapCall
 import com.otusfoss.core.jmap.JmapIds
+import com.otusfoss.core.jmap.JmapRequestBuilder
+import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.allOf
@@ -24,38 +26,42 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/**
- * The mailboxes of each copy, by email id, whose submission is pending (RFC 8621, section 7) and
- * goes later than [now] plus [UNDO_HOLD], so a send Mail holds for Undo does not count.
- */
-internal suspend fun MailAccount.scheduledCopies(now: Instant): Map<String, Set<String>> {
-    lateinit var submissions: JmapCall<GetResult<JsonObject>>
-    lateinit var copies: JmapCall<GetResult<EmailObject>>
-    val response =
-        connection.send {
-            val pending =
-                call(QueryMethod(EmailSubmissionType, id, filterCondition("undoStatus", JsonPrimitive(PENDING))))
-            submissions = getFound(pending, EmailSubmissionType, listOf("emailId", "sendAt"))
-            copies =
-                call(
-                    GetMethod(
-                        EmailType,
-                        id,
-                        JmapIds.Result(submissions.resultOf("/list/*/emailId")),
-                        listOf("id", "mailboxIds", "receivedAt"),
-                    ),
-                )
-        }
-    val later =
-        response[submissions]
+/** Pending [submissions] and the [copies] they send, called in one request; see [pendingCopies]. */
+internal class PendingCopies(
+    private val submissions: JmapCall<GetResult<JsonObject>>,
+    private val copies: JmapCall<GetResult<EmailObject>>,
+) {
+    /**
+     * The mailboxes of each copy, by email id, whose submission goes later than [now] plus
+     * [UNDO_HOLD], so a send Mail holds for Undo does not count.
+     */
+    fun scheduled(
+        response: JmapResponse,
+        now: Instant,
+    ): Map<String, Set<String>> {
+        val later =
+            response[submissions]
+                .list
+                .filter { submission -> submission.instant("sendAt")?.let { it > now + UNDO_HOLD } == true }
+                .mapNotNull { it.text("emailId") }
+                .toSet()
+        return response[copies]
             .list
-            .filter { submission -> submission.instant("sendAt")?.let { it > now + UNDO_HOLD } == true }
-            .mapNotNull { it.text("emailId") }
-            .toSet()
-    return response[copies]
-        .list
-        .filter { it.id in later }
-        .associate { it.id to it.boxes }
+            .filter { it.id in later }
+            .associate { it.id to it.boxes }
+    }
+}
+
+/** Calls for the submissions of [accountId] that are pending (RFC 8621, section 7) and the copies they send. */
+internal fun JmapRequestBuilder.pendingCopies(accountId: String): PendingCopies {
+    val pending =
+        call(QueryMethod(EmailSubmissionType, accountId, filterCondition("undoStatus", JsonPrimitive(PENDING))))
+    val submissions = getFound(pending, EmailSubmissionType, listOf("emailId", "sendAt"))
+    val copies = JmapIds.Result(submissions.resultOf("/list/*/emailId"))
+    return PendingCopies(
+        submissions,
+        call(GetMethod(EmailType, accountId, copies, listOf("id", "mailboxIds", "receivedAt"))),
+    )
 }
 
 /** What became of a copy's send, by its submissions; the first that fits wins. */

@@ -18,12 +18,18 @@ data class DraftAttachment(
 ) {
     val cid: String get() = "$id@otus.mail"
 
+    /** The name to show for the file; [name] stays empty where the original gave it none. */
+    val shownName: String get() = name.ifBlank { UNNAMED_FILE }
+
     /** Whether the file is an image, which can show in the body. */
     val image: Boolean get() = type.startsWith("image/")
 
     /** Whether [accountId] holds the upload, so a message there can carry the file. */
     fun uploadedTo(accountId: String): Boolean = blob?.accountId == accountId
 }
+
+/** What a file without a name is called where one shows. */
+internal const val UNNAMED_FILE = "Attachment"
 
 /** An uploaded file: blob [blobId] of account [accountId] (RFC 8620, section 6.1). */
 @Serializable

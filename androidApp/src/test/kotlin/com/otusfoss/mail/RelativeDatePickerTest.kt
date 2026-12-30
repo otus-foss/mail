@@ -1,8 +1,6 @@
 package com.otusfoss.mail
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -29,7 +27,7 @@ class RelativeDatePickerTest {
     fun todayShortcutUsesRelativeSummaryAndAppliesOneDay() {
         compose.onNodeWithText("Today").performClick()
         compose.onNodeWithText("Today → Today").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         reopen(LocalDate.now().toString())
         compose.onNodeWithText("Today → Today").assertIsDisplayed()
     }
@@ -44,7 +42,7 @@ class RelativeDatePickerTest {
         compose.onNodeWithContentDescription(LocalDate.now().toString()).performScrollTo().performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Yesterday → Today").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         reopen(yesterday, LocalDate.now().toString())
         compose.onNodeWithText("Yesterday → Today").assertIsDisplayed()
     }
@@ -57,12 +55,12 @@ class RelativeDatePickerTest {
         compose.onNodeWithContentDescription(yesterday).performClick()
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Yesterday → Yesterday").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         reopen(yesterday)
         compose.onNodeWithText("Last 7 days").performClick()
         val start = LocalDate.now().minusDays(6)
         compose.onNodeWithText("$start → Today").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.appliedDateRange(start.toString(), LocalDate.now().toString()).performScrollTo().assertIsDisplayed()
     }
 

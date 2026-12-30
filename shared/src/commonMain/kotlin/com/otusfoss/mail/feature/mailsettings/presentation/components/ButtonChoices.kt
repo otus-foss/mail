@@ -56,22 +56,24 @@ internal class OptionLook(
 
 /**
  * A kind of button the user completes with a choice of their own, such as the folder of a Move
- * to button. [prompt] is its row in a picker, [title] names its choice, and [target] is the group
- * it belongs to.
+ * to button. [title] names its choice, and [target] is the group it belongs to.
  */
 internal enum class CustomKind(
-    val prompt: String,
     val title: String,
     val target: ActionTarget,
     val symbol: DrawableResource,
 ) {
-    MoveTo("Move to folder…", "Move to", ActionTarget.Messages, Res.drawable.symbol_folder),
-    LabelAs("Label as folder…", "Label as", ActionTarget.Messages, Res.drawable.symbol_label),
-    Chain("Chain of actions…", "Chain", ActionTarget.Messages, Res.drawable.symbol_bolt),
-    Filter("Filter…", "Filter", ActionTarget.List, Res.drawable.symbol_filter_list),
-    GoTo("Go to folder…", "Go to", ActionTarget.List, Res.drawable.symbol_folder_open),
-    WriteTo("Write to…", "Write to", ActionTarget.Anywhere, Res.drawable.symbol_mail),
+    MoveTo("Move to folder", ActionTarget.Messages, Res.drawable.symbol_folder),
+    LabelAs("Label as folder", ActionTarget.Messages, Res.drawable.symbol_label),
+    Chain("Chain of actions", ActionTarget.Messages, Res.drawable.symbol_bolt),
+    Filter("Filter", ActionTarget.List, Res.drawable.symbol_filter_list),
+    GoTo("Go to folder", ActionTarget.List, Res.drawable.symbol_folder_open),
+    WriteTo("Write to", ActionTarget.Anywhere, Res.drawable.symbol_mail),
     ;
+
+    /** The kind's row in a picker, before the user has made the choice. */
+    val prompt: String
+        get() = "$title…"
 
     /** Whether the kind picks one folder, so it has nothing to offer while there are none. */
     val picksFolder: Boolean

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.rows.components.CollapsibleTree
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.shared.selection.elements.currentPlace
@@ -23,11 +25,12 @@ internal fun MoveFolderList(
     onMove: (MoveTarget) -> Unit,
 ) {
     if (folders.isEmpty()) return
-    Caption("Folders", RowTextInset)
+    Caption("Folders", Modifier.sheetInset())
     CollapsibleTree(
         folders,
         { it.folderId },
         { it.depth },
+        Modifier.sheetRowInset(),
         expandAll = searching,
     ) { folder, expanded, onExpandedChange ->
         val isHere = folder.folderId == here

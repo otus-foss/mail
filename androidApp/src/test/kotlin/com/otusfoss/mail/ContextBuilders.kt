@@ -1,5 +1,8 @@
 package com.otusfoss.mail
 
+import com.otusfoss.core.avatar.PublicSuffixDomainResolver
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
@@ -9,6 +12,7 @@ import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
 import com.otusfoss.mail.core.messages.domain.RemoteImages
 import com.otusfoss.mail.core.messages.presentation.ListNudge
+import com.otusfoss.mail.core.messages.presentation.ListStrip
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
 import com.otusfoss.mail.core.settings.domain.QuickViewModule
 import com.otusfoss.mail.core.settings.presentation.InboxPills
@@ -20,10 +24,13 @@ import com.otusfoss.mail.feature.inbox.presentation.MailboxSearch
 import com.otusfoss.mail.feature.inbox.presentation.OpenRequest
 import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
+import com.otusfoss.mail.feature.inbox.presentation.ViewActions
+import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.KnownPeople
-import com.otusfoss.mail.feature.read.presentation.NewsletterSteps
+import com.otusfoss.mail.feature.read.domain.LinkCheck
+import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadEffects
@@ -60,6 +67,8 @@ internal class InboxContextBuilder {
     var defaultSearch = InboxSearch()
     var title = "Inbox"
     var emptyTitle = "Your inbox is empty"
+    var emptyHint = "New messages will appear here."
+    var emptyIcon = Res.drawable.symbol_inbox
     var mailboxSearch = MailboxSearch()
     var pills = InboxPills()
     var onCompose: (ComposeRequest) -> Unit = {}
@@ -70,18 +79,23 @@ internal class InboxContextBuilder {
     var nudge: ListNudge? = null
     var onLoadMore: () -> Unit = {}
     var readView = ReadView {}
+    var previewBody = PreviewBody { _, _ -> }
     var scope: MailScopeSwitch? = null
     var quick = QuickViewContext(QuickViewModule.Defaults, targets = emptyList())
     var opening: OpenRequest? = null
     var categories: InboxCategories? = null
     var searchPrompt: String? = null
     var searchFolders: Set<FolderRef> = emptySet()
+    var views: ViewActions? = null
+    var strips: List<ListStrip> = emptyList()
 
     fun build(): InboxContext =
         InboxContext(
             defaultSearch = defaultSearch,
             title = title,
             emptyTitle = emptyTitle,
+            emptyHint = emptyHint,
+            emptyIcon = emptyIcon,
             mailboxSearch = mailboxSearch,
             pills = pills,
             onCompose = onCompose,
@@ -92,19 +106,25 @@ internal class InboxContextBuilder {
             nudge = nudge,
             onLoadMore = onLoadMore,
             readView = readView,
+            previewBody = previewBody,
             scope = scope,
             quick = quick,
             opening = opening,
             categories = categories,
             searchPrompt = searchPrompt ?: if (title == "Inbox") "Search mail" else "Search $title",
             searchFolders = searchFolders,
+            views = views,
+            strips = strips,
         )
 }
+
+/** Checks links against the endings the demo mails use, without reading the bundled list. */
+internal val demoLinks = LinkCheck(PublicSuffixDomainResolver { "com\nexample" }::site)
 
 @ContextDsl
 internal class ReadContextBuilder {
     var pages = ConversationMessages { null }
-    var folders = ReadFolders(of = { emptyList() }, cameFrom = { emptySet() }, newFolder = null)
+    var folders = ReadFolders(of = { emptyList() }, newFolder = null)
     var privacy =
         ReadPrivacy(
             setting = { RemoteImages.Always },
@@ -122,16 +142,16 @@ internal class ReadContextBuilder {
             categories = null,
             sender = ReadSender(blocks = null),
         )
-    var effects = ReadEffects(ToastState(), launch = {}, NewsletterSteps())
+    var effects = ReadEffects(ToastState(), launch = {}, CopiedCodes())
     var display =
-        ReadDisplay(showQuotes = { false }, zen = { false }, setZen = {})
+        ReadDisplay(showQuotes = { false })
     var own = OwnAddresses(emptyMap())
     var loadContent: (MailMessage) -> Flow<MessageContent?> = { flowOf(null) }
     var onCompose: (ComposeRequest) -> Unit = {}
 
     fun build(): ReadContext =
         ReadContext(
-            ReadLoads(pages, loadContent),
+            ReadLoads(pages, loadContent, demoLinks),
             folders,
             privacy,
             services,

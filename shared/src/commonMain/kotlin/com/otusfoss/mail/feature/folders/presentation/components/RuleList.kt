@@ -34,7 +34,7 @@ internal fun RuleList(
     onOpen: (RuleDraft) -> Unit,
 ) {
     Column(
-        Modifier.padding(horizontal = PageTokens.textInset),
+        Modifier.padding(horizontal = PageTokens.floatInset - PageTokens.pageInset),
         verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
     ) {
         rules.forEach { rule ->

@@ -8,8 +8,7 @@ import org.jetbrains.compose.resources.DrawableResource
  * An action as offered for some messages: its [label] for their current state, its [symbol], and
  * its [effect] on them once [run] does it. One with a [confirm] question runs only once the user
  * confirms it. The main button shows [primaryLabel], such as a folder's name where [label] reads
- * "Move to" and the name. A toggle, such as zen mode, says whether it is [on], which the bar
- * shows; null means the action is no toggle.
+ * "Move to" and the name.
  */
 internal class OfferedAction(
     val label: String,
@@ -17,7 +16,6 @@ internal class OfferedAction(
     val effect: OfferEffect,
     val confirm: ConfirmQuestion? = null,
     val primaryLabel: String = label,
-    val on: Boolean? = null,
     val run: () -> Unit,
 ) {
     /** Whether the action takes the messages out of the list. */

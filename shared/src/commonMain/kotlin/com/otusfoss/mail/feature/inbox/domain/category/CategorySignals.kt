@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.inbox.domain.category
 
+import com.otusfoss.mail.core.mail.autoSubmittedValue
+
 /**
  * What the classifier reads of one message, all of it already on the device: the sender, the
  * subject, the text the device has (the server's preview, or the body once it was opened), the
@@ -53,12 +55,7 @@ data class BulkHeaders(
 
     /** `Auto-Submitted` with any value but `no` (RFC 3834, section 5). */
     val autoSubmittedValue: String?
-        get() =
-            autoSubmitted
-                ?.substringBefore(';')
-                ?.trim()
-                ?.lowercase()
-                ?.takeIf { it.isNotEmpty() && it != "no" }
+        get() = autoSubmittedValue(autoSubmitted)
 
     /** The automation headers present, in a fixed order, for a reason's detail. */
     val automationFields: List<String>

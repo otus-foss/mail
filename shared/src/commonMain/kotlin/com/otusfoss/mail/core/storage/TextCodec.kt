@@ -37,6 +37,9 @@ class TextCodec<T>(
     }
 }
 
+/** Reads stored JSON that holds keys this version of the app does not know. */
+val LenientJson = Json { ignoreUnknownKeys = true }
+
 /** This text decoded by [serializer] in [json]; null when it does not read as one. */
 internal fun <T> String.decodedOrNull(
     serializer: DeserializationStrategy<T>,

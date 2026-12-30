@@ -1,17 +1,20 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -25,10 +28,8 @@ import com.otusfoss.core.designsystem.resources.symbol_search
 import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
 import com.otusfoss.core.designsystem.shared.feedback.elements.RefreshIndicator
 import com.otusfoss.core.designsystem.shared.rows.components.dragToSelect
-import com.otusfoss.core.designsystem.shared.rows.components.entryNeighbors
 import com.otusfoss.core.designsystem.shared.rows.components.rowSelection
 import com.otusfoss.core.designsystem.shared.swipe.components.SwipeActions
-import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
@@ -40,9 +41,10 @@ import com.otusfoss.mail.core.messages.presentation.components.mailToday
 import com.otusfoss.mail.core.messages.presentation.icon
 import com.otusfoss.mail.core.settings.presentation.icon
 import com.otusfoss.mail.feature.inbox.presentation.ConversationRowModel
+import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
 import com.otusfoss.mail.feature.inbox.presentation.ListFrame
-import com.otusfoss.mail.feature.inbox.presentation.conversationRows
+import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 
 @Composable
 internal fun InboxBody(
@@ -56,9 +58,13 @@ internal fun InboxBody(
 ) {
     val mixed = rememberMixedAddresses(messages, frame.look.own, frame.narrowed)
     if (messages.isEmpty()) {
-        Box(
-            Modifier.padding(start = InboxTokens.pageInset, top = frame.topInset, end = InboxTokens.pageInset),
-        ) { emptyContent() }
+        Column(Modifier.padding(top = frame.topInset)) {
+            Column(Modifier.animateContentSize(motionTween())) {
+                if (frame.strips.isNotEmpty()) Spacer(Modifier.height(InboxTokens.pageInset))
+                frame.strips.forEach { ListStripBanner(it) }
+            }
+            Box(Modifier.padding(horizontal = InboxTokens.pageInset)) { emptyContent() }
+        }
     } else {
         ConversationList(messages, listState, dateFormatter, gestures, frame, status, mixed)
     }
@@ -75,10 +81,6 @@ private fun ConversationList(
     mixed: Boolean,
 ) {
     val today = mailToday()
-    val rows =
-        remember(messages, frame.look, dateFormatter, today, mixed) {
-            conversationRows(messages, frame.look, dateFormatter, today, mixed)
-        }
     val ids = remember(messages) { messages.map { it.id } }
     val currentIds by rememberUpdatedState(ids)
     val currentGestures by rememberUpdatedState(gestures)
@@ -95,37 +97,16 @@ private fun ConversationList(
                 top = InboxTokens.pageInset + frame.topInset,
                 bottom = InboxTokens.pageInset + frame.bottomInset,
             ),
-        verticalArrangement = Arrangement.spacedBy(EntryTokens.gap),
     ) {
-        listNotices(status, frame)
+        item(key = ABOVE_ROWS_KEY) { AboveRows(status.notice, frame.strips, frame.nudge) }
         itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
-            val model = rows[message.id] ?: return@itemsIndexed
+            val model =
+                remember(message, frame.look, dateFormatter, today, mixed) {
+                    conversationRow(message, frame.look, dateFormatter, today, mixed)
+                }
             ConversationItem(message, model, ids, index, gestures, selectionSwipe)
         }
         if (status.loadingMore) loadingMoreFooter()
-    }
-}
-
-private fun LazyListScope.listNotices(
-    status: InboxStatus,
-    frame: ListFrame,
-) {
-    val notice = status.notice
-    if (notice != null) {
-        item(key = NOTICE_KEY) {
-            Text(
-                notice,
-                Modifier.padding(horizontal = InboxTokens.pageInset + InboxTokens.rowPadding),
-                color = OtusColors.text2,
-                fontSize = InboxTokens.metadataSize,
-            )
-        }
-    }
-    val nudge = frame.nudge
-    if (nudge != null) {
-        item(key = NUDGE_KEY) {
-            ListNudgeCard(nudge, Modifier.animateItem(motionTween(), motionTween(), motionTween()))
-        }
     }
 }
 
@@ -166,8 +147,8 @@ private fun LazyItemScope.ConversationItem(
         startToEnd = swipes?.let { subject?.swipe(it.startToEnd, onDone) },
         endToStart = swipes?.let { subject?.swipe(it.endToStart, onDone) },
         modifier = Modifier.animateItem(motionTween(), motionTween(), motionTween()),
-        // The swipe insets the row itself, so its accent band reaches the screen edges.
-        edgeInset = InboxTokens.pageInset,
+        // The swipe insets the row itself, so its accent band reaches the screen edges and the rows around it.
+        edgeInset = PaddingValues(InboxTokens.pageInset, EntryTokens.gap / 2),
         // A swiped row the list keeps, such as one moved but still matching a search, settles once it changes.
         settledBy = message,
         group = selectionSwipe.group.takeIf { selected },
@@ -175,21 +156,21 @@ private fun LazyItemScope.ConversationItem(
         ConversationRow(
             message,
             model,
+            Modifier.placesPreview(gestures.preview, message),
             selection = selection,
-            neighbors = entryNeighbors(index, ids.size),
-            onLongClick = { gestures.onToggle(message) },
+            hold = gestures.hold(message),
             onCodeCopied = { gestures.codeCopied(message, model.read) },
+            onDate = { gestures.onDate(message, it) },
         ) { gestures.tap(message) }
     }
 }
 
-private const val NUDGE_KEY = "folder-color-nudge"
-private const val NOTICE_KEY = "load-notice"
+private const val ABOVE_ROWS_KEY = "above-rows"
 private const val LOADING_MORE_KEY = "loading-more"
 
 @Composable
 internal fun InboxEmptyState(
-    emptyTitle: String,
+    context: InboxContext,
     searching: Boolean,
     hasMessages: Boolean,
     filtered: Boolean,
@@ -198,6 +179,7 @@ internal fun InboxEmptyState(
     onRefresh: () -> Unit,
 ) {
     if (status.busy) {
+        // A filtered list keeps searching later pages, so an empty one is not a final answer yet.
         if (filtered) {
             EmptyState("Searching mail", null, Res.drawable.symbol_search)
         } else {
@@ -220,15 +202,15 @@ internal fun InboxEmptyState(
             when {
                 searching && !hasMessages -> "Nothing to search yet"
                 filtered -> "No matching mail"
-                else -> emptyTitle
+                else -> context.emptyTitle
             },
         description =
             when {
                 hasMessages -> null
-                status.connected -> "New messages will appear here."
+                status.connected -> context.emptyHint
                 else -> "Connect an account in Settings to see your mail."
             },
-        icon = if (searching) Res.drawable.symbol_search else Res.drawable.symbol_inbox,
+        icon = if (searching) Res.drawable.symbol_search else context.emptyIcon,
         actionLabel = "Clear search and filters".takeIf { filtered },
         onAction = onReset,
     )

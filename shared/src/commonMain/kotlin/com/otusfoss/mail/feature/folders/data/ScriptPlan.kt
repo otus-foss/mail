@@ -78,8 +78,8 @@ internal suspend fun planScript(
     }
 }
 
-/** The block already runs `managed`, from a save while it was the active script. */
-private val ScriptPlan.includedManaged: Boolean
+/** The block already runs `managed`, from a save while it was the active script or as the reply was turned on. */
+internal val ScriptPlan.includedManaged: Boolean
     get() = blockText(text)?.lineSequence()?.any { it.trimEnd() == MANAGED_INCLUDE } == true
 
 /** [sieve] with `managed` run first when the plan includes it. */
@@ -179,7 +179,15 @@ private fun blockPlan(
     )
 }
 
-/** Stalwart turns its vacation reply into a script with this name. */
+/** The user's or Otus's own script that runs now, not one the server builds from the vacation reply. */
+internal val List<SieveScriptObject>.runningRules: SieveScriptObject?
+    get() = firstOrNull { it.isActive }?.takeUnless { it.isManaged || it.isVacation }
+
+/** Whether a script among [scripts] can run the vacation reply too, so both stay on. */
+internal fun RuleSupport.runsBesideReply(scripts: List<SieveScriptObject>): Boolean =
+    canInclude && scripts.none { it.isVacation }
+
+/** Stalwart before 1.2 turns its vacation reply into a script with this name, which no other script can run. */
 private val SieveScriptObject.isVacation: Boolean
     get() = name.equals(VACATION_SCRIPT, ignoreCase = true)
 

@@ -1,7 +1,7 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,14 +17,14 @@ import com.otusfoss.core.designsystem.resources.symbol_mark_email_read
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
-import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetFieldInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
-import com.otusfoss.core.designsystem.shared.selection.components.ValuePicker
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
+import com.otusfoss.core.designsystem.shared.settings.elements.ValueButton
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.mailbox.pathText
@@ -83,15 +83,13 @@ internal fun ChainSheet(
                 onDismiss()
             }),
     ) {
-        Column(Modifier.sheetInset(), verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
-            InputField("Name", draft.name, { draft.name = it }, placeholder = "File receipt")
-            ChainSteps(draft) { picking = it }
+        InputField("Name", draft.name, { draft.name = it }, Modifier.sheetFieldInset(), placeholder = "File receipt")
+        ChainSteps(draft) { picking = it }
+        when (picking) {
+            ChainPick.Label -> LabelStepSheet(draft, folders) { picking = null }
+            ChainPick.Last -> LastStepSheet(draft, folders) { picking = null }
+            null -> Unit
         }
-    }
-    when (picking) {
-        ChainPick.Label -> LabelStepSheet(draft, folders) { picking = null }
-        ChainPick.Last -> LastStepSheet(draft, folders) { picking = null }
-        null -> Unit
     }
 }
 
@@ -101,14 +99,14 @@ private fun ChainSteps(
     draft: ChainDraft,
     onPick: (ChainPick) -> Unit,
 ) {
-    Column {
+    Column(Modifier.sheetRowInset().padding(bottom = SheetTokens.inset)) {
         SettingToggleRow("Mark read", draft.read, { draft.read = it }, icon = Res.drawable.symbol_mark_email_read)
         SettingToggleRow("Flag", draft.flag, { draft.flag = it }, icon = Res.drawable.symbol_flag)
-        SettingRow("Label as", onClick = null, icon = Res.drawable.symbol_label, density = RowDensity.Compact) {
-            ValuePicker(draft.label?.path?.pathText() ?: NO_LABEL, { onPick(ChainPick.Label) })
+        SettingRow("Label as", { onPick(ChainPick.Label) }, icon = Res.drawable.symbol_label) {
+            ValueButton(draft.label?.path?.pathText() ?: NO_LABEL)
         }
-        SettingRow("Then", onClick = null, icon = Res.drawable.symbol_drive_file_move, density = RowDensity.Compact) {
-            ValuePicker(draft.last?.label ?: NO_LAST_STEP, { onPick(ChainPick.Last) })
+        SettingRow("Then", { onPick(ChainPick.Last) }, icon = Res.drawable.symbol_drive_file_move) {
+            ValueButton(draft.last?.label ?: NO_LAST_STEP)
         }
     }
 }

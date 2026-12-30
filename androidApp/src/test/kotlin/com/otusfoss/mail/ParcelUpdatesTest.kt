@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,6 +21,7 @@ import com.otusfoss.mail.core.messages.domain.ThreadMember
 import com.otusfoss.mail.core.tracking.domain.previewShipment
 import com.otusfoss.mail.feature.read.presentation.screens.MessageScreen
 import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,7 +58,7 @@ class ParcelUpdatesTest {
             update("label", "Sendung elektronisch angekündigt", "2026-10-15"),
         )
 
-    private val row =
+    private fun row(updates: List<MailMessage>) =
         updates.first().copy(
             conversation =
                 MailConversation(
@@ -70,7 +72,7 @@ class ParcelUpdatesTest {
                 ),
         )
 
-    private fun show(message: MailMessage) {
+    private fun show(updates: List<MailMessage> = this.updates) {
         val context =
             fixtures.read(updates) {
                 loadContent =
@@ -79,7 +81,7 @@ class ParcelUpdatesTest {
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
-                    MessageScreen(message, fixtures.actions(), null, context, setOf("in"), onClose = {})
+                    MessageScreen(row(updates), fixtures.actions(), context, onClose = {})
                 }
             }
         }
@@ -87,24 +89,52 @@ class ParcelUpdatesTest {
     }
 
     @Test
-    fun theCardListsEarlierUpdatesUnderTheNewest() {
-        show(row)
-        compose.onNodeWithText("Out for delivery").assertIsDisplayed()
-        compose.onNodeWithText("In transit").assertIsDisplayed()
-        compose.onNodeWithText("Label created").assertIsDisplayed()
+    fun theOpenLineListsEarlierUpdatesUnderTheNewest() {
+        show()
+        compose.shown("In transit").assertDoesNotExist()
+        compose.shown("Out for delivery").performClick()
+        compose.shown("In transit").assertIsDisplayed()
+        compose.shown("Label created").assertIsDisplayed()
         compose.screenshot("read/parcel_updates")
     }
 
     @Test
     fun tappingAnUpdateTurnsToItsMailAndKeepsTheNewestStatus() {
-        show(row)
-        compose.onNodeWithText("In transit").performClick()
+        show()
+        compose.shown("Out for delivery").performClick()
+        compose.shown("In transit").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Ihre Sendung ist unterwegs").assertIsDisplayed()
-        compose.onNodeWithText("Out for delivery").assertIsDisplayed()
+        compose.shown("Out for delivery").assertIsDisplayed()
         compose
-            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true) and isShown())
             .assert(SemanticsMatcher("names In transit") { it.config.toString().contains("In transit") })
         compose.screenshot("read/parcel_updates_earlier")
+    }
+
+    @Test
+    fun theTextStandsAsCloseToTheHeaderOnAMailWithAShorterSubject() {
+        val long = "Ihr Paket ist in Zustellung und kommt heute zwischen 14 und 16 Uhr"
+        show(listOf(updates.first().copy(subject = long)) + updates.drop(1))
+        val before = roomUnderThePills()
+        compose.shown("Out for delivery").performClick()
+        compose.shown("In transit").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Ihre Sendung ist unterwegs").assertIsDisplayed()
+        assertEquals(before, roomUnderThePills(), 1f)
+    }
+
+    private fun roomUnderThePills(): Float {
+        val pill = hasContentDescription("From Die Schweizerische Post. Show details")
+        val bottom =
+            compose
+                .onNode(pill)
+                .fetchSemanticsNode()
+                .boundsInRoot.bottom
+        return compose
+            .shown("Out for delivery")
+            .fetchSemanticsNode()
+            .boundsInRoot.top - bottom
     }
 }

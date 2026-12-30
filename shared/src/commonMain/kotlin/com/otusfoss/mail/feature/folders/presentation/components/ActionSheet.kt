@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.folders.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -23,7 +24,7 @@ import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputKind
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetHeaderAction
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.feature.folders.domain.RuleAction
 import com.otusfoss.mail.feature.folders.presentation.RuleFolders
@@ -101,22 +102,16 @@ internal fun ActionSheet(
             Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .sheetBodyInset(),
+                .padding(bottom = SheetTokens.inset),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            ChipRow(ActionKind.entries, kind, { it.label }, { chipSymbol(it.icon) }) {
-                kind = it
-                it.instant?.let(onSave)
-            }
-            HelpLine(kind.label, listOf(kind.help), kind.examples)
-            when (kind.needs) {
-                ActionInput.Folder -> {
-                    RuleFolderPicker(folders, start?.folderId?.takeIf { start.kind == kind }) {
-                        onSave(kind.filing(it))
-                    }
+            Column(Modifier.sheetInset(), verticalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
+                ChipRow(ActionKind.entries, kind, { it.label }, { chipSymbol(it.icon) }) {
+                    kind = it
+                    it.instant?.let(onSave)
                 }
-
-                ActionInput.Text -> {
+                HelpLine(kind.label, listOf(kind.help), kind.examples)
+                if (kind.needs == ActionInput.Text) {
                     InputField(
                         if (kind == ActionKind.Label) "Label" else "Address",
                         text,
@@ -125,8 +120,9 @@ internal fun ActionSheet(
                         kind = if (kind == ActionKind.Forward) InputKind.Email else InputKind.Text,
                     )
                 }
-
-                ActionInput.Nothing -> {}
+            }
+            if (kind.needs == ActionInput.Folder) {
+                RuleFolderPicker(folders, start?.folderId?.takeIf { start.kind == kind }) { onSave(kind.filing(it)) }
             }
         }
     }

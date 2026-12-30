@@ -23,12 +23,25 @@ class ServerSites(
 
     suspend fun find(login: JmapLogin): String =
         sites.value[login.id] ?: run {
-            val host = runCatching { Url(login.sessionUrl).host }.getOrDefault("")
-            val site =
-                runCatching { resolver.resolve(host) }
-                    .onFailure { if (it is CancellationException) throw it }
-                    .getOrNull() ?: host
+            val site = of(login.host) ?: login.host
             sites.update { it + (login.id to site) }
             site
         }
+
+    /**
+     * The site of [login]'s server without the fallback [find] takes, for what is saved and so must
+     * be certain: null when the list cannot be read or the address names no host.
+     */
+    suspend fun listed(login: JmapLogin): String? = login.host.takeIf { it.isNotEmpty() }?.let { of(it) }
+
+    /**
+     * The registrable domain of [host], or [host] itself where it has none, as for an IP address.
+     * Null when the Public Suffix List cannot be read, so the answer is not known.
+     */
+    suspend fun of(host: String): String? =
+        runCatching { resolver.resolve(host) ?: host }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrNull()
+
+    private val JmapLogin.host: String get() = runCatching { Url(sessionUrl).host }.getOrDefault("")
 }

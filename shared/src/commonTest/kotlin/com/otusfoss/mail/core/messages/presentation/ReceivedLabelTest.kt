@@ -29,14 +29,21 @@ class ReceivedLabelTest {
     }
 
     @Test
-    fun olderMailUsesTheSavedDateFormat() {
-        assertEquals("04.10.2026", label("2026-10-04"))
-        assertEquals("01.01.2025", label("2025-01-01"))
+    fun olderMailNamesTheDayAndTheYearOnlyWhenItIsNotThisYear() {
+        assertEquals("4 Oct", label("2026-10-04"))
+        assertEquals("1 Jan 2025", label("2025-01-01"))
+    }
+
+    @Test
+    fun numberedDatesUseTheSavedDateFormat() {
+        val numbers = MailListLayout(dateStyle = DateStyle.Relative, showThisYear = true)
+        assertEquals("04.10.2026", label("2026-10-04", numbers))
+        assertEquals("01.01.2025", label("2025-01-01", numbers))
     }
 
     @Test
     fun theFullStyleAlwaysNamesTheDateAndAddsTheTimeToday() {
-        val full = MailListLayout(dateStyle = DateStyle.Full)
+        val full = MailListLayout(dateStyle = DateStyle.Full, showThisYear = true)
         assertEquals("11.10.2026 16:15", label("2026-10-11", full))
         assertEquals("10.10.2026", label("2026-10-10", full))
         assertEquals("05.10.2026", label("2026-10-05", full))
@@ -44,23 +51,23 @@ class ReceivedLabelTest {
 
     @Test
     fun monthNamesKeepRecentLabelsAndNameTheMonth() {
-        val months = MailListLayout(dateStyle = DateStyle.RelativeMonths)
+        val months = MailListLayout(dateStyle = DateStyle.RelativeMonths, showThisYear = true)
         assertEquals("Yesterday", label("2026-10-10", months))
         assertEquals("4 Oct 2026", label("2026-10-04", months))
         assertEquals("1 Jan 2025", label("2025-01-01", months))
-        assertEquals("11 Oct 2026 16:15", label("2026-10-11", MailListLayout(dateStyle = DateStyle.FullMonths)))
+        assertEquals("11 Oct 2026 16:15", label("2026-10-11", months.copy(dateStyle = DateStyle.FullMonths)))
     }
 
     @Test
     fun monthNamesFollowTheOrderOfTheDateFormat() {
         val monthFirst = DateFormatter(DateFormatPreference.MonthDayYearSlashes)
-        val months = MailListLayout(dateStyle = DateStyle.RelativeMonths)
+        val months = MailListLayout(dateStyle = DateStyle.RelativeMonths, showThisYear = true)
         assertEquals("Oct 4, 2026", monthFirst.listDateLabel(ReceivedAt("2026-10-04", "16:15"), today, months))
     }
 
     @Test
     fun withoutThisYearOnlyOlderDatesShowTheYear() {
-        val noYear = MailListLayout(showThisYear = false)
+        val noYear = MailListLayout(dateStyle = DateStyle.Relative, showThisYear = false)
         assertEquals("04.10", label("2026-10-04", noYear))
         assertEquals("01.01.2025", label("2025-01-01", noYear))
         assertEquals("4 Oct", label("2026-10-04", noYear.copy(dateStyle = DateStyle.RelativeMonths)))
@@ -69,10 +76,10 @@ class ReceivedLabelTest {
 
     @Test
     fun eachStyleExplainsItselfWithOneOlderDate() {
-        assertEquals("Yesterday, then 20.09.2026", formatter.dateStyleExample(MailListLayout(), today))
+        assertEquals("Yesterday, then 20 Sep", formatter.dateStyleExample(MailListLayout(), today))
         assertEquals(
             "Always the date, like 20 Sep",
-            formatter.dateStyleExample(MailListLayout(dateStyle = DateStyle.FullMonths, showThisYear = false), today),
+            formatter.dateStyleExample(MailListLayout(dateStyle = DateStyle.FullMonths), today),
         )
     }
 }

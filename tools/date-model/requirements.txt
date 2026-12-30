@@ -1,0 +1,7 @@
+# Python 3.12. torch is the build without CUDA, from PyTorch's own index.
+--extra-index-url https://download.pytorch.org/whl/cpu
+huggingface_hub==1.33.0
+numpy==2.5.5
+safetensors==0.8.0
+sentencepiece==0.2.3
+torch==2.16.0+cpu

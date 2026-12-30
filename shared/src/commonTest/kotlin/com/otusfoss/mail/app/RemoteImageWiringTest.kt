@@ -82,6 +82,12 @@ class RemoteImageWiringTest {
             secret: String,
         ) = throw LoginStoreException("locked")
 
+        override fun replaceSecret(
+            id: String,
+            expected: String,
+            secret: String,
+        ): Boolean = false
+
         override fun remove(id: String) = throw LoginStoreException("locked")
     }
 

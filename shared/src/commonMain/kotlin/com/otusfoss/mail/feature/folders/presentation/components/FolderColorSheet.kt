@@ -15,7 +15,7 @@ import com.otusfoss.core.designsystem.theme.colors.FolderColor
 
 /**
  * Picks a folder's icon color, [current] being the stored name. Default comes first, apart from
- * the colors. Each color's palette button opens its steps under it, in a group with it, so a
+ * the colors. Each color's palette button opens its steps under it, so a
  * subfolder can take a step of its parent's color; the [parent] folder's color says so on its row.
  * A choice applies at once: [onPick] gets null for Default, else the color's name.
  */
@@ -39,8 +39,6 @@ internal fun FolderColorSheet(
             shown,
             selected,
             default = FolderColor.Default,
-            // An open color and its steps sit in a group of their own.
-            bundle = { color -> color.root.takeIf { it in open } },
         ),
         // The swatch is decoration; screen readers hear only the color's name.
         row = { color ->
@@ -49,7 +47,7 @@ internal fun FolderColorSheet(
                 detail = "Parent folder".takeIf { color == parentColor },
                 swatch = color,
                 // Each step sits one level further in, so the steps climb away from their color.
-                indent = color.step.toFloat(),
+                indent = color.step,
                 action =
                     color.takeIf { it.step == 0 && it.steps.isNotEmpty() }?.let {
                         ChoiceAction(

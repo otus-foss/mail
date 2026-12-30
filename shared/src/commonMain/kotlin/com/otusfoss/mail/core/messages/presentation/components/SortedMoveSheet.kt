@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.messages.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,9 +18,9 @@ import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
 import com.otusfoss.core.designsystem.shared.people.components.PersonText
-import com.otusfoss.core.designsystem.shared.rows.components.SummaryCard
+import com.otusfoss.core.designsystem.shared.rows.components.SummaryRow
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.mail.core.messages.presentation.OlderMail
@@ -48,34 +49,17 @@ internal fun SortedMoveSheet(
                 move.undo()
                 onDismiss()
             }),
-        doneIcon = null,
     ) {
         Column(
-            Modifier.sheetBodyInset(),
+            Modifier.padding(bottom = SheetTokens.inset),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
-            PersonText("New mail ${move.catches} will go there too.", move.person?.namedByAddress, RowTextInset)
-            when {
-                checking -> {
-                    OlderMailCard("Checking Inbox and Archive…", "Older mail")
-                }
-
-                older == null -> {
-                    Caption(
-                        "Couldn't check Inbox and Archive for older mail.",
-                        RowTextInset,
-                        heading = false,
-                    )
-                }
-
-                count == 0 -> {
-                    Caption("No older mail in Inbox or Archive matches.", RowTextInset, heading = false)
-                }
-
-                else -> {
-                    OlderMailCard(olderTitle(count), "In Inbox or Archive")
-                }
-            }
+            PersonText(
+                "New mail ${move.catches} will go there too.",
+                move.person?.namedByAddress,
+                Modifier.sheetInset(),
+            )
+            OlderMailStatus(checking, older)
             if (checking || count > 0) {
                 val moveOlder = {
                     older?.move?.invoke()
@@ -88,20 +72,40 @@ internal fun SortedMoveSheet(
                         enabled = !checking,
                         onClick = moveOlder,
                     ),
+                    Modifier.sheetInset(),
                 )
             } else {
-                ActionButton("Done", onDismiss, Modifier.fillMaxWidth())
+                ActionButton("Done", onDismiss, Modifier.sheetInset().fillMaxWidth())
             }
         }
     }
 }
 
+/** Whether older mail matches the rule: still [checking], unknown while [older] is null, or how many. */
 @Composable
-private fun OlderMailCard(
+private fun OlderMailStatus(
+    checking: Boolean,
+    older: OlderMail?,
+) {
+    when {
+        checking -> OlderMailRow("Checking Inbox and Archive…", "Older mail")
+        older == null -> OlderMailNote("Couldn't check Inbox and Archive for older mail.")
+        older.count == 0 -> OlderMailNote("No older mail in Inbox or Archive matches.")
+        else -> OlderMailRow(olderTitle(older.count), "In Inbox or Archive")
+    }
+}
+
+@Composable
+private fun OlderMailNote(text: String) {
+    Caption(text, Modifier.sheetInset(), heading = false)
+}
+
+@Composable
+private fun OlderMailRow(
     title: String,
     subtitle: String,
 ) {
-    SummaryCard(title, subtitle, leading = { Symbol(Res.drawable.symbol_inbox) })
+    SummaryRow(title, subtitle, leading = { Symbol(Res.drawable.symbol_inbox) })
 }
 
 private fun olderTitle(count: Int): String =

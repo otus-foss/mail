@@ -9,7 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_shield
+import com.otusfoss.core.designsystem.resources.symbol_swap_horiz
 import com.otusfoss.core.designsystem.shared.overlays.components.ConfirmDialog
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
@@ -34,14 +34,14 @@ internal fun imageRouteRow(state: ImageRouteState): ChoiceRowSpec =
         state.route.summary,
         { ImageRouteSheets(state, it) },
         ImageRouteChoice.entries.map { it.title },
-        Res.drawable.symbol_shield,
+        Res.drawable.symbol_swap_horiz,
         description = "No images load until your relay has an address.".takeIf { state.route.needsAddress },
         keywords = listOf("Relay", "Proxy", "Tracking", "IP address"),
     )
 
 /**
  * Picks the route. Directly and Otus relay apply at once, like every choice sheet; My own relay
- * opens [OwnRelaySheet] over this one, and only its Done saves. After a relay is picked in place of
+ * opens [OwnRelaySheet] as a page of this one, and only its Done saves. After a relay is picked in place of
  * the direct route while images do not load for every sender, a dialog offers Load images ›
  * Always. The open form, its address, and the offer come back after the screen is recreated.
  */
@@ -65,9 +65,9 @@ private fun ImageRouteSheets(
             onDismiss()
         },
         footnote = RELAY_FOOTNOTE,
+        // Done slides the form away before the save ends, so a failed save shows a new one.
+        pages = { state.form?.let { form -> key(form.failedSaves) { OwnRelaySheet(form, state) } } },
     )
-    // Done slides the form's sheet away before the save ends, so a failed save shows a new one.
-    state.form?.let { form -> key(form.failedSaves) { OwnRelaySheet(form, state) } }
     if (state.suggestsAlways) AlwaysOffer(state)
 }
 

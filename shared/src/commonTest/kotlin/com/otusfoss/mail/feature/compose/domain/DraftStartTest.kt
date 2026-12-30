@@ -141,6 +141,20 @@ class DraftStartTest {
     }
 
     @Test
+    fun filesWithOneNameStayApart() {
+        val scans = listOf("B1", "B2").map { MailAttachment("scan.pdf", "application/pdf", 9, it) }
+        val files = ComposeRequest.Forward(original, scans).startDraft("a1", own).attachments
+        assertEquals(2, files.map { it.id }.toSet().size)
+        assertEquals(listOf("B1", "B2"), files.map { it.blob?.blobId })
+    }
+
+    @Test
+    fun aReplyCarriesNoFiles() {
+        assertTrue(reply().attachments.isEmpty())
+        assertTrue(reply(all = true).attachments.isEmpty())
+    }
+
+    @Test
     fun aQuoteOrForwardOfACutOffBodySaysTheRestIsMissing() {
         val received = ReceivedAt("2026-10-11", "12:30")
         val message =

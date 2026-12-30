@@ -11,7 +11,6 @@ import com.otusfoss.mail.core.messages.domain.MailAction.Read
 import com.otusfoss.mail.core.messages.domain.MailAction.Reply
 import com.otusfoss.mail.core.messages.domain.MailAction.Send
 import com.otusfoss.mail.core.messages.domain.MailAction.Trash
-import com.otusfoss.mail.core.messages.domain.MailAction.Zen
 
 /** Whether each place has its own bar, or one bar is used everywhere. */
 enum class ActionBarMode(
@@ -74,7 +73,7 @@ enum class ActionBarPlace(
             when (this) {
                 Inbox -> ActionBarLayout(listOf(AllActions, MarkAllRead), NewMail)
                 Selection -> ActionBarLayout(listOf(AllActions, Read, Trash), Move)
-                Message -> ActionBarLayout(listOf(Trash, Move, Zen), Reply)
+                Message -> ActionBarLayout(listOf(Trash, Move), Reply)
                 Compose -> ActionBarLayout(listOf(Attach, Discard), Send)
                 Everywhere -> ActionBarLayout(listOf(AllActions, Archive, Trash), NewMail)
             }
@@ -175,6 +174,9 @@ data class ActionBarLayout(
     companion object {
         const val MAX_SECONDARY = 3
 
+        /** A button earlier versions had. A bar saved with it keeps its other buttons. */
+        private const val REMOVED_ZEN = "zen"
+
         /** A saved layout for [place]; anything it cannot offer, or a malformed value, reads as the default. */
         fun decode(
             value: String?,
@@ -182,7 +184,7 @@ data class ActionBarLayout(
         ): ActionBarLayout {
             val default = place.defaultLayout
             val parts = value?.split("|")?.takeIf { it.size == 2 } ?: return default
-            val names = parts[0].split(",").filter { it.isNotEmpty() } + parts[1]
+            val names = parts[0].split(",").filter { it.isNotEmpty() && it != REMOVED_ZEN } + parts[1]
             val actions = names.mapNotNull(BarButton::fromStorageValue).filter(place::offers)
             val valid = actions.size == names.size && actions.size <= MAX_SECONDARY + 1 && actions.distinct() == actions
             return if (valid) ActionBarLayout(actions.dropLast(1), actions.last()) else default

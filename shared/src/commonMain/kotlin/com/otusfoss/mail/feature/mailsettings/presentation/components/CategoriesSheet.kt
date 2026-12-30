@@ -1,14 +1,18 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_all_inbox
+import com.otusfoss.core.designsystem.resources.symbol_label
+import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.pages.components.PageNote
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.settings.components.SettingToggleRow
 import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.categories.presentation.description
+import com.otusfoss.mail.core.categories.presentation.icon
 import com.otusfoss.mail.core.categories.presentation.label
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 
@@ -26,22 +30,25 @@ fun CategoriesSheet(
         state.updateList { it.copy(categories = update(it.categories)) }
     }
     SheetFrame("Categories", onDismiss) {
-        SettingToggleRow(
-            "Sort into categories",
-            checked = categories.enabled,
-            onCheckedChange = { on -> change { it.copy(enabled = on) } },
-            description = "Pills at the top of the Inbox",
-            icon = Res.drawable.symbol_all_inbox,
-        )
-        MailCategory.entries.filter { it != MailCategory.Primary }.forEach { category ->
+        Column(Modifier.sheetRowInset()) {
             SettingToggleRow(
-                category.label,
-                checked = categories.shows(category),
-                onCheckedChange = { on -> change { it.withShown(category, on) } },
-                description = category.description,
+                "Sort into categories",
+                checked = categories.enabled,
+                onCheckedChange = { on -> change { it.copy(enabled = on) } },
+                description = "Pills at the top of the Inbox",
+                icon = Res.drawable.symbol_label,
             )
+            MailCategory.entries.filter { it != MailCategory.Primary }.forEach { category ->
+                SettingToggleRow(
+                    category.label,
+                    checked = categories.shows(category),
+                    onCheckedChange = { on -> change { it.withShown(category, on) } },
+                    description = category.description,
+                    icon = category.icon,
+                )
+            }
         }
-        PageNote(
+        SheetFootnote(
             "Mail stays in your Inbox. It is sorted on this device from its headers and the text it " +
                 "has; nothing is sent anywhere. A hidden category's mail shows in Primary.",
         )

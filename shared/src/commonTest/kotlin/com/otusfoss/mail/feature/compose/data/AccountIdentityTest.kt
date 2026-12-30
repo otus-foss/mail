@@ -7,7 +7,7 @@ import com.otusfoss.mail.core.messages.data.toMessage
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailboxScope
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
-import com.otusfoss.mail.feature.inbox.domain.searchMessages
+import com.otusfoss.mail.feature.inbox.domain.SearchableMail
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,13 +30,13 @@ class AccountIdentityTest {
     fun sameNamedAccountsRemainIndependentInAccountAndMailboxFilters() {
         assertEquals(
             listOf("work/same-email-id"),
-            searchMessages(messages, InboxSearch(accounts = setOf("work"))).map {
+            SearchableMail(messages).matching(InboxSearch(accounts = setOf("work"))).map {
                 it.id
             },
         )
         val mailbox = InboxSearch(mailboxes = setOf(MailboxScope("personal", "Inbox", MailboxRole.Inbox)))
-        assertEquals(listOf("personal/same-email-id"), searchMessages(messages, mailbox).map { it.id })
-        assertEquals(2, searchMessages(messages, InboxSearch()).size)
+        assertEquals(listOf("personal/same-email-id"), SearchableMail(messages).matching(mailbox).map { it.id })
+        assertEquals(2, SearchableMail(messages).matching(InboxSearch()).size)
     }
 
     @Test
@@ -46,6 +46,6 @@ class AccountIdentityTest {
                 MailLocation("Inbox", "New name", "work", mailboxRole = MailboxRole.Inbox),
                 TimeZone.UTC,
             )
-        assertEquals(listOf(renamed), searchMessages(listOf(renamed), InboxSearch(accounts = setOf("work"))))
+        assertEquals(listOf(renamed), SearchableMail(listOf(renamed)).matching(InboxSearch(accounts = setOf("work"))))
     }
 }

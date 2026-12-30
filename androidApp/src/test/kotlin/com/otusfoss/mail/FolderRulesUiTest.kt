@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
@@ -61,14 +62,15 @@ class FolderRulesUiTest {
     fun addRuleStartsWithFilingIntoTheFolder() {
         openReceipts()
         tap("Add rule")
-        compose.waitForNode(hasText("File into") and hasText("Receipts"))
-        compose.onNodeWithContentDescription("Save").assertIsNotEnabled()
+        compose.waitForNode(hasText("File into Receipts"))
+        compose.onNodeWithText("Add").assertIsNotEnabled()
         tap("Add condition")
         compose.waitForNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("grace@example.org")
-        compose.onNodeWithContentDescription("Add").performClick()
-        compose.waitForNode(hasContentDescription("Save") and isEnabled())
-        compose.onNodeWithContentDescription("Save").performClick()
+        compose.onNode(hasText("Add") and isEnabled()).performClick()
+        compose.waitForNode(hasText("From grace@example.org"))
+        compose.waitForNode(hasText("Add") and isEnabled())
+        compose.onNode(hasText("Add") and isEnabled()).performClick()
         waitForSave { "grace@example.org" in it && "\"r\"" in it }
         compose.waitForNode(hasText("grace@example.org") and hasClickAction())
     }
@@ -91,13 +93,13 @@ class FolderRulesUiTest {
         start()
         compose.onNodeWithText("Welcome").performClick()
         compose.onNodeWithContentDescription("More actions").performClick()
-        compose.onNodeWithText("Rule for sender").performClick()
+        compose.onNodeWithText("Rule for sender").performScrollTo().performClick()
         compose.onNodeWithText("Sort mail from Grace Hopper into").assertExists()
         compose.onNode(hasText("Receipts") and isSelectable()).performClick()
         compose.onNodeWithText("Sort into Receipts").assertExists()
         compose.onNode(hasText("grace@example.org") and isSelectable()).assertIsSelected()
         compose.waitForText("Move the 1 that is already here")
-        compose.onNodeWithContentDescription("Add").performClick()
+        compose.onNode(hasText("Add") and isEnabled()).performClick()
         waitForSave { "grace@example.org" in it }
         compose.waitForCall(server, "Email/set", "\"mailboxIds/r\":true")
     }

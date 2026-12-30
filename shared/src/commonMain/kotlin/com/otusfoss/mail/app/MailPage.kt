@@ -21,8 +21,20 @@ internal sealed interface MailPage {
     /** A page without arguments, which saves as its name. */
     sealed interface Fixed : MailPage
 
+    /** A list page with a sidebar pin of its own, which holds mail from every folder. */
+    sealed interface Pinned : Fixed
+
     /** A page of Settings, which the settings routing draws. */
     sealed interface SettingsPage : MailPage
+
+    /** A page under Writing in Mail behavior, which the writing routing draws. */
+    sealed interface WritingPage : MailPage
+
+    /** A page at the end of Settings about Mail itself, which the about routing draws. */
+    sealed interface AboutPage : MailPage
+
+    /** A list of the mail in some folders, which the folder routing draws. */
+    sealed interface FolderMail : MailPage
 
     data object Inbox : Fixed
 
@@ -72,6 +84,10 @@ internal sealed interface MailPage {
         override val parent = Behavior
     }
 
+    data object Storage : Fixed, SettingsPage {
+        override val parent = Behavior
+    }
+
     data object Privacy : Fixed {
         override val parent = Settings
     }
@@ -94,7 +110,30 @@ internal sealed interface MailPage {
         override val parent = Folders
     }
 
-    data object Signatures : Fixed {
+    data object Changelog : Fixed, AboutPage {
+        override val parent = Settings
+    }
+
+    data object Contributors : Fixed, AboutPage {
+        override val parent = Settings
+    }
+
+    data object License : Fixed, AboutPage {
+        override val parent = Settings
+    }
+
+    data object OtherSoftware : Fixed, AboutPage {
+        override val parent = License
+    }
+
+    /** The license of the software called [name], one of those Mail contains. */
+    data class SoftwareLicense(
+        val name: String,
+    ) : AboutPage {
+        override val parent = OtherSoftware
+    }
+
+    data object Signatures : Fixed, WritingPage {
         override val parent = Behavior
     }
 
@@ -102,8 +141,31 @@ internal sealed interface MailPage {
     data class SignatureEditor(
         val accountId: String,
         val identityId: String,
-    ) : MailPage {
+    ) : WritingPage {
         override val parent = Signatures
+    }
+
+    data object Templates : Fixed, WritingPage {
+        override val parent = Behavior
+    }
+
+    /** Edits the template [templateId], or a new one while none has that id. */
+    data class TemplateEditor(
+        val templateId: String,
+    ) : WritingPage {
+        override val parent = Templates
+    }
+
+    /** The accounts' automatic replies, or an only account's reply itself. */
+    data object OutOfOffice : Fixed {
+        override val parent = Behavior
+    }
+
+    /** Edits the automatic reply of the login [accountId], one of several. */
+    data class OutOfOfficeReply(
+        val accountId: String,
+    ) : MailPage {
+        override val parent = OutOfOffice
     }
 
     /**
@@ -122,71 +184,76 @@ internal sealed interface MailPage {
     data class Folder(
         val accountId: String,
         val folderId: String,
-    ) : MailPage
+    ) : FolderMail
 
     /** One system folder of every account, such as the Trash of all of them. */
     data class Combined(
         val role: MailboxRole,
-    ) : MailPage
+    ) : FolderMail
 
     /** Every account's Read later folder. */
-    data object ReadLater : Fixed
+    data object ReadLater : Pinned
 
     /** Every thread where the user and someone else both wrote, across accounts. */
-    data object Conversations : Fixed
+    data object Conversations : Pinned
+
+    /** The mail that waits to come back to the Inbox. */
+    data object Reminders : Pinned
+
+    /** Every conversation with a date still coming; see docs/dates.md. */
+    data object Upcoming : Pinned
 
     /** One of the user's folders, merged across accounts; [key] is its lower-case path. */
     data class Shared(
         val key: List<String>,
+    ) : FolderMail
+
+    /** The saved view with [id]. */
+    data class View(
+        val id: String,
     ) : MailPage
+
+    /** The editor of the saved view with [id]. */
+    data class ViewEditor(
+        val id: String,
+    ) : MailPage {
+        override val parent = View(id)
+    }
+
+    /** Every account's newsletters. */
+    data object Subscriptions : Fixed
+
+    /** One newsletter's mail: what [addresses] sent to [accountId], under its [name]. */
+    data class SubscriptionMail(
+        val accountId: String,
+        val name: String,
+        val addresses: List<String>,
+    ) : MailPage {
+        override val parent = Subscriptions
+    }
 
     /** Every login's contacts. */
     data object Contacts : Fixed
 
-    /** One person, opened from the card [key]; a group card opens its members. */
+    /**
+     * One person, opened from the card [key]; a group card opens its members. Opened from a mail, it
+     * leads back to [parent], the page that mail is on.
+     */
     data class Contact(
         val key: CardKey,
-    ) : MailPage {
-        override val parent = Contacts
-    }
+        override val parent: MailPage = Contacts,
+    ) : MailPage
 
-    /** The editor for the card [key], or for a new contact while it is null. */
+    /** The editor for the card [key], or for a new contact while it is null; it closes back to [parent]. */
     data class ContactEditor(
         val key: CardKey? = null,
-    ) : MailPage {
-        override val parent: MailPage = key?.let(::Contact) ?: Contacts
-    }
+        override val parent: MailPage = key?.let { Contact(it) } ?: Contacts,
+    ) : MailPage
 
-    companion object {
-        /**
-         * Every page without arguments; MailPageSaverTest checks it against the `Fixed` objects.
-         * Lazy, because the first page object to load also loads this interface, and an eager list
-         * would then hold null for that page.
-         */
-        val fixed: List<Fixed> by lazy {
-            listOf(
-                Inbox,
-                Settings,
-                EmailAccounts,
-                Appearance,
-                Notifications,
-                NotificationOverrides,
-                Behavior,
-                SidebarSettings,
-                FilterPanelSettings,
-                PinnedSettings,
-                ThemeSettings,
-                MailListSettings,
-                ActionBarSettings,
-                Privacy,
-                AllowedSenders,
-                Folders,
-                Rules,
-                Signatures,
-                ReadLater,
-                Conversations,
-                Contacts,
-            )
-        }
-    }
+    /** All mail from [address], under the person's [name], opened from a mail on [parent]. */
+    data class PersonMail(
+        val name: String,
+        val address: String,
+        override val parent: MailPage,
+    ) : MailPage
 }

@@ -11,4 +11,5 @@ internal fun testStores(context: Context): MailDeviceStores =
         { name, commit -> mailPreferences(context, name, commit) },
         InMemoryMailCache(),
         InMemoryDownloadFolder(),
+        InMemoryDownloadFolder(),
     )

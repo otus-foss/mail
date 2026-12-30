@@ -1,0 +1,60 @@
+# The software and data only Mail contains, beside what Core's config/software.toml names for both
+# apps. Core's tools/other_software.py describes the format.
+
+[[software]]
+name = "Error Prone annotations"
+license = "Apache-2.0"
+copyright = "Copyright 2015 The Error Prone Authors."
+artifacts = ["com.google.errorprone:error_prone_annotations"]
+
+[[software]]
+name = "Gson"
+license = "Apache-2.0"
+copyright = "Copyright 2008 Google Inc."
+artifacts = ["com.google.code.gson:gson"]
+
+[[software]]
+name = "JSR 305 annotations"
+license = "Apache-2.0"
+artifacts = ["com.google.code.findbugs:jsr305"]
+
+[[software]]
+name = "Protocol Buffers"
+license = "BSD-3-Clause"
+text = "LICENSES/BSD-3-Clause-Protocol-Buffers.txt"
+artifacts = ["com.google.protobuf:*"]
+
+[[software]]
+name = "Tink"
+license = "Apache-2.0"
+copyright = "Copyright 2017 Google Inc."
+artifacts = ["com.google.crypto.tink:*"]
+
+[[software]]
+name = "UnifiedPush connector"
+license = "Apache-2.0"
+copyright = "Copyright 2021 Simon Gougeon"
+artifacts = ["org.unifiedpush.android:connector"]
+
+# Data and code that Mail brings itself.
+
+[[software]]
+name = "Multilingual E5 small"
+license = "MIT"
+text = "LICENSES/MIT-multilingual-e5-small.txt"
+
+[[software]]
+name = "RampenSau"
+license = "MIT"
+text = "LICENSES/MIT-RampenSau.txt"
+
+[[software]]
+name = "Tracking number data"
+license = "MIT"
+text = "LICENSES/MIT-tracking_number_data.txt"
+
+# Artifacts whose license is not clear, which the page therefore leaves out.
+
+[[unclear]]
+artifacts = ["org.unifiedpush.android:embedded-fcm-distributor"]
+reason = "Version 3.1.0 says Apache 2.0 in its POM, and its tagged source has the LGPL 2.1."

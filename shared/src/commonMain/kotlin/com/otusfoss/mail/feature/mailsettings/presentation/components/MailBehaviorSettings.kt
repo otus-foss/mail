@@ -2,12 +2,12 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_all_inbox
 import com.otusfoss.core.designsystem.resources.symbol_bookmark
+import com.otusfoss.core.designsystem.resources.symbol_filter_alt
 import com.otusfoss.core.designsystem.resources.symbol_filter_list
 import com.otusfoss.core.designsystem.resources.symbol_inbox
+import com.otusfoss.core.designsystem.resources.symbol_label
 import com.otusfoss.core.designsystem.resources.symbol_menu
-import com.otusfoss.core.designsystem.resources.symbol_tune
 import com.otusfoss.core.settings.presentation.components.ChoiceRowSpec
 import com.otusfoss.core.settings.presentation.components.PageRowSpec
 import com.otusfoss.core.settings.presentation.components.SettingRowSpec
@@ -26,8 +26,9 @@ import com.otusfoss.mail.feature.mailsettings.presentation.inboxSummary
  * Inbox lists, its pills, and its categories, Panels the start page, the sidebar, and the filter
  * panel, then Actions, Reading, and Writing. [folderPills] are the folder pills the accounts'
  * folders can fill, [startPages] the sidebar mailboxes Mail can open on, and [rtl] names the swipes
- * by their physical direction. [moveFolders] are the folders a swipe can move mail to, each with
- * its icon color name; search, which only lists the rows, passes none. Each change is saved at once.
+ * by their physical direction. [reading] is what the Reading rows take from elsewhere. [moveFolders]
+ * are the folders a swipe can move mail to, each with its icon color name; search, which only lists
+ * the rows, passes none. Each change is saved at once.
  */
 fun mailBehaviorSettings(
     state: MailBehaviorState,
@@ -35,14 +36,15 @@ fun mailBehaviorSettings(
     startPages: List<SidebarPinOption>,
     rtl: Boolean,
     pages: BehaviorPages,
+    reading: ReadingSources,
     moveFolders: List<FolderOption> = emptyList(),
 ): List<SettingsSectionSpec> =
     listOf(
         SettingsSectionSpec("Inbox", inboxRows(state, folderPills)),
         SettingsSectionSpec("Panels", panelRows(state, startPages, pages)),
         SettingsSectionSpec("Actions", actionRows(state, rtl, moveFolders, pages.actionBar)),
-        SettingsSectionSpec("Reading", readingRows(state)),
-        SettingsSectionSpec("Writing", writingRows(state, pages.signatures)),
+        SettingsSectionSpec("Reading", readingRows(state, reading)),
+        SettingsSectionSpec("Writing", writingRows(state, pages)),
     )
 
 /** What the Inbox lists, the inbox pills, and its categories, each in a sheet, and Read later. */
@@ -71,7 +73,7 @@ private fun inboxRows(
             "Categories",
             categoriesSummary(behavior.list.categories),
             { CategoriesSheet(state, it) },
-            icon = Res.drawable.symbol_all_inbox,
+            icon = Res.drawable.symbol_label,
             description = "Primary, Transactions, Notifications, and Newsletters",
             keywords = listOf("Primary", "Transactions", "Notifications", "Newsletters", "Promotions", "Sort"),
         ),
@@ -120,7 +122,7 @@ private fun panelRows(
             "Filter panel",
             pages.filterPanel,
             value = filterPanelSummary(behavior.list.filters.sections.size),
-            icon = Res.drawable.symbol_tune,
+            icon = Res.drawable.symbol_filter_alt,
             keywords = listOf("Control panel", "Filters"),
         ) { filterPanelSettings(state) },
     )

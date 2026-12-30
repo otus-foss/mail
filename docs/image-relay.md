@@ -109,9 +109,10 @@ Android and iOS share one design, behind `RelayTransport` in `core/relay/data`.
   batch paid for with a proof of work instead of an identity. The app keeps a pool per relay and
   key and refills it below 20 at a random time that no sync decides, on connections apart from
   the tunnels, so issuance and use do not line up. It refuses a key directory with more than three
-  keys, so a relay cannot mark users by handing each their own key. The protocol also lets an
-  operator publish its keys at a second, independent address for the app to compare; the Otus
-  relay does not publish one yet, so for it the three-key rule is the only check today.
+  keys, which limits how many groups a relay can sort users into with one directory. That rule does
+  not stop a relay from serving each user a directory of their own. Only a comparison with a second,
+  independent address can show that. The protocol lets an operator publish its keys at one, but the
+  Otus relay does not do so yet, so today nothing checks that all users get the same keys.
 - **Static token.** A user's own relay may ask for a fixed secret, sent as
   `Proxy-Authorization: Bearer`. It is a credential and is kept like a login password, tied to the relay it was saved
   for; see [settings](settings.md#load-images-through). `ImageRoute.relayEndpoint(tokens)` in

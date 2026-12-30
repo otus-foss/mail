@@ -11,6 +11,7 @@ import com.otusfoss.mail.core.messages.domain.SendTime
 import com.otusfoss.mail.core.messages.domain.SentMessage
 import com.otusfoss.mail.core.messages.domain.accountId
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.core.storage.UNREADABLE
 import com.otusfoss.mail.testing.FakeScheduledSends
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -275,7 +276,7 @@ class MailOutboxTest {
         runTest {
             store.saved = mapOf(OutboxStore.ENTRIES.key to "[{\"from an older\": \"format\"}]")
             outbox().add(draft, null, NOW)
-            assertEquals("[{\"from an older\": \"format\"}]", store.saved[OutboxStore.UNREADABLE])
+            assertEquals("[{\"from an older\": \"format\"}]", store.saved[UNREADABLE])
             assertEquals(listOf("Lunch"), savedEntries().map { it.draft.subject })
         }
 

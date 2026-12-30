@@ -9,7 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -59,7 +59,7 @@ class ActionBarSettingsTest {
 
     private fun pick(text: String) = compose.pickLastText(text)
 
-    private fun done() = compose.onAllNodesWithContentDescription("Done").onLast().performClick()
+    private fun done() = compose.onAllNodesWithText("Done").onLast().performClick()
 
     @Test
     fun aButtonAddedToTheOpenMessageIsSavedAndShownOnItsBar() {
@@ -74,14 +74,14 @@ class ActionBarSettingsTest {
 
         val saved = AndroidMailBehaviorStore(compose.activity).read()
         val expected =
-            ActionBarLayout(listOf(MailAction.Spam, MailAction.Move, MailAction.Zen), MailAction.Reply)
+            ActionBarLayout(listOf(MailAction.Spam, MailAction.Move), MailAction.Reply)
         assertEquals(expected, saved.actions.barLayout(ActionBarPlace.Message))
         assertEquals(ActionBarPlace.Selection.defaultLayout, saved.actions.barLayout(ActionBarPlace.Selection))
 
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNode(hasContentDescription("Inbox", substring = true) and isSelectable()).performClick()
+        compose.onNode(hasText("Inbox") and isSelectable()).performClick()
         compose.onNodeWithText("Welcome").performClick()
         button("Spam").assertIsEnabled()
         button("Delete").assertDoesNotExist()
@@ -98,7 +98,7 @@ class ActionBarSettingsTest {
         done()
         done()
 
-        val expected = ActionBarLayout(listOf(MailAction.Reply, MailAction.Move, MailAction.Zen), MailAction.Trash)
+        val expected = ActionBarLayout(listOf(MailAction.Reply, MailAction.Move), MailAction.Trash)
         compose.runOnIdle {
             assertEquals(
                 expected,
@@ -118,7 +118,7 @@ class ActionBarSettingsTest {
 
         compose.onNodeWithText("Layout").performScrollTo().performClick()
         compose.onNodeWithText("Same everywhere").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Open message").assertDoesNotExist()
         // Fixed mode edits the one shared bar and leaves each screen's own bar saved.
         compose.onNodeWithText("Every screen").performScrollTo().performClick()
@@ -138,7 +138,7 @@ class ActionBarSettingsTest {
 
         compose.onNodeWithText("Same everywhere").performScrollTo().performClick()
         compose.onNodeWithText("Per screen").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Open message").performScrollTo().assertIsDisplayed()
         assertEquals(ActionBarMode.Adaptive, AndroidMailBehaviorStore(compose.activity).read().actions.barMode)
     }
@@ -157,7 +157,7 @@ class ActionBarSettingsTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNode(hasContentDescription("Inbox", substring = true) and isSelectable()).performClick()
+        compose.onNode(hasText("Inbox") and isSelectable()).performClick()
         compose.onNodeWithText("Welcome").performClick()
         button("All actions").performClick()
         // The menu lists actions the bar leaves out, beside those it holds.
@@ -180,11 +180,10 @@ class ActionBarSettingsTest {
             .performClick()
             .assertIsOn()
         compose.onNodeWithText("Replace").performClick()
-        // Replace copies once the sheet has slid away.
+        // Replace leads back to the bar it copied.
         compose.waitForNoNode(hasText("Copy to"))
 
         val saved = AndroidMailBehaviorStore(compose.activity).read()
-        // Zen needs one open message, so the selection bar leaves it out.
         val selection = ActionBarLayout(listOf(MailAction.Trash), MailAction.Move)
         assertEquals(selection, saved.actions.savedLayout(ActionBarPlace.Selection))
         assertEquals(ActionBarPlace.Everywhere.defaultLayout, saved.actions.savedLayout(ActionBarPlace.Everywhere))

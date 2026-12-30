@@ -2,13 +2,13 @@ package com.otusfoss.mail.core.remoteimages.data
 
 import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapCapability
-import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.JmapType
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailBodyValue
 import com.otusfoss.mail.core.mail.MailAccount
 import com.otusfoss.mail.core.messages.data.isHtml
+import com.otusfoss.mail.core.messages.data.readTogetherOrAlone
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,38 +22,25 @@ import kotlinx.serialization.json.JsonPrimitive
  * sign-in, or method failure throws.
  */
 internal suspend fun MailAccount.prefetchHtml(ids: List<String>): Map<String, String>? {
-    val read =
+    val reads =
         ids
-            .chunked(minOf(session.getBatch, BODY_BATCH))
-            .flatMap { batch ->
-                (bodiesOrNull(batch) ?: batch.associateWith { bodiesOrNull(listOf(it))?.get(it) }).toList()
-            }.toMap()
-    return if (ids.isNotEmpty() &&
-        read.values.all { it == null }
-    ) {
-        null
-    } else {
-        read.mapValues { (_, html) -> html.orEmpty() }
-    }
+            .chunked(
+                minOf(session.getBatch, BODY_BATCH),
+            ).map { readTogetherOrAlone(it) { batch -> html(batch) } }
+    val unreadable = reads.flatMap { it.unreadable }
+    if (ids.isNotEmpty() && unreadable.size == ids.size) return null
+    return reads.flatMap { it.found.toList() }.toMap() + unreadable.associateWith { "" }
 }
 
-/**
- * The HTML of [ids] in one request, empty for an email the server no longer has; null when the
- * answer was too large or did not read.
- */
-private suspend fun MailAccount.bodiesOrNull(ids: List<String>): Map<String, String?>? =
-    try {
-        val found =
-            connection
-                .call(GetMethod(EmailHtmlType, id, JmapIds.Of(ids), BODY_PROPERTIES, BODY_ARGUMENTS))
-                .list
-                .associate { it.id to it.html() }
-        ids.associateWith { found[it].orEmpty() }
-    } catch (expected: JmapException.ResponseTooLarge) {
-        null
-    } catch (expected: JmapException.NotJmap) {
-        null
-    }
+/** The HTML of [ids] in one request, empty for an email the server no longer has. */
+private suspend fun MailAccount.html(ids: List<String>): Map<String, String> {
+    val found =
+        connection
+            .call(GetMethod(EmailHtmlType, id, JmapIds.Of(ids), BODY_PROPERTIES, BODY_ARGUMENTS))
+            .list
+            .associate { it.id to it.html() }
+    return ids.associateWith { found[it].orEmpty() }
+}
 
 /** Only the HTML of an Email, so the answer reads with exactly the properties it asked for. */
 @Serializable

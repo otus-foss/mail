@@ -6,6 +6,15 @@ documented in
 [core's JMAP guide](https://github.com/otus-foss/core/blob/main/docs/jmap.md). This
 guide covers what Mail builds on top of it.
 
+## Connections
+
+The HTTP client keeps its connections open between requests. One can die without a sign of it, as
+when the phone changes network or a router forgets it while the phone sleeps, and a request on it then
+waits 30 seconds and fails. Core's client opens a new one after more than a minute without a request
+(see its JMAP guide), and Mail has it do so each time the device gets a network
+(`followNetworks`). Both are Android only. A request already waiting on a lost network still
+waits out its limit.
+
 ## Mail on top of it
 
 `core/mail` defines `MailboxType` and `EmailType` (RFC 8621). Connecting fetches the session, checks
@@ -21,8 +30,8 @@ folder, rule, send, and draft failures start from it. Batches use the session's 
 `setBatch`, and `callBatch`, and optional calls `jmapCallOr`.
 
 Account removal follows core's `LoginLifecycle`: the cache, the waiting changes, downloaded
-attachments, device settings and push (`DeviceAccountData`), and avatars each delete their part
-while the login's credentials still exist, and the cache opens again if removal stops.
+attachments, device settings and push (`DeviceAccountData`), avatars, and contact photos each delete
+their part while the login's credentials still exist, and the cache opens again if removal stops.
 
 The inbox's filters run on the server. `emailConditions` turns a page's `InboxFilters` into one
 list of `Email/query` conditions per login, joined with `AND` and with the page's mailboxes.
@@ -58,6 +67,10 @@ server filters alone load only as they scroll. The same check gives a row the ca
 conversation with an invitation shows it, and the paperclip appears only for its other files.
 Otherwise its count is the same query with `limit: 0`, `calculateTotal: true`, and
 `collapseThreads`, one per login, summed; each panel session reads each login's mailboxes once.
+A typed search is one `Email/query` per login: the scope's mailboxes joined with `OR`, the applied
+filters' conditions, and one `text`, `subject`, or `body` condition per word, so words can match
+different fields. It asks for no `calculateTotal`; a full page means there may be more. How words
+match is the server's choice (RFC 8621, section 4.4.1).
 The From and To lines also search beyond the loaded rows as the user types: `Email/query` with a `from`, or `to` and
 `cc`, text condition and `collapseThreads`, the newest 20, then each distinct address, plus the
 address book's contacts.
@@ -73,14 +86,16 @@ and `SieveScript/set` (RFC 9661, `JmapCapability.SIEVE`) after uploading it as a
 with `Email/set` patches. See [Folders and rules](folders.md).
 
 Messages also load `to`, `cc`, `messageId`, and `references`, so a reply can address everyone and
-stay in its thread.
+stay in its thread. Most pages of a [long conversation](#a-conversation) come
+without `references`.
 
 A row (`data/Conversations.kt`) is the thread's newest email in the shown mailbox, with a
 `MailConversation`. Its count, participants, and newest email leave out drafts and Trash or Junk
 mail unless the list shows that mailbox; Sent mail counts. The row is unread when any of its emails
 in the mailbox is, flagged when any counted email is, and its `mailboxIds` cover the whole thread.
 When several chosen mailboxes hold one thread, their rows merge into one, and each member keeps
-the folder and role it was listed in. Marks apply to every listed email of the row. Moves and
+the folder and role it was listed in, also when a filter shows the row for one of its emails only.
+Marks apply to every listed email of the row. Moves and
 Archive build a patch per email from the folders that email belongs to and act only on emails in
 the folders the action leaves, so emails in Sent, Trash, or Spam stay put when filing from other
 folders, and Restore acts only on emails in Trash. Undo (`moveBack`) restores only the emails the
@@ -89,8 +104,8 @@ or destroys only emails listed in Trash or Spam, decides per email whether it is
 folder, and refuses to destroy from any other folder.
 
 The list shows each email's `preview`. An open message loads its body with a second `Email/get`
-(`JmapMessageBodies`): the `textBody` and `htmlBody` parts with `fetchAllBodyValues` and values up
-to 1 MB per part. The text shows the preview at once and then the full text, which replies and
+(`JmapMessageBodies`): the `textBody` and `htmlBody` parts with `fetchTextBodyValues` and `fetchHTMLBodyValues`, and
+values up to 1 MB per part. The text shows the preview at once and then the full text, which replies and
 forwards quote. The text is the `textBody` parts' values (RFC 8621, section 4.1.4), with each
 part's `type`. When a message has no plain alternative, that part is `text/html`, read as plain text. It drops comments and the content of `script`, `style`, `title`, and `template`, breaks
 lines at blocks and `<br>`, removes other tags, and decodes character references, in one pass that
@@ -138,8 +153,10 @@ would lose saved accounts.
 it. The cache holds, per login, the mailboxes, the row emails with every list property, the other
 thread emails with only their people, date, keywords, and mailboxes, the thread objects, the
 `Email` and `Thread` states, and the listings. A listing is one mailbox's query (the mailbox with
-the page's filter and sort): the row email ids loaded so far, in order, and whether the server has
-more. Each login keeps its 40 most recently loaded listings.
+the page's sort), or, once a filter narrows the page, one query over all of its mailboxes joined
+with `OR`, so a filter over many folders loads one page and not one per folder. It holds the row
+email ids loaded so far, in order, and whether the server has more. Each login keeps its 40 most
+recently loaded listings.
 
 A refresh (`messages`) takes these requests per login:
 
@@ -147,27 +164,43 @@ A refresh (`messages`) takes these requests per login:
    current states, and `Email/changes` and `Thread/changes` since the saved states (RFC 8620,
    section 5.2). Further pages of changes take one request each, up to four. When there is no saved
    state, the server refuses a `/changes` call (such as with `cannotCalculateChanges`), or the
-   changes run past four pages, the login's cached emails or threads are dropped and the state from
-   the empty `/get` is saved.
-2. One `Email/query` per mailbox of the page, with `collapseThreads` and `calculateTotal`, for as
-   many rows as the listing had loaded and at least 50. The listing has more when `position` plus
+   changes run past four pages, the login's cached emails or threads are dropped, except those the
+   page's lists need, and the state from the empty `/get` is saved.
+2. One `Email/query` per listing of the page, with `collapseThreads` and `calculateTotal`, for as
+   many rows as the listing shows since the app started and at least 50. The listing has more when `position` plus
    the returned ids is below `total`, or, without a total, when the page came back full.
-3. Only when something is missing or changed: `Email/get` of the rows the cache lacks plus every
-   cached email that changed, each with `Thread/get` of their threads and an `Email/get` of those
-   threads' emails by back-reference (RFC 8621, sections 3 and 4.4); `Thread/get` of cached rows'
-   threads that are missing or changed, with their emails; and `Email/get` of changed or missing
-   thread emails. When the server refuses the back-referenced emails, such as with
+3. Only when something is missing or changed: `Email/get` of the rows the cache lacks, each with
+   `Thread/get` of their threads and an `Email/get` of those threads' emails by back-reference
+   (RFC 8621, sections 3 and 4.4); `Thread/get` of cached rows' threads that are missing or changed,
+   with their emails; and `Email/get` of missing thread emails. A cached email that changed is only
+   asked for `keywords`, `mailboxIds` and `threadId`: RFC 8621, section 4, lets the first two
+   change, and some servers move an email to another thread. A changed row's thread is asked for its
+   email ids, because James leaves threads that grew out of `Thread/changes`, and only emails the
+   cache lacks are read. When the server refuses the back-referenced emails, such as with
    `requestTooLarge` because the threads hold more than `maxObjectsInGet`, the threads are kept and
    their emails follow in one more request, split at `maxObjectsInGet`. A refused `Thread/get`
    leaves each row standing for its own email.
 
-An unchanged refresh therefore takes two requests and reads no email. Calls share requests up to the
+Each cached email says which properties it was read with (`otus:readWith`, a hash of their names). A
+copy that an older release read with other properties is read in full once it changes.
+
+When the `Email` changes cannot be followed (step 1), the listed rows and their thread emails stay
+usable: step 3 asks for their marks and `receivedAt`, reads the threads' email ids, and then reads
+only the emails the cache lacks, which takes one more request when there are any. A `receivedAt` that
+differs means the server gave the id to another email, so every row is read in full.
+
+The queries of step 2 share the request of step 1 while they fit in it, asked for the mailboxes the
+device knows. When the server's mailboxes turn out to differ, or it refuses such a query, the lists
+still missing follow in a request of their own.
+
+An unchanged refresh therefore takes one request and reads no email. Calls share requests up to the
 session's `maxCallsInRequest` (16 when the server does not say), and `/get` ids are split at
 `maxObjectsInGet` (500 when it does not say). Everything from one refresh, including the new
 states, is saved in one cache write. Destroyed and changed objects leave the cache in that write,
 and the changed ones that were read again replace them.
 
-`more` asks each listing that has more for the 50 rows after its last row whose cached email is
+`more` first shows the older rows the device has of a listing that still follows the server's changes,
+without a request. It asks each other listing that has more for the 50 rows after its last row whose cached email is
 still in the mailbox, with `anchor` and `anchorOffset: 1` (RFC 8620, section 5.5), so rows moved
 or deleted since the listing loaded skip nothing. It adds the ids it does not have yet, reads the
 objects the cache lacks, and saves them in one write. When none of the listing's last 50 rows is
@@ -187,11 +220,27 @@ the cached emails at once and keeps it in the change queue until the server answ
 before the next refresh reads the change back. Deleting for good asks the server first and then
 takes the destroyed emails out of the cache.
 
+### A conversation
+
+`JmapConversationMessages` reads the pages of an open conversation in one request: `Email/get` for
+its `threadId`, `Thread/get`, and `Email/get` of the thread's emails by back-reference.
+
+A thread the last sync saw with 16 emails or more keeps its emails on the device (`LongThreads`).
+Opened again, the last call asks only for `keywords`, `mailboxIds`, `receivedAt`, and `size`, and the
+same request asks for the emails the cached thread names and the device lacks. An email that arrived
+since the last sync takes a second request. When a `receivedAt` or `size` differs, the server gave
+the id to another email, so the whole thread is read. A shorter thread always arrives whole, because
+one more round trip would take as long as its emails.
+
+Only the opened email, the newest one, and those that arrive later come with `references`. Each email
+names all emails before it, so for a whole thread they grow with the square of its length. A reply to
+another page reads those of its original when it is saved or sent; see [Write and drafts](compose.md).
+
 ## Invitations
 
-A mail with an invitation shows a card above the action bar (`JmapInvites`, JMAP Calendars, IETF
+A mail with an invitation shows its time and answers above the text (`JmapInvites`, JMAP Calendars, IETF
 draft 32). The server reads the file with `CalendarEvent/parse`, which takes a blob of its own
-account, so the card needs calendars and `urn:ietf:params:jmap:calendars:parse` in the account that
+account, so this needs calendars and `urn:ietf:params:jmap:calendars:parse` in the account that
 holds the mail. Without them, for mail in Junk, for a file with several events, and for replies to
 the user's own events, the mail shows as before. Opening a mail never writes to a calendar.
 
@@ -199,12 +248,20 @@ the user's own events, the mail shows as before. Opening a mail never writes to 
   `updated`, and the newer one shows. A higher sequence with a new time says where it moved from
   and asks again.
 - The event goes to the calendar that already has it, else the account's default, else the first
-  the user can write to. The card names it, and tapping the name picks another.
+  the user can write to. The opened invitation names it, and tapping the name picks another. Once
+  answered, the calendar stands under the time, where the invitation said before how it fits into the
+  day.
 - Answering sets the user's `participationStatus` with `CalendarEvent/set` and
   `sendSchedulingMessages`, so the server replies to the organizer. An event the user is not asked
   about is only added.
+- `InvitationFile` in Core's `jmap-calendars` compares the file with the stored event and makes the
+  change that saves an answer. Calendar uses it too: its Invitations list also has the invitations that
+  are only in a mail. An answer in one app takes the question away in the other at its next sync.
 - The day comes from `CalendarEvent/query` with `expandRecurrences`. When it cannot be read, the
   card still takes an answer.
+
+[Dates in mail](dates.md#the-calendar) save their events in the same calendars. Which calendars
+take events and the sheet that chooses one are shared, in `core/calendars`.
 
 ## Checks
 

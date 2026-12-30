@@ -64,17 +64,12 @@ class ReadRelayImagesTest {
         compose.show {
             OtusTheme {
                 ProvideTextStyle(panelTextStyle()) {
-                    MessageScreen(fixtures.digest, fixtures.actions(), null, context, emptySet(), onClose = {})
+                    MessageScreen(fixtures.digest, fixtures.actions(), context, onClose = {})
                 }
             }
         }
         compose.waitFor { CountingWebView.loads.isNotEmpty() }
-        repeat(SETTLE_ROUNDS) {
-            compose.mainClock.advanceTimeBy(ROUND_MILLIS)
-            compose.waitForIdle()
-            Thread.sleep(ROUND_SLEEP_MILLIS)
-        }
-        compose.waitForIdle()
+        compose.settlePages()
     }
 
     private val digestLoads get() = CountingWebView.loads.filter { "Your weekly digest" in it }
@@ -102,7 +97,7 @@ class ReadRelayImagesTest {
     fun showingABlockedMessageLoadsThroughTheRelay() {
         open(RemoteImages.Never, ImageRoute.OtusRelay)
         assertFalse("A blocked message keeps its placeholder", digestLoads.any { CHART in it })
-        compose.onNodeWithText("Show").performClick()
+        compose.onNodeWithText("Show images").performClick()
         compose.waitFor { images.loads.isNotEmpty() }
         assertEquals(listOf(CHART), images.loads.single().second)
         assertFalse("The web view never fetches", CountingWebView.loads.any { CHART in it })
@@ -144,6 +139,8 @@ class ReadRelayImagesTest {
             image: CachedImage,
         ) = false
 
+        override suspend fun bytes(loginId: String) = 0L
+
         override suspend fun forget(loginId: String) = true
 
         override suspend fun forgetAllBut(savedLogins: suspend () -> Collection<String>?) = true
@@ -151,8 +148,5 @@ class ReadRelayImagesTest {
 
     private companion object {
         const val CHART = "https://sentry.example/chart.png"
-        const val SETTLE_ROUNDS = 12
-        const val ROUND_MILLIS = 100L
-        const val ROUND_SLEEP_MILLIS = 25L
     }
 }

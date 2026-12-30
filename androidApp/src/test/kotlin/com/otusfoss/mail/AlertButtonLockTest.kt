@@ -9,6 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.otusfoss.mail.feature.notifications.domain.NewMail
 import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
@@ -44,7 +45,7 @@ class AlertButtonLockTest {
                 .single { it.tag == "ada/m1" }
                 .notification.actions
                 .single { it.title.toString() == "Mark read" }
-        AlertActionReceiver().onReceive(app, shadowOf(markRead.actionIntent).savedIntent)
+        AlertActionReceiver(Dispatchers.Unconfined).onReceive(app, shadowOf(markRead.actionIntent).savedIntent)
     }
 
     private fun alerts(): Set<String> = manager.activeNotifications.map { it.tag }.toSet()

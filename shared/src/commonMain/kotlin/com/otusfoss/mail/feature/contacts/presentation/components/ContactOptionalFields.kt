@@ -14,6 +14,7 @@ import com.otusfoss.core.designsystem.resources.symbol_work
 import com.otusfoss.core.designsystem.shared.contacts.components.ContactInputField
 import com.otusfoss.core.designsystem.shared.contacts.components.ContactPickerField
 import com.otusfoss.core.designsystem.shared.dates.components.BirthdayPicker
+import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.jscontact.PartialDate
 import com.otusfoss.mail.feature.contacts.domain.ContactDraft
@@ -101,7 +102,7 @@ private fun OptionalField(
 }
 
 /**
- * The + chips that add fields. Email and Phone stay, since a contact can have several of each; the
+ * The + pills that add fields. Email and Phone stay, since a contact can have several of each; the
  * others leave once added. Birthday opens the date wheels through [onAddBirthday].
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -113,7 +114,8 @@ internal fun AddFieldChips(
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
-        verticalArrangement = Arrangement.spacedBy(PageTokens.rowGap),
+        // A pill's touch target is taller than the pill, which already sets the rows apart.
+        verticalArrangement = Arrangement.spacedBy(Spacing.iconGap),
     ) {
         AddChip("Email") { onChange(draft.copy(emails = draft.emails + DraftValue())) }
         AddChip("Phone") { onChange(draft.copy(phones = draft.phones + DraftValue())) }

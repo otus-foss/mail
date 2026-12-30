@@ -26,10 +26,21 @@ class DeviceStore<K, V>(
             .toMap()
 
     /** Replaces every saved value with [values]. */
-    fun write(values: Map<K, V>) =
-        map.write(values.entries.associate { (key, value) -> spec.key.encode(key) to spec.value.encode(value) })
+    fun write(values: Map<K, V>) = map.write(encoded(values))
+
+    /** [write] that says whether [values] were stored; when not, the saved values stay. */
+    fun commit(values: Map<K, V>): Boolean {
+        val before = map.read()
+        if (map.commit(encoded(values))) return true
+        // What could not be stored may still show in this process, so the saved values go back.
+        runCatching { map.write(before) }
+        return false
+    }
 
     fun update(change: (Map<K, V>) -> Map<K, V>) = write(change(read()))
+
+    private fun encoded(values: Map<K, V>): Map<String, String> =
+        values.entries.associate { (key, value) -> spec.key.encode(key) to spec.value.encode(value) }
 
     private fun decoded(
         key: String,
@@ -50,4 +61,26 @@ class StoreField<T>(
 
     /** The entry that saves [value]. */
     fun entry(value: T): Pair<String, String> = key to codec.encode(value)
+}
+
+/** Where text that no longer reads is set aside, as [readSettingAside] does. */
+const val UNREADABLE = "unreadable"
+
+/** [UNREADABLE], then "unreadable-1", "unreadable-2", and so on. */
+fun unreadableKeys(): Sequence<String> =
+    generateSequence(0) { it + 1 }.map { if (it == 0) UNREADABLE else "$UNREADABLE-$it" }
+
+/**
+ * [field]'s saved value. Text that no longer reads, as after a change of its format, would be lost
+ * to the next save, so it moves to the first free key of [unreadableKeys].
+ */
+fun <T> DeviceStore<String, String>.readSettingAside(field: StoreField<T>): T? {
+    val values = read()
+    val value = field.of(values)
+    val text = values[field.key]
+    if (text != null && value == null) {
+        val aside = unreadableKeys().first { it !in values }
+        write(values - field.key + (aside to text))
+    }
+    return value
 }

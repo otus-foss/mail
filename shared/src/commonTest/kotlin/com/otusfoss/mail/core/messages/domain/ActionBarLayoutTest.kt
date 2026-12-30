@@ -140,6 +140,13 @@ class ActionBarLayoutTest {
     }
 
     @Test
+    fun aBarSavedWithTheRemovedZenButtonKeepsItsOthers() {
+        assertEquals(layout(Archive, Flag, primary = Reply), ActionBarLayout.decode("archive,zen,flag|reply", Message))
+        assertEquals(layout(primary = Reply), ActionBarLayout.decode("zen|reply", Message))
+        assertEquals(Message.defaultLayout, ActionBarLayout.decode("archive|zen", Message))
+    }
+
+    @Test
     fun aMoveToButtonSwitchesFolderInItsSlot() {
         val bar = ActionBarLayout(listOf(Archive, receipts), travel)
         val clients = MoveTo(listOf("Clients"))

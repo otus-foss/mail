@@ -1,7 +1,8 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -10,15 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
+import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
+import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
-import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
-import com.otusfoss.core.designsystem.shared.settings.components.PreviewCard
-import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
+import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.mail.core.messages.domain.ActionBarLayout
 import com.otusfoss.mail.core.messages.domain.ActionBarMode
 import com.otusfoss.mail.core.messages.domain.ActionBarPlace
@@ -28,7 +27,7 @@ import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.core.settings.presentation.label
 
 /**
- * Copies [from]'s bar to the screens the user ticks, each getting what it can offer. Done replaces
+ * Copies [from]'s bar to the screens the user ticks, each getting what it can offer. Replace changes
  * their bars; closing any other way changes nothing. Screens that can offer none of the buttons
  * are named in a note instead of listed.
  */
@@ -44,37 +43,34 @@ internal fun ActionBarCopySheet(
     val source = behavior.actions.savedLayout(from)
     val (targets, unusable) =
         (ActionBarPlace.entries - from).partition { behavior.actions.copiedBar(from, it, readLater).shares(source) }
-    SheetFrame(
-        "Copy to",
-        onDismiss,
-        done =
-            UiAction("Replace", enabled = ticked.isNotEmpty(), onClick = {
-                state.updateActions { now ->
-                    now.copy(bars = now.bars + ticked.associateWith { now.copiedBar(from, it, readLater) })
-                }
-                onDismiss()
-            }),
-        // Replacing whole bars needs its word; a check reads as Done.
-        doneIcon = null,
-    ) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).sheetInset(),
-            verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
-        ) {
-            Caption("The ${from.title} bar", heading = false)
-            PreviewCard(from.marker) { ActionBarPreview(source) }
+    SheetFrame("Copy to", onDismiss, done = null) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            ActionBarPreview(source, Modifier.sheetPreviewInset())
             targets.forEach { place ->
                 PickRow(
                     place.title,
                     behavior.copySummary(from, place),
-                    PickMark(place in ticked, multiple = true, style = PickStyle.Card),
+                    PickMark(place in ticked, multiple = true, style = PickStyle.Check),
                     { ticked = if (place in ticked) ticked - place else ticked + place },
                 )
             }
             if (unusable.isNotEmpty()) {
-                Caption("${unusable.joinToString(" and ") { it.title }} can't use these buttons.", heading = false)
+                val names = unusable.joinToString(" and ") { it.title }
+                SheetFootnote("$names can't use these buttons.")
             }
         }
+        ActionButton(
+            "Replace",
+            {
+                state.updateActions { now ->
+                    now.copy(bars = now.bars + ticked.associateWith { now.copiedBar(from, it, readLater) })
+                }
+                onDismiss()
+            },
+            Modifier.fillMaxWidth().padding(PageTokens.floatInset),
+            primary = true,
+            enabled = ticked.isNotEmpty(),
+        )
     }
 }
 

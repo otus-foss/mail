@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.compose.domain
 
 import com.otusfoss.mail.core.storage.DeviceStore
+import com.otusfoss.mail.core.storage.readSettingAside
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -19,18 +20,7 @@ internal class OutboxEntries(
 
     suspend fun all(): List<OutboxEntry> {
         val saved = store ?: return memory
-        return withContext(io) {
-            val values = saved.read()
-            val text = values[OutboxStore.ENTRIES.key]
-            val entries = OutboxStore.ENTRIES.of(values)
-            // Saving over messages that no longer read would lose them, so they are set aside first,
-            // under a key of their own, beside any set aside before.
-            if (text != null && entries == null) {
-                val aside = OutboxStore.unreadableKeys().first { it !in values }
-                saved.write(values - OutboxStore.ENTRIES.key + (aside to text))
-            }
-            entries.orEmpty()
-        }
+        return withContext(io) { saved.readSettingAside(OutboxStore.ENTRIES).orEmpty() }
     }
 
     suspend fun save(entries: List<OutboxEntry>) {
@@ -49,12 +39,6 @@ internal class OutboxEntries(
 
     suspend fun removeIf(predicate: (OutboxEntry) -> Boolean) = save(all().filterNot(predicate))
 
-    /** Keeps [entry] with [problem], for the user. */
-    suspend fun fail(
-        entry: OutboxEntry,
-        problem: OutboxProblem,
-    ) = replace(entry.copy(problem = problem))
-
     /**
      * [result] of a step on message [id] whose caller shows its failure. A message that failure
      * left for the user counts as offered, since that caller tells them.
@@ -63,17 +47,30 @@ internal class OutboxEntries(
         id: String,
         result: Result<T>,
     ): Result<T> {
-        if (result.isFailure && find(id)?.problem != null) offered = offered + id
+        if (result.isFailure && find(id)?.problem != null) offer(id)
         return result
     }
 
+    /** Counts message [id] as offered, since the caller tells the user what is left of it. */
+    fun offer(id: String) {
+        offered = offered + id
+    }
+
     /**
-     * The messages that need the user and were not offered before in this process, now offered. One
-     * that may have gone waits for its lookup first.
+     * The messages that need the user and were not offered before in this process, now offered:
+     * those with a problem, and those whose reminder could not be set. One that may have gone waits
+     * for its lookup first.
      */
     suspend fun unoffered(): List<OutboxEntry> {
-        val found = all().filter { it.problem != null && !it.mayHaveGone && it.id !in offered }
+        val found =
+            all().filter { ((it.problem != null && !it.mayHaveGone) || it.onlyReminds) && it.id !in offered }
         offered = offered + found.map { it.id }
         return found
     }
 }
+
+/** Keeps [entry] with [problem], for the user. */
+internal suspend fun OutboxEntries.fail(
+    entry: OutboxEntry,
+    problem: OutboxProblem,
+) = replace(entry.copy(problem = problem))

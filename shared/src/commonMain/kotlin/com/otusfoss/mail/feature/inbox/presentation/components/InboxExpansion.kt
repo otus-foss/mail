@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -25,17 +27,19 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.otusfoss.core.dateformat.DateFormatter
-import com.otusfoss.core.designsystem.mail.quickview.components.QuickJump
+import com.otusfoss.core.designsystem.mail.quickview.components.quickCountsHeight
+import com.otusfoss.core.designsystem.mail.quickview.components.quickFacesHeight
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_filter_list
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
 import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.controls.elements.fadeEdges
 import com.otusfoss.core.designsystem.shared.panels.components.GROWN_LAST_STOP
 import com.otusfoss.core.designsystem.shared.panels.components.GROWN_LAST_STOP_FROM
 import com.otusfoss.core.designsystem.shared.panels.components.GrownPanelLayers
 import com.otusfoss.core.designsystem.shared.panels.components.PanelExpansion
+import com.otusfoss.core.designsystem.shared.panels.components.PillRow
 import com.otusfoss.core.designsystem.shared.panels.components.grownPanelHeight
 import com.otusfoss.core.designsystem.shared.panels.components.quickViewHeight
 import com.otusfoss.core.designsystem.shared.panels.components.rememberPanelExpansion
@@ -65,9 +69,8 @@ internal fun rememberInboxExpansion(
     typed: Boolean,
     onLeaveSearch: () -> Unit,
 ): PanelExpansion {
-    val modules = quick.modules.size
     val full = filtersHeight()
-    val first = searchRoom?.coerceAtMost(full) ?: quickViewHeight(modules)
+    val first = (searchRoom ?: quickViewHeight(quick.modules.map { it.height })).coerceAtMost(full)
     // Typing changes what the search room shows; the keyboard only moves its edge.
     val expansion = rememberPanelExpansion(listOf(first, full), content = (searchRoom != null) to typed)
     FollowSearch(expansion, searchRoom != null, onLeaveSearch)
@@ -128,25 +131,31 @@ internal fun ExpandedInboxContent(inbox: ExpandedInbox) {
 private fun QuickViewContent(inbox: ExpandedInbox) {
     val sources = inbox.sources
     val quick = sources.page.quick
-    Column(
-        Modifier.fillMaxWidth().sheetInset().padding(top = QuickViewTokens.moduleGap),
-        verticalArrangement = Arrangement.spacedBy(QuickViewTokens.moduleGap),
-    ) {
-        quick.modules.forEach { module ->
-            when (module) {
-                QuickViewModule.Counts -> QuickCountsModule(sources)
-                QuickViewModule.People -> QuickPeopleModule(sources)
-                QuickViewModule.Addresses -> QuickAddressesModule(sources)
-                QuickViewModule.RecentFiles -> QuickFilesModule(sources)
+    Column(Modifier.fillMaxWidth().padding(top = QuickViewTokens.topGap)) {
+        if (quick.modules.isNotEmpty()) {
+            Column(
+                Modifier.padding(horizontal = QuickViewTokens.inset).padding(bottom = QuickViewTokens.jumpGap),
+                verticalArrangement = Arrangement.spacedBy(QuickViewTokens.moduleGap),
+            ) {
+                quick.modules.forEach { module ->
+                    when (module) {
+                        QuickViewModule.Counts -> QuickCountsModule(sources)
+                        QuickViewModule.People -> QuickPeopleModule(sources)
+                        QuickViewModule.Addresses -> QuickAddressesModule(sources)
+                        QuickViewModule.RecentFiles -> QuickFilesModule(sources)
+                    }
+                }
             }
         }
-        val allFilters = @Composable {
-            IconButton(
-                "All filters",
-                { inbox.expansion.expandTo(GROWN_LAST_STOP) },
-            ) { Symbol(Res.drawable.symbol_filter_list) }
-        }
-        QuickJump(allFilters) {
+        PillRow(
+            inset = QuickViewTokens.jumpInset,
+            trailing = {
+                IconButton(
+                    "All filters",
+                    { inbox.expansion.expandTo(GROWN_LAST_STOP) },
+                ) { Symbol(Res.drawable.symbol_filter_list) }
+            },
+        ) {
             quick.targets.forEach { target ->
                 Chip(target.title, {
                     sources.close()
@@ -156,6 +165,13 @@ private fun QuickViewContent(inbox: ExpandedInbox) {
         }
     }
 }
+
+private val QuickViewModule.height: Dp
+    @Composable get() =
+        when (this) {
+            QuickViewModule.Counts -> quickCountsHeight()
+            QuickViewModule.People, QuickViewModule.Addresses, QuickViewModule.RecentFiles -> quickFacesHeight()
+        }
 
 @Composable
 private fun FiltersContent(
@@ -167,12 +183,13 @@ private fun FiltersContent(
     state.draft?.let { shown = it }
     val options = inbox.sources.page.filterOptions
     val people = rememberFilterPeople(state, options, inbox.sources.messages)
+    val scroll = rememberScrollState()
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .sheetInset()
-            .padding(top = QuickViewTokens.moduleGap),
+            .fadeEdges(scroll)
+            .verticalScroll(scroll)
+            .padding(top = QuickViewTokens.topGap),
     ) {
         FilterSections(
             shown,
@@ -188,11 +205,16 @@ private fun FiltersContent(
 /**
  * The most the panel grows for every filter: the window below the header row, less the Show button
  * in the action bar's place and the gap above it, so the filters scroll instead of running under it.
+ * The keyboard lifts the button, so the field the user types in stays in view above both.
  */
 @Composable
 private fun filtersHeight(): Dp {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottom =
+        WindowInsets.navigationBars
+            .union(WindowInsets.ime)
+            .asPaddingValues()
+            .calculateBottomPadding()
     val bar = ActionBarTokens.height + ActionBarTokens.barInset * 2
     return grownPanelHeight(above = top + PanelTokens.headerRowHeight, below = bottom + bar)
 }

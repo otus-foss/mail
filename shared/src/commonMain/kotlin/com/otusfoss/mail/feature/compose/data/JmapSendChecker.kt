@@ -7,7 +7,6 @@ import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.QueryResult
 import com.otusfoss.core.jmap.SetMethod
-import com.otusfoss.core.jmap.filterCondition
 import com.otusfoss.core.jmap.getFound
 import com.otusfoss.core.jmap.isTemporary
 import com.otusfoss.core.jmap.login.LoginStoreException
@@ -15,6 +14,7 @@ import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
 import com.otusfoss.mail.core.mail.Keywords
 import com.otusfoss.mail.core.mail.MailAccount
+import com.otusfoss.mail.core.mail.headerFilter
 import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.messages.data.EmailChangeQueue
 import com.otusfoss.mail.core.messages.data.receivedAt
@@ -22,8 +22,6 @@ import com.otusfoss.mail.core.messages.domain.AnsweredMessage
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.feature.compose.domain.SendCheck
 import com.otusfoss.mail.feature.compose.domain.SendChecker
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Finds what became of a send whose answer was lost. A try that stored its copy before submitting
@@ -119,7 +117,6 @@ private suspend fun MailAccount.findSent(
 }
 
 /** The mail whose Message-ID header holds [messageId]. */
-internal fun messageIdFilter(messageId: String) =
-    filterCondition("header", JsonArray(listOf(JsonPrimitive("Message-ID"), JsonPrimitive(messageId))))
+internal fun messageIdFilter(messageId: String) = headerFilter("Message-ID", messageId)
 
 private val FOUND_PROPERTIES = listOf("id", "keywords", "receivedAt")

@@ -44,6 +44,33 @@ class AccountMailCacheTest {
         }
 
     @Test
+    fun aHandleFromBeforeARemovalListsNoIds() =
+        runTest {
+            val storage = InMemoryMailCache()
+            val cache = AccountMailCache(storage)
+            val release = CompletableDeferred<Unit>()
+            var rejected = false
+            val request =
+                launch {
+                    cache.withAccount("a") { scoped ->
+                        withContext(NonCancellable) {
+                            release.await()
+                            assertFailsWith<CancellationException> { scoped.ids("a", CacheKind.Body) }
+                            assertFailsWith<CancellationException> { scoped.held("a", CacheKind.Body, listOf("e")) }
+                            rejected = true
+                        }
+                    }
+                }
+            runCurrent()
+
+            cache.forget("a")
+            release.complete(Unit)
+            request.join()
+
+            assertTrue(rejected)
+        }
+
+    @Test
     fun reconnectRejectsOldWritesEvenWhenTheirCoroutineIgnoresCancellation() =
         runTest {
             val storage = InMemoryMailCache()

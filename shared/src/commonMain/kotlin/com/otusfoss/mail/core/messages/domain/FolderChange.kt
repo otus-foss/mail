@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.messages.domain
 
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 
 /**
  * Folders [added] to and [removed] from every email of a conversation, which the list shows as
@@ -34,16 +35,52 @@ val MailMessage.memberMailboxes: Map<String, Set<String>>
         (conversation?.members?.associate { it.emailId to it.mailboxIds } ?: mapOf(emailId to location.mailboxIds))
             .filterKeys { it.isNotEmpty() }
 
-/** This row with each email of [mailboxes], by Email id, in exactly those mailboxes. */
-fun MailMessage.withMailboxes(mailboxes: Map<String, Set<String>>): MailMessage =
+/**
+ * Each email's mailboxes by Email id, newest first: every email of the row's thread it knows, else
+ * [memberMailboxes].
+ */
+val MailMessage.threadMailboxes: Map<String, Set<String>>
+    get() =
+        conversation
+            ?.emails
+            ?.associate { it.emailId to it.mailboxIds }
+            ?.filterKeys { it.isNotEmpty() }
+            ?.takeIf { it.isNotEmpty() }
+            ?: memberMailboxes
+
+/** [mailboxes], which are by Email id of this row's login, by [MessageKey] and in the same order. */
+fun MailMessage.byMail(mailboxes: Map<String, Set<String>>): List<Pair<MessageKey, Set<String>>> =
+    mailboxes.map { (emailId, boxes) -> MessageKey(location.accountId, emailId) to boxes }
+
+/** Whether both rows stand for one mail or one conversation, such as a row before and after a reply. */
+internal fun MailMessage.sharesThread(other: MailMessage): Boolean {
+    val thread = conversation?.threadId
+    return location.accountId == other.location.accountId &&
+        (id == other.id || (thread != null && thread == other.conversation?.threadId))
+}
+
+/** Every mail of the row's conversation that the list knows of, newest first. */
+internal val MailMessage.threadMails: List<MessageKey> get() = byMail(threadMailboxes).map { it.first }
+
+/**
+ * This row with each email of [mailboxes], by Email id, in exactly those mailboxes. A
+ * conversation's row keeps showing the folders of all its mail.
+ */
+fun MailMessage.withMailboxes(mailboxes: Map<String, Set<String>>): MailMessage {
+    val thread = conversation?.filed(mailboxes)
+    val folders = thread?.folders?.takeIf { it.isNotEmpty() } ?: mailboxes[emailId] ?: location.mailboxIds
+    return copy(location = location.copy(mailboxIds = folders), conversation = thread)
+}
+
+private fun MailConversation.filed(mailboxes: Map<String, Set<String>>): MailConversation =
     copy(
-        location = location.copy(mailboxIds = mailboxes[emailId] ?: location.mailboxIds),
-        conversation =
-            conversation?.let { thread ->
-                val members = thread.members.map { it.copy(mailboxIds = mailboxes[it.emailId] ?: it.mailboxIds) }
-                thread.copy(members = members)
-            },
+        members = members.map { it.copy(mailboxIds = mailboxes[it.emailId] ?: it.mailboxIds) },
+        emails = emails.map { it.copy(mailboxIds = mailboxes[it.emailId] ?: it.mailboxIds) },
     )
+
+/** Every folder a mail of the conversation is in. */
+private val MailConversation.folders: Set<String>
+    get() = (members.flatMap { it.mailboxIds } + emails.flatMap { it.mailboxIds }).toSet()
 
 /**
  * The folders a move to [shortcut] (or a regular folder when null) takes this row out of. Trash

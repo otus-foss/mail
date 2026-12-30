@@ -82,12 +82,29 @@ class ReadMenuTest {
     }
 
     @Test
-    fun aNewsletterWithholdsRepliesAndOffersImagesWhileBlocked() {
-        val menu = readMenu(ReadPage(message(), own, newsletter = true, imagesBlocked = true))
+    fun aNewsletterUnsubscribesFirstUnderItsSender() {
+        fun sender(listName: String?) =
+            readMenu(ReadPage(message(), own, newsletter = true, listName = listName)).sections[1].entries.first()
+        assertEquals(ReadMenuEntry.Act(MailAction.Unsubscribe, "Compiler news"), sender("Compiler news"))
+        assertEquals(ReadMenuEntry.Act(MailAction.Unsubscribe), sender("Grace Hopper"), "The heading names it already")
+    }
+
+    @Test
+    fun aNewsletterWithholdsReplies() {
+        val menu = readMenu(ReadPage(message(), own, newsletter = true))
         assertEquals(setOf(MailAction.Reply, MailAction.ReplyAll), menu.withheld)
-        assertEquals(ReadMenuEntry.AlwaysShowImages("Grace Hopper"), menu.first().first())
-        assertFalse(
-            readMenu(ReadPage(message(), own, newsletter = true)).first().any { it is ReadMenuEntry.AlwaysShowImages },
-        )
+    }
+
+    @Test
+    fun blockedImagesNameTheirSenderWhereNoHeadingDoes() {
+        fun images(
+            newsletter: Boolean,
+            blocked: Boolean = true,
+        ) = readMenu(ReadPage(message(), own, newsletter = newsletter, imagesBlocked = blocked))
+            .sections
+            .map { section -> section.entries.filterIsInstance<ReadMenuEntry.AlwaysShowImages>() }
+        assertEquals(listOf(listOf(ReadMenuEntry.AlwaysShowImages("Grace Hopper")), emptyList()), images(false))
+        assertEquals(listOf(emptyList(), listOf(ReadMenuEntry.AlwaysShowImages(null))), images(true))
+        assertEquals(listOf(emptyList(), emptyList()), images(newsletter = true, blocked = false))
     }
 }

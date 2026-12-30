@@ -15,6 +15,7 @@ class SqlMailCache(
     private val database = MailDatabase(driver)
     private val objects = database.cachedObjectQueries
     private val values = database.cachedValueQueries
+    private val settled = SettledReads(database)
 
     override suspend fun read(
         loginId: String,
@@ -22,13 +23,27 @@ class SqlMailCache(
         ids: Collection<String>,
     ): Map<String, String> =
         io {
-            database.transactionWithResult {
+            settled.read {
                 ids
                     .distinct()
                     .chunked(MAX_IDS_PER_QUERY)
-                    .flatMap { chunk ->
-                        objects.readByIds(loginId, kind.name, chunk) { id, json -> id to json }.executeAsList()
-                    }.toMap()
+                    .flatMap { objects.readByIds(loginId, kind.name, it) { id, json -> id to json }.executeAsList() }
+                    .toMap()
+            }
+        }
+
+    override suspend fun held(
+        loginId: String,
+        kind: CacheKind,
+        ids: Collection<String>,
+    ): Set<String> =
+        io {
+            settled.read {
+                ids
+                    .distinct()
+                    .chunked(MAX_IDS_PER_QUERY)
+                    .flatMap { objects.heldIds(loginId, kind.name, it).executeAsList() }
+                    .toSet()
             }
         }
 
@@ -37,10 +52,23 @@ class SqlMailCache(
         kind: CacheKind,
     ): Map<String, String> =
         io {
+            settled.read {
+                objects
+                    .readKind(loginId, kind.name) { id, json -> id to json }
+                    .executeAsList()
+                    .toMap()
+            }
+        }
+
+    override suspend fun ids(
+        loginId: String,
+        kind: CacheKind,
+    ): Set<String> =
+        io {
             objects
-                .readKind(loginId, kind.name) { id, json -> id to json }
+                .readIds(loginId, kind.name)
                 .executeAsList()
-                .toMap()
+                .toSet()
         }
 
     override suspend fun value(
@@ -52,26 +80,63 @@ class SqlMailCache(
         loginId: String,
         changes: CacheWrite.() -> Unit,
     ) {
-        io { database.transaction { SqlWrite(loginId).changes() } }
+        io { settled.save { SqlWrite(loginId).changes() } }
     }
 
     override suspend fun trim(
         kind: CacheKind,
-        epochMillis: Long,
+        cutoffs: TrimCutoffs,
+        spared: Map<String, SparedObject>,
     ) {
-        io { objects.trim(kind.name, epochMillis) }
+        io {
+            settled.save {
+                val alone = cutoffs.byLogin.keys + spared.keys
+                objects.trimOthers(kind.name, cutoffs.default, alone)
+                alone.forEach { loginId ->
+                    val before = cutoffs.of(loginId)
+                    if (before != null) trimLogin(loginId, kind, before, spared[loginId])
+                }
+            }
+        }
     }
+
+    private fun trimLogin(
+        loginId: String,
+        kind: CacheKind,
+        before: Long,
+        spares: SparedObject?,
+    ) {
+        if (spares == null) {
+            objects.trimLogin(loginId, kind.name, before)
+        } else {
+            objects
+                .readOlder(loginId, kind.name, before) { id, json -> id to spares(id, json) }
+                .executeAsList()
+                .filterNot { (_, spared) -> spared }
+                .map { (id, _) -> id }
+                .chunked(MAX_IDS_PER_QUERY)
+                .forEach { objects.deleteByIds(loginId, kind.name, it) }
+        }
+    }
+
+    override suspend fun sizes(): Map<String, Long> =
+        io {
+            database.transactionWithResult {
+                val rows =
+                    objects.sizes { loginId, bytes -> loginId to bytes }.executeAsList() +
+                        values.sizes { loginId, bytes -> loginId to bytes }.executeAsList()
+                rows.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+            }
+        }
 
     override suspend fun forget(loginId: String) {
         io {
-            database.transaction {
+            settled.save {
                 objects.forgetLogin(loginId)
                 values.forgetLogin(loginId)
             }
         }
     }
-
-    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { cacheStorage(block) }
 
     /** Runs each change at once, inside the transaction [write] opened. */
     private inner class SqlWrite(
@@ -113,3 +178,5 @@ class SqlMailCache(
         const val MAX_IDS_PER_QUERY = 500
     }
 }
+
+private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { cacheStorage(block) }

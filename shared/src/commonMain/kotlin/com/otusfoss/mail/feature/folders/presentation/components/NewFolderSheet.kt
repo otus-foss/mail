@@ -2,10 +2,11 @@ package com.otusfoss.mail.feature.folders.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,19 +14,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.font.FontWeight
+import com.otusfoss.core.designsystem.mail.folders.components.RuleChip
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_filter_alt
 import com.otusfoss.core.designsystem.shared.controls.elements.ActionButton
-import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderColorSwatch
 import com.otusfoss.core.designsystem.shared.input.elements.InputField
 import com.otusfoss.core.designsystem.shared.input.elements.InputNote
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
-import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetFieldInset
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
+import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
@@ -34,6 +35,7 @@ import com.otusfoss.mail.feature.folders.domain.FolderRule
 import com.otusfoss.mail.feature.folders.domain.folderNameProblem
 import com.otusfoss.mail.feature.folders.presentation.RuleSheetActions
 import com.otusfoss.mail.feature.folders.presentation.RuleSheetDraft
+import com.otusfoss.mail.feature.folders.presentation.chipLines
 import com.otusfoss.mail.feature.folders.presentation.message
 import com.otusfoss.mail.feature.folders.presentation.sheetDraft
 
@@ -60,8 +62,6 @@ internal fun NewFolderSheet(
     var ruleSheet by remember { mutableStateOf<RuleSheetDraft?>(null) }
     var coloring by remember { mutableStateOf(false) }
     val known = actions.ruleAddresses(account.accountId)
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(focus) { focus.requestFocus() }
     val problem = folderNameProblem(name, parentId, account)?.message()
     SheetFrame(
         parent?.let { "New folder in ${it.name}" } ?: "New folder",
@@ -73,15 +73,15 @@ internal fun NewFolderSheet(
             }),
     ) {
         Column(
-            Modifier.sheetBodyInset(),
+            Modifier.sheetFieldInset().padding(bottom = SheetTokens.inset),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             InputField(
                 "Name",
                 name,
                 { name = it },
-                Modifier.focusRequester(focus),
                 note = problem.takeIf { name.isNotEmpty() }?.let(::InputNote),
+                startsFocused = true,
             )
             SetupControls(
                 setup,
@@ -142,28 +142,25 @@ private fun SetupControls(
     onOpenRule: (Int) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(SheetTokens.gap)) {
-        onAddRule?.let { SetupButton("Add rule", it, Modifier.weight(1f)) { Symbol(Res.drawable.symbol_filter_alt) } }
+        onAddRule?.let { ActionButton("Add rule", it, Modifier.weight(1f), icon = Res.drawable.symbol_filter_alt) }
         val color = FolderColor.named(setup.color)
-        SetupButton(color.label, onColor, Modifier.weight(1f)) { FolderColorSwatch(color) }
+        ActionButton(color.label, onColor, Modifier.weight(1f)) { ColorLabel(color) }
     }
-    setup.rules.forEachIndexed { index, rule -> FolderRuleChip(rule, Modifier) { onOpenRule(index) } }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap)) {
+        setup.rules.forEachIndexed { index, rule ->
+            rule.chipLines().forEach { RuleChip(it, { onOpenRule(index) }) }
+        }
+    }
 }
 
-/** One of the sheet's side-by-side buttons: [leading] then [label]. */
+/** A folder color's dot and name, as a button's symbol and label. */
 @Composable
-private fun SetupButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    leading: @Composable () -> Unit,
-) {
-    ActionButton(label, onClick, modifier) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.iconGap),
-        ) {
-            leading()
-            Text(label, style = panelTextStyle())
-        }
+private fun ColorLabel(color: FolderColor) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(ControlTokens.buttonIconGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FolderColorSwatch(color)
+        Text(color.label, fontWeight = FontWeight.SemiBold, style = panelTextStyle())
     }
 }

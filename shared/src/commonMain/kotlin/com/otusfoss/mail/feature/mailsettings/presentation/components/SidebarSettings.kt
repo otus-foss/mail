@@ -2,6 +2,8 @@ package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
 import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_mark_email_unread
+import com.otusfoss.core.designsystem.resources.symbol_palette
 import com.otusfoss.core.designsystem.resources.symbol_view_agenda
 import com.otusfoss.core.designsystem.shared.feedback.components.InfoText
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
@@ -72,6 +74,7 @@ private fun pinnedRow(
     return PageRowSpec(
         "Mailboxes and folders",
         openPinned,
+        icon = Res.drawable.symbol_view_agenda,
         value = pinnedSummary(layout.mailboxes, layout.pinned.count { pin -> pins.any { it.pin == pin } }),
         keywords = listOf("Tiles", "Shortcuts"),
     ) { pinnedSettings(state) }.waitingOn(PINNED_UNAVAILABLE.takeIf { SidebarSection.Mailboxes in layout.hidden })
@@ -85,12 +88,14 @@ private fun layoutRows(state: MailBehaviorState): List<SettingRowSpec> {
             layout.counts.label,
             { CountsSheet(state, it) },
             SidebarCount.entries.map { it.label },
+            Res.drawable.symbol_mark_email_unread,
             keywords = listOf("Badges"),
         ),
         ToggleRowSpec(
             "Folder colors",
             layout.folderColors,
             { shown -> state.changeSidebar { it.copy(folderColors = shown) } },
+            Res.drawable.symbol_palette,
             info = InfoText("Folder colors", "Only on this device."),
         ),
     )

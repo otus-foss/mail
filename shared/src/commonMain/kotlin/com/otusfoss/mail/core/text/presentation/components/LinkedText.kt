@@ -15,12 +15,13 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
+import com.otusfoss.core.designsystem.shared.controls.elements.openLink
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
-import com.otusfoss.mail.core.text.presentation.openLink
 import com.otusfoss.mail.core.text.textLinks
 
 /** [text] whose web and mail addresses open on a tap, underlined as in HTML mail. */
@@ -29,6 +30,7 @@ internal fun LinkedText(
     text: String,
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val color = OtusColors.accentLight
@@ -36,6 +38,7 @@ internal fun LinkedText(
         remember(text, color, uriHandler) { linked(text, color) { openLink(uriHandler::openUri, it) } },
         modifier.keepHeldLinksClosed(),
         style = style,
+        onTextLayout = onTextLayout,
     )
 }
 

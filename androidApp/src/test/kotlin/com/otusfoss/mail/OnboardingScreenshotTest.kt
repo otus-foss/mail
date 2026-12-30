@@ -1,13 +1,14 @@
 package com.otusfoss.mail
 
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.otusfoss.core.accounts.data.LoginOfferedAccounts
 import com.otusfoss.core.accounts.domain.AccountRepository
 import com.otusfoss.core.accounts.domain.AccountService
 import com.otusfoss.core.accounts.domain.ConnectFailure
@@ -15,22 +16,20 @@ import com.otusfoss.core.accounts.domain.ConnectOutcome
 import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.core.accounts.domain.JmapAccountDraft
 import com.otusfoss.core.accounts.presentation.AccountsState
-import com.otusfoss.core.designsystem.shared.rows.components.RowDensity
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.settings.presentation.ThemeSettingsState
-import com.otusfoss.core.settings.presentation.components.PageRowSpec
-import com.otusfoss.core.settings.presentation.components.SettingSpecRow
 import com.otusfoss.core.storage.inMemoryChoice
+import com.otusfoss.mail.app.FirstRunPrivacyRows
 import com.otusfoss.mail.core.messages.domain.DevicePrivacy
 import com.otusfoss.mail.core.settings.domain.MailBehavior
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
-import com.otusfoss.mail.feature.mailsettings.presentation.components.privacyRows
 import com.otusfoss.mail.feature.notifications.domain.PushDistributor
 import com.otusfoss.mail.feature.notifications.presentation.NotificationSettingsState
 import com.otusfoss.mail.feature.notifications.presentation.components.DeliveryChoices
 import com.otusfoss.mail.feature.onboarding.presentation.components.OnboardingSlots
 import com.otusfoss.mail.feature.onboarding.presentation.screens.OnboardingScreen
 import com.otusfoss.mail.feature.theme.presentation.components.ThemeHueSlider
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,11 +77,40 @@ class OnboardingScreenshotTest {
         compose.screenshot("onboarding/ready")
     }
 
-    /** The first run as `app` draws it, with ntfy installed to deliver new mail. */
-    private fun showOnboarding() {
+    @Test
+    fun connectWithACalendarAccount() {
+        showOnboarding(CalendarLogins("grace@example.org"), NoAccounts)
+        compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForText("Continue as grace@example.org")
+        compose.screenshot("onboarding/connect_calendar")
+    }
+
+    @Test
+    fun connectingWithACalendarAccount() {
+        showOnboarding(CalendarLogins("grace@example.org"), NoAnswer)
+        compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForText("Continue as grace@example.org")
+        compose.onNodeWithText("Continue as grace@example.org").performClick()
+        compose.waitForNode(hasText("Continue as grace@example.org") and isNotEnabled())
+        compose.screenshot("onboarding/connect_calendar_connecting")
+    }
+
+    @Test
+    fun connectWithTwoCalendarAccounts() {
+        showOnboarding(CalendarLogins("grace@example.org", "grace@navy.example"), NoAccounts)
+        compose.onNodeWithText("Connect an account").performClick()
+        compose.waitForText("Connect 2 Calendar accounts")
+        compose.screenshot("onboarding/connect_calendar_two")
+    }
+
+    /** The first run as `app` draws it, with ntfy installed to deliver new mail and Calendar with [calendar]. */
+    private fun showOnboarding(
+        calendar: CalendarLogins = CalendarLogins(),
+        saved: AccountRepository = AdaOnly,
+    ) {
         compose.show {
             val scope = rememberCoroutineScope()
-            val accounts = remember { AccountsState(AdaOnly, scope) }
+            val accounts = remember { AccountsState(saved, scope, offered = LoginOfferedAccounts(calendar)) }
             val behavior = remember { MailBehaviorState(initial = MailBehavior(onboarded = false)) }
             val theme = remember { ThemeSettingsState(inMemoryChoice()) }
             val push = remember { FakeNotificationPush(listOf(PushDistributor("io.heckel.ntfy", "ntfy"))) }
@@ -94,12 +122,7 @@ class OnboardingScreenshotTest {
                     behavior,
                     theme,
                     OnboardingSlots(
-                        privacySettings = {
-                            privacyRows(behavior, DevicePrivacy()) {}
-                                .flatMap { it.rows }
-                                .filterNot { it is PageRowSpec }
-                                .forEach { key(it.title) { SettingSpecRow(it, density = RowDensity.Compact) } }
-                        },
+                        privacySettings = { FirstRunPrivacyRows(behavior, DevicePrivacy()) },
                         onPreset = {},
                         delivery = { DeliveryChoices(notifications, private = true) },
                         deliveryLabel = "ntfy",
@@ -113,6 +136,15 @@ class OnboardingScreenshotTest {
             }
         }
         compose.waitForText("Otus Mail")
+    }
+
+    private object NoAccounts : AccountRepository by AdaOnly {
+        override suspend fun accounts() = emptyList<ConnectedAccount>()
+    }
+
+    /** A server that never answers a sign-in. */
+    private object NoAnswer : AccountRepository by NoAccounts {
+        override suspend fun connect(draft: JmapAccountDraft) = awaitCancellation()
     }
 
     /** A device that already holds Ada's account, so the sign-in step offers Continue. */

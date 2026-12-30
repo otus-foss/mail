@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
+import androidx.test.espresso.Espresso
 import com.otusfoss.core.dateformat.DateFormatPreference
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.dates.components.MonthYearPicker
@@ -90,13 +91,13 @@ class OptionalDayPickerTest {
         compose.onNodeWithText("Go").performClick()
         compose.onNodeWithText("January 2020").performClick()
         choice("Day", "Any").assertIsSelected()
-        compose.onNodeWithContentDescription("Close date chooser").performClick()
+        Espresso.pressBack()
         compose.onNodeWithText("Clear").performClick()
         compose.onNodeWithText("Today").performClick()
         compose.onNodeWithText(todayHeading()).performClick()
         choose("Year", "2020")
         compose.onNodeWithText("Go").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose
             .appliedDateRange(
                 java.time.LocalDate
@@ -111,7 +112,7 @@ class OptionalDayPickerTest {
     fun largeTextKeepsOptionalDayAndMainActionVisible() {
         showPicker(fontScale = 2f)
         choice("Day", "Any").assertIsSelected().assertIsDisplayed()
-        compose.onNodeWithContentDescription("Close date chooser").assertIsDisplayed()
+        compose.onNodeWithText("Choose date").assertIsDisplayed()
         compose.onNodeWithText("Go").assertIsDisplayed()
         compose.screenshot("pickers/optional_day_large_text")
     }

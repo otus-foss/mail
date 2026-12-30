@@ -21,9 +21,12 @@ import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactPerson
 import com.otusfoss.mail.feature.contacts.presentation.avatar
 
-/** What the list's bar offers while nothing is selected. Null actions are left out of the ⋯ menu. */
+/**
+ * What the list's bar offers while nothing is selected. New contact stays gray while [onNew] is null,
+ * and other null actions are left out of the ⋯ menu.
+ */
 internal class ListBarActions(
-    val onNew: () -> Unit,
+    val onNew: (() -> Unit)?,
     val onNewGroup: (() -> Unit)?,
     val onFindDuplicates: (() -> Unit)?,
     val duplicates: Int,
@@ -44,7 +47,11 @@ internal fun ContactsListBar(actions: ListBarActions) {
             actions.onExport?.let { UiAction("Export as vCard", Res.drawable.symbol_upload, onClick = it) },
         )
     ActionBar(
-        BarAction(UiAction("New contact", Res.drawable.symbol_person_add, onClick = actions.onNew)),
+        BarAction(
+            UiAction("New contact", Res.drawable.symbol_person_add, enabled = actions.onNew != null) {
+                actions.onNew?.invoke()
+            },
+        ),
         secondary = moreOptions(more),
     )
 }

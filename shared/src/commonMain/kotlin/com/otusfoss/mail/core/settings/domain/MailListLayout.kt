@@ -57,8 +57,8 @@ data class MailListLayout(
     val preview: PreviewLines = PreviewLines.Off,
     val showSender: Boolean = true,
     val folderIcons: Boolean = true,
-    val dateStyle: DateStyle = DateStyle.Relative,
-    val showThisYear: Boolean = true,
+    val dateStyle: DateStyle = DateStyle.RelativeMonths,
+    val showThisYear: Boolean = false,
     val size: RowSize = RowSize.Comfortable,
 ) {
     companion object {

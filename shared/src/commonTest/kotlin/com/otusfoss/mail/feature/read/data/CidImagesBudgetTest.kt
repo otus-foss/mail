@@ -5,13 +5,14 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.InMemoryLoginStore
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.mail.core.mail.EmailBodyPart
-import com.otusfoss.mail.core.mail.mailAccount
 import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.testing.DOWNLOAD_SESSION
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +20,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class CidImagesBudgetTest {
-    private var downloads = 0
+    // Pictures load in parallel, so requests are counted from several threads.
+    private val downloads = MutableStateFlow(0)
 
     @Test
     fun repeatedLargeImageReferencesAreRejectedBeforeDownloading() =
@@ -27,7 +29,7 @@ class CidImagesBudgetTest {
             val html = "<p>Keep the text</p>" + "<img src='cid:logo'>".repeat(100)
             val result = inline(html, listOf(part("logo", 1_000_000)), ByteArray(1))
             assertEquals(html, result.html?.html)
-            assertEquals(0, downloads)
+            assertEquals(0, downloads.value)
             assertEquals("Keep the text", result.text)
         }
 
@@ -37,7 +39,7 @@ class CidImagesBudgetTest {
             val html = "<img src='cid:logo'>".repeat(100)
             val result = inline(html, listOf(part("logo", 1)), ByteArray(1_000_000))
             assertEquals(html, result.html?.html)
-            assertEquals(1, downloads)
+            assertEquals(1, downloads.value)
         }
 
     @Test
@@ -46,7 +48,7 @@ class CidImagesBudgetTest {
             val parts = (1..1_000).map { part("image-$it", 1) }
             val html = parts.joinToString("") { "<img src='cid:${it.cid}'>" }
             val result = inline(html, parts, byteArrayOf(1))
-            assertTrue(downloads in 1 until parts.size)
+            assertTrue(downloads.value in 1 until parts.size)
             val expanded = assertNotNull(result.html).html
             assertTrue(expanded.contains("data:image/png;base64,AQ=="))
             assertTrue(expanded.contains("cid:image-1000"))
@@ -58,7 +60,7 @@ class CidImagesBudgetTest {
             val parts = (1..10).map { part("image-$it", 0) }
             val html = parts.joinToString("") { "<img src='cid:${it.cid}'>" }
             val result = inline(html, parts, ByteArray(3_000_000))
-            assertTrue(downloads in 1 until parts.size)
+            assertTrue(downloads.value in 1 until parts.size)
             val expanded = assertNotNull(result.html).html
             assertTrue(expanded.length <= 12 * 1024 * 1024)
             assertTrue(expanded.contains("cid:image-10"))
@@ -73,7 +75,7 @@ class CidImagesBudgetTest {
                 "<img src='data:image/png;base64,AQID'><img src='data:image/png;base64,AQID'>",
                 result.html?.html,
             )
-            assertEquals(1, downloads)
+            assertEquals(1, downloads.value)
         }
 
     @Test
@@ -86,7 +88,7 @@ class CidImagesBudgetTest {
                 "<img src='cid:broken-1'><img src='cid:broken-2'><img src='data:image/png;base64,AQ=='>",
                 result.html?.html,
             )
-            assertEquals(3, downloads)
+            assertEquals(3, downloads.value)
         }
 
     private suspend fun inline(
@@ -99,7 +101,7 @@ class CidImagesBudgetTest {
                 if (request.url.encodedPath == "/session") {
                     respond(DOWNLOAD_SESSION)
                 } else {
-                    downloads += 1
+                    downloads.update { it + 1 }
                     if ("broken" in request.url.encodedPath) {
                         respond("", HttpStatusCode.InternalServerError)
                     } else {
@@ -109,12 +111,9 @@ class CidImagesBudgetTest {
             }
         val login = JmapLogin("ada", "https://mail.example.org/session", "ada@example.org", "Ada")
         val store = InMemoryLoginStore().apply { save(login, "secret") }
-        return JmapConnections(JmapClient(engine), store)
-            .mailAccount(login)
-            .withInlineImages(
-                MessageContent("Keep the text", false, MessageHtml(html, false)),
-                parts,
-            )
+        val connections = JmapConnections(JmapClient(engine), store)
+        return MessageContent("Keep the text", false, MessageHtml(html, false))
+            .withInlineImages(parts, MessagePictures(connections, login.id, savedAccountId = null, kept = null))
     }
 
     private fun part(

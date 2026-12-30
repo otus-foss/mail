@@ -7,8 +7,10 @@ import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.core.settings.domain.usesRelay
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import com.otusfoss.mail.feature.compose.presentation.followRemovals
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
@@ -24,13 +26,20 @@ internal fun AppEffects(
     show: (MailPage) -> Unit,
 ) {
     LoadEffects(states, behaviorState, start, current, show)
+    LaunchedEffect(services) { services.clock.followWhileShown(services.visibility.shown) }
     val inbox = current() == MailPage.Inbox
     // Reload whenever the inbox is shown, including at launch.
-    LaunchedEffect(inbox) { if (inbox) states.list.feed.refresh() }
+    LaunchedEffect(inbox) {
+        if (inbox) {
+            states.list.feed.refresh()
+            states.outOfOffice.refresh()
+        }
+    }
     ServerChangeEffects(services, states) { current() == MailPage.Inbox }
     AvatarEffects(states, behaviorState)
     ImageEffects(services, states, behaviorState)
     CategoryEffects(states, behaviorState)
+    DateEffects(services, behaviorState)
     PageRequestEffects(services, states, show)
     MessageOpenEffects(states, navigation::go)
 }
@@ -48,8 +57,8 @@ private fun LoadEffects(
     current: () -> MailPage,
     show: (MailPage) -> Unit,
 ) {
-    // Rules decide whether an open message offers to start one.
-    LaunchedEffect(states) { states.folders.rules.refresh() }
+    // Rules decide whether an open message offers to start one. Turning on an automatic reply can rewrite their script.
+    LaunchedEffect(states, states.outOfOffice.turnedOn) { states.folders.rules.refresh() }
     // Folders fill the sidebar. Turning Read later on finds or creates its folders; off unmarks them.
     LaunchedEffect(states, behaviorState.behavior.readLater) { states.folders.all.refresh() }
     StartPageFallback(start, states.folders.all, current, show)
@@ -75,9 +84,11 @@ private fun PageRequestEffects(
 /**
  * Shows mail that arrives or changes elsewhere without a pull: each push, and each change a check
  * every [SERVER_CHECK_INTERVAL] finds while Mail is on screen, reloads the folders, the
- * open list pages, and the inbox while [inboxShown]; the inbox reloads anyway when shown. While
+ * automatic replies, the open list pages, and the inbox while [inboxShown]; the inbox reloads anyway when shown. While
  * Mail is off screen, pushes wait, and one reload follows when it comes back. A push often follows
- * the user's own action, so the lists keep a notice about that action's failure.
+ * the user's own action, so the lists keep a notice about that action's failure. Alerts of mail
+ * handled meanwhile go as Mail comes on screen and with each change its own check finds; a push
+ * already has the new-mail check clear them.
  */
 @Composable
 private fun ServerChangeEffects(
@@ -88,15 +99,36 @@ private fun ServerChangeEffects(
     LaunchedEffect(states) {
         reloadWhileShown(services.serverChanges.changes, services.visibility.shown) {
             states.compose.fileScheduled()
+            services.work.launch { services.reminders.mailArrived() }
             states.folders.all.refresh()
+            states.outOfOffice.refresh()
             states.list.refreshPages(keepReport = true)
             if (inboxShown()) states.list.feed.refresh(keepReport = true)
         }
     }
-    // Push may not be set up or may not reach the device, so the open lists also look for changes.
+    // Each run is its own job: one that an account removal cancels must not end the collecting.
     LaunchedEffect(services) {
-        checkWhileShown(services.visibility.shown, SERVER_CHECK_INTERVAL) {
-            if (services.serverStates.changed()) services.serverChanges.changed()
+        services.visibility.shown
+            .filter { it }
+            .collect { launch { services.clearHandledAlerts() } }
+    }
+    // Push may not be set up or may not reach the device, so the open lists also look for changes.
+    // A reminder can be due already when Mail comes on screen, as after the phone was off.
+    LaunchedEffect(services) {
+        services.visibility.shown
+            .filter { it }
+            .collect { launch { services.reminders.check() } }
+    }
+    // A new day moves tickets on and off the top, so every list loads again as after a change.
+    LaunchedEffect(services) {
+        services.clock.reloadOnNewDay(services.visibility.shown, services.serverChanges::changed)
+    }
+    LaunchedEffect(services) {
+        checkWhileShown(services.visibility.shown, { SERVER_CHECK_INTERVAL }) {
+            if (services.serverStates.changed()) {
+                services.serverChanges.changed()
+                launch { services.clearHandledAlerts() }
+            }
         }
     }
 }
@@ -166,3 +198,39 @@ private fun CategoryEffects(
             .collect { on -> if (on) states.list.feed.refresh() }
     }
 }
+
+/**
+ * Shows the dates in mail at launch, and a little later reads the bodies this version of the finder
+ * has not read. Turning Find dates in mail on does the same; off, both do nothing. New mail is read
+ * ahead after list loads; changing what it may do starts that over, as does the date model once it is
+ * ready.
+ */
+@Composable
+private fun DateEffects(
+    services: MailServices,
+    behaviorState: MailBehaviorState,
+) {
+    val read = behaviorState.behavior.read
+    LaunchedEffect(services) {
+        // Only a change is the user's own tap; the first value is what an earlier start left.
+        snapshotFlow { behaviorState.behavior.read.usesDateModel }
+            .withIndex()
+            .collect { (index, wanted) -> services.dates.model.follow(wanted, asked = index > 0) }
+    }
+    LaunchedEffect(services) {
+        services.visibility.shown
+            .filter { it }
+            .collect { services.dates.model.retry() }
+    }
+    LaunchedEffect(services, read.findDates, read.dateModel) {
+        services.dates.load()
+        delay(FIRST_LIST_TIME)
+        services.dates.readMissing()
+    }
+    LaunchedEffect(services, read.findDates, read.prefetch, services.dates.model.version) {
+        services.dates.readAhead(services.visibility.shown)
+    }
+}
+
+/** The first seconds after launch belong to the first list. */
+private val FIRST_LIST_TIME = 3.seconds

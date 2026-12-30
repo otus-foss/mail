@@ -1,5 +1,8 @@
 package com.otusfoss.mail.feature.updates.domain
 
+import com.otusfoss.core.settings.domain.ChangeGroup
+import com.otusfoss.core.settings.domain.changeGroups
+
 /**
  * A published nightly build. [number] grows with each build, [download] fetches its APK, [notes]
  * are its release notes, one `- type(scope): subject` commit line each, and [released] is its
@@ -12,6 +15,16 @@ data class NightlyBuild(
     val released: String = "",
     val sha256: String = "",
 )
+
+/** The changes the notes of these builds list, by area. A line that is no commit line is left out. */
+fun List<NightlyBuild>.changes(): List<ChangeGroup> =
+    flatMap { it.notes }
+        .map { it.trim() }
+        .filter { it.startsWith(NOTE_BULLET) }
+        .map { it.removePrefix(NOTE_BULLET) }
+        .let(::changeGroups)
+
+private const val NOTE_BULLET = "- "
 
 /** The published nightly builds, newest first; empty when none is published. */
 fun interface NightlyFeed {

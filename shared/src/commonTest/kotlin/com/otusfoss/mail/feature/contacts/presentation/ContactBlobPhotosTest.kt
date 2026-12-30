@@ -7,10 +7,16 @@ import com.otusfoss.core.jscontact.MediaKind
 import com.otusfoss.core.jscontact.Name
 import com.otusfoss.mail.feature.contacts.domain.BookKey
 import com.otusfoss.mail.feature.contacts.domain.CardKey
+import com.otusfoss.mail.feature.contacts.domain.ContactBook
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactRepository
 import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
+import com.otusfoss.mail.feature.contacts.domain.MailTrace
+import com.otusfoss.mail.feature.contacts.domain.MailTraceSource
+import com.otusfoss.mail.feature.contacts.domain.MailTraces
 import com.otusfoss.mail.feature.contacts.domain.photo
+import com.otusfoss.mail.feature.contacts.presentation.components.mergePlan
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -19,6 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.time.Clock
 
 /** A photo the server gives back as a blob still shows on the contact list (issue #224). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -93,6 +101,35 @@ class ContactBlobPhotosTest {
             )
         }
 
+    @Test
+    fun everyListAndTheMergeOfADuplicateShowFetchedPhotos() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            val twin = blobCard("b1").copy(key = CardKey("ada", "a", "c2"))
+            val repository = BlobRepository(blobCard("b1"), mapOf("b1" to image), listOf(twin), gate)
+            val frequent = FrequentContacts(SentToAda, store = null, this)
+            val state = ContactsState(repository, sync(repository), this, frequent = frequent)
+            state.refresh()
+            runCurrent()
+            val pairs = state.duplicates
+            gate.complete(Unit)
+            runCurrent()
+
+            assertSame(pairs, state.duplicates, "An arriving photo does not pair the cards again")
+            val merged = state.mergePlan(pairs.single())?.cards.orEmpty()
+            val listed = state.people.map { it.main }
+            val shown = merged + listed + state.mostFrequent.map { it.main }
+            assertEquals(listOf(key, twin.key, key, twin.key, key, twin.key), shown.map { it.key })
+            shown.forEach { assertContentEquals(image, it.card.photo?.inlineBytes()) }
+        }
+
+    private object SentToAda : MailTraceSource {
+        override suspend fun logins() = listOf("ada")
+
+        override suspend fun traces(loginId: String) =
+            MailTraces(listOf(MailTrace(Clock.System.now(), to = listOf("ada@example.org"))), emptyList())
+    }
+
     private fun TestScope.state(repository: ContactRepository) =
         ContactsState(repository, ContactSync(repository, null, this), this)
 
@@ -111,16 +148,20 @@ class ContactBlobPhotosTest {
     private class BlobRepository(
         var card: ContactCard,
         private val blobs: Map<String, ByteArray>,
+        private val others: List<ContactCard> = emptyList(),
+        private val gate: CompletableDeferred<Unit>? = null,
     ) : StubContacts() {
         val read = mutableListOf<String>()
 
-        override suspend fun load() = ContactsSnapshot(emptyList(), listOf(card), true)
+        override suspend fun load() =
+            ContactsSnapshot(listOf(ContactBook(card.books.single(), "Contacts", "Ada")), listOf(card) + others, true)
 
         override suspend fun photo(
             key: CardKey,
             photo: Media,
         ): ByteArray? {
             val blobId = photo.blobId ?: return null
+            gate?.await()
             read += blobId
             return blobs[blobId]
         }

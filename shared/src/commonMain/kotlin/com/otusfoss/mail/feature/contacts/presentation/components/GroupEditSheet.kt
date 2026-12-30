@@ -9,22 +9,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.otusfoss.core.designsystem.shared.contacts.components.ContactRow
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.InputSheet
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
-import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
-import com.otusfoss.core.designsystem.shared.selection.components.PickMark
-import com.otusfoss.core.designsystem.shared.selection.components.PickRow
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
-import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.ContactCard
 import com.otusfoss.mail.feature.contacts.domain.ContactPerson
 import com.otusfoss.mail.feature.contacts.presentation.ContactsState
 import com.otusfoss.mail.feature.contacts.presentation.addToGroup
 import com.otusfoss.mail.feature.contacts.presentation.avatar
-import com.otusfoss.mail.feature.contacts.presentation.peopleCount
 import com.otusfoss.mail.feature.contacts.presentation.renameGroup
 
 /** The sheet that adds people to [group], offering those not among its [members]; [onDone] closes it. */
@@ -82,20 +79,26 @@ private fun AddPeopleSheet(
     SheetFrame(
         "Add people",
         onDismiss,
-        done = UiAction("Add ${peopleCount(chosen.size)}", enabled = chosen.isNotEmpty(), onClick = { onAdd(chosen) }),
-        closeButton = true,
+        done =
+            UiAction(
+                if (chosen.isEmpty()) "Add" else "Add ${chosen.size}",
+                enabled = chosen.isNotEmpty(),
+                onClick = { onAdd(chosen) },
+            ),
     ) {
-        PickerSearch(query, { query = it }, "Search people…", Modifier.sheetInset())
+        PickerSearch(query, { query = it }, "Search people", Modifier.sheetInset())
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
             val shown = people.filter { query.isBlank() || it.matches(query) }
             items(shown, key = { it.main.key.cardId + it.main.key.accountId }) { person ->
                 val key = person.main.key
-                PickRow(
+                ContactRow(
                     person.name,
-                    person.emails.firstOrNull()?.value,
-                    PickMark(key in picked, multiple = true),
-                    { picked = if (key in picked) picked - key else picked + key },
-                ) { PersonAvatar(person.avatar, AvatarTokens.size) }
+                    person.emails.firstOrNull()?.value ?: "No address",
+                    person.avatar,
+                    { picked = picked.toggled(key) },
+                    Modifier.sheetRowInset(),
+                    picked = key in picked,
+                )
             }
         }
     }

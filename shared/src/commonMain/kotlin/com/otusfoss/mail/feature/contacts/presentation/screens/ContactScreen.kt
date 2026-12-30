@@ -1,7 +1,7 @@
 package com.otusfoss.mail.feature.contacts.presentation.screens
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.Text
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -20,6 +21,8 @@ import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.panels.components.ChipPlacement
 import com.otusfoss.core.designsystem.shared.panels.components.ContextPanel
 import com.otusfoss.core.designsystem.shared.panels.elements.PanelNavigation
+import com.otusfoss.core.designsystem.shared.panels.elements.PanelTitle
+import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
 import com.otusfoss.mail.core.text.presentation.plainTextClip
 import com.otusfoss.mail.feature.contacts.domain.CardKey
 import com.otusfoss.mail.feature.contacts.domain.CardSync
@@ -103,7 +106,7 @@ private fun ContactPanel(
                 }
             }
         },
-    ) { Text(page.name) }
+    ) { PanelTitle(page.name, Modifier.padding(start = PanelTokens.titleStart)) }
 }
 
 /** The scrolling body: a group's members, or a person's details. */

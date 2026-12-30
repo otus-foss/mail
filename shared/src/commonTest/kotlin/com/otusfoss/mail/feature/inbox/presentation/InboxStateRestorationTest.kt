@@ -3,10 +3,12 @@ package com.otusfoss.mail.feature.inbox.presentation
 import com.otusfoss.mail.core.messages.domain.MailboxScope
 import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
+import com.otusfoss.mail.feature.inbox.domain.SearchField
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class InboxStateRestorationTest {
     @Test
@@ -36,5 +38,17 @@ class InboxStateRestorationTest {
         val restored = assertNotNull(InboxState.saver(default).roundTrip(state))
         restored.reset()
         assertEquals(default, restored.matching)
+    }
+
+    @Test
+    fun aViewsTextIsAskedWithoutSearching() {
+        assertNull(InboxState().asked)
+        val view = InboxState(defaultSearch = InboxSearch(query = " late  invoice ", field = SearchField.Subject))
+        assertEquals(InboxSearch(query = "late invoice", field = SearchField.Subject), view.asked)
+        view.startSearch()
+        view.update(InboxSearch())
+        assertEquals(InboxSearch(), view.asked)
+        view.closeSearch()
+        assertEquals("late invoice", view.asked?.query)
     }
 }

@@ -21,3 +21,7 @@ WHERE login_id = :loginId AND name = :name;
 forgetLogin:
 DELETE FROM cached_value
 WHERE login_id = :loginId;
+
+sizes:
+SELECT login_id, SUM(LENGTH(CAST(value AS BLOB))) FROM cached_value
+GROUP BY login_id;

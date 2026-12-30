@@ -40,7 +40,7 @@ class ReadLinkTest {
                 OtusTheme {
                     ProvideTextStyle(panelTextStyle()) {
                         val context = fixtures.read(listOf(message))
-                        MessageScreen(message, fixtures.actions(), null, context, setOf("in"), onClose = {})
+                        MessageScreen(message, fixtures.actions(), context, onClose = {})
                     }
                 }
             }

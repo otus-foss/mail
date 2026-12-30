@@ -6,7 +6,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -52,8 +51,8 @@ class FolderColorsUiTest {
     }
 
     private fun closeSheet() {
-        compose.onNodeWithContentDescription("Done").performClick()
-        compose.waitForNoNode(hasContentDescription("Done"))
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForNoNode(hasText("Done"))
     }
 
     private fun storedColors() = store.read().mapKeys { it.key.mailboxId }
@@ -93,7 +92,7 @@ class FolderColorsUiTest {
         openSidebar()
         compose
             .onNode(
-                hasContentDescription("Inbox", substring = true) and isSelectable(),
+                hasText("Inbox") and isSelectable(),
             ).performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithText("Color").assertDoesNotExist()

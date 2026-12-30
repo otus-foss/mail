@@ -1,11 +1,9 @@
 package com.otusfoss.mail.feature.read.data
 
-import com.otusfoss.core.jmap.GetMethod
 import com.otusfoss.core.jmap.JmapFilter
-import com.otusfoss.core.jmap.JmapIds
-import com.otusfoss.core.jmap.QueryMethod
 import com.otusfoss.core.jmap.calendars.CalendarEvent
-import com.otusfoss.core.jmap.calendars.CalendarEventType
+import com.otusfoss.mail.core.calendars.data.events
+import com.otusfoss.mail.core.calendars.data.uidIs
 import com.otusfoss.mail.core.mail.MailAccount
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -13,19 +11,19 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 
 /** The user's copy of [parsed], which for one occurrence of a series is that occurrence. */
 internal suspend fun MailAccount.storedCopy(
     parsed: CalendarEvent,
     zone: TimeZone,
 ): CalendarEvent? {
-    val uid = buildJsonObject { put("uid", JsonPrimitive(parsed.uid)) }
+    val uid = uidIs(parsed.uid.orEmpty())
     val occurrence = parsed.recurrenceId
     return if (occurrence == null) {
-        events(QueryMethod(CalendarEventType, id, JmapFilter.Condition(uid))).firstOrNull { it.recurrenceId == null }
+        matching(JmapFilter.Condition(uid)).firstOrNull { it.recurrenceId == null }
     } else {
         occurrence(uid, occurrence, zone)
     }
@@ -58,13 +56,10 @@ private suspend fun MailAccount.events(
 ): List<CalendarEvent> {
     val range = mapOf("after" to JsonPrimitive("${from}T00:00:00"), "before" to JsonPrimitive("${until}T00:00:00"))
     val expanded = mapOf("expandRecurrences" to JsonPrimitive(true), "timeZone" to JsonPrimitive(zone.id))
-    val condition = JmapFilter.Condition(JsonObject(filter + range))
-    return events(QueryMethod(CalendarEventType, id, condition, extra = expanded))
+    return matching(JmapFilter.Condition(JsonObject(filter + range)), expanded)
 }
 
-private suspend fun MailAccount.events(query: QueryMethod): List<CalendarEvent> =
-    connection
-        .request {
-            val found = call(query)
-            call(GetMethod(CalendarEventType, id, JmapIds.Result(found.resultOf("/ids"))))
-        }.list
+private suspend fun MailAccount.matching(
+    filter: JmapFilter,
+    extra: Map<String, JsonElement> = emptyMap(),
+): List<CalendarEvent> = connection.request { events(id, filter, extra) }.list

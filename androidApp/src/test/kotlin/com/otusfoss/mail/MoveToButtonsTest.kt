@@ -5,7 +5,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -39,7 +39,7 @@ class MoveToButtonsTest {
 
     private fun pick(text: String) = compose.pickLastText(text)
 
-    private fun done() = compose.onAllNodesWithContentDescription("Done").onLast().performClick()
+    private fun done() = compose.onAllNodesWithText("Done").onLast().performClick()
 
     @Test
     fun twoMoveToButtonsKeepTheirOwnFoldersAndOneMovesTheMessage() {
@@ -52,7 +52,7 @@ class MoveToButtonsTest {
         pick("Move to folder…")
         pick("Receipts")
         done()
-        top("Zen mode").performClick()
+        top("Move").performClick()
         pick("Move to folder…")
         // A folder another slot moves to would trade places with it.
         compose.onNodeWithText("Swaps with Button 1").assertExists()
@@ -60,7 +60,7 @@ class MoveToButtonsTest {
         done()
         // The first slot's picker switches its folder without removing the button.
         top("Move to Receipts").performClick()
-        compose.onNodeWithContentDescription("Receipts, change").performClick()
+        compose.onNode(hasText("Move to folder") and hasText("Receipts")).performClick()
         pick("Receipts / Amazon")
         done()
         compose.screenshot("messages/move_to_edit_sheet")
@@ -68,7 +68,7 @@ class MoveToButtonsTest {
 
         val expected =
             ActionBarLayout(
-                listOf(MoveTo(listOf("Receipts", "Amazon")), MailAction.Move, MoveTo(listOf("Travel"))),
+                listOf(MoveTo(listOf("Receipts", "Amazon")), MoveTo(listOf("Travel"))),
                 MailAction.Reply,
             )
         assertEquals(
@@ -79,7 +79,7 @@ class MoveToButtonsTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNode(hasContentDescription("Inbox", substring = true) and isSelectable()).performClick()
+        compose.onNode(hasText("Inbox") and isSelectable()).performClick()
         compose.onNodeWithText("Welcome").performClick()
         button("Move to Travel").performClick()
         assertTrue(moveUpdate(), "\"mailboxIds/t\":true" in moveUpdate())

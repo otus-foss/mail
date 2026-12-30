@@ -40,9 +40,8 @@ class ReadDatesTest {
         assertEquals("12 Oct 2026, 09:14", dates.fullLabel(ReceivedAt("2026-10-12", "09:14")))
 
     @Test
-    fun positionDetailCountsFromTheOldest() {
-        assertEquals("6/6 · 12 Oct", positionDetail(0, 6, "12 Oct"))
-        assertEquals("2/6 · 10 Oct", positionDetail(4, 6, "10 Oct"))
-        assertEquals("1/6 · 9 Oct", positionDetail(5, 6, "9 Oct"))
+    fun aThreadNumberCountsFromTheOldest() {
+        assertEquals(6, threadNumber(0, 6))
+        assertEquals(1, threadNumber(5, 6))
     }
 }

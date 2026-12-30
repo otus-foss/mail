@@ -101,7 +101,7 @@ internal fun KeyValueEditor.put(sidebar: SidebarBehavior) {
     put(START_PAGE, sidebar.startPage.storageValue)
 }
 
-private fun barKey(place: ActionBarPlace) = "action_bar_${place.storageValue}"
+internal fun barKey(place: ActionBarPlace) = "action_bar_${place.storageValue}"
 
 /**
  * A bar still on its default saves [DEFAULT_BAR], so a later default reaches it. Builds before
@@ -126,21 +126,21 @@ private val EARLIER_DEFAULT_BARS =
         ActionBarPlace.Everywhere to "search,archive,trash|new_mail",
     )
 
-private const val START_TO_END = "swipe_start_to_end"
-private const val END_TO_START = "swipe_end_to_start"
-private const val ACTION_BAR_MODE = "action_bar_mode"
-private const val NOTIFICATION_ACTIONS = "notification_actions"
+internal const val START_TO_END = "swipe_start_to_end"
+internal const val END_TO_START = "swipe_end_to_start"
+internal const val ACTION_BAR_MODE = "action_bar_mode"
+internal const val NOTIFICATION_ACTIONS = "notification_actions"
 private const val ICON_SOURCE = "website_icon_source"
 private const val BULWARK_ADDRESS = "bulwark_address"
-private const val ALL_ACCOUNT_PHOTOS = "all_account_photos"
-private const val SCREEN_SECURITY = "screen_security"
-private const val INCOGNITO_KEYBOARD = "incognito_keyboard"
-private const val SIDEBAR = "sidebar_layout"
-private const val START_PAGE = "start_page"
+internal const val ALL_ACCOUNT_PHOTOS = "all_account_photos"
+internal const val SCREEN_SECURITY = "screen_security"
+internal const val INCOGNITO_KEYBOARD = "incognito_keyboard"
+internal const val SIDEBAR = "sidebar_layout"
+internal const val START_PAGE = "start_page"
 
 // Website icons moved here when they turned off by default, since the earlier key held on for
 // anyone who saved any setting.
-private const val WEBSITE_ICONS = "load_website_icons"
+internal const val WEBSITE_ICONS = "load_website_icons"
 
 // Ask DuckDuckGo, a switch for sites without an icon, before the icon source choice.
 private const val DUCKDUCKGO_ICONS = "duckduckgo_icons"

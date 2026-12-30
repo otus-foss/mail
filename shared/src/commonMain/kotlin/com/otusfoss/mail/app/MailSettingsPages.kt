@@ -11,6 +11,7 @@ import com.otusfoss.mail.feature.compose.presentation.components.SenderNameRows
 import com.otusfoss.mail.feature.mailsettings.presentation.components.alertButtonsRow
 import com.otusfoss.mail.feature.mailsettings.presentation.components.updateToastRow
 import com.otusfoss.mail.feature.mailsettings.presentation.screens.FilterPanelSettingsScreen
+import com.otusfoss.mail.feature.mailsettings.presentation.screens.StorageScreen
 import com.otusfoss.mail.feature.notifications.presentation.screens.NotificationOverridesScreen
 import com.otusfoss.mail.feature.notifications.presentation.screens.NotificationsScreen
 import com.otusfoss.mail.feature.theme.presentation.screens.MailThemeScreen
@@ -33,11 +34,9 @@ internal fun SettingsPageContent(
         MailPage.SidebarSettings, MailPage.PinnedSettings -> SidebarSettingsPage(page, states, navigation, back)
         MailPage.ThemeSettings -> MailThemeScreen(settings.theme, onBack = back)
         MailPage.ActionBarSettings -> ActionBarSettingsPage(states, back)
-        MailPage.FilterPanelSettings -> FilterPanelSettingsScreen(states.behavior, onBack = back)
+        MailPage.FilterPanelSettings, MailPage.Storage -> FilterAndStoragePages(page, states, back)
         MailPage.MailListSettings -> MailListSettingsPage(states, back)
-        MailPage.Folders -> FoldersPage(states, navigation, back)
-        MailPage.Rules -> RulesPage(states, back)
-        is MailPage.FolderDetail -> FolderDetailPage(page, states, back)
+        MailPage.Folders, MailPage.Rules, is MailPage.FolderDetail -> FolderPages(page, states, navigation, back)
     }
 }
 
@@ -64,12 +63,44 @@ private fun EmailAccountsPage(
     AccountSetupScreen(
         states.accounts,
         avatars,
-        { account, email, onDismiss -> OwnAvatarEditor(states.ownAvatars, account.own, email, onDismiss) },
+        { accounts, email, onDismiss ->
+            OwnAvatarEditor(states.ownAvatars, accounts.map { it.own }, email, onDismiss)
+        },
         EMAIL_ACCOUNTS_TITLE,
         MailAccountService,
         onBack = back,
+        avatarsNote = AVATARS_NOTE,
         removalLoss = { states.compose.lostWithAccount(it.id) },
     ) { SenderNameRows(names.identities(it.id), names::save) }
+}
+
+/** Folders & rules, and the pages it opens. */
+@Composable
+private fun FolderPages(
+    page: MailPage,
+    states: MailStates,
+    navigation: MailNavigation,
+    back: () -> Unit,
+) {
+    when (page) {
+        is MailPage.FolderDetail -> FolderDetailPage(page, states, back)
+        MailPage.Rules -> RulesPage(states, back)
+        else -> FoldersPage(states, navigation, back)
+    }
+}
+
+/** The Filter panel and Storage pages of Mail behavior, which open no page of their own. */
+@Composable
+private fun FilterAndStoragePages(
+    page: MailPage,
+    states: MailStates,
+    back: () -> Unit,
+) {
+    if (page == MailPage.Storage) {
+        StorageScreen(states.storage, states.accounts.accounts, onBack = back)
+    } else {
+        FilterPanelSettingsScreen(states.behavior, onBack = back)
+    }
 }
 
 /** Notifications and its page of account and address previews; neither shows where pushes are unavailable. */
@@ -98,3 +129,5 @@ private fun NotificationPages(
 
 /** The accounts page's title, which the settings home and search also show. */
 internal const val EMAIL_ACCOUNTS_TITLE = "Email accounts"
+
+private const val AVATARS_NOTE = "Otus shows it wherever it marks which address a message was sent to."

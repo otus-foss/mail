@@ -4,8 +4,10 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.mail.core.cache.AccountMailCache
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
+import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.mail.MailAccount
@@ -32,7 +34,8 @@ import kotlin.time.Instant
  * arrives. A change shows in [cache] at once. A later patch of an email merges into the one
  * waiting. The patches only set or remove keys, so sending one twice changes nothing more. [wake]
  * asks the platform to try again once the network is back. [store] is read and written on [io].
- * Without a store, changes last as long as the process.
+ * Without a store, changes last as long as the process. [sent] hears the changes the server took,
+ * by Email id, and [refused] those it will never take.
  */
 class EmailChangeQueue(
     private val connections: JmapConnections,
@@ -41,9 +44,14 @@ class EmailChangeQueue(
     private val wake: (Instant) -> Unit = {},
     private val now: () -> Instant = { Clock.System.now() },
     private val io: CoroutineContext = Dispatchers.IO,
+    private val sent: suspend (loginId: String, patches: Map<String, JsonObject>) -> Unit = { _, _ -> },
+    private val refused: suspend (loginId: String, patches: Map<String, JsonObject>) -> Unit = { _, _ -> },
 ) : LoginLifecycle {
     // A login's changes go out one batch after another, in the order they were made.
     private val locks = LoginLocks()
+
+    // Tracks syncs over an empty cache. Listed before this queue, it lets a removal end them instead of waiting.
+    internal val syncs = AccountMailCache(InMemoryMailCache())
 
     // Every login's changes share one store value, so its read and rewrite happen one at a time.
     private val storeLock = Mutex()
@@ -83,7 +91,7 @@ class EmailChangeQueue(
     ): T =
         locks.of(loginId).withLock {
             send(loginId)
-            val result = sync()
+            val result = syncs.inAccount(loginId) { sync() }
             cache.show(loginId, pending(loginId))
             result
         }
@@ -110,16 +118,16 @@ class EmailChangeQueue(
 
     private suspend fun pending(loginId: String): Map<String, JsonObject> = saved()[loginId].orEmpty()
 
-    /** Drops [loginId]'s changes, as the account is removed. */
-    override suspend fun removing(loginId: String) {
+    /** Lets a send under way finish while the login can still sign in. A removal that stops loses nothing. */
+    override suspend fun removing(loginId: String): Unit = locks.of(loginId).withLock {}
+
+    /** Drops [loginId]'s changes, which must not wait for the account to be added again. */
+    override suspend fun removed(loginId: String) {
         locks.of(loginId).withLock {
             tries.remove(loginId)
             write(loginId, emptyMap())
         }
     }
-
-    // A change queued while the login was being removed must not wait for it to come back.
-    override suspend fun removed(loginId: String): Unit = removing(loginId)
 
     /**
      * Sends waiting changes batch by batch and drops each one the server answered. A batch that
@@ -137,7 +145,12 @@ class EmailChangeQueue(
                 write(loginId, run.left)
                 val shouldRetry = run.left.isNotEmpty() && run.retry
                 if (shouldRetry) wake(if (run.limited) now() + RATE_LIMIT_WAIT else now())
-                if (run.refused.isNotEmpty()) cache.forgetEmails(loginId, run.refused)
+                if (run.refused.isNotEmpty()) {
+                    cache.forgetEmails(loginId, run.refused)
+                    refused(loginId, waiting.filterKeys { it in run.refused })
+                }
+                val taken = waiting - run.left.keys - run.refused
+                if (taken.isNotEmpty()) sent(loginId, taken)
                 SendResult(run.refused, retry = shouldRetry)
             }
 
@@ -145,6 +158,7 @@ class EmailChangeQueue(
                 tries.remove(loginId)
                 write(loginId, emptyMap())
                 cache.forgetEmails(loginId, waiting.keys)
+                refused(loginId, waiting)
                 SendResult(waiting.keys, retry = false)
             }
 

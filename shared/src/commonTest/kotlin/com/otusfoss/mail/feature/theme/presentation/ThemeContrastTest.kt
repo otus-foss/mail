@@ -38,7 +38,7 @@ class ThemeContrastTest {
     @Test
     fun aPaleMutedTextIsReportedOnEverySurfaceItIsDrawnOnWorstFirst() {
         val issues = ThemeChoice(ThemeBase.Light).withColor(ThemeColor.MutedText, Color(0xFF9A9A9A)).lowContrast()
-        assertEquals(listOf(ThemeColor.Page, ThemeColor.Raised), issues.map { it.background })
+        assertEquals(listOf(ThemeColor.Raised, ThemeColor.Page), issues.map { it.background })
         assertTrue(issues.all { it.foreground == ThemeColor.MutedText && it.ratio < it.required })
         assertTrue(issues[0].ratio <= issues[1].ratio)
     }

@@ -7,7 +7,9 @@ import com.otusfoss.core.accounts.domain.ownAddresses
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.OwnAddresses
+import com.otusfoss.mail.feature.inbox.presentation.RowDates
 import com.otusfoss.mail.feature.inbox.presentation.RowLook
+import com.otusfoss.mail.feature.read.presentation.messageFolders
 
 /** The Mail list settings and every account's sign-in and sending addresses and their avatars, for the rows. */
 @Composable
@@ -23,7 +25,8 @@ internal fun rememberRowLook(states: MailStates): RowLook {
                 }
             }.toMap()
     val folders = states.folders.all.accounts
-    return remember(layout, accounts, avatars, folders, states.trackForwards) {
+    val findDates = states.behavior.behavior.read.findDates
+    return remember(layout, accounts, avatars, folders, states.trackForwards, findDates) {
         val junk =
             folders.associate { account ->
                 account.accountId to
@@ -33,6 +36,23 @@ internal fun rememberRowLook(states: MailStates): RowLook {
                         .toSet()
             }
         val own = OwnAddresses(accounts.associate { it.id to it.ownAddresses })
-        RowLook(layout, own, avatars, junk, states.trackForwards, states::cachedShipment)
+        RowLook(
+            layout,
+            own,
+            avatars,
+            junk,
+            states.trackForwards,
+            states::cachedShipment,
+            codeEnds = states.codeEnds,
+            dates =
+                RowDates(
+                    states.dateEvents,
+                    states.moveToasts.toasts,
+                    folders.associate { account ->
+                        account.accountId to account.messageFolders { null }.associateBy { it.id }
+                    },
+                    findDates,
+                ),
+        )
     }
 }

@@ -43,7 +43,7 @@ internal fun SearchFilterSheet(
                 onDismiss()
             }),
         onClear = { draft = draft.cleared(filter) },
-        search = { PickerSearch(query, { query = it }, "Search ${filter.title.lowercase()}…") },
+        search = { PickerSearch(query, { query = it }, "Search ${filter.title.lowercase()}") },
     ) {
         val sources = room.sources
         if (filter == InboxFilter.People) {

@@ -1,5 +1,6 @@
 package com.otusfoss.mail.core.cache
 
+import com.otusfoss.core.storage.KeyLife
 import com.otusfoss.core.storage.MarkingTextCipher
 import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.core.storage.isSealedText
@@ -52,6 +53,62 @@ class SealedMailCacheTest : MailCacheContractTest() {
             assertEquals(emptyMap(), cache.read("ada", CacheKind.Email, listOf("e2", "e3")))
             assertEquals(emptyMap(), cache.readAll("bob", CacheKind.Email))
             assertNull(cache.value("ada", "Thread"))
+        }
+
+    @Test
+    fun trimLeavesARowThatMayOpenAgainOnlyWhileTheKeyIsForThisProcess() =
+        runTest {
+            kept.write("ada") { put(CacheKind.Body, "1", "sealed by another key", receivedMillis = 1_000) }
+            val spared = mapOf<String, SparedObject>("ada" to { _, _ -> false })
+
+            SealedMailCache(kept, MarkingTextCipher(KeyLife.ProcessOnly))
+                .trim(CacheKind.Body, TrimCutoffs(2_000), spared)
+            assertEquals(setOf("1"), kept.readAll("ada", CacheKind.Body).keys)
+
+            SealedMailCache(kept, cipher).trim(CacheKind.Body, TrimCutoffs(2_000), spared)
+            assertEquals(emptySet(), kept.readAll("ada", CacheKind.Body).keys)
+        }
+
+    @Test
+    fun aRowThatDoesNotOpenIsNotHeldUntilItIsSavedAgain() =
+        runTest {
+            val cache = SealedMailCache(kept, cipher)
+            kept.write("ada") { put(CacheKind.Body, "e1", "sealed by a lost key") }
+
+            repeat(2) { assertEquals(emptySet(), cache.held("ada", CacheKind.Body, listOf("e1"))) }
+
+            cache.write("ada") { put(CacheKind.Body, "e1", "fetched again") }
+            assertEquals(setOf("e1"), cache.held("ada", CacheKind.Body, listOf("e1")))
+        }
+
+    @Test
+    fun aHeldRowIsOpenedOnceHoweverOftenItIsAskedAbout() =
+        runTest {
+            val opened = mutableListOf<String>()
+            val counting =
+                object : TextCipher by cipher {
+                    override fun open(
+                        sealed: String,
+                        context: String,
+                    ): String? = cipher.open(sealed, context).also { opened += checkNotNull(it) }
+                }
+            val cache = SealedMailCache(kept, counting, StandardTestDispatcher(testScheduler))
+            val ids = (1..20).map { "e$it" }
+            cache.write("ada") { ids.forEach { put(CacheKind.Body, it, "body $it") } }
+
+            repeat(3) { assertEquals(ids.toSet(), cache.held("ada", CacheKind.Body, ids)) }
+            assertEquals(20, opened.size)
+
+            cache.write("ada") {
+                put(CacheKind.Body, "new", "body new")
+                remove(CacheKind.Body, listOf("e1"))
+            }
+            assertEquals(ids.drop(1).toSet() + "new", cache.held("ada", CacheKind.Body, ids + "new"))
+            assertEquals("body new", opened.last())
+            assertEquals(21, opened.size)
+
+            cache.forget("ada")
+            assertEquals(emptySet(), cache.held("ada", CacheKind.Body, ids))
         }
 
     @Test

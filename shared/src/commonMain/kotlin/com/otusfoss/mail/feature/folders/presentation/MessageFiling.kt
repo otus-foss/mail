@@ -1,5 +1,8 @@
 package com.otusfoss.mail.feature.folders.presentation
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import com.otusfoss.mail.core.mailbox.AccountFolders
 import com.otusfoss.mail.core.mailbox.FolderNode
 import com.otusfoss.mail.core.mailbox.FolderRights
 import com.otusfoss.mail.core.mailbox.MailFolder
@@ -37,6 +40,14 @@ internal class MessageFiling(
     private val edits: MailEdits,
 ) {
     /**
+     * Every account's targets, which each row and each selected message asks for. They stay until the
+     * folders, their colors, or the Folder colors switch change, which [colors] and [folders] hold as state.
+     */
+    private val targets by derivedStateOf {
+        folders.accounts.associate { it.accountId to AccountTargets(it, colors::colorOf) }
+    }
+
+    /**
      * [messages] with the other folders each one is in, for its row. Each account's tree is built
      * once. A message [copies] already labeled keeps that copy, so its row can skip redrawing.
      */
@@ -59,16 +70,19 @@ internal class MessageFiling(
 
     /** [moveTargets] with the folder the message is in, in tree order, for the move sheet's list. */
     fun listedTargets(message: MailMessage): List<MoveTarget> {
-        val account = folders.account(message.location.accountId)
-        if (account == null || !folders.rightsOf(message).mayRemoveItems) return emptyList()
-        return account.moveTargets(colors::colorOf) { it.id == message.location.mailboxId || it.rights.mayAddItems }
+        if (!folders.rightsOf(message).mayRemoveItems) return emptyList()
+        return targets[message.location.accountId]?.listed(message.location.mailboxId).orEmpty()
     }
 
     /** The user's own folder where most of the sender's recent mail is, read from the server. */
     suspend fun suggestedTarget(message: MailMessage): MoveTarget? {
         val own = moveTargets(message).ownFolders().associateBy { it.folderId }
         if (own.isEmpty()) return null
-        return suggestedFolder(senderHistory.recentFolders(message), own.keys)?.let(own::get)
+        return suggestedFolder(
+            senderHistory.recentFolders(message),
+            own.keys,
+            message.location.mailboxId,
+        )?.let(own::get)
     }
 
     /** Moves [message] to [target] with the Undo toast; see [MailEdits.move]. */
@@ -146,6 +160,19 @@ internal class MessageFiling(
     ) {
         edits.move(feed, message, target, folders.leaving(message, target.shortcut))
     }
+}
+
+/** The folders of one [account] as targets for its mail, in the colors [colorOf] gives them. */
+private class AccountTargets(
+    account: AccountFolders,
+    colorOf: (MailFolder) -> String?,
+) {
+    private val all = account.moveTargets(colorOf)
+    private val accepting = account.folders.filter { it.rights.mayAddItems }.mapTo(HashSet()) { it.id }
+
+    /** The folders that accept mail, and the one with [mailboxId], in tree order. */
+    fun listed(mailboxId: String): List<MoveTarget> =
+        all.filter { it.folderId == mailboxId || it.folderId in accepting }
 }
 
 /** The message with labels for the folders it is in besides the one shown, in [colorOf]'s colors. */

@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.otusfoss.mail.app.App
@@ -37,7 +36,7 @@ class InboxSettingsTest {
         toggle("Spam").assertIsOff().performClick()
         toggle("Trash").performClick()
         assertEquals(InboxContents(spam = true, trash = true), behavior.behavior.list.inbox)
-        compose.onNodeWithContentDescription("Done").performClick()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Inbox + Spam + Trash").assertIsDisplayed()
     }
 }

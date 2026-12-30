@@ -1,8 +1,8 @@
 package com.otusfoss.mail.core.messages.data
 
+import com.otusfoss.core.jmap.calendars.isCalendarFile
 import com.otusfoss.mail.core.mail.EmailBodyPart
 import com.otusfoss.mail.core.mail.EmailObject
-import com.otusfoss.mail.core.messages.domain.isCalendarFile
 
 /** A calendar invitation, by [isCalendarFile]. */
 internal fun EmailBodyPart.isInvite(): Boolean = isCalendarFile(type.orEmpty(), name.orEmpty())

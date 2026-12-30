@@ -36,7 +36,7 @@ class OpenSpeedTest {
 
     private val requests = mutableListOf<String>()
 
-    /** Bodies from a server that holds [sizes], each email's size in octets by id, and logs each request. */
+    /** Bodies from a server that holds [sizes], each email's text size in octets by id, and logs each request. */
     private fun bodies(
         cache: MailCache,
         sizes: Map<String, Long> = mapOf("e1" to SMALL),
@@ -45,7 +45,9 @@ class OpenSpeedTest {
             adaConnections(DOWNLOAD_SESSION) { request ->
                 requests += request
                 val asked = sizes.keys.filter { "\"$it\"" in request }
-                val sized = { id: String -> """{"id": "$id", "size": ${sizes[id]}}""" }
+                val sized = { id: String ->
+                    """{"id": "$id", "textBody": [{"partId": "1", "type": "text/plain", "size": ${sizes[id]}}]}"""
+                }
                 val list = asked.map(if ("bodyValues" in request) ::email else sized)
                 """{"methodResponses": [["Email/get", {"state": "e", "list": [${list.joinToString()}]}, "c0"]]}"""
             }

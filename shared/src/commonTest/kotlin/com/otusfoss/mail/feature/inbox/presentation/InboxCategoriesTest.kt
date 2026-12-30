@@ -10,12 +10,14 @@ import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
+import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.feature.inbox.domain.category.Newsletter
 import com.otusfoss.mail.feature.inbox.domain.category.PersonalMail
 import com.otusfoss.mail.feature.inbox.domain.category.SaleMail
 import com.otusfoss.mail.feature.inbox.domain.category.SecurityCode
 import com.otusfoss.mail.feature.inbox.domain.category.SocialNotification
 import com.otusfoss.mail.feature.inbox.domain.category.classify
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -108,6 +110,19 @@ class InboxCategoriesTest {
         val hidden = InboxCategories(enabled = true, hidden = setOf(MailCategory.Notifications)).unreadCounts(mail)
         assertEquals(3, hidden[MailCategory.Primary], "A hidden category's mail counts in Primary")
         assertEquals(null, hidden[MailCategory.Notifications])
+    }
+
+    @Test
+    fun aRowOnTopForItsDateIsOnPrimaryAndOnItsOwnPill() {
+        val ticket =
+            message("1", "a@x.example", classify(SaleMail), unread = true)
+                .copy(placedBy = RowPlacement(LocalDateTime(2027, 3, 10, 0, 0), upcoming = true, dated = true))
+
+        assertEquals(listOf(ticket), on.inTab(listOf(ticket), MailCategory.Primary))
+        assertEquals(listOf(ticket), on.inTab(listOf(ticket), MailCategory.Newsletters))
+        val counts = on.unreadCounts(listOf(ticket))
+        assertEquals(1, counts[MailCategory.Primary])
+        assertEquals(1, counts[MailCategory.Newsletters])
     }
 
     @Test

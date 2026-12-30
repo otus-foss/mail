@@ -16,9 +16,9 @@ enum class RuleKind(
     val field: AddressField?,
     val placeholder: String,
 ) {
-    From("From", AddressField.From, "Search senders…"),
-    To("To", AddressField.To, "Search recipients…"),
-    Subject("Subject", null, "Subject contains…"),
+    From("From", AddressField.From, "Search senders"),
+    To("To", AddressField.To, "Search recipients"),
+    Subject("Subject", null, "Subject contains"),
     MailingList("Mailing list", null, "List ID, such as releases.github.example"),
 }
 

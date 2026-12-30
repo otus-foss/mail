@@ -5,21 +5,24 @@ summer. It can also be started by hand. Changes to either Mail main or Core main
 APK, published as a prerelease of this repository. Each release is tagged `nightly-<number>` on the
 Mail commit it was built from, with a version code one higher than the previous release. That adds
 about one tag a day. A prerelease never becomes the repository's "Latest" release, so a stable
-release can take that place later. The version script stops at any tag that isn't `nightly-<number>`,
-so teach it to skip stable tags before the first stable release. The first release starts at Mail's commit count. Draft releases reserve their version codes,
+release can take that place later. Core's version script skips [date models](../tools/date-model/README.md#publishing-a-model),
+tagged `date-model-<number>`, and stops at any other tag that isn't `nightly-<number>`, so teach it to
+skip stable tags before the first stable release. The first release starts at Mail's commit count. Draft releases reserve their version codes,
 so a retry uses a code above every existing release, including unfinished drafts.
 
 The version job resolves both commits. The build checks out those exact revisions and publishes
 them in `provenance.json` beside the APK. Notes include only `feat`, `fix`, and `perf` commits from
 Mail and Core since the preceding recorded revisions. When a paired pull request lands in both Mail
-and Core from a branch with the same name, `tools/nightly_notes.py` keeps only the Mail entry and
+and Core from a branch with the same name, Core's `tools/nightly_notes.py` keeps only the Mail entry and
 omits the Core one so the change is listed once. Internal changes such as `refactor`, `docs`, `test`, `build`, `ci`, and `chore`
 are omitted from both the release notes and the in-app changelog. When the preceding release has no
 recorded revision, the notes list the commits since it was published instead. Only a published release can make an unchanged pair skip scheduled and manual runs.
 The version check reads every release page, so unfinished drafts cannot hide the last publication.
 A rerun after a failed build uses the next unpublished version code; a rerun after publication skips an unchanged pair.
 
-The `build` job runs Gradle with a read-only token and uploads the unsigned APK. The `release`
+The `build` job first writes the [changelog](settings.md#changelog) the app carries, from the full history of
+both repositories, so a nightly's Changelog page lists everything in that build. Only that step gets the job's
+token, which can read code and pull requests. The job then runs Gradle without it and uploads the unsigned APK. The `release`
 job, which runs no Gradle, signs it with `zipalign` and `apksigner` from build-tools 36.0.0 and
 publishes it with a token that can write releases. So Core's build scripts and the Gradle plugins
 never see the key, its password, or a write token. The key file is deleted afterwards, even when a
@@ -45,7 +48,8 @@ At each launch the nightly app reads the recent releases of the nightly reposito
 newer than the installed build, a circled arrow leads the version in the sidebar footer. Tapping
 the version opens a sheet with the changes of every newer build, grouped by commit scope. Scopes spelled with and without hyphens share a group, and a change
 listed by both Mail and Core appears once. Only
-`feat`, `fix`, and `perf` commits appear there. Changelog, beside Install update, lists every
+`feat`, `fix`, and `perf` commits appear there. Core's `changeGroups` turns the commit titles into areas and lines,
+as it does for the Changelog page in Settings. Changelog, beside Install update, lists every
 published nightly by date, with the installed ones on a lighter panel under an "Installed"
 divider. A failed check shows nothing. Other builds never check.
 
@@ -69,6 +73,8 @@ address, so it catches a changed or broken download, not a changed release.
    keytool -genkeypair -keystore otus-nightly.p12 -storetype PKCS12 -alias otus-nightly \
      -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Otus Mail Nightly"
    ```
+
+   Calendar's nightly is signed with the same key, because the two apps offer each other their sign-ins only then.
 
 2. Add the key and its password to mail. The workflow publishes with its own token, and
    core is public, so it needs no other secret:

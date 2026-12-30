@@ -5,12 +5,15 @@ package com.otusfoss.mail.core.messages.domain
  * characters ([displayText]) and turns each run of whitespace, line breaks included, into one space.
  */
 fun String.displayLine(): String =
-    displayText()
-        .map { if (it.isWhitespace()) ' ' else it }
-        .joinToString("")
-        .split(' ')
-        .filter { it.isNotEmpty() }
-        .joinToString(" ")
+    buildString {
+        for (char in this@displayLine.displayText()) {
+            if (!char.isWhitespace()) {
+                append(char)
+            } else if (isNotEmpty() && last() != ' ') {
+                append(' ')
+            }
+        }
+    }.trimEnd()
 
 /**
  * Untrusted multiline text, such as a message body, with line breaks normalized to `\n`. Removes
@@ -18,9 +21,13 @@ fun String.displayLine(): String =
  * overrides, and isolates that can reorder a name like "PayPal" on screen.
  */
 fun String.displayText(): String =
-    replace("\r\n", "\n")
-        .replace('\r', '\n')
-        .filterNot { it.isHidden() }
+    if (none { it.isHidden() }) {
+        this
+    } else {
+        replace("\r\n", "\n")
+            .replace('\r', '\n')
+            .filterNot { it.isHidden() }
+    }
 
 /**
  * An email address from a server, trimmed. A different address must never become a known one, so
@@ -54,7 +61,8 @@ private fun Char.escaped(): String = "\\u{${code.toString(HEX).uppercase().padSt
 
 private fun Char.isHidden(): Boolean = (isISOControl() && this != '\t' && this != '\n') || this in BIDI_CONTROLS
 
-private val BIDI_CONTROLS =
+/** The characters that turn the reading direction, which a sender can use to disguise text. */
+internal val BIDI_CONTROLS =
     setOf('\u061C', '\u200E', '\u200F') + ('\u202A'..'\u202E') + ('\u2066'..'\u2069')
 
 private const val HEX = 16

@@ -1,11 +1,20 @@
 package com.otusfoss.mail.feature.notifications.presentation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import com.otusfoss.core.accounts.domain.ConnectedAccount
 import com.otusfoss.mail.feature.notifications.domain.InstantPush
+import com.otusfoss.mail.feature.notifications.domain.NotificationPreviewStore
+import com.otusfoss.mail.feature.notifications.domain.NotificationPreviews
+import com.otusfoss.mail.feature.notifications.domain.PreviewChoices
 import com.otusfoss.mail.feature.notifications.domain.PushDeliveryStatus
 import com.otusfoss.mail.feature.notifications.domain.PushDistributor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -74,6 +83,29 @@ class NotificationSettingsStateTest {
             advanceUntilIdle()
             assertEquals(emptyList(), push.used)
             assertEquals(google, state.shown)
+        }
+
+    @Test
+    fun oldAddressChoicesWaitUntilEveryAccountsAddressesAreKnown() =
+        runTest {
+            var saved = PreviewChoices(unclaimed = mapOf("sales@example.org" to NotificationPreviews.Hidden))
+            val store =
+                object : NotificationPreviewStore {
+                    override fun read() = saved
+
+                    override fun write(choices: PreviewChoices) {
+                        saved = choices
+                    }
+                }
+            val asking = ConnectedAccount("work", "Work", "ada", "example.org", addressesMissing = true)
+            var accounts by mutableStateOf(listOf(asking))
+            NotificationSettingsState(push, backgroundScope, store) { accounts }
+            runCurrent()
+            assertEquals(setOf("sales@example.org"), saved.unclaimed.keys, "Its login may still list it")
+            accounts = listOf(asking.copy(emailAddresses = listOf("sales@example.org"), addressesMissing = false))
+            Snapshot.sendApplyNotifications()
+            runCurrent()
+            assertEquals(NotificationPreviews.Hidden, saved.forAddress("work", "sales@example.org"))
         }
 
     /** Records each service [use] receives. */

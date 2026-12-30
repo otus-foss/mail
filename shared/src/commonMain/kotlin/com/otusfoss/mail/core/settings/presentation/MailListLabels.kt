@@ -31,10 +31,10 @@ val RowSize.label: String
 val DateStyle.label: String
     get() =
         when (this) {
-            DateStyle.Relative -> "Relative"
-            DateStyle.RelativeMonths -> "Relative with months"
-            DateStyle.Full -> "Full date"
-            DateStyle.FullMonths -> "Full with months"
+            DateStyle.Relative -> "Relative, numeric"
+            DateStyle.RelativeMonths -> "Relative"
+            DateStyle.Full -> "Full date, numeric"
+            DateStyle.FullMonths -> "Full date"
         }
 
 /** The Mail list row's summary on the Appearance page. */

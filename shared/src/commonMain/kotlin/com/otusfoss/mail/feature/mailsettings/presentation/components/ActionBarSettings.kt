@@ -1,6 +1,8 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.components
 
 import androidx.compose.runtime.Composable
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_view_agenda
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceOptions
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceRow
 import com.otusfoss.core.designsystem.shared.selection.components.ChoiceSheet
@@ -26,6 +28,7 @@ internal fun actionBarSettings(state: MailBehaviorState): List<SettingsSectionSp
                         actions.barMode.label,
                         { LayoutSheet(state, it) },
                         ActionBarMode.entries.map { it.label },
+                        Res.drawable.symbol_view_agenda,
                         description = actions.barMode.description,
                     ),
                 ),

@@ -24,7 +24,7 @@ class PageOffersTest {
         return ActionSubject(
             offerActions(),
             listOf(message),
-            page = PageSubject(message, MailboxRole.Inbox, onCompose = {}, extras = extras),
+            page = PageSubject(message, MailboxRole.Inbox, onCompose = {}, onForward = {}, extras = extras),
         )
     }
 

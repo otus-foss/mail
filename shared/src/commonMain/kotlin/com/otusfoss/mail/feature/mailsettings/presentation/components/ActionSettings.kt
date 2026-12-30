@@ -111,7 +111,9 @@ private fun SwipeChoice(
     ChoiceSheet(
         title = title,
         choices = ChoiceOptions(options, options.firstOrNull { it.holds(current) } ?: default, default),
-        row = { option -> ChoiceRow(option.label, "Default".takeIf { option == default }) },
+        row = { option ->
+            ChoiceRow(option.label, "Default".takeIf { option == default }, opens = option is SwipeOption.Custom)
+        },
         onSelect = { option ->
             when (option) {
                 is SwipeOption.Fixed -> state.updateActions { side.with(it, option.button) }
@@ -119,15 +121,16 @@ private fun SwipeChoice(
             }
         },
         onDismiss = onDismiss,
-    )
-    choosing?.let { kind ->
-        CustomButtonSheet(
-            kind,
-            current?.takeIf { it.customKind == kind },
-            ButtonChoices(folders),
-            onPick = { picked -> state.updateActions { side.with(it, picked) } },
-            onDismiss = { choosing = null },
-        )
+    ) {
+        choosing?.let { kind ->
+            CustomButtonSheet(
+                kind,
+                current?.takeIf { it.customKind == kind },
+                ButtonChoices(folders),
+                onPick = { picked -> state.updateActions { side.with(it, picked) } },
+                onDismiss = { choosing = null },
+            )
+        }
     }
 }
 

@@ -14,7 +14,7 @@ import com.otusfoss.mail.feature.sidebar.presentation.SidebarCounter
 
 /**
  * The user's folders, shared by every account, nested under their parents. A folder with
- * subfolders folds them away when its icon is tapped and then counts their mail with its own.
+ * subfolders folds them away with the arrow at its end and then counts their mail with its own.
  * [colorOf] names each folder's icon color, and a long press calls [onActions].
  */
 internal class SidebarFolderTree(

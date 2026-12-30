@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -52,7 +53,7 @@ class RuleEditorUiTest {
         server.scriptActive = true
     }
 
-    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
+    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction() and isEnabled()).performClick()
 
     private fun tapIcon(label: String) = compose.onNodeWithContentDescription(label).performClick()
 
@@ -73,13 +74,13 @@ class RuleEditorUiTest {
         compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput("invoice")
         tapIcon("Contains")
         tap("Doesn't contain")
-        tapIcon("Add")
-        compose.waitForText("doesn't contain")
+        tap("Add")
+        compose.waitForText("Subject doesn't contain invoice")
 
         tap("Add action")
         tap("Receipts")
-        compose.waitForNode(hasText("File into") and hasText("Receipts"))
-        tapIcon("Save")
+        compose.waitForNode(hasText("File into Receipts"))
+        tap("Add")
         waitForSave { "invoice" in it && "fileinto" in it && "not header" in it }
         compose.waitForNode(hasText("If") and hasText("Then"))
     }
@@ -100,10 +101,10 @@ class RuleEditorUiTest {
         openRules()
         compose.waitForText("invoice")
         tap("If")
-        tap("Subject")
+        tap("Subject contains invoice")
         tapIcon("Remove")
-        compose.waitFor { compose.onAllNodes(hasText("Subject")).fetchSemanticsNodes().size <= 1 }
-        tapIcon("Save")
+        compose.waitFor { compose.onAllNodes(hasText("Subject contains invoice")).fetchSemanticsNodes().isEmpty() }
+        tap("Save")
         waitForSave { "grace@example.org" in it && "invoice" !in it }
     }
 
@@ -118,7 +119,7 @@ class RuleEditorUiTest {
         compose.waitFor { compose.onAllNodes(hasText("invoice")).fetchSemanticsNodes().isEmpty() }
         assertFalse(compose.onAllNodes(hasText("Try again", substring = true)).fetchSemanticsNodes().isNotEmpty())
         tap("Add rule")
-        assertTrue(compose.onAllNodes(hasContentDescription("Save")).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodes(hasText("Add")).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
@@ -151,14 +152,14 @@ class RuleEditorUiTest {
         tap("Add rule")
         tap("Add action")
         tap("Receipts")
-        compose.waitForNode(hasText("File into") and hasText("Receipts"))
+        compose.waitForNode(hasText("File into Receipts"))
         tap("Add condition")
         compose.waitForNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("grace@example.org")
-        tapIcon("Add")
+        tap("Add")
         compose.waitForText("Move the 1 that is already here")
         compose.screenshot("rules/move_existing")
-        tapIcon("Save")
+        tap("Add")
         waitForSave { "grace@example.org" in it }
         compose.waitForCall(server, "Email/set", "\"mailboxIds/r\":true")
     }
@@ -174,8 +175,8 @@ class RuleEditorUiTest {
         compose.screenshot("rules/anyone_at")
         tap("Anyone at @example.org")
         compose.waitForNode(hasSetTextAction() and hasText("@example.org"))
-        tapIcon("Add")
-        compose.waitForNode(hasText("@example.org") and hasClickAction())
+        tap("Add")
+        compose.waitForNode(hasText("From anyone at @example.org"))
     }
 
     @Test
@@ -184,16 +185,16 @@ class RuleEditorUiTest {
         tap("Add rule")
         tap("Add action")
         tap("Receipts")
-        compose.waitForNode(hasText("File into") and hasText("Receipts"))
+        compose.waitForNode(hasText("File into Receipts"))
         tap("Add condition")
         compose.waitForNode(hasSetTextAction())
         compose.onNode(hasSetTextAction()).performTextInput("grace@example.org")
-        tapIcon("Add")
-        compose.waitForNode(hasText("grace@example.org") and hasClickAction())
+        tap("Add")
+        compose.waitForNode(hasText("From grace@example.org"))
         server.refuseScripts = true
-        tapIcon("Save")
+        tap("Add")
         compose.waitForNode(hasText("The server refused these rules", substring = true) and hasAnyAncestor(isDialog()))
-        compose.onNode(hasText("grace@example.org") and hasClickAction()).assertExists()
+        compose.onNode(hasText("From grace@example.org")).assertExists()
         compose.screenshot("rules/refused")
     }
 

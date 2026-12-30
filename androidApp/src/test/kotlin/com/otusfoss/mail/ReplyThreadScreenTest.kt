@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.otusfoss.core.designsystem.theme.OtusTheme
@@ -14,16 +15,14 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.OriginalMessage
 import com.otusfoss.mail.core.settings.domain.ActionBehavior
+import com.otusfoss.mail.core.settings.presentation.TemplatesState
 import com.otusfoss.mail.feature.compose.domain.ThreadMessage
 import com.otusfoss.mail.feature.compose.presentation.ComposeAccount
-import com.otusfoss.mail.feature.compose.presentation.ComposeExits
 import com.otusfoss.mail.feature.compose.presentation.ComposeOrigin
 import com.otusfoss.mail.feature.compose.presentation.ComposeServices
 import com.otusfoss.mail.feature.compose.presentation.ComposeState
-import com.otusfoss.mail.feature.compose.presentation.OutgoingDraft
 import com.otusfoss.mail.feature.compose.presentation.screens.ComposeScreen
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -78,7 +77,7 @@ class ReplyThreadScreenTest {
                             saveDelayMillis = 60_000,
                         )
                     }
-                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits)
+                ComposeScreen(state, ActionBehavior(), emptyList(), NoExits, TemplatesState()) {}
             }
         }
         compose.waitForIdle()
@@ -112,13 +111,12 @@ class ReplyThreadScreenTest {
     }
 
     @Test
-    fun aLongThreadFoldsIntoOneRowAndALongToLineIntoMore() {
+    fun aLongThreadFoldsIntoOneRowAndItsPeopleIntoOneLine() {
         open(ComposeRequest.Reply(original, all = true), 5)
         compose.onNodeWithText("5 earlier messages").assertExists()
         compose.onNodeWithText("Latest: Grace Hopper, Oct 11").assertExists()
-        compose.onNodeWithText("+3 more").assertExists()
         compose.screenshot("compose/reply_thread_folded")
-        compose.onNodeWithText("+3 more").performClick()
+        compose.onNodeWithContentDescription("To Grace, Ada and 3 others").performClick()
         compose.onNodeWithText("Radia Perlman").assertExists()
         compose.screenshot("compose/reply_to_expanded")
     }

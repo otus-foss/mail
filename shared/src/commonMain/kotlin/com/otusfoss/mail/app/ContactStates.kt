@@ -21,7 +21,14 @@ internal class ContactStates(
     onPhotos: () -> Unit,
 ) {
     val avatars =
-        ContactAvatarUpdates(services.avatars, services.work, { behavior.behavior.avatars.allAccountPhotos }, onPhotos)
+        ContactAvatarUpdates(
+            services.avatars,
+            services.stores.contacts,
+            services.work,
+            { behavior.behavior.avatars.allAccountPhotos },
+            onPhotos,
+            onLookup = services.avatarServices.contacts::contactsChanged,
+        )
 
     val cards: ContactsState =
         ContactsState(

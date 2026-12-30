@@ -1,6 +1,9 @@
 package com.otusfoss.mail
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 
@@ -14,3 +17,6 @@ internal fun AndroidComposeTestRule<*, *>.screenshot(name: String) {
     waitForIdle()
     captureScreenRoboImage("src/test/screenshots/$name.png")
 }
+
+/** Clicks without a touch, whose ripple fades in real time and would show in the next [screenshot]. */
+internal fun SemanticsNodeInteraction.clickWithoutTouch() = performSemanticsAction(SemanticsActions.OnClick)

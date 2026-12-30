@@ -14,7 +14,7 @@ import com.otusfoss.core.designsystem.resources.symbol_all_inbox
 import com.otusfoss.core.designsystem.resources.symbol_calendar_today
 import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
-import com.otusfoss.core.designsystem.shared.filters.components.FilterRowCard
+import com.otusfoss.core.designsystem.shared.filters.components.FilterRows
 import com.otusfoss.core.designsystem.shared.filters.components.FilterValueRow
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.selection.components.Dropdown
@@ -34,7 +34,7 @@ import com.otusfoss.mail.feature.inbox.presentation.FilterOptions
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
- * The Account, Folders, and Date rows on one card. Account and Date open a list under their row,
+ * The Account, Folders, and Date rows. Account and Date open a list under their row,
  * and Folders opens a sheet with the folder tree; each choice changes the draft at once.
  */
 @Composable
@@ -45,21 +45,15 @@ internal fun PopupRows(
     onEdit: FilterEdit,
     defaultFolders: Set<FolderRef> = emptySet(),
 ) {
-    val rows =
-        buildList<@Composable () -> Unit> {
-            if (options.offersAccount) {
-                add {
-                    PopupRow(Res.drawable.symbol_account_circle, "Account", accountValue(draft, options)) { close ->
-                        AccountChoices(draft, options, onEdit, close)
-                    }
-                }
+    FilterRows {
+        if (options.offersAccount(draft.account)) {
+            PopupRow(Res.drawable.symbol_account_circle, "Account", accountValue(draft, options)) { close ->
+                AccountChoices(draft, options, onEdit, close)
             }
-            if (options.folders) {
-                add { FolderPopup(draft, options, onEdit, defaultFolders) }
-            }
-            add { DatePopup(draft, dateFormatter, onEdit) }
         }
-    FilterRowCard(rows)
+        if (options.folders) FolderPopup(draft, options, onEdit, defaultFolders)
+        DatePopup(draft, dateFormatter, onEdit)
+    }
 }
 
 @Composable
@@ -80,7 +74,7 @@ private fun DatePopup(
     dateFormatter: DateFormatter,
     onEdit: FilterEdit,
 ) {
-    val date = FilterRowValue(dateValue(draft.date, dateFormatter), draft.date != DateFilter.Any)
+    val date = FilterRowValue(dateValue(draft.date, dateFormatter))
     var custom by rememberSaveable { mutableStateOf(false) }
     PopupRow(Res.drawable.symbol_calendar_today, "Date", date) { close ->
         DateChoices(draft.date, onEdit, close) { custom = true }
@@ -114,7 +108,7 @@ private fun ValueRow(
     title: String,
     value: FilterRowValue,
     onClick: () -> Unit,
-) = FilterValueRow(icon, title, value.text, onClick, set = value.set, spokenValue = value.spoken)
+) = FilterValueRow(icon, title, value.text, onClick, spokenValue = value.spoken)
 
 /** All accounts, then each login with the addresses it receives. */
 @Composable

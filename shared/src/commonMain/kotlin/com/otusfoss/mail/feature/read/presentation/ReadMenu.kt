@@ -15,10 +15,10 @@ import com.otusfoss.mail.feature.read.domain.Participant
 
 /**
  * The Read view page the ⋯ menu acts on: its [message], at [index] of [count] in its conversation,
- * newest first. [imagesBlocked] while its sender may not show remote images. [suggestedPath] is the
- * folder this sender's mail usually goes to, when one is known. [people] is everyone the
- * conversation names besides the user. [category] is where the Inbox's categories put the
- * conversation; null while they are off or the list is not the Inbox.
+ * newest first. [listName] is what its mailing list calls itself. [imagesBlocked] while its sender
+ * may not show remote images. [suggestedPath] is the folder this sender's mail usually goes to, when
+ * one is known. [people] is everyone the conversation names besides the user. [category] is where
+ * the Inbox's categories put the conversation; null while they are off or the list is not the Inbox.
  */
 data class ReadPage(
     val message: MailMessage,
@@ -26,6 +26,7 @@ data class ReadPage(
     val index: Int = 0,
     val count: Int = 1,
     val newsletter: Boolean = false,
+    val listName: String? = null,
     val imagesBlocked: Boolean = false,
     val muted: Boolean = false,
     val suggestedPath: List<String>? = null,
@@ -87,8 +88,9 @@ sealed interface ReadMenuEntry {
     /** Deletes only the page's message; offered on older pages of a conversation. */
     data object DeleteThisMessage : ReadMenuEntry
 
+    /** Shows remote images in all mail from the sender. [sender] names them where no heading does. */
     data class AlwaysShowImages(
-        val sender: String,
+        val sender: String?,
     ) : ReadMenuEntry
 
     /** Mute as a switch that stays on until the user turns it off. */
@@ -121,9 +123,10 @@ sealed interface ReadMenuEntry {
  * A single message moves from its own section and has no conversation section. A newsletter to the
  * user alone offers no reply, but mail from a discussion list does, since the big button there
  * answers everyone. The user's own message has no reply or sender section. Always show images
- * appears only while images are blocked, and the category entries only while the Inbox sorts the
- * conversation. People appears once anyone besides the sender takes part: with the conversation's
- * entries in a thread, else with the message's.
+ * appears only while images are blocked, under a newsletter's sender, else with the message. The
+ * category entries appear only while the Inbox sorts the conversation. People appears once anyone
+ * besides the sender takes part: with the conversation's entries in a thread, else with the
+ * message's.
  */
 fun readMenu(page: ReadPage): ReadMenu =
     ReadMenu(
@@ -131,7 +134,9 @@ fun readMenu(page: ReadPage): ReadMenu =
             add(ReadMenuSection(ReadMenuPart.ThisMessage, page.messageEntries()))
             if (!page.fromUser) {
                 val entries =
-                    listOf(
+                    listOfNotNull(
+                        page.unsubscribeEntry,
+                        ReadMenuEntry.AlwaysShowImages(sender = null).takeIf { page.newsletter && page.imagesBlocked },
                         ReadMenuEntry.SenderContact,
                         ReadMenuEntry.Act(MailAction.BlockSender),
                         ReadMenuEntry.Act(MailAction.Spam),
@@ -164,7 +169,6 @@ private val ReadPage.withheld: Set<MailAction>
 
 private fun ReadPage.messageEntries(): List<ReadMenuEntry> =
     buildList {
-        if (imagesBlocked && !fromUser) add(ReadMenuEntry.AlwaysShowImages(senderName))
         if (repliable) message.otherReply(own)?.let { add(ReadMenuEntry.Act(it)) }
         add(ReadMenuEntry.Act(MailAction.Forward))
         add(ReadMenuEntry.Act(MailAction.Read))
@@ -173,12 +177,17 @@ private fun ReadPage.messageEntries(): List<ReadMenuEntry> =
         add(ReadMenuEntry.ViewDetails)
         category?.let { add(ReadMenuEntry.WhyCategory(it.category)) }
         add(ReadMenuEntry.Print)
+        if (imagesBlocked && !newsletter && !fromUser) add(ReadMenuEntry.AlwaysShowImages(senderName))
         if (thread && index > 0) add(ReadMenuEntry.DeleteThisMessage)
         if (!thread) peopleEntry?.let(::add)
     }
 
 private val ReadPage.moveEntry: ReadMenuEntry.Act
     get() = ReadMenuEntry.Act(MailAction.Move, suggestedPath?.let { "Usually ${it.pathText()}" })
+
+/** Leaves the mailing list, named where it is not called like its sender. */
+private val ReadPage.unsubscribeEntry: ReadMenuEntry.Act?
+    get() = ReadMenuEntry.Act(MailAction.Unsubscribe, listName?.takeIf { it != senderName }).takeIf { newsletter }
 
 /** People, once the page names someone besides its sender; the sender alone has its own entry. */
 private val ReadPage.peopleEntry: ReadMenuEntry.People?

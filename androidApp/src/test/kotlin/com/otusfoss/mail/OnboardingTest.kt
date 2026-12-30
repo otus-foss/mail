@@ -22,8 +22,10 @@ class OnboardingTest {
     val firstRun =
         object : ExternalResource() {
             override fun before() {
-                AndroidMailBehaviorStore(ApplicationProvider.getApplicationContext())
-                    .write(MailBehavior(onboarded = false))
+                // The app may have read the saved behavior since it started, so the change goes through its state.
+                ApplicationProvider.getApplicationContext<OtusMailApplication>().behavior.update {
+                    MailBehavior(onboarded = false)
+                }
             }
         }
 

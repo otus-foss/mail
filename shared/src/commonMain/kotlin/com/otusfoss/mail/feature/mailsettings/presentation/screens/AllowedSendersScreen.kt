@@ -1,17 +1,22 @@
 package com.otusfoss.mail.feature.mailsettings.presentation.screens
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import com.otusfoss.core.designsystem.shared.pages.components.PageNote
+import com.otusfoss.core.designsystem.resources.Res
+import com.otusfoss.core.designsystem.resources.symbol_close
+import com.otusfoss.core.designsystem.shared.controls.elements.IconButton
+import com.otusfoss.core.designsystem.shared.controls.elements.IconButtonLook
+import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.pages.components.Subpage
-import com.otusfoss.core.designsystem.shared.rows.elements.RowButton
+import com.otusfoss.core.designsystem.shared.pages.elements.EmptyNote
+import com.otusfoss.core.designsystem.shared.rows.elements.RowCaption
 import com.otusfoss.core.designsystem.shared.settings.components.SettingRow
-import com.otusfoss.core.designsystem.shared.settings.components.SettingsSection
 import com.otusfoss.mail.core.settings.domain.withoutSender
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 
 /**
  * Settings › Privacy & security › Allowed senders: everyone whose remote images always load, added
- * with Always after showing a mail's images. Remove makes a sender ask first again.
+ * with Always after showing a mail's images. The ✕ makes a sender ask first again.
  */
 @Composable
 fun AllowedSendersScreen(
@@ -21,16 +26,17 @@ fun AllowedSendersScreen(
     val senders = state.behavior.read.allowedSenders
     Subpage("Allowed senders", onBack) {
         if (senders.isEmpty()) {
-            PageNote("No allowed senders yet. Show a mail's images, then tap Always.")
+            EmptyNote("No allowed senders yet. Show a mail's images, then tap Always.")
         } else {
-            SettingsSection("Images always load from") {
+            Column {
+                RowCaption("Images always load from")
                 senders.forEach { address ->
                     SettingRow(address, onClick = null) {
-                        RowButton(
-                            "Remove",
+                        IconButton(
+                            "Remove $address",
                             { state.updateRead { it.withoutSender(address) } },
-                            accessibilityLabel = "Remove $address",
-                        )
+                            look = IconButtonLook.Bare,
+                        ) { Symbol(Res.drawable.symbol_close) }
                     }
                 }
             }

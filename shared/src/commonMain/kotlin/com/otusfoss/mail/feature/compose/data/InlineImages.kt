@@ -1,5 +1,7 @@
 package com.otusfoss.mail.feature.compose.data
 
+import com.otusfoss.core.text.findAllWithOneMatcher
+import com.otusfoss.core.text.replaceWithOneMatcher
 import com.otusfoss.mail.core.mail.MailAccount
 import kotlin.io.encoding.Base64
 
@@ -22,7 +24,7 @@ private suspend fun MailAccount.uploaded(
 ): EmailHtml {
     val found =
         imageSource
-            .findAll(html)
+            .findAllWithOneMatcher(html)
             .map { it.groupValues[SOURCE] }
             .distinct()
             .mapNotNull(::dataImage)
@@ -34,7 +36,7 @@ private suspend fun MailAccount.uploaded(
         }
     val cids = images.associate { (uri, image) -> uri to "cid:${image.cid}" }
     val rewritten =
-        imageSource.replace(html) { match ->
+        imageSource.replaceWithOneMatcher(html) { match ->
             val (start, quote, source) = match.destructured
             cids[source]?.let { cid -> start + cid + quote } ?: match.value
         }

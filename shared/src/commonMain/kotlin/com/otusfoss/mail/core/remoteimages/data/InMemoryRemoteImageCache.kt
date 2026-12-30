@@ -37,6 +37,9 @@ class InMemoryRemoteImageCache(
             kept
         }
 
+    override suspend fun bytes(loginId: String): Long =
+        lock.withLock { images.filterKeys { it.first == loginId }.values.sumOf { it.bytes.size.toLong() } }
+
     override suspend fun forget(loginId: String): Boolean =
         lock.withLock {
             forgotten += loginId

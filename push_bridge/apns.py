@@ -2,6 +2,7 @@
 
 import base64
 import json
+import threading
 import time
 from pathlib import Path
 
@@ -23,9 +24,8 @@ class Apns:
             raise ValueError("APNs requires a P-256 signing key")
         self.key_id, self.team, self.topic = key_id, team, topic
         host = "api.sandbox.push.apple.com" if sandbox else "api.push.apple.com"
-        self.client = httpx.Client(
-            base_url=f"https://{host}", http2=True, timeout=10, trust_env=False
-        )
+        # Threads that share an HTTP/2 connection break its frames, so each has its own client.
+        self.url, self.local = f"https://{host}", threading.local()
         self.token, self.issued = "", 0
 
     def authorization(self):
@@ -41,7 +41,11 @@ class Apns:
         return f"bearer {self.token}"
 
     def send(self, route, message_id):
-        response = self.client.post(
+        if not hasattr(self.local, "client"):
+            self.local.client = httpx.Client(
+                base_url=self.url, http2=True, timeout=10, trust_env=False
+            )
+        response = self.local.client.post(
             f"/3/device/{route['token']}",
             headers={
                 "authorization": self.authorization(),

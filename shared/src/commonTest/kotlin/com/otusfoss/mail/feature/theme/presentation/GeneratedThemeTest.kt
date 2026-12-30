@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.theme.presentation
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
@@ -30,6 +31,28 @@ class GeneratedThemeTest {
         val theme = ThemeChoice().withRamp(ramp.copy(mutedText = ramp.page))
         assertEquals(emptyList(), theme.lowContrast())
         assertTrue(theme.palette.text3.luminance() > theme.palette.bgRegular.luminance())
+    }
+
+    @Test
+    fun aFixMovesOnlyTheColorsThatAreHardToRead() {
+        val own =
+            ThemeChoice()
+                .withColor(ThemeColor.SecondaryText, Color(0xFF33343A))
+                .withColor(ThemeColor.AccentText, Color(0xFFB9D4F7))
+        val fixed = own.readable()
+        assertEquals(emptyList(), fixed.lowContrast())
+        assertEquals(own.customColors[ThemeColor.AccentText], fixed.customColors[ThemeColor.AccentText])
+        assertEquals(own.accent, fixed.accent)
+        assertEquals(own.customId, fixed.customId)
+    }
+
+    @Test
+    fun aFixLightensAnAccentThatIsTooDark() {
+        val own = ThemeChoice().withAccent(Color(0xFF2A2F3A))
+        assertTrue(own.lowContrast().isNotEmpty())
+        val fixed = own.readable()
+        assertEquals(emptyList(), fixed.lowContrast())
+        assertEquals(emptyMap(), fixed.customColors)
     }
 
     @Test

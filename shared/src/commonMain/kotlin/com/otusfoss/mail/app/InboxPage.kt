@@ -42,6 +42,5 @@ internal fun InboxPage(
         ),
         states,
         navigation,
-        opening = states.requests.row,
     )
 }

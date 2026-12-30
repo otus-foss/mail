@@ -58,12 +58,98 @@ class ComposeInitialIdentityTest {
             assertEquals("d2", state.draft.emailId)
         }
 
+    @Test
+    fun keptIdentitiesShowBeforeTheServerAnswersAndAChoiceStays() =
+        runTest {
+            val loaded = CompletableDeferred<Unit>()
+            val state =
+                state(FakeDrafts(), loaded, kept = listOf(work, home.copy(sender = home.sender.copy(name = "Old"))))
+
+            state.loadIdentities()
+            runCurrent()
+            assertEquals("Old", state.draft.from?.name)
+            state.chooseFrom(work)
+            loaded.complete(Unit)
+            runCurrent()
+            assertEquals(work.sender, state.draft.from)
+            assertEquals(listOf(work, home), state.identities)
+        }
+
+    @Test
+    fun aKeptIdentityTheServerRenamedTakesItsNewName() =
+        runTest {
+            val loaded = CompletableDeferred<Unit>()
+            val state =
+                state(FakeDrafts(), loaded, kept = listOf(work, home.copy(sender = home.sender.copy(name = "Old"))))
+
+            state.loadIdentities()
+            runCurrent()
+            loaded.complete(Unit)
+            runCurrent()
+            assertEquals(home.sender, state.draft.from)
+        }
+
+    /** The server gives its identities new ids after some changes, such as a new signature. */
+    @Test
+    fun aChosenAddressStaysWhenTheServerGaveItAnotherId() =
+        runTest {
+            val loaded = CompletableDeferred<Unit>()
+            val state = state(FakeDrafts(), loaded, kept = listOf(work.copy(id = "old"), home))
+
+            state.loadIdentities()
+            runCurrent()
+            state.chooseFrom(state.identities.first())
+            loaded.complete(Unit)
+            runCurrent()
+            assertEquals(work.sender, state.draft.from)
+            assertEquals("work", state.draft.accountId)
+        }
+
+    @Test
+    fun aChosenAddressThatIsGoneGivesWayToOneOfItsOwnAccount() =
+        runTest {
+            val loaded = CompletableDeferred<Unit>()
+            val former = SendIdentity("2", MailSender("Former", "former@example.com", "work"))
+            val state = state(FakeDrafts(), loaded, kept = listOf(work, former, home))
+
+            state.loadIdentities()
+            runCurrent()
+            state.chooseFrom(former)
+            loaded.complete(Unit)
+            runCurrent()
+            assertEquals(work.sender, state.draft.from)
+        }
+
+    /** Closing saves the draft, and an answer that comes later must not save it again elsewhere. */
+    @Test
+    fun identitiesThatArriveAfterClosingChangeNothing() =
+        runTest {
+            val loaded = CompletableDeferred<Unit>()
+            val saved = FakeDrafts()
+            val former = SendIdentity("9", MailSender("Former", "former@example.com", "home"))
+            val state = state(saved, loaded, kept = listOf(work, former))
+
+            state.loadIdentities()
+            runCurrent()
+            val from = state.draft.from
+            state.edit { it.copy(body = "Hello") }
+            state.close()
+            runCurrent()
+            loaded.complete(Unit)
+            advanceTimeBy(DELAY + 1)
+            assertEquals(from, state.draft.from)
+            assertEquals(1, saved.saved.size)
+        }
+
     private fun TestScope.state(
         saved: FakeDrafts,
         loaded: CompletableDeferred<Unit> = CompletableDeferred(Unit),
+        kept: List<SendIdentity> = emptyList(),
     ): ComposeState {
         val drafts =
             object : DraftRepository by saved {
+                override suspend fun keptIdentities(accountId: String) = kept.filter { it.accountId == accountId }
+
                 override suspend fun identities(accountId: String): List<SendIdentity> {
                     loaded.await()
                     return listOf(work, home).filter { it.accountId == accountId }

@@ -14,6 +14,7 @@ import com.otusfoss.mail.core.messages.presentation.MoveTarget
 import com.otusfoss.mail.core.messages.presentation.delete
 import com.otusfoss.mail.core.messages.presentation.move
 import com.otusfoss.mail.core.messages.presentation.moveBack
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
@@ -26,6 +27,9 @@ class ReadEdits(
     private val edits: MailEdits,
     private val feed: EditedList,
 ) {
+    /** What the user hears about each change the server refused, wherever in the list or the mail they made it. */
+    val failures: Flow<String> get() = feed.failures
+
     /** Sets [flag] to [on] on [page]'s email alone. */
     fun mark(
         row: MailMessage,
@@ -70,7 +74,7 @@ class ReadEdits(
         val leaving = email.location.mailboxIds + email.location.mailboxId - ""
         val edit =
             if (row.shipmentPages.isNotEmpty()) {
-                MailEdit(email, setOf(email.emailId), leaves = feed.mailScope, page = { null })
+                MailEdit(email, setOf(email.emailId), leaves = feed.mailScope, page = { null }, discards = true)
             } else {
                 MailEdit(
                     row,
@@ -78,6 +82,7 @@ class ReadEdits(
                     row = { it.without(email.emailId) },
                     undo = { it.copy(conversation = row.conversation) },
                     page = { null },
+                    discards = true,
                 )
             }
         var moved = false
@@ -159,6 +164,7 @@ private fun MailMessage.without(emailId: String): MailMessage =
                 thread.copy(
                     messageCount = (thread.messageCount - 1).coerceAtLeast(1),
                     members = thread.members.filterNot { it.emailId == emailId }.ifEmpty { thread.members },
+                    emails = thread.emails.filterNot { it.emailId == emailId },
                 )
             },
     )

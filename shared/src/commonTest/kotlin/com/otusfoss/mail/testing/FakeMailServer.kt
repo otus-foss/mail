@@ -52,6 +52,9 @@ internal class FakeMailServer(
     /** Whether requests fail as if the network were down. */
     var down = false
 
+    /** How many more requests get an answer before the network goes [down]. */
+    var answersLeft = Int.MAX_VALUE
+
     /** Emails whose `Email/set` updates the server refuses, with a `SetError` of [updateRefusal]. */
     var refusedUpdates: Set<String> = emptySet()
     var updateRefusal = "forbidden"
@@ -61,6 +64,10 @@ internal class FakeMailServer(
 
     /** Whether `Email/query` offers `Email/queryChanges` for its results. */
     var followsQueries = false
+
+    /** At most [queryLimit] ids per `Email/query`. False [takesAnchors]: no anchor and no total, as James. */
+    var queryLimit = Int.MAX_VALUE
+    var takesAnchors = true
 
     /** Whether `Email/query` finds nothing for a `header` condition, as Stalwart does. */
     var ignoresHeaders = false
@@ -76,6 +83,9 @@ internal class FakeMailServer(
 
     /** The email stored as [id], with every property, or null when the account has none. */
     fun email(id: String): JsonObject? = emails[id]
+
+    /** The ids of the emails in [mailbox], newest first. */
+    fun listed(mailbox: String): List<String> = emails.values.newestFirst(mailbox).map { it.id }
 
     fun add(email: String) {
         val added = Json.parseToJsonElement(email).jsonObject
@@ -98,6 +108,7 @@ internal class FakeMailServer(
     }
 
     fun answer(body: String): String {
+        if (answersLeft-- <= 0) down = true
         if (down) throw IOException("The network is down")
         bodies += body
         val results = mutableMapOf<String, JsonObject>()
@@ -176,28 +187,26 @@ internal class FakeMailServer(
     private fun query(arguments: JsonObject): JsonObject? {
         val rows = rows(arguments)
         val anchor = arguments["anchor"]?.jsonPrimitive?.content
-        if (anchor != null && anchor !in rows) return null
+        if (anchor != null && (!takesAnchors || anchor !in rows)) return null
         val offset = arguments["anchorOffset"]?.jsonPrimitive?.int ?: 0
         val start = arguments["position"]?.jsonPrimitive?.int ?: 0
         val position = if (anchor == null) start else rows.indexOf(anchor) + offset
-        val limit = arguments["limit"]?.jsonPrimitive?.int ?: rows.size
+        val asked = arguments["limit"]?.jsonPrimitive?.int ?: rows.size
+        val limit = minOf(asked, queryLimit)
         queries["${arguments.listKey}@$state"] = rows
         return buildJsonObject {
             put("queryState", JsonPrimitive("q$state"))
             put("ids", JsonArray(rows.drop(position).take(limit).map { JsonPrimitive(it) }))
             put("position", JsonPrimitive(position))
-            put("total", JsonPrimitive(rows.size))
+            if (limit < asked) put("limit", JsonPrimitive(limit))
+            if (takesAnchors) put("total", JsonPrimitive(rows.size))
             put("canCalculateChanges", JsonPrimitive(followsQueries))
         }
     }
 
     /** The changes since a query state this server answered; ids that kept their place stay out. */
     private fun queryChanges(arguments: JsonObject): JsonObject? {
-        val since =
-            arguments
-                .getValue("sinceQueryState")
-                .jsonPrimitive.content
-                .removePrefix("q")
+        val since = arguments.since("sinceQueryState", "q")
         val old = queries["${arguments.listKey}@$since"] ?: return null
         val rows = rows(arguments)
         queries["${arguments.listKey}@$state"] = rows
@@ -213,7 +222,7 @@ internal class FakeMailServer(
                         put("index", JsonPrimitive(it.index))
                     }
                 }
-            put("added", JsonArray(added))
+            put("added", JsonArray(added.takeLast(arguments.getValue("maxChanges").jsonPrimitive.int)))
         }
     }
 
@@ -240,12 +249,7 @@ internal class FakeMailServer(
         prefix: String,
         ids: (Change) -> Set<String>,
     ): JsonObject? {
-        val since =
-            arguments
-                .getValue("sinceState")
-                .jsonPrimitive.content
-                .removePrefix(prefix)
-                .toIntOrNull()
+        val since = arguments.since("sinceState", prefix).toIntOrNull()
         if (forgotStates || since == null || since > state) return null
         val later = log.filter { it.state > since }
         val destroyed = if (prefix == "e") later.flatMap { it.destroyed }.toSet() else emptySet()

@@ -15,6 +15,11 @@ internal fun chip(
     value: String? = null,
 ): RuleChipLine = RuleChipLine(what, value?.let { words(lit(it)) } ?: words())
 
+internal fun line(
+    label: String,
+    segments: List<RuleSegment>,
+) = RuleChipLine(label, RuleChipValue(segments))
+
 internal fun FolderNames.shown(folderId: String): String = invoke(folderId) ?: "A deleted folder"
 
 internal val CategoryPath.text: String get() = listOfNotNull(group, subgroup).joinToString(" › ")

@@ -2,7 +2,6 @@ package com.otusfoss.mail
 
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -12,10 +11,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.tokens.layout.PanelTokens
+import com.otusfoss.mail.core.settings.domain.QuickViewModule
+import com.otusfoss.mail.feature.inbox.presentation.QuickViewContext
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** Each state of the control panel design, in the Otus theme, and the inbox and Read view in the other themes too. */
@@ -61,19 +63,45 @@ class ControlPanelScreenshotTest {
     }
 
     @Test
-    fun selecting() {
+    fun quickView() {
         compose.showControlInbox()
-        compose.onNodeWithText("Q4 launch plan").performTouchInput { longClick() }
-        compose.onNodeWithText("Notes from Thursday").performClick()
-        compose.onNodeWithText("Launch numbers").performClick()
-        compose.screenshot("control_panel/selecting")
+        compose.pullDownQuickView()
+        compose.screenshot("control_panel/quick_view")
     }
 
     @Test
-    fun accountSwitcher() {
+    fun quickViewOfAddressesAndFilesInLight() {
+        compose.showControlInbox(palette(ThemeBase.Light), quick = addressesAndFiles)
+        compose.pullDownQuickView()
+        compose.screenshot("control_panel/quick_view_addresses_files_light")
+    }
+
+    @Test
+    fun quickViewInLargeText() {
+        RuntimeEnvironment.setFontScale(LARGE_TEXT)
         compose.showControlInbox()
+        compose.pullDownQuickView()
+        compose.screenshot("control_panel/quick_view_large_text")
+    }
+
+    @Test
+    fun selecting() = selectThree("control_panel/selecting", ThemeBase.Otus)
+
+    @Test
+    fun selectingInLight() = selectThree("control_panel/selecting_light", ThemeBase.Light)
+
+    @Test
+    fun accountSwitcherLeavesTheActionBarBright() {
+        compose.showControlInbox(actions = ReadViewFixtures.actions())
         compose.onNode(hasContentDescription("Showing mail from", substring = true)).performClick()
         compose.screenshot("control_panel/accounts")
+    }
+
+    @Test
+    fun accountSwitcherInLight() {
+        compose.showControlInbox(palette(ThemeBase.Light), actions = ReadViewFixtures.actions())
+        compose.onNode(hasContentDescription("Showing mail from", substring = true)).performClick()
+        compose.screenshot("control_panel/accounts_light")
     }
 
     @Test
@@ -96,8 +124,27 @@ class ControlPanelScreenshotTest {
         compose.screenshot("control_panel/settings_search_100")
     }
 
+    private fun selectThree(
+        name: String,
+        base: ThemeBase,
+    ) {
+        compose.showControlInbox(palette(base), actions = ReadViewFixtures.actions(systemFolders))
+        compose.startSelecting("Q4 launch plan")
+        compose.onNodeWithText("Notes from Thursday").performClick()
+        compose.onNodeWithText("Launch numbers").performClick()
+        compose.screenshot(name)
+    }
+
     private companion object {
         /** Half of the search field's 300 ms growth at the Regular speed. */
         const val SEARCH_HALF_MILLIS = 150L
+
+        const val LARGE_TEXT = 1.5f
+
+        val addressesAndFiles =
+            QuickViewContext(
+                listOf(QuickViewModule.Addresses, QuickViewModule.RecentFiles),
+                ControlPanelFixtures.quickTargets,
+            )
     }
 }

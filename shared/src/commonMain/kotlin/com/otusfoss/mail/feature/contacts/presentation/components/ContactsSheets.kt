@@ -11,7 +11,7 @@ import com.otusfoss.mail.feature.contacts.presentation.delete
 import com.otusfoss.mail.feature.contacts.presentation.merge
 import com.otusfoss.mail.feature.contacts.presentation.showAsOne
 
-/** The panels, sheets, and dialogs the Contacts page opens over itself, each shown while [view] asks. */
+/** The sheets and dialogs the Contacts page opens over itself, each shown while [view] asks. */
 @Composable
 internal fun ContactsSheets(
     state: ContactsState,
@@ -19,18 +19,6 @@ internal fun ContactsSheets(
     chosen: List<ContactPerson>,
 ) {
     val chosenCards = chosen.flatMap { it.cards }
-    ContactsFilterPanel(
-        view.filtering,
-        state.books,
-        view.books,
-        countOf = { keys -> state.peopleIn(keys).size },
-        collapsedHeight = view.panelHeight,
-        onApply = {
-            view.books = it
-            view.filtering = false
-        },
-        onDismiss = { view.filtering = false },
-    )
     view.merging?.let { plan -> ContactsMergeSheet(state, view, plan) }
     state.importing?.let { file ->
         ImportSheet(file, state.writableBooks, state.cards, state::import) { state.importing = null }

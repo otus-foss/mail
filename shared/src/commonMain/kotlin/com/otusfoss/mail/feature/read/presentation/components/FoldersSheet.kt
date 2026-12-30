@@ -3,6 +3,7 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -22,15 +23,18 @@ import com.otusfoss.core.designsystem.resources.symbol_folder
 import com.otusfoss.core.designsystem.shared.controls.elements.IconPill
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetControlInset
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
+import com.otusfoss.core.designsystem.shared.rows.components.Collapsible
 import com.otusfoss.core.designsystem.shared.rows.components.CollapsibleTree
 import com.otusfoss.core.designsystem.shared.rows.elements.Caption
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickMarkView
+import com.otusfoss.core.designsystem.shared.selection.components.PickStyle
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.theme.tokens.core.Spacing
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
-import com.otusfoss.core.designsystem.theme.tokens.selection.MoveTokens
 import com.otusfoss.mail.core.mailbox.pathText
 import com.otusfoss.mail.core.mailbox.presentation.READ_LATER_TITLE
 import com.otusfoss.mail.core.messages.domain.FolderChange
@@ -40,7 +44,6 @@ import com.otusfoss.mail.core.messages.presentation.SheetTreeFolder
 import com.otusfoss.mail.core.messages.presentation.components.FolderTreeEntry
 import com.otusfoss.mail.core.messages.presentation.components.FolderTreeRow
 import com.otusfoss.mail.core.messages.presentation.components.MoveSummary
-import com.otusfoss.mail.core.messages.presentation.components.RowTextInset
 import com.otusfoss.mail.core.messages.presentation.folderSheetChoices
 import com.otusfoss.mail.core.messages.presentation.matchesSearch
 import com.otusfoss.mail.core.messages.presentation.sheetTree
@@ -79,14 +82,22 @@ fun FoldersSheet(
     ) {
         Column(
             Modifier
-                .weight(1f)
+                .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .sheetInset(),
+                .padding(bottom = SheetTokens.inset),
             verticalArrangement = Arrangement.spacedBy(SheetTokens.gap),
         ) {
             MoveSummary(listOf(message), oneSender = true)
-            PickerSearch(query, { query = it }, "Search folders…")
-            if (!change.keepsEveryEmail) Caption("Each mail needs a folder", heading = false)
+            Column {
+                PickerSearch(query, { query = it }, "Search folders", Modifier.sheetControlInset())
+                Collapsible(!change.keepsEveryEmail) {
+                    Caption(
+                        "Each mail needs a folder",
+                        Modifier.sheetInset().padding(top = SheetTokens.gap),
+                        heading = false,
+                    )
+                }
+            }
             val system = choices.system.filter { it.matchesSearch(query) }
             val own = choices.own.filter { it.matchesSearch(query) }
             SystemFolderPills(system, checked, toggle, onNewFolder)
@@ -94,7 +105,7 @@ fun FoldersSheet(
             if (system.isEmpty() && own.isEmpty()) {
                 Caption(
                     if (query.isBlank()) "No folders yet." else "No folders match.",
-                    RowTextInset,
+                    Modifier.sheetInset(),
                     heading = false,
                 )
             }
@@ -115,8 +126,8 @@ private fun SystemFolderPills(
 ) {
     if (folders.isEmpty() && onNewFolder == null) return
     FlowRow(
+        Modifier.sheetControlInset(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.inlineGap),
-        verticalArrangement = Arrangement.spacedBy(Spacing.inlineGap),
     ) {
         folders.forEach { folder ->
             val icon = if (folder.readLater) Res.drawable.symbol_bookmark else folderName(folder).icon
@@ -128,7 +139,7 @@ private fun SystemFolderPills(
             )
         }
         if (onNewFolder != null) {
-            IconPill(NEW_FOLDER, Res.drawable.symbol_add, selected = false, onNewFolder, size = MoveTokens.pillHeight)
+            IconPill(NEW_FOLDER, Res.drawable.symbol_add, selected = false, onNewFolder)
         }
     }
 }
@@ -153,11 +164,11 @@ internal fun FolderCheckTree(
     onToggle: (String) -> Unit,
 ) {
     if (folders.isEmpty()) return
-    Caption("Folders", RowTextInset)
     CollapsibleTree(
         sheetTree(folders),
         { it.folder.id },
         { it.depth },
+        Modifier.sheetRowInset(),
         expandAll = searching,
     ) { entry, expanded, onExpandedChange ->
         val ticked = entry.folder.id in checked
@@ -167,7 +178,7 @@ internal fun FolderCheckTree(
             expanded,
             onExpandedChange,
             Modifier.semantics { stateDescription = if (ticked) "In this folder" else "Not in this folder" },
-        ) { PickMarkView(PickMark(ticked, multiple = true)) }
+        ) { PickMarkView(PickMark(ticked, multiple = true, PickStyle.CheckCircle)) }
     }
 }
 

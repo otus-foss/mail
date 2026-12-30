@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import com.otusfoss.mail.core.codes.domain.previewCode
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.core.tracking.domain.mayHaveShipment
@@ -25,12 +26,12 @@ internal fun rememberShipmentInbox(
     enabled: Boolean,
 ): ShipmentInbox {
     if (!enabled) return ShipmentInbox(messages, look)
-    val candidates =
-        remember(messages, look.junk) {
-            messages.filter {
-                it.canGroupShipment() && it.mayHaveShipment(look.junk[it.location.accountId].orEmpty())
-            }
+    val junk = look.junk
+    val parcels =
+        remember(junk) {
+            ParcelCandidates { it.canGroupShipment() && it.mayHaveShipment(junk[it.location.accountId].orEmpty()) }
         }
+    val candidates = remember(messages, parcels) { parcels.among(messages) }
     val shipments =
         candidates.associate { message ->
             val shipment =
@@ -44,12 +45,35 @@ internal fun rememberShipmentInbox(
     }
 }
 
+/**
+ * Finds the rows that [mayBeParcel] accepts. Asking it searches a row's text for many words, so a row
+ * keeps its answer until it changes or leaves the list.
+ */
+internal class ParcelCandidates(
+    private val mayBeParcel: (MailMessage) -> Boolean,
+) {
+    private var judged = emptyMap<String, JudgedRow>()
+
+    fun among(messages: List<MailMessage>): List<MailMessage> {
+        val rows = messages.map { row -> JudgedRow(row, judged[row.id]?.answerFor(row) ?: mayBeParcel(row)) }
+        judged = rows.associateBy { it.row.id }
+        return rows.filter { it.mayBeParcel }.map { it.row }
+    }
+}
+
+private class JudgedRow(
+    val row: MailMessage,
+    val mayBeParcel: Boolean,
+) {
+    fun answerFor(other: MailMessage): Boolean? = mayBeParcel.takeIf { row == other }
+}
+
 @Composable
 private fun rememberShipment(
     message: MailMessage,
     look: RowLook,
 ): Shipment? {
-    val code = remember(message.subject, message.preview, message.body) { look.previewCode(message) }
+    val code = remember(message.subject, message.preview, message.body) { message.previewCode() }
     if (code != null) return null
     val preview =
         remember(message.sender, message.subject, message.preview, message.body) {

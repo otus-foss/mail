@@ -54,7 +54,6 @@ private val checkedPairs =
             add(ContrastPair(ThemeColor.AccentOutline, surface, OUTLINE_CONTRAST))
         }
         add(ContrastPair(ThemeColor.Text, ThemeColor.Controls, TEXT_CONTRAST))
-        add(ContrastPair(ThemeColor.Text, ThemeColor.AccentFill, TEXT_CONTRAST))
     }
 
 private const val TEXT_CONTRAST = 4.5f

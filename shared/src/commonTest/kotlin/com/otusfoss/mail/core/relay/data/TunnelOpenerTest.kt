@@ -211,4 +211,24 @@ class TunnelOpenerTest {
         assertEquals(false, sameSecret(emptyList(), "Basic abc"))
         assertEquals(false, sameSecret(listOf("Basic abc", "Basic abc"), "Basic abc"))
     }
+
+    @Test
+    fun anySuccessfulStatusOpensTheTunnel() =
+        runTest {
+            assertIs<TunnelAttempt.Opened>(open(ScriptedConnector("HTTP/1.1 204 No Content\r\n\r\n")))
+        }
+
+    @Test
+    fun anInterimAnswerIsSkipped() =
+        runTest {
+            val connector = ScriptedConnector("HTTP/1.1 103 Early Hints\r\n\r\n" + answer(200))
+            assertIs<TunnelAttempt.Opened>(open(connector))
+        }
+
+    @Test
+    fun endlessInterimAnswersAreUnreachable() =
+        runTest {
+            val attempt = open(ScriptedConnector("HTTP/1.1 100 Continue\r\n\r\n".repeat(1_000) + answer(200)))
+            assertEquals(TunnelFailure.Unreachable, assertIs<TunnelAttempt.Failed>(attempt).failure)
+        }
 }

@@ -17,7 +17,7 @@ Wrap each pill in `item(stableKey) { Chip(...) }` so its position drives a cutou
 unique within a panel. Use `ChipPlacement.Overlapping` for pills across the bottom edge,
 `ChipPlacement.Below` for pills under it, or `ChipPlacement.None` when there are no pills; `None`
 moves the trailing action into the header row. Use `transition(expanded) { mode -> ... }` inside
-the chip builder when replacing a two-mode pill group. The rail scrolls horizontally with an 8 dp
+the chip builder when replacing a two-mode pill group. The rail scrolls horizontally with a 14 dp
 inset that scrolls with it, so pills reach the screen edge when scrolled. Cutouts are pill shapes
 subtracted from the surface with a 4 dp ring.
 
@@ -32,8 +32,8 @@ account switcher. `PageScaffold` takes a `search`, whose button grows into a fie
 Reference: https://www.figma.com/design/7HWGPYYexnCqvkEYdEKIgq/meta?node-id=19-322
 Inbox node: `19:386`.
 
-- Material Symbols Rounded replaces the supplied icons by explicit user decision. See
-  [asset provenance and licenses](design-assets.md).
+- Symbols from the shared design system replace the supplied icons by explicit user decision. See
+  [design assets](design-assets.md).
 - Pills are now 36 dp tall with 20 dp leading icons and 10 dp horizontal padding.
   The detached row has no extra top gap; its touch padding leaves a 6 dp visual gap below the header.
   Pills have minimum 48 dp touch targets. The row is therefore taller than Figma's 29 px

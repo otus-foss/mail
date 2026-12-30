@@ -89,6 +89,9 @@ class FileRemoteImageCache(
         }
     }
 
+    override suspend fun bytes(loginId: String): Long =
+        disk { childrenOf(Path(root, storedName(loginId))).sumOf(::sizeOf) } ?: 0L
+
     override suspend fun forget(loginId: String): Boolean =
         lock.withLock {
             forgotten = forgotten + loginId
@@ -120,7 +123,7 @@ class FileRemoteImageCache(
         if (image != null) {
             disk { markUsed(file) }
         } else if (opened.isSuccess) {
-            dropWhenStill(file) { isUnopened(file, context) }
+            dropWhenStill(file) { isUnopened(cipher, file, context) }
         }
         return image
     }
@@ -183,18 +186,6 @@ class FileRemoteImageCache(
         }
     }
 
-    /**
-     * Whether [file] definitely does not open; a cipher that throws, or a key that lasts only this
-     * process, says nothing about it.
-     */
-    private suspend fun isUnopened(
-        file: Path,
-        context: String,
-    ): Boolean {
-        val opened = disk { bytesOf(file) }?.let { openedImage(cipher, it, context) }
-        return cipher.keyLife != KeyLife.ProcessOnly && opened != null && opened.isSuccess && opened.getOrNull() == null
-    }
-
     private companion object {
         const val PARTIAL = ".partial"
         const val LOW_WATER_DIVISOR = 10
@@ -209,6 +200,19 @@ private fun Path.imageFile(
 
 /** Whether [file] holds something no cipher could open as an image: no sealing is that large. */
 private suspend fun isOversized(file: Path): Boolean = (disk { sizeOf(file) } ?: 0L) > MAX_SEALED_IMAGE_BYTES
+
+/**
+ * Whether [file] definitely does not open with [cipher]; a cipher that throws, or a key that lasts
+ * only this process, says nothing about it.
+ */
+private suspend fun isUnopened(
+    cipher: TextCipher,
+    file: Path,
+    context: String,
+): Boolean {
+    val opened = disk { bytesOf(file) }?.let { openedImage(cipher, it, context) }
+    return cipher.keyLife != KeyLife.ProcessOnly && opened != null && opened.isSuccess && opened.getOrNull() == null
+}
 
 /** The sealing context of an image: both names of its file, so a moved or swapped file does not open. */
 private fun contextOf(

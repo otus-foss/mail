@@ -11,6 +11,9 @@ fun interface AddressBook {
         query: String,
     ): List<MailSender>
 
+    /** Loads what [suggestions] for [accountId] needs, so the first letter typed does not wait for it. */
+    suspend fun prepare(accountId: String) = Unit
+
     /**
      * [people] with the avatars that need the network, such as contact photos and website
      * icons, for a list that showed them first with what the device had.

@@ -6,8 +6,6 @@ import com.otusfoss.mail.core.cache.CacheWrite
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.storage.decodedOrNull
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 
 /**
@@ -47,12 +45,9 @@ internal suspend fun <T> Map<String, String>.decodedInBackground(serializer: KSe
     if (isEmpty()) {
         emptyMap()
     } else {
-        withContext(Dispatchers.Default) {
-            mapNotNull { (id, json) ->
-                ensureActive()
-                json.decodedOrNull(serializer)?.let { id to it }
-            }.toMap()
-        }
+        entries
+            .mapInParallel(Dispatchers.Default) { (id, json) -> json.decodedOrNull(serializer)?.let { id to it } }
+            .toMap()
     }
 
 internal fun <T> Map<String, String>.decoded(serializer: KSerializer<T>): Map<String, T> =

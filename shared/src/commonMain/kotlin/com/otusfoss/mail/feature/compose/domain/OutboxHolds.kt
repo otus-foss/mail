@@ -18,6 +18,7 @@ import kotlin.time.Instant
  */
 internal class OutboxHolds(
     private val entries: OutboxEntries,
+    private val reminders: OutboxReminders,
     private val scheduled: ScheduledSends,
     private val checker: SendChecker,
     private val wake: (Instant) -> Unit,
@@ -34,7 +35,8 @@ internal class OutboxHolds(
      * withdrawn and due at once, and the server is asked to stop it. A hold the server confirmed is
      * canceled, which makes its copy a draft again. A hold whose request got no answer is looked
      * up, canceled, and its copy destroyed. The message leaves once the server answered; until then
-     * a background run is asked for.
+     * a background run is asked for. A stopped message loses its reminder, and one that went all the
+     * same keeps it.
      */
     suspend fun withdraw(entry: OutboxEntry): SendCancel {
         val dueNow = minOf(entry.dueMillis, now().toEpochMilliseconds())
@@ -54,7 +56,13 @@ internal class OutboxHolds(
         entry: OutboxEntry,
         outcome: SendCancel,
     ) {
-        entries.remove(entry.id)
+        val held = entry.held
+        if (outcome == SendCancel.Stopped && held != null) reminders.forget(held)
+        if (outcome == SendCancel.Final) {
+            reminders.leave(if (held == null) entry.remindingFound() else entry)
+        } else {
+            entries.remove(entry.id)
+        }
         outcomes = outcomes + (entry.id to outcome)
     }
 
@@ -68,7 +76,7 @@ internal class OutboxHolds(
     suspend fun sendNow(entry: OutboxEntry): Result<Unit> {
         val held = entry.held ?: return entry.problem.asResult()
         val onTime = !entry.sendNow && entry.due - now() <= SEND_EARLY_MIN
-        if (onTime) entries.remove(entry.id)
+        if (onTime) reminders.leave(entry)
         return if (onTime) Result.success(Unit) else resubmit(entry, held)
     }
 
@@ -79,14 +87,23 @@ internal class OutboxHolds(
         if (!entry.sendNow) entries.replace(entry.copy(sendNow = true))
         val result = failSafe { scheduled.sendNow(held) }
         val failure = (result.exceptionOrNull() as? SendException)?.failure
-        val settled = entry.copy(held = null, sendNow = false)
+        val settled = entry.copy(held = null, sendNow = false, reminder = null)
         when {
-            result.isSuccess -> entries.remove(entry.id)
+            result.isSuccess -> reminders.leave(entry)
             failure == SendFailure.Mail(MailFailure.Unreachable) -> wake(now())
             failure == SendFailure.Unconfirmed -> entries.fail(settled.withCopy(null), OutboxProblem.Unconfirmed)
-            else -> entries.fail(settled.copy(attempted = false).withCopy(held.emailId), OutboxProblem.Refused)
+            else -> refused(settled, held)
         }
         return result
+    }
+
+    /** Keeps [entry] for the user with its copy, a draft again, which waits for no reply. */
+    private suspend fun refused(
+        entry: OutboxEntry,
+        held: SentMessage,
+    ) {
+        reminders.forget(held)
+        entries.fail(entry.copy(attempted = false).withCopy(held.emailId), OutboxProblem.Refused)
     }
 
     /**
@@ -95,7 +112,7 @@ internal class OutboxHolds(
      */
     suspend fun resume(entry: OutboxEntry) {
         if (entry.sendNow) sendNow(entry)
-        if (!entry.sendNow && entry.due + SERVER_SPARE <= now()) entries.remove(entry.id)
+        if (!entry.sendNow && entry.due + SERVER_SPARE <= now()) reminders.leave(entry)
     }
 
     /** [ScheduledSends.cancel]; a send only the user can tell about for anything it throws. */

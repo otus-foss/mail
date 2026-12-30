@@ -1,12 +1,14 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.people.components.PersonAvatar
 import com.otusfoss.core.designsystem.shared.rows.elements.SectionCaption
 import com.otusfoss.core.designsystem.shared.selection.components.PickMark
 import com.otusfoss.core.designsystem.shared.selection.components.PickRow
-import com.otusfoss.core.designsystem.theme.tokens.people.AvatarTokens
+import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.shownName
@@ -36,7 +38,7 @@ internal fun PeopleChoices(
             person.address.takeIf { person.name.isNotBlank() },
             PickMark(person.address in draft.senders, multiple = true),
             { onChange(draft.copy(senders = draft.senders.toggled(person.address))) },
-        ) { PersonAvatar(person.chipAvatar, AvatarTokens.size) }
+        ) { PersonAvatar(person.chipAvatar, EntryTokens.avatarSize) }
     }
 }
 
@@ -73,11 +75,11 @@ internal fun AccountChoices(
         ) {
             PersonAvatar(
                 chipAvatar(account.accountAvatar, account.account, account.accountAddress),
-                AvatarTokens.size,
+                EntryTokens.avatarSize,
             )
         }
     }
-    if (mailboxMatches.isNotEmpty()) SectionCaption("Inboxes")
+    if (mailboxMatches.isNotEmpty()) SectionCaption("Inboxes", Modifier.sheetRowInset())
     mailboxMatches.forEach { mailbox ->
         PickRow(
             mailbox.name,

@@ -35,7 +35,8 @@ Primary.
   `presentation` holds the labels, descriptions, and reason sentences.
 - `feature/inbox/domain/category`: the classifier, its word lists, the sender list parser, and the
   schema.org scan. `feature/inbox/data`: `CategoryRecords`, which keeps verdicts in the cache, and
-  `CategorizedMailSource`, which sorts each list read. `feature/inbox/presentation`: the pills,
+  `CategorizedMailSource`, which sorts each list the Inbox reads; folder pages read
+  `MailServices.folderMail`, which sorts nothing. `feature/inbox/presentation`: the pills,
   `CategoryTabs`, and the paging of a quiet pill.
 - `feature/read`: the ⋯ menu entries and `CategorySheet`, through `ReadCategories`, which the app
   wires only for a list whose `ListBase` has categories, the Inbox.
@@ -50,7 +51,7 @@ Primary.
 common Kotlin: deterministic, no network, no model. Each step decides only when its evidence is
 clear, and the first step that decides wins:
 
-1. **Your choice for the sender.** "Categorize sender…" puts all mail from one address in a
+1. **Your choice for the sender.** "Categorize sender" puts all mail from one address in a
    category, like Apple's Categorize Sender. It is applied when the list shows the message, not
    stored in the verdict, so changing it takes effect at once (`InboxCategories.placement`).
 2. **schema.org markup** in an opened body, JSON-LD `@type` or microdata `itemtype`: `Order`,
@@ -95,7 +96,7 @@ Every verdict keeps its reasons as `CategoryReason`s, a kind and the fact it res
 header names, the schema.org type, the listed domain, or the words found. The Read view's ⋯ menu
 offers **Why is this in Transactions?**, which opens a sheet with the reasons as sentences, for
 example "In Newsletters & promotions. It has mailing list headers: List-Unsubscribe. Its subject
-or text says “% off”." The same sheet is **Categorize sender…**: Automatic, or one of the shown
+or text says “% off”." The same sheet is **Categorize sender**: Automatic, or one of the shown
 categories.
 
 ## What the device reads
@@ -115,8 +116,8 @@ classifies the listed rows it has no verdict for on `Dispatchers.Default`. A ver
 the classifier's `CLASSIFIER_VERSION` and the sender list's `version`, so bumping either sorts
 everything again. A verdict stays as it was first listed while Mail runs, so opening a message
 never moves it to another pill. Opening drops the saved verdict, so the body's markup counts from
-the next start. Verdicts of mail received more than 90 days ago are trimmed with the bodies at
-start, and sorted again when a list shows that mail. Removing an account removes its verdicts with
+the next start. Verdicts are trimmed with the bodies, after as long as their account keeps mail (see
+[storage](storage.md#retention-and-removal)), and sorted again when a list shows that mail. Removing an account removes its verdicts with
 the rest of its cache. While categories are off, the mail source reads nothing for them and
 nothing new is sorted. The platform entry point hands the switch to `MailServices` through
 `MailPlatform.categoriesOn`, so lists read before any screen is shown sort as well.
@@ -138,6 +139,8 @@ each with its unread count, then the user's own pills. One category is selected 
 the selected one returns to Primary. The selection only narrows the Inbox's own list: search and
 folder pills show all of their mail, and folder pages have no category pills or category entries
 in the Read view's ⋯ menu. A conversation's category is that of its newest email in the Inbox.
+A [ticket on top](inbox.md#tickets-on-top) shows on Primary as well as on its own pill, and both
+count it.
 
 A pill shows only its share of the loaded pages, so it loads older pages while they add rows to
 it, and an [empty list](inbox.md) loads by itself. After three pages in a row add nothing, the pill stops

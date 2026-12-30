@@ -10,8 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import com.otusfoss.mail.app.App
-import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
+import com.otusfoss.core.designsystem.theme.colors.ThemeBase
+import com.otusfoss.mail.app.MailPickers
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,13 +27,30 @@ class ContactsScreenshotTest {
 
     @Test
     fun theListWithGroupsAndPeople() {
-        openContacts()
+        compose.openContacts(server)
         compose.screenshot("contacts/list")
     }
 
     @Test
+    fun theListInLight() {
+        compose.openContacts(server, theme = ThemeBase.Light)
+        compose.screenshot("contacts/list_light")
+    }
+
+    @Test
+    fun aFailedLoadOffersARetry() {
+        val books = FakeContactBooks().apply { offline = true }
+        server.contacts = books
+        compose.openContacts(server, waitFor = "Couldn’t load your contacts")
+        compose.screenshot("contacts/failed")
+        books.offline = false
+        compose.onNodeWithText("Retry").performClick()
+        compose.waitForText("Grace Hopper")
+    }
+
+    @Test
     fun selectingPeopleTurnsTheBarToActions() {
-        openContacts()
+        compose.openContacts(server)
         compose.onNode(hasText("Alan Turing") and hasClickAction()).performTouchInput { longClick() }
         compose.onNode(hasText("Charles Babbage") and hasClickAction()).performClick()
         compose.screenshot("contacts/selecting")
@@ -41,7 +58,7 @@ class ContactsScreenshotTest {
 
     @Test
     fun aSearchWithoutMatches() {
-        openContacts()
+        compose.openContacts(server)
         compose.onNode(hasSetTextAction()).performTextInput("zebra")
         compose.waitForText("No matching people")
         compose.screenshot("contacts/no_matches")
@@ -50,27 +67,35 @@ class ContactsScreenshotTest {
     @Test
     fun anEmptyBook() {
         server.contacts = FakeContactBooks(mutableListOf())
-        openContacts(waitFor = "No contacts yet")
+        val pickers = MailPickers(attachmentFiles = { emptyList() }, savedFiles = ScreenFiles())
+        compose.openContacts(server, waitFor = "Import a file", pickers = pickers)
         compose.screenshot("contacts/empty")
     }
 
     @Test
     fun aServerWithoutContacts() {
         server.contacts = null
-        openContacts(waitFor = "Contacts aren’t available")
+        compose.openContacts(server, waitFor = "Contacts aren’t available")
         compose.screenshot("contacts/unavailable")
     }
 
     @Test
     fun aPersonsPage() {
-        openContacts()
-        openGrace()
+        compose.openContacts(server)
+        compose.openGrace()
         compose.screenshot("contacts/person")
     }
 
     @Test
+    fun aPersonsPageInLight() {
+        compose.openContacts(server, theme = ThemeBase.Light)
+        compose.openGrace()
+        compose.screenshot("contacts/person_light")
+    }
+
+    @Test
     fun aGroupsMembers() {
-        openContacts()
+        compose.openContacts(server)
         compose.onNode(hasText("Compiler team") and hasClickAction()).performClick()
         compose.waitForText("Barbara Liskov")
         compose.screenshot("contacts/group")
@@ -78,7 +103,7 @@ class ContactsScreenshotTest {
 
     @Test
     fun theEditorForANewContact() {
-        openContacts()
+        compose.openContacts(server)
         compose.onNodeWithContentDescription("New contact").performClick()
         compose.waitForText("New contact")
         compose.screenshot("contacts/editor_new")
@@ -86,17 +111,21 @@ class ContactsScreenshotTest {
 
     @Test
     fun theEditorForAnExistingContact() {
-        openContacts()
-        openGrace()
-        compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Edit").performClick()
-        compose.waitForText("Edit contact")
+        compose.openContacts(server)
+        compose.openGracesEditor()
         compose.screenshot("contacts/editor_edit")
     }
 
     @Test
+    fun theEditorInLight() {
+        compose.openContacts(server, theme = ThemeBase.Light)
+        compose.openGracesEditor()
+        compose.screenshot("contacts/editor_edit_light")
+    }
+
+    @Test
     fun theSelectionsMenuAndDeleting() {
-        openContacts()
+        compose.openContacts(server)
         compose.onNode(hasText("Alan Turing") and hasClickAction()).performTouchInput { longClick() }
         compose.onNode(hasText("Charles Babbage") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("More options").performClick()
@@ -113,22 +142,5 @@ class ContactsScreenshotTest {
     private companion object {
         /** Longer than a platform touch ripple takes to fade out after the finger lifts. */
         const val RIPPLE_FADE_MILLIS = 1_000L
-    }
-
-    /** Finds Grace with the search, since her row sits under the bar, and opens her page. */
-    private fun openGrace() {
-        compose.onNode(hasSetTextAction()).performTextInput("Grace")
-        compose.onNode(hasText("Grace Hopper") and hasClickAction()).performClick()
-        compose.waitForText("grace@home.example")
-    }
-
-    /** Signs in as Ada and opens Contacts from the sidebar, waiting for [waitFor]. */
-    private fun openContacts(waitFor: String = "Grace Hopper") {
-        compose.show { App(services = server.services(), behaviorState = MailBehaviorState()) }
-        compose.waitForText("Welcome")
-        compose.onNodeWithContentDescription("Open navigation").performClick()
-        compose.onNodeWithText("Contacts", useUnmergedTree = true).performClick()
-        compose.waitForText(waitFor)
-        compose.waitForIdle()
     }
 }

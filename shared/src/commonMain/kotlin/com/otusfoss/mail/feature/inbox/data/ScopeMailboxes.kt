@@ -1,8 +1,9 @@
 package com.otusfoss.mail.feature.inbox.data
 
+import com.otusfoss.mail.core.mailbox.FolderAncestry
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
-import com.otusfoss.mail.core.mailbox.ancestors
+import com.otusfoss.mail.core.mailbox.outsideBins
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
@@ -10,7 +11,7 @@ import com.otusfoss.mail.feature.inbox.domain.MailQuery
 /** Whether this scope reads mail of the login with [loginId]. */
 internal fun MailScope.reads(loginId: String): Boolean =
     when (this) {
-        MailScope.AllMail, MailScope.AllMailboxes, is MailScope.Role, is MailScope.Roles -> true
+        MailScope.AllMail, MailScope.AllMailboxes, MailScope.Upcoming, is MailScope.Role, is MailScope.Roles -> true
         is MailScope.Mailboxes -> includesLogin(loginId)
         is MailScope.Folder -> accountId == loginId
         is MailScope.Folders -> folders.any { it.accountId == loginId }
@@ -33,7 +34,8 @@ internal fun MailScope.chosen(
 ): List<MailFolder> {
     val ids = query.folderIds[loginId]
     val sent = mailboxes.filter { it.role == MailboxRole.Sent }
-    val bins = mailboxes.filter { it.inIncludedBin(mailboxes, query.filters.includedBins) }
+    val ancestry = FolderAncestry(mailboxes)
+    val bins = mailboxes.filter { it.inIncludedBin(ancestry, query.filters.includedBins) }
     return when {
         ids != null -> mailboxes.filter { it.id in ids }
         query.filters.folders.isNotEmpty() -> emptyList()
@@ -50,35 +52,41 @@ private fun MailScope.scoped(
     when (this) {
         is MailScope.Role -> mailboxes.filter { it.role == role }
         is MailScope.Roles -> mailboxes.filter { it.role in roles || (ownFolders && it.isCustom) }
-        MailScope.AllMail -> mailboxes.filterNot { it.inBin(mailboxes) }
+        MailScope.AllMail -> mailboxes.outsideBins()
         MailScope.AllMailboxes -> mailboxes
-        is MailScope.Mailboxes -> mailboxes.filter { includesMailbox(it, loginId, mailboxes) }
+        MailScope.Upcoming -> emptyList()
+        is MailScope.Mailboxes -> includedIn(mailboxes, loginId)
         is MailScope.Folder -> mailboxes.filter { it.id == folderId }
         is MailScope.Folders -> mailboxes.filter { MailScope.Folder(loginId, it.id) in folders }
     }
 
+private fun MailScope.Mailboxes.includedIn(
+    all: List<MailFolder>,
+    loginId: String,
+): List<MailFolder> {
+    val ancestry = FolderAncestry(all)
+    return all.filter { includesMailbox(it, loginId, ancestry) }
+}
+
 private fun MailScope.Mailboxes.includesMailbox(
     mailbox: MailFolder,
     loginId: String,
-    all: List<MailFolder>,
+    ancestry: FolderAncestry,
 ): Boolean =
     if (mailboxes.isEmpty()) {
-        includeBins || !mailbox.inBin(all)
+        includeBins || !ancestry.inBin(mailbox)
     } else {
         mailboxes.any {
             it.holds(mailbox.mailboxName, mailbox.role) && (it.account == null || it.account == loginId)
         }
     }
 
-private fun MailFolder.inBin(mailboxes: List<MailFolder>): Boolean =
-    (listOf(this) + ancestors(mailboxes, this)).any { it.isBin }
-
 private fun MailFolder.inIncludedBin(
-    mailboxes: List<MailFolder>,
+    ancestry: FolderAncestry,
     includedBins: Set<MailboxRole>,
 ): Boolean =
     includedBins.isNotEmpty() &&
-        (listOf(this) + ancestors(mailboxes, this)).any { it.role in includedBins }
+        ancestry.upFrom(this).any { it.role in includedBins }
 
 /** The name [mailbox]'s messages are filed under in this scope: a role scope's title for its roles. */
 internal fun MailScope.nameOf(mailbox: MailFolder): String =

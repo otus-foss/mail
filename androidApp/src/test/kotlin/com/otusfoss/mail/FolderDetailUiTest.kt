@@ -1,11 +1,9 @@
 package com.otusfoss.mail
 
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -67,8 +65,8 @@ class FolderDetailUiTest {
         compose.onNode(hasText("Color") and hasClickAction()).performClick()
         compose.onNode(hasText("Green") and isSelectable()).performClick()
         assertEquals(mapOf("r" to "Green"), store.read().mapKeys { it.key.mailboxId })
-        compose.onNodeWithContentDescription("Done").performClick()
-        compose.waitForNoNode(hasContentDescription("Done"))
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForNoNode(hasText("Done"))
         compose.onNode(hasText("Color") and hasText("Green") and hasClickAction()).assertExists()
         assertTrue("Colors stay off the server", server.calls.none { "Mailbox/set" in it })
     }

@@ -9,6 +9,7 @@ import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.Draft
 import com.otusfoss.mail.core.messages.domain.HeldSend
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.ReplyWait
 import com.otusfoss.mail.core.messages.presentation.actions.ScheduledActions
 import com.otusfoss.mail.feature.compose.presentation.COULD_NOT_CHANGE
 import com.otusfoss.mail.feature.compose.presentation.Outgoing
@@ -21,7 +22,8 @@ import kotlinx.datetime.toLocalDateTime
 /**
  * Edit, Send now, and Cancel send for a message waiting in Scheduled. Each loads the copy first, so
  * a failed load leaves the message scheduled. Edit opens the copy in Write with its time and leaves
- * the send waiting: only Send there replaces it, so leaving Write drops the changes.
+ * the send waiting: only Send there replaces it, so leaving Write drops the changes. Every new send
+ * of the copy keeps its wait for a reply.
  */
 @Composable
 internal fun rememberScheduledActions(
@@ -42,6 +44,7 @@ internal fun rememberScheduledActions(
                             ComposeRequest.New(draft.accountId),
                             sendAt = held.at.toLocalDateTime(TimeZone.currentSystemDefault()),
                             held = held.message,
+                            replyWait = states.compose.replyWait(held),
                         ),
                     )
                 }
@@ -65,7 +68,7 @@ private fun MailStates.sendNow(
         val sent = compose.savedDraft(message, whole = true)
         val (held, draft) = waiting(message, retry = { sendNow(message, open) }) ?: return@launch
         if (sent == null) return@launch changeFailed(retry = { sendNow(message, open) })
-        compose.scheduledChanges.sendNow(held.message, asOutgoing(sent, draft, open))
+        compose.scheduledChanges.sendNow(held.message, asOutgoing(sent, draft, compose.replyWait(held), open))
     }
 }
 
@@ -82,19 +85,23 @@ private fun MailStates.cancelSend(
         val (held, draft) = waiting(message, retry = { cancelSend(message, open) }) ?: return@launch
         if (copy == null) return@launch changeFailed(retry = { cancelSend(message, open) })
         val at = held.at.toLocalDateTime(TimeZone.currentSystemDefault())
-        compose.scheduledChanges.cancel(held.message, asOutgoing(copy, draft, open, at), at)
+        compose.scheduledChanges.cancel(held.message, asOutgoing(copy, draft, compose.replyWait(held), open, at), at)
     }
 }
 
-/** The copy [sent] as it is, which reopens as [draft], split for Write, with the time [at] it had. */
+/**
+ * The copy [sent] as it is, which waits for a reply as [replyWait] says and reopens as [draft],
+ * split for Write, with the time [at] it had.
+ */
 private fun MailStates.asOutgoing(
     sent: Draft,
     draft: Draft,
+    replyWait: ReplyWait?,
     open: suspend (ComposeRequest) -> Unit,
     at: LocalDateTime? = null,
 ) = Outgoing(
     OutgoingDraft(ready = { sent }, answered = null, sent = {}),
-    ComposeRequest.Resume(draft, ComposeRequest.New(draft.accountId), sendAt = at),
+    ComposeRequest.Resume(draft, ComposeRequest.New(draft.accountId), sendAt = at, replyWait = replyWait),
     filed = { list.refreshPages(keepReport = true) },
     open = open,
 )

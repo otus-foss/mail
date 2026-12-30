@@ -1,6 +1,5 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,13 +11,13 @@ import com.otusfoss.core.designsystem.mail.folders.components.FolderCheck
 import com.otusfoss.core.designsystem.mail.folders.components.FolderExpansion
 import com.otusfoss.core.designsystem.mail.folders.components.TreeFolder
 import com.otusfoss.core.designsystem.shared.controls.elements.Chip
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipLook
-import com.otusfoss.core.designsystem.shared.controls.elements.ChipStyle
 import com.otusfoss.core.designsystem.shared.controls.elements.Symbol
 import com.otusfoss.core.designsystem.shared.filters.components.FilterSection
 import com.otusfoss.core.designsystem.shared.folders.elements.FolderGlyph
 import com.otusfoss.core.designsystem.shared.overlays.components.ListSheet
 import com.otusfoss.core.designsystem.shared.overlays.components.SheetFootnote
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetInset
+import com.otusfoss.core.designsystem.shared.overlays.elements.sheetRowInset
 import com.otusfoss.core.designsystem.shared.rows.components.AccountGroupRow
 import com.otusfoss.core.designsystem.shared.selection.components.PickerSearch
 import com.otusfoss.core.designsystem.theme.tokens.controls.ControlTokens
@@ -48,7 +47,8 @@ import com.otusfoss.mail.feature.inbox.presentation.toggle
  * Every folder of the page's accounts as a checkable tree in a sheet, under account headers when
  * there are several. A search narrows it to matching folders with their parents' path. System
  * folders are listed unticked like the rest, and a note says they stay out until ticked. Each tick
- * changes the draft at once; Done, the scrim, or Back close the sheet.
+ * changes the draft at once, and also drops chosen folders that no longer exist, because no row can
+ * untick them. Done, the scrim, or Back close the sheet.
  */
 @Composable
 internal fun FolderPickerSheet(
@@ -60,7 +60,12 @@ internal fun FolderPickerSheet(
 ) {
     val shown = draft.withDefaultFolders(defaultFolders)
     val edit: FilterEdit = { transform ->
-        onEdit { transform(it.withDefaultFolders(defaultFolders)).withoutDefaultFolders(defaultFolders) }
+        onEdit { filters ->
+            val edited = transform(filters.withDefaultFolders(defaultFolders))
+            edited
+                .copy(folders = edited.folders.filterNot(options.gone::folder).toSet())
+                .withoutDefaultFolders(defaultFolders)
+        }
     }
     var query by remember { mutableStateOf("") }
     var collapsed by remember { mutableStateOf(emptySet<FolderKey>()) }
@@ -80,7 +85,7 @@ internal fun FolderPickerSheet(
             if (options.accounts.size > 1) {
                 AccountGroupRow(account.name, account.avatar, open, { shown ->
                     foldedAccounts = if (shown) foldedAccounts - account.id else foldedAccounts + account.id
-                })
+                }, Modifier.sheetRowInset())
             }
             if (open) {
                 FolderRows(account, query, collapsed, shown, options, edit) { key, fold ->
@@ -97,14 +102,13 @@ private fun AlsoIncludeBins(
     draft: InboxFilters,
     onEdit: FilterEdit,
 ) {
-    FilterSection("Also include", Modifier.padding(horizontal = FilterTokens.bodyInset)) {
+    FilterSection("Also include", Modifier.sheetInset()) {
         BIN_ROLES.forEach { role ->
             val on = role in draft.includedBins
             Chip(
                 role.title,
                 { onEdit { it.withBin(role, !on) } },
                 selected = on,
-                style = ChipStyle(look = ChipLook.Raised),
             ) {
                 Symbol(role.symbol, size = ControlTokens.chipIconSize)
             }
@@ -142,7 +146,7 @@ private fun FolderRows(
                 } else {
                     null
                 },
-        ) { FolderGlyph(folder.color, icon = folder.icon, size = ControlTokens.chipIconSize) }
+        ) { FolderGlyph(folder.color, icon = folder.icon, size = FilterTokens.valueIconSize) }
     }
 }
 
@@ -158,6 +162,5 @@ private fun OnlyThisFolder(
         "Only this folder",
         { onEdit { it.includeSubfolders(folder, include = only) } },
         selected = only,
-        style = ChipStyle(look = ChipLook.Raised),
     )
 }

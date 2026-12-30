@@ -1,6 +1,7 @@
 package com.otusfoss.mail.core.messages.domain
 
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import kotlin.time.Instant
 
 /**
  * A JMAP thread as one list row. [members] are its emails in the shown mailboxes, the row email
@@ -25,20 +26,25 @@ data class MailConversation(
      * once (an email outside Sent). Only such threads count as conversations; Sent alone does not.
      */
     val exchanged: Boolean = false,
-    /** Who wrote [last] and to whom, read against the login's own addresses. */
+    /** Who wrote the newest email a person wrote and to whom, read against the login's own addresses. */
     val reply: ReplyState = ReplyState(),
     /** Whether any counted email carries a calendar invitation, which the row marks apart from files. */
     val invite: Boolean = false,
     /** Verified shipment emails grouped locally across separate server threads, newest first. */
     val shipmentPages: List<MailMessage> = emptyList(),
+    /**
+     * Every email of the thread the row knows, in any folder, newest first. A date is picked from
+     * these, so a row and its open mail name the same one. Actions use [members] instead.
+     */
+    val emails: List<FiledEmail> = emptyList(),
 ) {
-    /** The user wrote the newest email, so the thread waits for someone else. */
+    /** The user wrote the newest email a person wrote, so the thread waits for someone else. */
     val awaitingReply: Boolean
         get() = reply.lastFromMe
 
     /**
-     * Someone else wrote the newest email, the user took part in the thread or is in that email's
-     * To field, and it is not a newsletter.
+     * Someone else wrote the newest email a person wrote, the user took part in the thread or is in
+     * that email's To field, and it is not a newsletter.
      */
     val needsMyReply: Boolean
         get() = !reply.lastFromMe && (reply.participated || reply.lastToMe) && !reply.lastIsList
@@ -46,14 +52,25 @@ data class MailConversation(
 
 /**
  * The reply facts of one thread: whether the user wrote its newest email ([lastFromMe]), wrote any
- * of it ([participated]), is directly in the newest email's To field ([lastToMe]), and whether
- * the newest email came from a mailing list or newsletter ([lastIsList]).
+ * of it ([participated]), and is directly in the newest email's To field ([lastToMe]). These three
+ * pass over automatic mail, such as an out-of-office note, which answers nothing and waits for no
+ * answer. [lastIsList] says whether the very newest email came from a mailing list or newsletter.
  */
 data class ReplyState(
     val lastFromMe: Boolean = false,
     val participated: Boolean = false,
     val lastToMe: Boolean = false,
     val lastIsList: Boolean = false,
+)
+
+/**
+ * Where one email of a thread is filed, and when it arrived: the moment, since the clock time shows
+ * one hour twice when it is set back. Null for supplied messages.
+ */
+data class FiledEmail(
+    val emailId: String,
+    val mailboxIds: Set<String>,
+    val arrived: Instant?,
 )
 
 /** Who sent one email of a thread, to whom, and when. */

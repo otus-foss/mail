@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performTextInput
 import com.otusfoss.mail.app.App
 import com.otusfoss.mail.core.settings.presentation.MailBehaviorState
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,19 +46,19 @@ class NewFolderSheetTest {
         compose.onNodeWithText("Sort into Travel").assertExists()
         compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("grace")
         compose.onNode(hasText("grace@example.org") and isSelectable()).performClick()
-        compose.onNodeWithContentDescription("Add").performClick()
-        compose.waitForText("grace@example.org")
+        compose.onNodeWithText("Add").performClick()
+        compose.waitForText("From grace@example.org")
 
         // No folder has a color yet, so the first one is preselected.
         compose.onNodeWithText("Red").performClick()
         compose.onNodeWithText("Blue").performClick()
-        compose.onNodeWithContentDescription("Done").performClick()
-        compose.waitForNoNode(hasContentDescription("Done"))
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForNoNode(hasText("Done"))
         compose.onNodeWithText("Blue").assertExists()
 
-        compose.onNodeWithContentDescription("Create").performClick()
+        compose.onNodeWithText("Create").performClick()
         compose.waitForCall(server, "SieveScript/set")
-        assertTrue(server.script.orEmpty(), "grace@example.org" in server.script.orEmpty())
+        compose.waitFor { "grace@example.org" in server.script.orEmpty() }
         assertEquals(listOf("Blue"), colors.read().values.toList())
     }
 }
