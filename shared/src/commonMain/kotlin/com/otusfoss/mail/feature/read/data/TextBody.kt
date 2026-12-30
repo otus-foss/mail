@@ -16,6 +16,7 @@ import com.otusfoss.mail.core.tracking.domain.Parcel
 import com.otusfoss.mail.core.tracking.domain.findShipment
 import com.otusfoss.mail.core.tracking.domain.knownShipper
 import com.otusfoss.mail.core.tracking.domain.trackingButton
+import com.otusfoss.mail.feature.read.domain.GAP_NOTE
 
 /**
  * The open message's text and HTML bodies. The text loses hidden characters, and an HTML-only body
@@ -76,6 +77,4 @@ private fun MutableList<Parcel>.readTrackingButton(
     add(parcel)
 }
 
-/** Marks where a cut-off part stops when more of the body follows it. */
-private const val GAP_NOTE = "[Part of the message is missing here.]"
 private const val MAX_TRACKING_PARTS = 16

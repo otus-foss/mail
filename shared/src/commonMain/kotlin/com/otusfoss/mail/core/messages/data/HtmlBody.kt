@@ -12,7 +12,7 @@ import com.otusfoss.mail.core.text.escapeHtml
 internal fun EmailObject.toMessageHtml(): MessageHtml? {
     val html = htmlDocument() ?: return null
     val truncated = htmlBody.orEmpty().any { part -> part.partId?.let(bodyValues::get)?.isTruncated == true }
-    return MessageHtml(html, REMOTE_RESOURCE.containsMatchIn(html), truncated)
+    return MessageHtml(html, REMOTE_RESOURCE.containsMatchIn(html), truncated, MessageTextReader)
 }
 
 /**

@@ -22,8 +22,9 @@ import com.otusfoss.mail.core.text.tagEnd
 internal fun String.htmlToText(
     onLink: ((address: String, label: String) -> Unit)? = null,
     markCells: Boolean = false,
+    offsets: HtmlOffsets? = null,
 ): String {
-    val text = PlainText(onLink, if (markCells) CellMarks() else null)
+    val text = PlainText(onLink, if (markCells) CellMarks() else null, offsets)
     val elements = ElementEnds(this)
     var index = 0
     while (index < length) {
@@ -87,7 +88,7 @@ private fun String.reference(
     text: PlainText,
 ): Int {
     val (decoded, end) = referenceAt(start) ?: ("&" to start + 1)
-    decoded.forEach(text::append)
+    decoded.forEach { text.append(it, start, end) }
     return end
 }
 
@@ -98,6 +99,7 @@ private fun String.reference(
 private class PlainText(
     private val onLink: ((String, String) -> Unit)?,
     private val cells: CellMarks?,
+    private val offsets: HtmlOffsets?,
 ) {
     private val text = StringBuilder()
     private var space = false
@@ -110,6 +112,7 @@ private class PlainText(
         closing: Boolean,
         attributes: String,
     ) {
+        offsets?.tag(name, closing, attributes)
         if (name in ROW_EDGES) cells?.endRow(text, onItsLine = breaks == 0, tableEdge = name == "table")
         if (name in CELLS && !closing) cells?.open(attributes)
         when (name) {
@@ -137,12 +140,17 @@ private class PlainText(
         }
     }
 
-    fun append(char: Char) {
+    fun append(
+        char: Char,
+        start: Int,
+        end: Int,
+    ) {
         if (char.isWhitespace()) {
             space()
         } else {
             val marked = cells?.beforeText(text, onItsLine = breaks == 0) == true
             if (space && !marked) text.append(' ')
+            offsets?.record(text.length, start, end)
             text.append(char)
             space = false
             breaks = 0
@@ -153,7 +161,7 @@ private class PlainText(
         char: Char,
         index: Int,
     ): Int {
-        append(char)
+        append(char, index, index + 1)
         return index + 1
     }
 
