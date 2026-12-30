@@ -20,7 +20,7 @@ build adds `REQUEST_INSTALL_PACKAGES` for its updater.
 | Remote content in a message | Opening a message that may load it, with Load images through › Directly | Contacts only | Load images › Never |
 | Message images, through the image relay | New mail syncing, never opening it, with a relay chosen | Off | Load images through › Directly, or Load images › Never |
 | The Otus relay, `relay.otusfoss.com` | Image tunnels from the background prefetch or a tap on Load images; Privacy Pass tokens at random times | Off | Load images through › not Otus relay |
-| The user's own relay | Image tunnels from the background prefetch or a tap on Load images; Test connection on a tap | Off | Load images through › not My own relay |
+| The user's own relay | Image tunnels from the background prefetch or a tap on Load images; Test connection on a tap | Off | Load images through › not My own relay (Selfhosted) |
 | Sender websites | Inbox avatars | Off | Website icons switch |
 | Contact card photo hosts | Avatars of contacts with linked photos | Off | Website icons switch |
 | `icons.duckduckgo.com` | Inbox avatars with that source | Off | Icons from, or Website icons |
@@ -214,8 +214,8 @@ direct route builds no relay client and contacts no relay. Source:
 [`PrivacyPassTokens.kt`](../shared/src/commonMain/kotlin/com/otusfoss/mail/core/relay/data/privacypass/PrivacyPassTokens.kt).
 
 - **Host:** `relay.otusfoss.com` on port 443 with **Otus relay**, or the address saved under
-  **My own relay**. Every connection is new TLS to the relay, its certificate checked against the
-  system's roots, without session resumption.
+  **My own relay (Selfhosted)**. Every connection is new TLS to the relay, its certificate checked
+  against the system's roots, without session resumption.
 - **Tunnels, from the background prefetch:** for each image host connection a scheduled fetch,
   or the **Load images** action in this mode, opens, the app sends `CONNECT host:443` with only `Host` and
   `Proxy-Authorization`: one Privacy Pass token for the Otus relay, the saved token as `Bearer` for

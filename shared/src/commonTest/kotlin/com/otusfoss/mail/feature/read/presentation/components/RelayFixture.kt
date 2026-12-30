@@ -101,7 +101,6 @@ internal class RelayFixture {
             edits = null,
             person = null,
             files = ReadFiles(downloads = null, saved = null, printer = null),
-            categories = null,
             sender = ReadSender(blocks = null),
         ),
         ReadEffects(toasts, launch = { work += it }, CopiedCodes()),

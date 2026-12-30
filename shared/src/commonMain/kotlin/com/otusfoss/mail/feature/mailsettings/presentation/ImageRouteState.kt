@@ -34,6 +34,9 @@ class ImageRouteState(
 ) {
     val route: ImageRoute get() = behavior.behavior.read.imageRoute
 
+    /** Load images: for which senders they load at all. */
+    val rule: RemoteImages get() = behavior.behavior.read.remoteImages
+
     /** The own relay being typed, while its sheet is open. */
     var form: OwnRelayForm? by mutableStateOf(null)
         private set
@@ -154,7 +157,7 @@ class ImageRouteState(
 
     /** The offer follows only a move from the direct route to a relay, while images load for fewer than everyone. */
     private fun offersAlwaysFor(next: ImageRoute): Boolean =
-        route == ImageRoute.Direct && next.usesRelay && behavior.behavior.read.remoteImages != RemoteImages.Always
+        route == ImageRoute.Direct && next.usesRelay && rule != RemoteImages.Always
 }
 
 private fun RelayTokenStore.holdsTokenOf(route: ImageRoute): Boolean =
