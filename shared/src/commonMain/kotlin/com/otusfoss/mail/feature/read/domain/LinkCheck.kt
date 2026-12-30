@@ -12,11 +12,13 @@ data class ShownAddress(
 
 /**
  * Where a link goes: the address it [opens], and, only when the link's text names another site, the
- * one the text [claims].
+ * one the text [claims]. [hidesSite] says whether the address puts a user part, which can pose as
+ * the site, before the host.
  */
 data class LinkReport(
     val opens: ShownAddress,
     val claims: ShownAddress? = null,
+    val hidesSite: Boolean = false,
 )
 
 /**
@@ -40,10 +42,11 @@ class LinkCheck(
     ): LinkReport {
         val opened = webAddress(url)
         val opens = opened?.shown() ?: ShownAddress(url, site = null)
-        val claimed = shownAddress(text, site) ?: return LinkReport(opens)
+        val hidesSite = opened?.hasUser == true
+        val claimed = shownAddress(text, site) ?: return LinkReport(opens, hidesSite = hidesSite)
         val claimedSite = siteOf(claimed.host)
         val honest = claimedSite == opened?.let { siteOf(it.host) } || isOwnSite(sender, claimedSite)
-        return LinkReport(opens, claimed.shown().takeUnless { honest })
+        return LinkReport(opens, claimed.shown().takeUnless { honest }, hidesSite)
     }
 
     private suspend fun isOwnSite(

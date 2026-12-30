@@ -76,7 +76,8 @@ than the link opens, a tap or a hold shows "This link opens another site" with b
   no sender's own site (`SHARED_MAIL_PROVIDERS`). Holding such a link still shows the address it
   opens.
 - A web link that the message's markup hides from `HtmlView`, so its text is unknown, shows the
-  **Link** sheet on a tap too.
+  **Link** sheet on a tap too. So does a link whose address has a user part, such as
+  `https://companya.example@evil.example/`, because that part can pose as the site.
 
 Email and phone links open at once. The check does not see text that a style sheet hides, letters of
 other scripts that look like Latin ones, or text that the markup shows in reverse.
