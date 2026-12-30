@@ -19,7 +19,7 @@ import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -32,7 +32,8 @@ import kotlin.time.Instant
  * Marks and moves as `Email/set` patches (RFC 8621, section 4.6) that wait for the server, kept in
  * [store] by login and email, so a change made offline or just before the app closed still
  * arrives. A change shows in [cache] at once. A later patch of an email merges into the one
- * waiting. The patches only set or remove keys, so sending one twice changes nothing more. [wake]
+ * waiting. The patches only set or remove keys, so sending one twice changes nothing more. The
+ * changes that arrive while the login is busy are saved at once and go out together next. [wake]
  * asks the platform to try again once the network is back. [store] is read and written on [io].
  * Without a store, changes last as long as the process. [sent] hears the changes the server took,
  * by Email id, and [refused] those it will never take.
@@ -40,10 +41,10 @@ import kotlin.time.Instant
 class EmailChangeQueue(
     private val connections: JmapConnections,
     private val cache: MailCache,
-    private val store: DeviceStore<String, Map<String, JsonObject>>?,
+    store: DeviceStore<String, Map<String, JsonObject>>?,
     private val wake: (Instant) -> Unit = {},
     private val now: () -> Instant = { Clock.System.now() },
-    private val io: CoroutineContext = Dispatchers.IO,
+    io: CoroutineContext = Dispatchers.IO,
     private val sent: suspend (loginId: String, patches: Map<String, JsonObject>) -> Unit = { _, _ -> },
     private val refused: suspend (loginId: String, patches: Map<String, JsonObject>) -> Unit = { _, _ -> },
 ) : LoginLifecycle {
@@ -53,9 +54,7 @@ class EmailChangeQueue(
     // Tracks syncs over an empty cache. Listed before this queue, it lets a removal end them instead of waiting.
     internal val syncs = AccountMailCache(InMemoryMailCache())
 
-    // Every login's changes share one store value, so its read and rewrite happen one at a time.
-    private val storeLock = Mutex()
-    private var memory = emptyMap<String, Map<String, JsonObject>>()
+    private val changes = WaitingChanges(store, io)
     private val tries = mutableMapOf<String, QueueTries>()
 
     /**
@@ -63,6 +62,10 @@ class EmailChangeQueue(
      * the emails whose change the server made or that wait for it, which show in the cache at
      * once; the server refused the others. A draft waiting on the device has no Email on the
      * server, and its id is not a valid JMAP id, so its change is never queued and counts as refused.
+     *
+     * [patches] are saved before this waits for the login, so a caller that stops waiting, or an
+     * app that closes, leaves them to the next send. Whoever gets the login first sends for all that
+     * wait. Two changes of one email still go one after the other, so each caller hears its own answer.
      */
     internal suspend fun update(
         loginId: String,
@@ -70,13 +73,10 @@ class EmailChangeQueue(
     ): Set<String> {
         val sendable = patches.filterKeys { !isDeviceDraftId(it) }
         if (sendable.isEmpty()) return emptySet()
+        val round = changes.add(loginId, sendable)
         return locks.of(loginId).withLock {
-            tries[loginId]?.reset(sendable.keys)
-            write(loginId, pending(loginId).merged(sendable))
-            val refused = send(loginId).refused
-            val shown = sendable.keys - refused
-            cache.show(loginId, sendable.filterKeys { it in shown })
-            shown
+            while (round.refused == null) send(loginId)
+            sendable.keys - round.refused.orEmpty()
         }
     }
 
@@ -90,97 +90,104 @@ class EmailChangeQueue(
         sync: suspend () -> T,
     ): T =
         locks.of(loginId).withLock {
-            send(loginId)
+            sendAll(loginId)
             val result = syncs.inAccount(loginId) { sync() }
-            cache.show(loginId, pending(loginId))
+            cache.show(loginId, changes.of(loginId))
             result
         }
 
     /**
      * Sends [loginId]'s waiting changes, then runs [remove] only once none wait, so deleting for
      * good reads the folders as the user left them. Null when some still wait, such as offline or
-     * after a server error.
+     * after a server error. Changes made during that send wait for [remove] to end.
      */
     internal suspend fun <T> afterSending(
         loginId: String,
         remove: suspend () -> T,
     ): T? =
         locks.of(loginId).withLock {
-            send(loginId)
-            if (pending(loginId).isEmpty()) remove() else null
+            if (sendAll(loginId).left.isEmpty()) remove() else null
         }
 
     /** Sends every login's waiting changes. True when some still wait for the network or server. */
     suspend fun flushAll(): Boolean =
-        saved().keys.fold(false) { retry, loginId ->
-            locks.of(loginId).withLock { send(loginId).retry } || retry
+        changes.logins().fold(false) { retry, loginId ->
+            locks.of(loginId).withLock { sendAll(loginId).retry } || retry
         }
 
-    private suspend fun pending(loginId: String): Map<String, JsonObject> = saved()[loginId].orEmpty()
-
-    /** Lets a send under way finish while the login can still sign in. A removal that stops loses nothing. */
-    override suspend fun removing(loginId: String): Unit = locks.of(loginId).withLock {}
+    /**
+     * Lets a send under way finish, and sends what was just made, while the login can still sign in.
+     * A removal that stops loses nothing.
+     */
+    override suspend fun removing(loginId: String) {
+        locks.of(loginId).withLock {
+            if (changes.unanswered(loginId) > 0) sendAll(loginId)
+        }
+    }
 
     /** Drops [loginId]'s changes, which must not wait for the account to be added again. */
     override suspend fun removed(loginId: String) {
         locks.of(loginId).withLock {
             tries.remove(loginId)
-            write(loginId, emptyMap())
+            changes.drop(loginId)
         }
+    }
+
+    /** Sends every change [loginId] has waiting now, round by round, and returns how the last send ended. */
+    private suspend fun sendAll(loginId: String): SendResult {
+        repeat(changes.unanswered(loginId) - 1) { send(loginId) }
+        return send(loginId)
     }
 
     /**
-     * Sends waiting changes batch by batch and drops each one the server answered. A batch that
-     * fails as a whole is tried one change at a time so one failing email does not block the rest.
-     * Refused emails and emails that fail unclearly too many times leave the queue and the cache.
+     * Sends [loginId]'s oldest round with what waited before it, and drops each change the server
+     * answered. Refused emails and emails that fail unclearly too many times leave the queue and the
+     * cache. A caller that stops waiting ends the request, but not the bookkeeping after its answer,
+     * which others wait for too.
      */
     private suspend fun send(loginId: String): SendResult {
-        val waiting = pending(loginId)
-        if (waiting.isEmpty()) return SendResult(emptySet(), retry = false)
-        return when (val target = connections.accountFor(loginId)) {
+        val taken = changes.take(loginId)
+        tries[loginId]?.reset(taken.fresh.keys)
+        val result = if (taken.waiting.isEmpty()) SendResult() else deliver(loginId, taken.waiting)
+        withContext(NonCancellable) { settle(loginId, taken, result) }
+        return result
+    }
+
+    private suspend fun deliver(
+        loginId: String,
+        waiting: Map<String, JsonObject>,
+    ): SendResult =
+        when (val target = connections.accountFor(loginId)) {
             is QueueAccount.Ready -> {
-                val loginTries = tries.getOrPut(loginId) { QueueTries() }
-                val run = sendBatches(target.account, waiting, loginTries)
-                if (run.left.isEmpty()) tries.remove(loginId) else loginTries.keep(run.left.keys)
-                write(loginId, run.left)
-                val shouldRetry = run.left.isNotEmpty() && run.retry
-                if (shouldRetry) wake(if (run.limited) now() + RATE_LIMIT_WAIT else now())
-                if (run.refused.isNotEmpty()) {
-                    cache.forgetEmails(loginId, run.refused)
-                    refused(loginId, waiting.filterKeys { it in run.refused })
-                }
-                val taken = waiting - run.left.keys - run.refused
-                if (taken.isNotEmpty()) sent(loginId, taken)
-                SendResult(run.refused, retry = shouldRetry)
+                val run = sendBatches(target.account, waiting, tries.getOrPut(loginId) { QueueTries() })
+                SendResult(run.left, run.refused, retry = run.left.isNotEmpty() && run.retry, limited = run.limited)
             }
 
             QueueAccount.Drop -> {
-                tries.remove(loginId)
-                write(loginId, emptyMap())
-                cache.forgetEmails(loginId, waiting.keys)
-                refused(loginId, waiting)
-                SendResult(waiting.keys, retry = false)
+                SendResult(refused = waiting.keys)
             }
 
             is QueueAccount.Wait -> {
-                if (target.retry) wake(now())
-                SendResult(emptySet(), retry = target.retry)
+                SendResult(left = waiting, retry = target.retry)
             }
         }
-    }
 
-    private suspend fun saved(): Map<String, Map<String, JsonObject>> =
-        store?.let { withContext(io) { it.read() } } ?: memory
-
-    private suspend fun write(
+    private suspend fun settle(
         loginId: String,
-        changes: Map<String, JsonObject>,
+        taken: TakenChanges,
+        result: SendResult,
     ) {
-        storeLock.withLock {
-            val all = saved() - loginId + if (changes.isEmpty()) emptyMap() else mapOf(loginId to changes)
-            memory = all
-            store?.let { saving -> withContext(io) { saving.write(all) } }
+        if (result.left.isEmpty()) tries.remove(loginId) else tries[loginId]?.keep(result.left.keys)
+        changes.settle(loginId, taken, result.left, result.refused)
+        if (result.retry) wake(if (result.limited) now() + RATE_LIMIT_WAIT else now())
+        if (result.refused.isNotEmpty()) {
+            cache.forgetEmails(loginId, result.refused)
+            refused(loginId, taken.waiting.filterKeys { it in result.refused })
         }
+        val accepted = taken.waiting - result.left.keys - result.refused
+        if (accepted.isNotEmpty()) sent(loginId, accepted)
+        val shown = taken.fresh - result.refused
+        if (shown.isNotEmpty()) cache.show(loginId, shown)
     }
 }
 
@@ -208,9 +215,12 @@ private suspend fun JmapConnections.accountFor(loginId: String): QueueAccount =
         QueueAccount.Wait(retry = false)
     }
 
+/** What a send [left] waiting and what the server [refused]; it took the rest. */
 private class SendResult(
-    val refused: Set<String>,
-    val retry: Boolean,
+    val left: Map<String, JsonObject> = emptyMap(),
+    val refused: Set<String> = emptySet(),
+    val retry: Boolean = false,
+    val limited: Boolean = false,
 )
 
 private val QueueFailure.retries: Boolean
