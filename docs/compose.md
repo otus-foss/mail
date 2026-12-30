@@ -39,7 +39,8 @@ the account's Drafts folder and sends them through JMAP `EmailSubmission/set`.
   [Scheduled folder](#scheduled-folder)) never saves.
 - **Reply all** also adds the original's To recipients to To and its Cc recipients to Cc. It
   leaves out the account's sign-in address and the sending addresses from `Identity/get`, and the
-  addresses the mail [reached you by](#aliases-and-forwards), and lists each address once. A reply to mail the account sent goes to that mail's recipients. A
+  addresses the mail [reached you by](#aliases-and-forwards), and lists each address once. A reply
+  to mail the account sent goes to that mail's recipients. A
   draft opened before the sending addresses are known is addressed again once they are, unless the
   recipients changed.
 - **Forward** gets "Fwd: " unless the subject already starts with "Fwd:" or "Fw:". The quote
@@ -86,14 +87,24 @@ that say so, and only the topmost of each counts, which your server wrote.
   or Cc, and Reply all leaves it out.
 - `X-Original-To` is the address the sender wrote before your server expanded it. It can pick the
   From address, but it stays on Reply all, since it can be a list.
-- `X-SimpleLogin-Envelope-To` on a `X-SimpleLogin-Type: Forward` mail is the alias SimpleLogin
-  keeps in To. Reply all leaves it out, so the reply goes to the reverse alias alone, and it never
-  sends the reply, since SimpleLogin accepts one from your mailbox only. A sender can write these
-  headers, so they count only when your server passed DMARC for a From address on `simplelogin.co`
-  or on the alias's domain. A forward keeps its reply even when it has `List-Unsubscribe`, which
-  SimpleLogin can add to every mail.
+- A forwarding alias is one of another service's, such as SimpleLogin, addy.io or DuckDuckGo,
+  which sends the mail on with a reverse alias as the sender and keeps the alias in To. Reply all
+  leaves the alias out, so the reply goes to the reverse alias alone, and the alias never sends
+  it, since the service accepts a reply from your mailbox only. A forward keeps its reply even when
+  it has `List-Unsubscribe`, which a service can add to every mail.
 
-A self-hosted SimpleLogin that puts reverse aliases on another domain is not recognized.
+A forwarding alias is recognized in two ways, and only when your server passed DMARC for the
+sender's domain, since any sender can write either:
+
+- The reverse alias in From or Reply-To spells an address in To or Cc on the sender's domain,
+  as `shop+ann=example.com@alias.example` (addy.io) or `ann_at_example.com_shop@duck.com`
+  (DuckDuckGo) do.
+- `X-SimpleLogin-Envelope-To` on a `X-SimpleLogin-Type: Forward` mail names it, for a sender on
+  `simplelogin.co` or on the alias's own domain.
+
+A service that does neither is not recognized, nor is a self-hosted SimpleLogin that puts reverse
+aliases on a third domain. A service that puts your mailbox in To, as Firefox Relay does, needs no
+recognition.
 
 An identity can carry a Bcc (RFC 8621, section 6). A new message, reply, reply all, follow-up, or
 forward starts with it in the Bcc line, which is open so it shows before Send. Another From address

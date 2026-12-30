@@ -72,6 +72,51 @@ class ForwardedReplyTest {
     }
 
     @Test
+    fun aReverseAliasThatSpellsTheAliasAheadOfTheSenderNeedsNoHeader() {
+        val reverse = "shop+ann=example.com@alias.example"
+        val other = "shop+bo=example.com@alias.example"
+        val mail =
+            email(reverse, alias) {
+                addresses("to", alias, other)
+                delivery("header:Delivered-To:asAddresses:all", mailbox)
+            }
+        assertEquals(listOf(reverse, other), mail.replyTo(all = true))
+        assertEquals(mailbox, mail.sendsFrom(signIn, alias, mailbox))
+    }
+
+    @Test
+    fun aReverseAliasThatSpellsTheAliasAfterTheSenderNeedsNoHeader() {
+        val reverse = "ann_at_example.com_shop@alias.example"
+        assertEquals(listOf(reverse), email(reverse, alias) {}.replyTo(all = true))
+    }
+
+    @Test
+    fun aReverseAliasInReplyToSpellsTheAliasToo() {
+        val reverse = "shop+ann=example.com@alias.example"
+        val mail = email(alias, alias) { addresses("replyTo", reverse) }
+        assertEquals(listOf(reverse), mail.replyTo(all = true))
+    }
+
+    @Test
+    fun aSenderCannotSpellAnAliasOnAnotherDomain() {
+        val from = "shop+ann=example.com@evil.example"
+        assertEquals(listOf(from, alias), email(from, alias) {}.replyTo(all = true))
+    }
+
+    @Test
+    fun aSpelledAliasOnMailTheServerDidNotCheckStaysARecipient() {
+        val from = "shop+ann=example.com@alias.example"
+        val mail = email(from, alias, checkedBy = "mx.elsewhere.example") {}
+        assertEquals(listOf(from, alias), mail.replyTo(all = true))
+    }
+
+    @Test
+    fun aPlusTagThatSpellsNobodyLeavesTheAddressAlone() {
+        val from = "shop+news@alias.example"
+        assertEquals(listOf(from, alias), email(from, alias) {}.replyTo(all = true))
+    }
+
+    @Test
     fun aListNamedByXOriginalToStaysOnReplyAll() {
         val list = "team@example.org"
         val mail =

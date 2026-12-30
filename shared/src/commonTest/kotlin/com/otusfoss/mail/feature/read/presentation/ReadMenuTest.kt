@@ -105,7 +105,7 @@ class ReadMenuTest {
     }
 
     @Test
-    fun aNewsletterThroughASimpleLoginAliasKeepsItsReply() {
+    fun aNewsletterThroughAForwardingAliasKeepsItsReply() {
         val alias = Delivery(alias = "shop@alias.example")
         val menu = readMenu(ReadPage(message().copy(delivery = alias), own, newsletter = true))
         assertEquals(setOf(MailAction.ReplyAll), menu.withheld)

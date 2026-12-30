@@ -122,7 +122,7 @@ sealed interface ReadMenuEntry {
 /**
  * The ⋯ menu for [page]: what acts on its message, then its sender, then the whole conversation.
  * A single message moves from its own section and has no conversation section. A newsletter to the
- * user alone offers no reply, unless it came through a SimpleLogin alias, but mail from a
+ * user alone offers no reply, unless it came through a forwarding alias, but mail from a
  * discussion list does, since the big button there
  * answers everyone. The user's own message has no reply or sender section. Always show images
  * appears only while images are blocked, under a newsletter's sender, else with the message. The
@@ -200,7 +200,7 @@ private val ReadPage.peopleEntry: ReadMenuEntry.People?
 private val ReadPage.repliable: Boolean
     get() = !fromUser && !(unanswerable && message.replyAction(own) == MailAction.Reply)
 
-/** SimpleLogin can add `List-Unsubscribe` to every forward, so a forward through an alias keeps its reply. */
+/** A forwarding service can add `List-Unsubscribe` to every mail, so a forward through an alias keeps its reply. */
 private val ReadPage.unanswerable: Boolean
     get() = newsletter && message.delivery.alias.isEmpty()
 

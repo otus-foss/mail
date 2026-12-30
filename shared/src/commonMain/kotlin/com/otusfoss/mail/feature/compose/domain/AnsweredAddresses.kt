@@ -15,7 +15,7 @@ internal fun ComposeRequest.addressedTo(): List<MailSender> =
         is ComposeRequest.Resume -> from.addressedTo()
     }
 
-/** Without a SimpleLogin alias: SimpleLogin refuses a reply sent from it, and takes one from the mailbox. */
+/** Without a forwarding alias: its service refuses a reply sent from it, and takes one from the mailbox. */
 private fun OriginalMessage.addressedTo(): List<MailSender> =
     (to + cc).filterNot { EmailAddressKey(it.address) == EmailAddressKey(delivery.alias) }
 

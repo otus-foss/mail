@@ -5,8 +5,8 @@ import com.otusfoss.mail.core.mail.EmailAddressKey
 /**
  * How mail reached the user, besides what its To and Cc say. [mailbox] is the user's address their
  * server delivered it to (`Delivered-To`), and [originalTo] the one the sender wrote before the
- * server expanded it (`X-Original-To`), which can be a list. [alias] is the one a SimpleLogin
- * forward came in on. Each is empty when the mail does not say.
+ * server expanded it (`X-Original-To`), which can be a list. [alias] is the one a forwarding
+ * service took it in on. Each is empty when the mail does not say.
  */
 data class Delivery(
     val mailbox: String = "",
