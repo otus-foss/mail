@@ -7,7 +7,7 @@ import com.otusfoss.mail.feature.inbox.domain.InboxSearch
 import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 
 /**
- * Search filters while searching, the category pills and the user's pills otherwise. A shown folder
+ * Search filters while searching, the user's pills otherwise. A shown folder
  * pill stays first in search, in place of the inbox choice: the search covers that pill's folders.
  */
 @Composable
@@ -33,7 +33,7 @@ internal fun ContextPanelScope.InboxPanelChips(
                 }
             }
         } else {
-            InboxRowPills(context.pills, look.filters, shown?.pill, actions.onFolder, look.unreadCount, look.categories)
+            InboxRowPills(context, look.filters, actions.onFolder, look.unreadCount)
         }
     }
 }

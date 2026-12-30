@@ -25,8 +25,7 @@ import com.otusfoss.mail.feature.sidebar.presentation.sidebarMailboxes
  * A list of [feed]'s mail on [page], the Inbox and every folder page alike: [base] names the list
  * and says what its search starts from, and every page gets the same Read view, filters, quick
  * view, and scope switcher. It opens the row that [MailRequests.row] asks this page for, such as a
- * tapped notification's. Only a page whose [base] has categories sorts its mail into pills and
- * offers them in the Read view.
+ * tapped notification's.
  */
 @Composable
 internal fun ListPage(
@@ -42,7 +41,7 @@ internal fun ListPage(
     val messageActions = rememberMessageActions(states, feed, navigation)
     val mailboxSearch = mailboxSearch(states, base, feed)
     val searchFolders = rememberSearchFolders(base, feed, states)
-    val read = rememberReadContext(states, feed, navigation, page, rowLook.own, base.categories != null)
+    val read = rememberReadContext(states, feed, navigation, page, rowLook.own)
     InboxScreen(
         labeled,
         LocalDateFormatter.current,
@@ -75,10 +74,9 @@ internal fun ListPage(
                     states.requests.row
                         ?.takeIf { it.page == page }
                         ?.opening,
-                categories = base.categories,
                 searchPrompt = base.searchPrompt,
                 searchFolders = searchFolders,
-                views = viewActions(page, states, navigation),
+                views = rememberViewActions(page, base.pills, states, navigation),
                 navigationLabel = if (page.parent != null) "Back" else "Open navigation",
                 strips = if (page == MailPage.Inbox) outOfOfficeStrips(states) else emptyList(),
             ),

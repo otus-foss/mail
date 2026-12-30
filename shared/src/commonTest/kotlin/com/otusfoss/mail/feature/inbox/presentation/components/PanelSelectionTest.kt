@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 class PanelSelectionTest {
     private val invoice = feedMessage("invoice")
     private val lunch = feedMessage("lunch")
-    private val listed = ListedMail(listOf(invoice, lunch), InboxFilters(), category = null)
+    private val listed = ListedMail(listOf(invoice, lunch), InboxFilters())
     private var picked = emptyList<MailMessage>()
 
     private fun rows(selected: List<MailMessage>) =

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.ReadStatus
+import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.domain.SidebarPin
 import com.otusfoss.mail.feature.inbox.domain.InboxFilters
 import com.otusfoss.mail.feature.inbox.domain.SavedView
@@ -50,6 +51,7 @@ class SavedViewsTest {
                 .single()
         assertEquals("Catch up" to InboxFilters(status = ReadStatus.Unread), view.name to view.filters)
         assertTrue(SidebarPin.View(view.id) in scene.layout.pinned)
+        assertEquals(InboxPill.defaults(readLater = false), scene.behavior.behavior.list.pills)
     }
 
     @Test
@@ -79,7 +81,10 @@ class SavedViewsTest {
 
     @Test
     fun savingTheEditorRenamesTheViewAndChangesItsFilters() {
-        val scene = SavedViewScene(compose, SavedViewScene.unread).apply { show() }
+        val scene = SavedViewScene(compose, SavedViewScene.unread)
+        val pills = listOf(InboxPill.Filter.Unread, InboxPill.View(SavedViewScene.unread.id))
+        scene.behavior.updateList { it.copy(pills = pills) }
+        scene.show()
         scene.openEditor()
         scene.tap("Name, Unread receipts, opens page")
         compose.onNode(hasSetTextAction() and hasText("Unread receipts")).performTextReplacement("Receipts to read")
@@ -88,6 +93,8 @@ class SavedViewsTest {
         compose.onNodeWithText("Attachments").performScrollTo().performClick()
         scene.tap("Save")
         compose.onNodeWithText("Search Receipts to read").assertIsDisplayed()
+        compose.onNodeWithText("Receipts to read").assertIsDisplayed()
+        assertEquals(pills, scene.behavior.behavior.list.pills)
         compose.onNodeWithContentDescription("Open filters, 2 active").assertIsDisplayed()
         assertEquals(
             "Receipts to read",

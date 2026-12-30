@@ -3,7 +3,6 @@ package com.otusfoss.mail.feature.inbox.presentation
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.designsystem.resources.symbol_inbox
-import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.QuickFacet
@@ -21,9 +20,9 @@ import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * What a list page calls itself, by [title], [searchPrompt], and when it is empty by [emptyTitle] and
- * [emptyHint], what its search starts from and can widen to, its row of [pills], the filters it opens with, the
- * [kind] of list that decides which filters it offers, and the [categories] that sort its mail into
- * pills, null on a page that shows none. [emptyIcon] stands over [emptyTitle].
+ * [emptyHint], what its search starts from and can widen to, its row of [pills], the filters it opens
+ * with, and the [kind] of list that decides which filters it offers. [emptyIcon] stands over
+ * [emptyTitle].
  */
 data class ListBase(
     val title: String,
@@ -33,7 +32,6 @@ data class ListBase(
     val pills: InboxPills,
     val startingFilters: InboxFilters = InboxFilters(),
     val kind: ListKind = ListKind.Folder,
-    val categories: InboxCategories? = null,
     val searchPrompt: String = "Search $title",
     val emptyHint: String = NEW_MAIL_HINT,
     val emptyIcon: DrawableResource = Res.drawable.symbol_inbox,
@@ -45,14 +43,10 @@ data class ListBase(
         get() = defaultSearch.spaced.takeIf { it.query.isNotEmpty() }
 
     companion object {
-        /**
-         * The Inbox. Search starts across all non-bin mail and prompts "Search mail". Categories
-         * sort its mail while on.
-         */
+        /** The Inbox. Search starts across all non-bin mail and prompts "Search mail". */
         fun inbox(
             pills: InboxPills,
             mailboxSearch: MailboxSearch,
-            categories: InboxCategories,
         ): ListBase =
             ListBase(
                 title = MailboxRole.Inbox.title,
@@ -61,7 +55,6 @@ data class ListBase(
                 mailboxSearch = mailboxSearch,
                 pills = pills,
                 kind = ListKind.Inbox,
-                categories = categories.takeIf { it.enabled },
                 searchPrompt = SEARCH_MAIL,
             )
 
@@ -113,10 +106,18 @@ data class ListBase(
         /** The page of the saved [view], which opens on its filters and search text and returns to them. */
         fun view(
             view: SavedView,
-            pills: List<InboxPill>,
+            pills: InboxPills,
         ): ListBase =
-            folder(view.name, pills, ListKind.View, view.filters)
-                .copy(defaultSearch = view.search, homeFilters = view.filters)
+            ListBase(
+                title = view.name,
+                emptyTitle = "${view.name} is empty",
+                defaultSearch = view.search,
+                mailboxSearch = MailboxSearch(),
+                pills = pills,
+                startingFilters = view.filters,
+                homeFilters = view.filters,
+                kind = ListKind.View,
+            )
 
         private const val SEARCH_MAIL = "Search mail"
     }

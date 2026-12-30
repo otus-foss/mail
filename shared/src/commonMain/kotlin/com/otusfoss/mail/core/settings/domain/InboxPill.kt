@@ -20,6 +20,13 @@ sealed interface InboxPill {
         Conversations("conversations"),
     }
 
+    /** The name and filters live with the saved view, so edits keep its position. */
+    data class View(
+        val id: String,
+    ) : InboxPill {
+        override val storageValue = "$VIEW_PREFIX$id"
+    }
+
     sealed interface FolderPill : InboxPill
 
     /** Each account's Read later folder. */
@@ -53,6 +60,7 @@ sealed interface InboxPill {
     }
 
     companion object {
+        private const val VIEW_PREFIX = "view:"
         private const val ROLE_PREFIX = "role:"
         private const val FOLDER_PREFIX = "folder:"
 
@@ -70,6 +78,7 @@ sealed interface InboxPill {
         fun fromStorageValue(value: String): InboxPill? =
             when {
                 value == ReadLater.storageValue -> ReadLater
+                value.startsWith(VIEW_PREFIX) -> value.removePrefix(VIEW_PREFIX).takeIf { it.isNotBlank() }?.let(::View)
                 value.startsWith(ROLE_PREFIX) -> rolePill(value.removePrefix(ROLE_PREFIX))
                 value.startsWith(FOLDER_PREFIX) -> folderFrom(value)
                 else -> Filter.entries.firstOrNull { it.storageValue == value }

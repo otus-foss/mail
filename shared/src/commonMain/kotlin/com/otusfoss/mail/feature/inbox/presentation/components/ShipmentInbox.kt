@@ -4,10 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import com.otusfoss.mail.core.codes.domain.previewCode
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.tracking.domain.Shipment
-import com.otusfoss.mail.core.tracking.domain.mayHaveShipment
 import com.otusfoss.mail.feature.inbox.domain.canGroupLocally
 import com.otusfoss.mail.feature.inbox.domain.groupRepeatedCodes
 import com.otusfoss.mail.feature.inbox.domain.groupShipments
@@ -27,12 +25,10 @@ internal fun rememberShipmentInbox(
     enabled: Boolean,
 ): ShipmentInbox {
     if (!enabled) return ShipmentInbox(messages, look)
-    val rows = remember(messages) { messages.groupRepeatedCodes() }
+    val rows = remember(messages) { messages.groupRepeatedCodes { look.finding(it).code } }
     val candidates =
         remember(rows, look.junk) {
-            rows.filter {
-                it.canGroupLocally() && it.mayHaveShipment(look.junk[it.location.accountId].orEmpty())
-            }
+            rows.filter { it.canGroupLocally() && look.mayHaveShipment(it) }
         }
     val shipments =
         candidates.associate { message ->
@@ -52,7 +48,7 @@ private fun rememberShipment(
     message: MailMessage,
     look: RowLook,
 ): Shipment? {
-    val code = remember(message.subject, message.preview, message.body) { message.previewCode() }
+    val code = remember(message.subject, message.preview, message.body) { look.finding(message).code }
     if (code != null) return null
     val preview =
         remember(message.sender, message.subject, message.preview, message.body) {

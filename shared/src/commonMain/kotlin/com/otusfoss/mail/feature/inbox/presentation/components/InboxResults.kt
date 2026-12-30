@@ -16,6 +16,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.shared.panels.components.rememberPanelCollapse
 import com.otusfoss.core.designsystem.shared.rows.components.LoadMoreNearEnd
+import com.otusfoss.core.scheduling.CpuScheduler
 import com.otusfoss.mail.core.messages.presentation.components.StayAtTop
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
@@ -23,13 +24,13 @@ import com.otusfoss.mail.feature.inbox.presentation.ListFrame
 import kotlinx.coroutines.flow.drop
 
 /**
- * What an empty list pages for. Another search, filter, folder pill or category pill is a new one,
- * so its page count starts again.
+ * What an empty list pages for. Another search, filter or folder pill is a new one, so its page
+ * count starts again.
  */
 internal fun emptyListScope(
     state: InboxState,
     listed: ListedMail,
-): List<Any?> = listOf(state.matching, listed.filters, state.folderPill, listed.category)
+): List<Any?> = listOf(state.matching, listed.filters, state.folderPill)
 
 /**
  * Any notice and the matching messages, which respond to [gestures]. The list runs under the
@@ -55,6 +56,7 @@ internal fun InboxResults(
     TopForNewResults(listState, listOf(state.search, state.folderPill, filters, state.resultsShown))
     LoadMoreNearEnd(listState, status.canLoadMore, frame.onLoadMore)
     LoadMoreWhenEmpty(results.isEmpty(), emptyListScope(state, listed), status, frame.onLoadMore)
+    EaseWorkWhileScrolling(listState)
     val collapse = rememberPanelCollapse(listState)
     SideEffect { frame.collapse.source = collapse }
     Box(Modifier.fillMaxSize().nestedScroll(collapse.connection)) {
@@ -69,6 +71,11 @@ internal fun InboxResults(
         )
     }
 }
+
+/** Leaves the processor to the frames of a scroll. Work in the background goes on, one task at a time. */
+@Composable
+private fun EaseWorkWhileScrolling(listState: LazyListState) =
+    LaunchedEffect(listState) { CpuScheduler.shared.easedWhile(snapshotFlow { listState.isScrollInProgress }) }
 
 /**
  * Scrolls [listState] to the top when [shown], what the list shows, changes. A page that comes back

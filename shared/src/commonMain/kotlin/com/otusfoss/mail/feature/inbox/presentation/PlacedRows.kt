@@ -4,10 +4,12 @@ import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.mail.inbox.components.RowLine
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_notifications
+import com.otusfoss.core.designsystem.resources.symbol_reply
 import com.otusfoss.mail.core.dates.presentation.pillWords
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.listedAt
+import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.domain.toLocalDateTime
 import com.otusfoss.mail.core.messages.presentation.components.presetTimeLabel
 import com.otusfoss.mail.core.messages.presentation.listDateLabel
@@ -46,17 +48,31 @@ private fun MailMessage.goesOut(today: LocalDate): LocalDateTime? =
 /** Whether the row names its date in place of when the mail came. */
 internal val MailMessage.showsDate: Boolean get() = placedBy?.shows != null
 
-/** This line behind [reason], why the mail came back, when there is one. */
-private fun RowLine.after(reason: String?): RowLine {
+/**
+ * Why the mail came back, unless the row's people say it, else who replied where [layout] leaves the
+ * people out; null when the second line needs neither.
+ */
+private fun MailMessage.reason(layout: MailListLayout): RowLine? =
+    returnedLine
+        ?.takeIf { awaitedLine == null || !layout.showSender }
+        ?.let { RowLine(it, icon = Res.drawable.symbol_notifications) }
+        ?: repliedLine.takeUnless { layout.showSender }
+
+/** This line behind [reason], when there is one, with its icon. */
+private fun RowLine.after(reason: RowLine?): RowLine {
     if (reason == null) return this
-    return RowLine("$reason · $text", icon = Res.drawable.symbol_notifications)
+    return reason.copy(text = "${reason.text} · $text")
 }
 
 /** Who did not reply, which stands in place of the row's people until the mail is opened; null for any other row. */
 internal val MailMessage.awaitedLine: RowLine?
     get() = returnedLine?.takeIf { awaited != null }?.let { RowLine(it, icon = Res.drawable.symbol_notifications) }
 
-/** The second line, behind why the mail came back unless [people] already says it. */
+/** Who replied, which stands in place of the row's people while the row is on top for it; else null. */
+internal val MailMessage.repliedLine: RowLine?
+    get() = placedBy?.reply?.let { RowLine("${it.sender.shownName} replied", icon = Res.drawable.symbol_reply) }
+
+/** The second line, behind why the row is here unless [people] already says it. */
 internal fun MailMessage.secondLine(
     layout: MailListLayout,
     subject: RowLine,
@@ -67,4 +83,4 @@ internal fun MailMessage.secondLine(
         !layout.showSender -> RowLine(preview)
         layout.order == ListOrder.SenderFirst -> subject
         else -> people
-    }.after(returnedLine.takeIf { awaitedLine == null || !layout.showSender })
+    }.after(reason(layout))

@@ -88,7 +88,7 @@ fun ConversationRow(
 
             shipment != null -> model.text.withTracking(shipment)
 
-            pill != null -> model.text.withDate(pill) { if (selection == null) onDate(pill.dated) else onClick() }
+            pill != null -> model.withPill(pill) { if (selection == null) onDate(pill.dated) else onClick() }
 
             else -> model.text
         }

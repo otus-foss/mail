@@ -6,7 +6,7 @@ import com.otusfoss.mail.core.messages.domain.QuickFacet
 import com.otusfoss.mail.core.messages.domain.ReadStatus
 import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.domain.TypeFacet
-import com.otusfoss.mail.core.messages.domain.isDated
+import com.otusfoss.mail.core.messages.domain.isOnTop
 import com.otusfoss.mail.core.messages.domain.threadKey
 
 /**
@@ -22,8 +22,9 @@ class SearchableMail(
 
     /**
      * The messages that match [search], in the order [filters] set, after the upcoming rows, which
-     * come first and the soonest first; see [RowPlacement]. A search or a filter shows tickets as
-     * they arrived, since only the list's own mail has them on top. All of its terms must match, and
+     * come first and the soonest first; see [RowPlacement]. A search or a filter shows tickets and
+     * replies as they arrived, since only the list's own mail has them on top, and a reply leaves the
+     * top as soon as its row is read. All of its terms must match, and
      * each can match a different field. A conversation the server [found] for this search matches
      * too, even where the text the device holds does not show why. The [filters] the loaded data can
      * tell, such as Unread or Flagged, apply here too, so mail changed since it loaded and mail
@@ -46,11 +47,14 @@ class SearchableMail(
                     it.message.passes(filters) &&
                     (it.holds(terms, search.field) || (onServer.isNotEmpty() && it.message.threadKey in onServer))
             }.map { it.message }
-            .map { if (narrowed && it.isDated) it.copy(placedBy = null) else it }
+            .map { if (it.isOnTop && (narrowed || it.replyWasRead)) it.copy(placedBy = null) else it }
             .upcomingFirst(order)
             .also { last = asked to it }
     }
 }
+
+/** Whether the row is on top for a reply that the user has read since it went there. */
+private val MailMessage.replyWasRead: Boolean get() = placedBy?.reply != null && !attributes.unread
 
 /** A message with its searched text in lower case, made the first time a term looks in it. */
 private class SearchableMessage(

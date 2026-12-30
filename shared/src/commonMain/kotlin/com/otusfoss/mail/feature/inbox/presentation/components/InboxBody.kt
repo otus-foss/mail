@@ -1,5 +1,6 @@
 package com.otusfoss.mail.feature.inbox.presentation.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,11 +30,14 @@ import com.otusfoss.core.designsystem.shared.feedback.components.EmptyState
 import com.otusfoss.core.designsystem.shared.feedback.elements.RefreshIndicator
 import com.otusfoss.core.designsystem.shared.rows.components.dragToSelect
 import com.otusfoss.core.designsystem.shared.rows.components.rowSelection
+import com.otusfoss.core.designsystem.shared.rows.components.topHairline
 import com.otusfoss.core.designsystem.shared.swipe.components.SwipeActions
+import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.motion.motionTween
 import com.otusfoss.core.designsystem.theme.tokens.rows.EntryTokens
 import com.otusfoss.core.designsystem.theme.tokens.rows.InboxTokens
 import com.otusfoss.mail.core.messages.domain.MailMessage
+import com.otusfoss.mail.core.messages.domain.isOnTop
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSubject
 import com.otusfoss.mail.core.messages.presentation.actions.MoveOptions
 import com.otusfoss.mail.core.messages.presentation.actions.swipe
@@ -104,7 +108,8 @@ private fun ConversationList(
                 remember(message, frame.look, dateFormatter, today, mixed) {
                     conversationRow(message, frame.look, dateFormatter, today, mixed)
                 }
-            ConversationItem(message, model, ids, index, gestures, selectionSwipe)
+            val followsOnTop = !message.isOnTop && messages.getOrNull(index - 1)?.isOnTop == true
+            ConversationItem(message, model, ids, index, followsOnTop, gestures, selectionSwipe)
         }
         if (status.loadingMore) loadingMoreFooter()
     }
@@ -122,7 +127,8 @@ private fun LazyListScope.loadingMoreFooter() {
 /**
  * A conversation's row with its swipes, grouped with the rows around it and joined to selected
  * neighbors while the list is selecting. A selected row's swipe acts on every selected row, which
- * slide with it through [selectionSwipe]; see [RowGestures.swiped].
+ * slide with it through [selectionSwipe]; see [RowGestures.swiped]. The first row that
+ * [followsOnTop] has a line above it.
  */
 @Composable
 private fun LazyItemScope.ConversationItem(
@@ -130,6 +136,7 @@ private fun LazyItemScope.ConversationItem(
     model: ConversationRowModel,
     ids: List<String>,
     index: Int,
+    followsOnTop: Boolean,
     gestures: RowGestures,
     selectionSwipe: SelectionSwipe,
 ) {
@@ -146,7 +153,7 @@ private fun LazyItemScope.ConversationItem(
     SwipeActions(
         startToEnd = swipes?.let { subject?.swipe(it.startToEnd, onDone) },
         endToStart = swipes?.let { subject?.swipe(it.endToStart, onDone) },
-        modifier = Modifier.animateItem(motionTween(), motionTween(), motionTween()),
+        modifier = Modifier.animateItem(motionTween(), motionTween(), motionTween()).onTopLine(followsOnTop),
         // The swipe insets the row itself, so its accent band reaches the screen edges and the rows around it.
         edgeInset = PaddingValues(InboxTokens.pageInset, EntryTokens.gap / 2),
         // A swiped row the list keeps, such as one moved but still matching a search, settles once it changes.
@@ -163,6 +170,17 @@ private fun LazyItemScope.ConversationItem(
             onDate = { gestures.onDate(message, it) },
         ) { gestures.tap(message) }
     }
+}
+
+/**
+ * A line between the rows on top and the mail as it arrived, inset as the rows' own content. It takes
+ * no room, and fades where a change to the list moves it.
+ */
+@Composable
+private fun Modifier.onTopLine(shown: Boolean): Modifier {
+    val line = OtusColors.strokeBgDark
+    val color by animateColorAsState(if (shown) line else line.copy(alpha = 0f), motionTween())
+    return topHairline(color, InboxTokens.pageInset + EntryTokens.paddingHorizontal)
 }
 
 private const val ABOVE_ROWS_KEY = "above-rows"

@@ -11,6 +11,7 @@ class InboxPillTest {
             listOf(
                 InboxPill.ReadLater,
                 InboxPill.Filter.Flagged,
+                InboxPill.View("orders"),
                 InboxPill.Role(MailboxRole.Archive),
                 InboxPill.Folder("work/ada", "M7"),
             )
@@ -20,7 +21,7 @@ class InboxPillTest {
 
     @Test
     fun savedValuesThisVersionDoesNotKnowAreLeftOut() {
-        val saved = "unread\ncategory:social\nrole:\nfolder:ada\nfolder:/M7\nunread"
+        val saved = "unread\nlabel:social\nview:\nrole:\nfolder:ada\nfolder:/M7\nunread"
         assertEquals(listOf(InboxPill.Filter.Unread), InboxPill.decode(saved))
     }
 

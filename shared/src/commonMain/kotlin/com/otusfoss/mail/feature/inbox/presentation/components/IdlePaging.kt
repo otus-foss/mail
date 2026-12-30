@@ -29,8 +29,8 @@ internal fun LoadMoreWhenEmpty(
 
 /**
  * Counts the pages in a row that added no rows to a list that shows only its share of them, and
- * stops loading after [MAX_IDLE_PAGES], so a quiet category or a search without a hit does not page
- * through the whole mailbox. A page that adds rows starts the count again.
+ * stops loading after [MAX_IDLE_PAGES], so a search without a hit does not page through the whole
+ * mailbox. A page that adds rows starts the count again.
  */
 internal class IdlePaging {
     private var idle = 0

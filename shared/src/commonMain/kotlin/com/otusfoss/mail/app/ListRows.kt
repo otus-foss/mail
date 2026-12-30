@@ -43,6 +43,7 @@ internal fun rememberRowLook(states: MailStates): RowLook {
             junk,
             states.trackForwards,
             states::cachedShipment,
+            findings = states.list.findings,
             codeEnds = states.codeEnds,
             dates =
                 RowDates(

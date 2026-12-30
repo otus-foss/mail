@@ -114,6 +114,13 @@ internal class SavedViewScene(
     companion object {
         val unread = SavedView("unread", "Unread receipts", InboxFilters(status = ReadStatus.Unread))
 
+        val orders =
+            SavedView(
+                "receipts",
+                "Orders",
+                InboxFilters(folders = setOf(FolderRef("ada", "r", includeSubfolders = false))),
+            )
+
         /** A view of Unread mail in a folder and an account that no longer exist. */
         val missing =
             unread.copy(

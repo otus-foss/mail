@@ -2,13 +2,13 @@ package com.otusfoss.mail.feature.inbox.presentation
 
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_inbox
-import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.ListNudge
 import com.otusfoss.mail.core.messages.presentation.ListStrip
 import com.otusfoss.mail.core.messages.presentation.components.MailScopeSwitch
+import com.otusfoss.mail.core.settings.domain.InboxPill
 import com.otusfoss.mail.core.settings.presentation.FolderPillOption
 import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.core.settings.presentation.title
@@ -55,8 +55,6 @@ data class InboxContext(
     val quick: QuickViewContext,
     /** A row the app asks the list to open, such as a tapped notification's message; null for none. */
     val opening: OpenRequest?,
-    /** The Inbox's categories, which sort the page's own mail into pills; null on a page that shows none. */
-    val categories: InboxCategories?,
     /** The folder pill the screen shows in place of the page's own mail; none until the user picks one. */
     val folderPill: FolderPillOption? = null,
     /** Opens the page of the shared folder at a lower-case path; null while no account has that folder. */
@@ -78,8 +76,11 @@ data class InboxContext(
 
 /** What the filter panel does with views: [onSave] keeps a new one, and [onEdit] opens the page's own, if it is one. */
 class ViewActions(
-    val onSave: (SavedView) -> Unit,
-    val onEdit: (() -> Unit)? = null,
+    val onSave: (SavedView, pinToInbox: Boolean) -> Unit,
+    val onEdit: (() -> Unit)?,
+    val onEditPills: (() -> Unit)?,
+    val selected: InboxPill.View?,
+    val onSelect: (InboxPill.View) -> Unit,
 )
 
 /** Asks a list to open the row [id] as if it were tapped; [taken] runs once the list has. */

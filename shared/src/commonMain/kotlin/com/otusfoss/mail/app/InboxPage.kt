@@ -27,6 +27,7 @@ internal fun InboxPage(
             states.behavior.behavior.list.pills,
             rememberFolderPills(states),
             foldersLoaded = !states.accounts.loading && !states.folders.all.loading,
+            views = states.viewPills,
         )
     ListPage(
         MailPage.Inbox,
@@ -38,7 +39,6 @@ internal fun InboxPage(
                 states.accounts.accounts.map { MailLocation("", it.name, it.id, it.username) },
                 feed::show,
             ),
-            states.behavior.behavior.list.categories,
         ),
         states,
         navigation,

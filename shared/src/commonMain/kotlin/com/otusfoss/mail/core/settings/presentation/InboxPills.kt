@@ -34,10 +34,18 @@ class InboxPills(
     val pills: List<InboxPill> = InboxPill.defaults(readLater = false),
     val folders: List<FolderPillOption> = emptyList(),
     val foldersLoaded: Boolean = true,
+    val views: Map<InboxPill.View, String> = emptyMap(),
 ) {
-    /** The pills the row shows: every filter, and each folder pill with an option. */
+    /** Only show shortcuts whose folders or saved views still exist. */
     val shown: List<InboxPill>
-        get() = pills.filter { pill -> pill is InboxPill.Filter || folders.any { it.pill == pill } }
+        get() =
+            pills.filter { pill ->
+                when (pill) {
+                    is InboxPill.Filter -> true
+                    is InboxPill.View -> pill in views
+                    is InboxPill.FolderPill -> folders.any { it.pill == pill }
+                }
+            }
 
     fun option(pill: InboxPill.FolderPill?): FolderPillOption? =
         pill?.takeIf { it in pills }?.let { wanted -> folders.firstOrNull { it.pill == wanted } }

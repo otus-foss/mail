@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.icon
 import com.otusfoss.mail.core.settings.presentation.icon
@@ -22,13 +21,12 @@ internal class LoadedMail(
 )
 
 /**
- * The page's loaded [messages], the [filters] applied to them, the [category] pill they show, null
- * on a page without pills, and what the server [found] among them.
+ * The page's loaded [messages], the [filters] applied to them, and what the server [found] among
+ * them.
  */
 internal class ListedMail(
     val messages: List<MailMessage>,
     val filters: InboxFilters,
-    val category: MailCategory?,
     private val found: FoundMail? = null,
     private val searchable: SearchableMail = SearchableMail(messages),
 ) {
@@ -37,6 +35,17 @@ internal class ListedMail(
 
     /** How many loaded conversations are unread, which the Unread pill shows. */
     val unreadCount: Int by lazy { messages.count { it.attributes.unread } }
+}
+
+/** [messages] under [filters], rebuilt only when they or what the server [found] change. */
+@Composable
+internal fun rememberListedMail(
+    messages: List<MailMessage>,
+    filters: InboxFilters,
+    found: FoundMail?,
+): ListedMail {
+    val searchable = remember(messages) { SearchableMail(messages) }
+    return remember(searchable, filters, found) { ListedMail(messages, filters, found, searchable) }
 }
 
 /**

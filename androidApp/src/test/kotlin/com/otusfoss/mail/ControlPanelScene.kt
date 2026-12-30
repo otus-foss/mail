@@ -28,7 +28,6 @@ import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.colors.ThemeChoice
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
-import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.MessageActions
 import com.otusfoss.mail.core.messages.presentation.components.LocalToday
@@ -53,13 +52,12 @@ internal fun palette(base: ThemeBase): OtusPalette = ThemeChoice(base).palette
 
 /**
  * The inbox of [ControlPanelFixtures] in [palette], with its account stack and 33 conversations to
- * show, whose search offers [mailboxSearch]'s accounts and mailboxes, sorted into [categories]' pills.
+ * show, whose search offers [mailboxSearch]'s accounts and mailboxes.
  * It has an action bar when it gets [actions]. Pulled down, its panel shows [quick].
  */
 internal fun AndroidComposeTestRule<*, MainActivity>.showControlInbox(
     palette: OtusPalette = OtusPalette.Otus,
     mailboxSearch: MailboxSearch = MailboxSearch(),
-    categories: InboxCategories? = null,
     actions: MessageActions? = null,
     quick: QuickViewContext = QuickViewContext(QuickViewModule.Defaults, ControlPanelFixtures.quickTargets),
 ) {
@@ -76,7 +74,6 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showControlInbox(
                             filterOptions = FilterPanelFixtures.options
                             this.scope = ControlPanelFixtures.scope()
                             this.mailboxSearch = mailboxSearch
-                            this.categories = categories
                             this.quick = quick
                         },
                     messageActions = actions,

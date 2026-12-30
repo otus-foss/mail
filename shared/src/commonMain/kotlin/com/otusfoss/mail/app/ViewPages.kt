@@ -7,12 +7,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.theme.colors.FolderColor
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailScopeChoice
 import com.otusfoss.mail.core.settings.domain.FilterLayout
-import com.otusfoss.mail.core.settings.domain.SidebarPin
+import com.otusfoss.mail.core.settings.domain.InboxPill
+import com.otusfoss.mail.core.settings.presentation.InboxPills
 import com.otusfoss.mail.feature.inbox.domain.ListKind
 import com.otusfoss.mail.feature.inbox.domain.SavedView
 import com.otusfoss.mail.feature.inbox.domain.SavedViewStore
@@ -22,6 +24,7 @@ import com.otusfoss.mail.feature.inbox.presentation.ViewActions
 import com.otusfoss.mail.feature.inbox.presentation.filterOptions
 import com.otusfoss.mail.feature.inbox.presentation.mailScope
 import com.otusfoss.mail.feature.inbox.presentation.screens.ViewEditorScreen
+import com.otusfoss.mail.feature.mailsettings.presentation.components.PillsSheet
 import com.otusfoss.mail.feature.sidebar.presentation.SidebarView
 
 /** The saved views' pages: a view's list and its editor. */
@@ -50,7 +53,8 @@ private fun ViewPage(
     // An edited view starts afresh. Its stored text is the key, because Compose finds saved state by
     // the key's hash, which must be the same after the process ends.
     key(SavedViewStore.value.encode(view)) {
-        FeedPage(page, view.scope(list.inbox.mailScope()), ListBase.view(view, list.pills), states, navigation)
+        val pills = InboxPills(list.pills, views = states.viewPills)
+        FeedPage(page, view.scope(list.inbox.mailScope()), ListBase.view(view, pills), states, navigation)
     }
 }
 
@@ -110,19 +114,39 @@ private fun rememberView(
 }
 
 /** What the filter panel on [page] does with views: a saved one opens, pinned last in the sidebar. */
-internal fun viewActions(
+@Composable
+internal fun rememberViewActions(
     page: MailPage,
+    pills: InboxPills,
     states: MailStates,
     navigation: MailNavigation,
-): ViewActions =
-    ViewActions(
-        onSave = { view ->
+): ViewActions {
+    var editingPills by rememberSaveable { mutableStateOf(false) }
+    if (editingPills) PillsSheet(states.behavior, pills) { editingPills = false }
+    val current = page as? MailPage.View
+    return ViewActions(
+        onSave = { view, pin ->
             states.saveView(view)
-            states.behavior.updateSidebar { it.withPinned(SidebarPin.View(view.id)) }
+            states.behavior.update { it.withNewView(view.id, pin) }
             navigation.go(MailPage.View(view.id))
         },
-        onEdit = (page as? MailPage.View)?.let { { navigation.go(MailPage.ViewEditor(it.id)) } },
+        onEdit = current?.let { { navigation.go(MailPage.ViewEditor(it.id)) } },
+        onEditPills = if (page == MailPage.Inbox) ({ editingPills = true }) else null,
+        selected = current?.let { InboxPill.View(it.id) },
+        onSelect = { pill ->
+            if (pill.id == current?.id) {
+                navigation.go(MailPage.Inbox)
+            } else {
+                val target = MailPage.View(pill.id)
+                states.list.pageFilters.forget(target)
+                navigation.openSavedView(target)
+            }
+        },
     )
+}
+
+internal val MailStates.viewPills: Map<InboxPill.View, String>
+    get() = views.views.associate { InboxPill.View(it.id) to it.name }
 
 /** The saved views as the sidebar and its settings list them. */
 internal val MailStates.sidebarViews: List<SidebarView>
@@ -137,5 +161,5 @@ private fun MailStates.saveView(view: SavedView) {
 private fun MailStates.deleteView(view: SavedView) {
     views.delete(view.id)
     list.pageFilters.forget(MailPage.View(view.id))
-    behavior.updateSidebar { it.without(SidebarPin.View(view.id)) }
+    behavior.update { it.withoutView(view.id) }
 }

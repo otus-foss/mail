@@ -13,6 +13,11 @@ again at once and offline. Reading the body and splitting off its quote run off 
 in time that grows only with the body's length, so markup made to stall a parser cannot freeze
 the app.
 
+The codes and parcels that rows name are read off the main thread too, before a list shows
+(`MailSource.prepared`). `RowFindings` keeps them for the rows of every page, in memory only, so grouping
+and drawing rows only look them up. A row it does not know, or whose text or folder changed, is read
+when it is asked for.
+
 ## Implemented
 
 - The existing `ContextPanel` uses detached quick filters in Inbox and overlapping filter pills in
@@ -206,7 +211,7 @@ A new filter shows mail in three steps, each replacing the one before.
 - **From the device**, the filter's saved list, or the matches in the folders' own lists.
 - **From the server**, one list across all folders of the page; see [JMAP](jmap.md).
 
-A search, filter, or category that matches nothing loaded so far loads older pages by itself, since
+A search or filter that matches nothing loaded so far loads older pages by itself, since
 an empty list has nothing to scroll (`IdlePaging`). It stops after three pages in a row that add
 nothing, and says the list is empty only then.
 
@@ -336,10 +341,10 @@ tell its avatar from the rest.
 A conversation whose [date](dates.md) is an event today or tomorrow, by the day the mail prints,
 stands first in the Inbox, from every folder that counts, read or unread. Several come soonest
 first: by day, then a date without a time, then by time. Two of one minute stand as they arrived.
-The other rows follow. A conversation shows once, and its row shows when it arrived. Deadlines do
-not come up. With categories on, the row is on Primary and on its own pill, and each pill's unread
-count includes it. Where the Inbox also shows Trash, Spam, or Sent, a conversation listed only
-from there still comes up for a ticket in another folder, and shows once, on top. As on the line,
+The other rows follow [the replies](#replies-on-top), under a thin line. A conversation shows once.
+Deadlines do not come up. Where the Inbox also shows Trash, Spam, or Sent, a conversation
+listed only from there still comes up for a ticket in another folder, and shows once, on top. As on
+the line,
 a newer mail of the conversation can
 [speak for](dates.md#which-date-shows) an older event, so a visit it calls off stays down. A later
 bill in the conversation does not take the ticket's place: the row's pill and the line name the
@@ -393,15 +398,46 @@ away, once the server keeps that. This also works after a restart, since the dec
 Read later put it away. A ticket that Archive or another move had put away stays away, and so does
 one whose mail is filed again before the server answers.
 
+## Replies on top
+
+A conversation where someone answered the user stands under the tickets and above the other mail,
+for up to three days after the reply arrived. Several stand newest reply first. In place of the
+sender, the row has the reply symbol and "Martin Keller replied". One line separates the tickets and
+replies, as one group, from the rest.
+
+A reply counts when all of these hold:
+
+- The user wrote in the conversation before it, and has not written since.
+- It is unread, without the `$answered` keyword, and in a mailbox the Inbox shows.
+- A person wrote it from an address that is not the user's. Automatic mail (an out-of-office note, a
+  delivery report, anything with `Auto-Submitted` or an empty return path) and mail with list
+  headers do not count. Such mail after a reply does not take the reply off the top.
+
+The row goes back to its own place as soon as it is read, or when the user answers. Marked unread
+within the three days, it comes up again. A ticket on top keeps its place and its sender line. As
+with tickets, only the Inbox's own list does this.
+
+`ThreadView` finds the reply while it builds the conversation, and `RepliedMailSource` in
+`feature/inbox/data` places the rows. Where the loaded pages do not reach back three days, it also
+asks for the unread mail of those days, 50 conversations per account at most. The end of the three
+days takes effect when the list next loads. Mail the device saved before this feature has no
+automatic-mail headers for older emails of a conversation until the server sends them again.
+
+A conversation that waits for a [reminder](reminders.md) stays hidden, also with a new reply.
+
 ## Message rows
 
 Each row is Core's `CompactContentRow`. The first line is the subject, bold while unread, with when the
 message arrived: the time today, "Yesterday", the weekday within the last week, and the saved date
 format before that (`receivedLabel`). The second line is the sender's name, or the address when
-the message has none. Mail that a [reminder](reminders.md) brought back shows and sorts by the time it
+the message has none. A [reply on top](#replies-on-top) says who replied instead. Mail that a
+[reminder](reminders.md) brought back shows and sorts by the time it
 came back, and its second line starts with "Reminder" until it is opened. Sent mail
 [without a reply](reminders.md#mail-without-a-reply) shows who did not reply there. A
-[ticket on top of the Inbox](#tickets-on-top) keeps the time it arrived.
+[ticket on top of the Inbox](#tickets-on-top) leaves out when it arrived while its pill says when
+the event is: "Today, 14:30" or "Tmrw, 14:30", and only the day for an event without a time. The
+open mail still says when it arrived. Where the pill names something else, such as a bill due
+first, or a code or parcel takes its place, the row keeps the time.
 
 A row whose mail names a date can end in a pill with it, which says:
 
@@ -422,7 +458,13 @@ are selected, a tap on a date pill selects the row. TalkBack reads the pill's wo
 The pill is worked out while the row draws (`RowDates`), so a new date, a correction, and midnight
 redraw only the rows they change.
 
-Rows lie flat on the page. Read rows step back through weight and color, not opacity: regular
+All rows share the inbox background. Conversations, [repeated codes](codes.md#repeated-deliveries) and parcel
+updates share a stack when a row represents multiple messages. Two messages show one sheet behind
+the row, three or more show two. The 13sp count sits at the center of the lower edge and follows
+the subject’s weight and color as the row changes from unread to read. Tapping the count
+opens the same mail as tapping the subject. TalkBack reads the count once as part of the row.
+
+Read rows step back through weight and color. They use regular
 weight, the subject in text2, and the rest in text3. Mail in Drafts, Scheduled, and Sent steps back
 too. A selected row fills with `selectedFill`, takes the unread colors, and shows a check in place of
 its avatar. Selected rows round less where they meet. **Size** in Mail list settings picks
@@ -494,18 +536,21 @@ swipe left. Right-to-left layouts mirror the directions.
 
 ## Inbox pills
 
-The row under the search prompt shows the user's pills in the user's order. **Mail behavior
-› Pills** opens an `OrderedChoiceSheet` that starts with the shown pills in row order. Dragging
-a pill's handle moves it, using Core's `ReorderableColumn`, and tapping a shown pill takes it off
-the row. TalkBack and VoiceOver offer Move up and Move down on each shown pill. Below follow the
-pills to add, grouped as filters, folders every account has, and each account's own folders;
-tapping one adds it to the end of the row. Done saves the row, and closing the sheet any other
-way keeps the old one. A new install shows **Unread** and **Attachments**. With no pills, the
-filter button moves into the header beside the search prompt and the list starts right below the
-header; search still shows its own filters.
+Open the Inbox filter panel and choose **Edit pills**, or go to **Mail behavior › Pills**.
+Both open the same `OrderedChoiceSheet`. The pills at the top appear in row order. Drag a handle
+to move a pill, or use Move up and Move down with TalkBack or VoiceOver. Tap a pill to remove it.
+Tap a filter, saved view or folder below to add it at the end. **Done** saves the order. Dismissing
+the sheet keeps the old row and leaves any filter changes in the panel alone.
 
-- A filter pill turns its filter on and off: **Unread**, **Attachments**, or **Flagged** (the
-  `$flagged` keyword).
+A new install shows **Unread** and **Attachments**. With no pills, the filter button moves into
+the header beside the search prompt. Search still shows its own filters.
+
+- A filter pill toggles **Unread**, **Attachments**, **Flagged** or **Conversations**.
+- Tap a [saved view](#saved-views) to apply its filters and search text to current mail.
+  The selected view moves to the front. Tap it again to return to the Inbox. Reopening a view
+  from its pill starts with the saved filters, even after a temporary change on its page.
+- Renaming a view keeps its position. Removing its pill keeps the view and any sidebar pin.
+  Deleting the view removes both shortcuts.
 - A folder pill shows that folder's mail in place of the inbox. Pressing it again returns to the
   inbox, and one folder pill is on at a time. Filters and search then apply to the folder's mail,
   and the prompt reads "Search <folder>". In search, the pill stays first. The account picker has
@@ -537,6 +582,7 @@ A view is a list the user saved under a name: its filters, sort order, and searc
 - While every filter shows, the bar holds **Save view** beside Reset. It waits, disabled, until a
   filter or search text narrows the list. The save sheet suggests a name from the first three
   filters, in the words of their pills. Saving opens the view and pins it last in the sidebar.
+  Turn on **Pin to Inbox** to also add it to the end of the Inbox row.
 - A view saved from the Inbox reads what **Inbox shows** picks. One saved from a search of the Inbox
   reads every folder but Spam and Trash, and one saved from a folder's page keeps that page's folders
   as its folder filter. A search's people, days, and account become filters. A search of several
@@ -559,11 +605,3 @@ A view is a list the user saved under a name: its filters, sort order, and searc
   a version does not know are left out when it reads a view. `StoredFilters` is that form, and
   `InboxFiltersSaver` uses it too.
 - Views cannot nest filters, choose a layout, sync, or be exported yet.
-
-## Categories
-
-With **Mail behavior › Inbox › Categories** on, the pill row starts with the category pills:
-Primary, Transactions, Notifications, and Newsletters & promotions, each with its unread count.
-Mail sorts every message on the device from its headers, the sender, and the text it has, and the
-⋯ menu says why a message is where it is and can put all of a sender's mail in another category.
-See [categories](categories.md).

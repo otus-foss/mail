@@ -100,7 +100,6 @@ class ViewToSaveTest {
         scope = null,
         quick = QuickViewContext(emptyList(), emptyList()),
         opening = null,
-        categories = null,
         searchFolders = searchFolders,
     )
 }

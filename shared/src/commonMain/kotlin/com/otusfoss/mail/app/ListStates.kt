@@ -3,6 +3,8 @@ package com.otusfoss.mail.app
 import androidx.compose.runtime.snapshotFlow
 import com.otusfoss.core.avatar.AvatarOptions
 import com.otusfoss.core.dateformat.DateFormatter
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.dates.presentation.foundChangesFrom
 import com.otusfoss.mail.core.dates.presentation.rowChoices
 import com.otusfoss.mail.core.mailbox.folderTree
@@ -24,6 +26,7 @@ import com.otusfoss.mail.feature.folders.presentation.mayMark
 import com.otusfoss.mail.feature.inbox.data.DatedMailSource
 import com.otusfoss.mail.feature.inbox.data.RemindedMailSource
 import com.otusfoss.mail.feature.inbox.data.RemindersSource
+import com.otusfoss.mail.feature.inbox.data.RepliedMailSource
 import com.otusfoss.mail.feature.inbox.data.UpcomingSource
 import com.otusfoss.mail.feature.inbox.data.remindersScope
 import com.otusfoss.mail.feature.inbox.domain.InboxSearch
@@ -31,7 +34,9 @@ import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.presentation.FilterLookups
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.feature.inbox.presentation.RecentLists
+import com.otusfoss.mail.feature.inbox.presentation.RowFindings
 import com.otusfoss.mail.feature.inbox.presentation.mailScope
+import com.otusfoss.mail.feature.inbox.presentation.prepared
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -40,6 +45,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -60,6 +66,9 @@ internal class ListStates(
     /** The lists shown last, on any page, so opening a page again shows its mail at once. */
     private val recent = RecentLists()
 
+    /** The codes and parcels of the rows of every page. */
+    val findings = RowFindings(services.trackForwards)
+
     private val inboxScope get() =
         behavior.behavior.list.inbox
             .mailScope()
@@ -70,7 +79,7 @@ internal class ListStates(
     /** What the list pages load, the Reminders and Upcoming pages among them. */
     private val pageMail =
         UpcomingSource(
-            RemindersSource(services.dated(services.folderMail) { null }, services.reminders.kept),
+            RemindersSource(services.dated(services.mail) { null }, services.reminders.kept),
             services.dates.lists,
             services::messageFolders,
             today = { services.clock.today },
@@ -82,7 +91,7 @@ internal class ListStates(
 
     val feed =
         feedIn(
-            RemindedMailSource(services.dated(services.mail) { inboxScope }, services.reminders.kept) { inboxScope },
+            RemindedMailSource(services.inbox { inboxScope }, services.reminders.kept) { inboxScope },
             inboxScope,
             scope,
         )
@@ -138,7 +147,7 @@ internal class ListStates(
     ): InboxFeedState {
         val feed =
             InboxFeedState(
-                source.watched(services.dates.foreground),
+                source.watched(services.dates.foreground).prepared(findings),
                 scope,
                 services.avatars,
                 behavior::avatarOptions,
@@ -167,9 +176,13 @@ internal class ListStates(
                 .orEmpty()
         }.distinctUntilChangedBy { rows -> rows.map { it.id } }
             .collectLatest { rows ->
+                if (rows.isEmpty()) return@collectLatest
                 delay(PREFETCH_DELAY)
                 services.dates.foreground.during {
-                    services.bodies.prefetch(rows, behavior.behavior.read.prefetch, services.network)
+                    val setting = behavior.behavior.read.prefetch
+                    withContext(CpuScheduler.shared.on(WorkPriority.Low)) {
+                        services.bodies.prefetch(rows, setting, services.network)
+                    }
                 }
             }
     }
@@ -196,6 +209,7 @@ internal class ListStates(
      */
     fun refreshAll() {
         recent.clear()
+        findings.clear()
         feed.refresh()
         refreshPages()
     }
@@ -203,7 +217,7 @@ internal class ListStates(
     /** The email [mail] as a row of its own, from the device or else the server; null when neither gives it. */
     suspend fun email(mail: MessageKey): MailMessage? =
         listOf(true, false).firstNotNullOfOrNull { cached ->
-            services.folderMail
+            services.mail
                 .rowsOf(setOf(mail), cached)
                 .messages
                 .firstOrNull { it.emailId == mail.emailId }
@@ -249,6 +263,16 @@ private fun MailServices.dated(
     mail: MailSource,
     ownScope: () -> MailScope?,
 ): MailSource = DatedMailSource(mail, dates.lists, ::messageFolders, today = { clock.today }, ownScope)
+
+/** The Inbox's mail, with the tickets and then the new replies on top of [ownScope]'s own list. */
+private fun MailServices.inbox(ownScope: () -> MailScope): MailSource =
+    RepliedMailSource(
+        dated(mail, ownScope),
+        own = { accounts.addressesWith(it) },
+        now = { clock.now },
+        zone = { clock.deviceZone },
+        ownScope,
+    )
 
 /** [loginId]'s folders by id, as the device kept them. */
 private suspend fun MailServices.messageFolders(loginId: String): Map<String, MessageFolder> =

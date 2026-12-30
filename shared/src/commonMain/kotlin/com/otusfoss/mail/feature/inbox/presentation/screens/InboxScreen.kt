@@ -22,7 +22,6 @@ import com.otusfoss.mail.feature.inbox.presentation.InboxContext
 import com.otusfoss.mail.feature.inbox.presentation.InboxFilterState
 import com.otusfoss.mail.feature.inbox.presentation.InboxState
 import com.otusfoss.mail.feature.inbox.presentation.InboxStatus
-import com.otusfoss.mail.feature.inbox.presentation.components.CategoryView
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxEmptyState
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxHeaderActions
 import com.otusfoss.mail.feature.inbox.presentation.components.InboxLayers
@@ -40,10 +39,10 @@ import com.otusfoss.mail.feature.inbox.presentation.components.grownWith
 import com.otusfoss.mail.feature.inbox.presentation.components.inboxBar
 import com.otusfoss.mail.feature.inbox.presentation.components.panelSelection
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberActiveFilters
-import com.otusfoss.mail.feature.inbox.presentation.components.rememberCategoryView
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberFilterSelection
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberHeaderActions
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberInboxRows
+import com.otusfoss.mail.feature.inbox.presentation.components.rememberListedMail
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberShipmentInbox
 import com.otusfoss.mail.feature.inbox.presentation.components.rememberUnreadCount
 import com.otusfoss.mail.feature.inbox.presentation.components.shownPage
@@ -63,14 +62,14 @@ fun InboxScreen(
     val inbox = rememberShipmentInbox(messages, context.rowLook, context.groupsParcels(state))
     val rows = rememberInboxRows(inbox.messages, messageActions, context.onOpenDraft, context.opening)
     val filters = context.filters ?: remember { InboxFilterState() }
-    val sorted = rememberCategoryView(context, state, inbox.messages, status, filters)
+    val listed = rememberListedMail(inbox.messages, filters.applied, status.found)
     // A search offers the folder picker, so the active filters read the shown page's options.
-    val page = shownPage(state, context, filters).sortedInto(sorted).copy(rowLook = inbox.look)
+    val page = shownPage(state, context, filters).copy(rowLook = inbox.look)
     val activeFilters = rememberActiveFilters(filters, page.filterOptions, messages, dateFormatter)
-    val loaded = LoadedMail(messages, sorted.listed, status)
+    val loaded = LoadedMail(messages, listed, status)
     val headerActions = rememberHeaderActions(state, page, filters, loaded, rows, onOpenNavigation, dateFormatter)
-    val selecting = rows.panelSelection(sorted.listed, state.matching)
-    val unreadCount = rememberUnreadCount(sorted.listed, status.loading)
+    val selecting = rows.panelSelection(listed, state.matching)
+    val unreadCount = rememberUnreadCount(listed, status.loading)
     ProvideTextStyle(panelTextStyle()) {
         SlidingOverlay(
             rows.opened,
@@ -85,7 +84,7 @@ fun InboxScreen(
                         // Message rows reach the screen edges so a swipe's color does; everything else keeps the inset.
                         PanelOverList(
                             status.loading,
-                            rowsShown = sorted.messages.isNotEmpty(),
+                            rowsShown = inbox.messages.isNotEmpty(),
                             onRefresh,
                             barRoom = barPadding.calculateBottomPadding(),
                             holdInset = selecting != null,
@@ -97,15 +96,15 @@ fun InboxScreen(
                                     page,
                                     dateFormatter,
                                     headerActions,
-                                    PanelLook(collapse, unreadCount, activeFilters, sorted.tabs, selecting),
+                                    PanelLook(collapse, unreadCount, activeFilters, selecting),
                                     panelSize.then(modifier),
                                 )
                             },
                         ) { topInset, collapse ->
                             val frame = page.listFrame(state.searching, topInset, barPadding, collapse)
                             Box(Modifier.hiddenWhen(headerActions.covers(state))) {
-                                InboxResults(sorted.listed, status, state, dateFormatter, rows.gestures, frame) {
-                                    InboxEmptyContent(sorted.messages, status, state, page, filters, onRefresh)
+                                InboxResults(listed, status, state, dateFormatter, rows.gestures, frame) {
+                                    InboxEmptyContent(inbox.messages, status, state, page, filters, onRefresh)
                                 }
                             }
                         }
@@ -224,7 +223,3 @@ private fun InboxEmptyContent(
         onRefresh = onRefresh,
     )
 }
-
-/** This page naming an empty category pill, and paging for the pill's share of the mail. */
-private fun InboxContext.sortedInto(view: CategoryView): InboxContext =
-    copy(emptyTitle = view.tabs?.emptyTitle ?: emptyTitle, onLoadMore = view.onLoadMore)
