@@ -7,6 +7,7 @@ import com.otusfoss.core.jmap.JmapRequestBuilder
 import com.otusfoss.core.jmap.JmapResponse
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheWrite
+import com.otusfoss.mail.core.mail.AUTO_SUBMITTED_PROPERTY
 import com.otusfoss.mail.core.mail.EMAIL_PROPERTIES
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.EmailType
@@ -171,6 +172,7 @@ internal val MEMBER_PROPERTIES =
         "attachments",
         LIST_ID_PROPERTY,
         LIST_UNSUBSCRIBE_PROPERTY,
+        AUTO_SUBMITTED_PROPERTY,
     )
 
 /** What [EmailObject.readWith] says of row and member copies this release saves. */

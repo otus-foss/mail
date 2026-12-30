@@ -179,4 +179,41 @@ class ConversationsTest {
         assertEquals("inbox", merged.single().location.mailboxId, "The first stays")
         assertNull(merged.single().conversation)
     }
+
+    private val adasView =
+        ThreadView(
+            shown = setOf("inbox"),
+            trashAndJunk = emptySet(),
+            sent = setOf("sent"),
+            own = setOf("ada@example.org"),
+        )
+
+    @Test
+    fun anAutomaticReplyLeavesTheThreadWaitingForThePerson() {
+        val away = second.copy(id = "e6", receivedAt = "2026-10-05T09:30:00Z", autoSubmitted = "auto-replied")
+        val conversation = row(away, listOf(first, reply, away), rowView = adasView).conversation!!
+        assertTrue(conversation.awaitingReply, "Grace has not answered, only her out-of-office note")
+        assertFalse(conversation.needsMyReply)
+        assertEquals("2026-10-05", conversation.last.received.date, "The note still dates the row")
+    }
+
+    @Test
+    fun theUsersOwnAutomaticReplyIsNoAnswer() {
+        val away = reply.copy(autoSubmitted = "auto-replied")
+        val conversation = row(first, listOf(first, away), rowView = adasView).conversation!!
+        assertTrue(conversation.needsMyReply)
+        assertFalse(conversation.awaitingReply)
+    }
+
+    @Test
+    fun aThreadOfOnlyAutomaticMailNeedsNoReply() {
+        val notice = first.copy(autoSubmitted = "auto-generated")
+        assertTrue(
+            row(first, listOf(first), rowView = adasView).conversation!!.needsMyReply,
+            "Grace wrote this herself",
+        )
+        val conversation = row(notice, listOf(notice), rowView = adasView).conversation!!
+        assertFalse(conversation.needsMyReply)
+        assertFalse(conversation.awaitingReply)
+    }
 }

@@ -3,6 +3,7 @@ package com.otusfoss.mail.core.messages.data
 import com.otusfoss.mail.core.mail.EmailAddressKey
 import com.otusfoss.mail.core.mail.EmailObject
 import com.otusfoss.mail.core.mail.isAnswered
+import com.otusfoss.mail.core.mail.isAutomatic
 import com.otusfoss.mail.core.mail.isFlagged
 import com.otusfoss.mail.core.mail.isSeen
 import com.otusfoss.mail.core.mail.receivedTime
@@ -44,6 +45,8 @@ internal fun MailMessage.inConversation(
     val listedIds = listed.map { it.id }.toSet()
     val counted = newestFirst.filter { view.counts(it) || it.id in listedIds }
     val last = counted.first()
+    val written = counted.filterNot { it.isAutomatic }
+    val lastWritten = written.firstOrNull()
     val conversation =
         MailConversation(
             threadId = row.threadId.ifEmpty { row.id },
@@ -70,9 +73,9 @@ internal fun MailMessage.inConversation(
             exchanged = counted.any(view::isSent) && counted.any { !view.isSent(it) },
             reply =
                 ReplyState(
-                    lastFromMe = view.isMine(last),
-                    participated = counted.any(view::isMine),
-                    lastToMe = view.isToMe(last),
+                    lastFromMe = lastWritten?.let(view::isMine) == true,
+                    participated = written.any(view::isMine),
+                    lastToMe = lastWritten?.let(view::isToMe) == true,
                     lastIsList = last.fromList,
                 ),
         )
