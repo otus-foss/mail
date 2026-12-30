@@ -308,7 +308,8 @@ more.
   tried later (`serverUnavailable`, HTTP 408, 429, or 502 to 504, a `maxConcurrentRequests`
   limit, `rateLimit` on one email, or a page that is not JMAP, such as a captive portal's) keeps
   the queue waiting without counting tries. When a multi-email batch fails with another refusal
-  or an unclear error (`serverFail`, `serverPartialFail`, or HTTP 500), the queue retries that
+  or an unclear error (`serverFail`, `serverPartialFail`, a method error the
+  JMAP standards do not name, or HTTP 500), the queue retries that
   batch one email at a time so one bad email does not block the rest. An unclear failure counts
   as a try only when the server took another change in the same flush, or answers an empty
   `Email/set`; a server that fails everything counts nothing. An email with three such tries
