@@ -51,7 +51,7 @@ class InviteUndoTest {
 
         compose.onNodeWithText("Invitation accepted").assertDoesNotExist()
         assertEquals(listOf("work ${InviteAnswer.Accepted}"), invites.sent)
-        compose.onNodeWithText("Accepted").assertIsDisplayed()
+        compose.onNodeWithText("· Accepted", substring = true).assertIsDisplayed()
     }
 
     @Test

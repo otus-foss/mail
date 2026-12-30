@@ -2,6 +2,7 @@ package com.otusfoss.mail.feature.read.presentation
 
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.clockTime
+import com.otusfoss.core.dateformat.formatNamedDay
 import com.otusfoss.mail.core.messages.presentation.weekdayLabel
 import com.otusfoss.mail.feature.read.domain.DayEvent
 import com.otusfoss.mail.feature.read.domain.DayFit
@@ -35,6 +36,13 @@ internal class InviteDates(
 
     /** Where it moved from: its old start is enough to recognize it. */
     fun start(time: EventTime): String = if (time.allDay) day(time.start.date) else moment(time.start)
+
+    /** The start as short as a word can say it: "6 Jan, 14:00" and "6 Jan", or the day alone for a whole day. */
+    fun short(time: EventTime): List<String> {
+        val date = time.start.date
+        val day = format.formatNamedDay(date, withYear = date.year != today.year)
+        return listOfNotNull("$day, ${clockTime(time.start.time)}".takeUnless { time.allDay }, day)
+    }
 
     private fun moment(at: LocalDateTime) = "${day(at.date)}, ${clockTime(at.time)}"
 

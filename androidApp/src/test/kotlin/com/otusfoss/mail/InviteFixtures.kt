@@ -94,7 +94,6 @@ internal object InviteFixtures {
                     services.edits,
                     services.person,
                     services.files,
-                    services.categories,
                     services.sender,
                     invites = invites,
                 )

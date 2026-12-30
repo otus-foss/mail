@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
@@ -91,7 +92,7 @@ class InviteLineTest {
         compose.screenshot("read/invite")
         tap("Accept")
         // The answered invitation needs no more than a word.
-        compose.waitForShown("Accepted").assertIsDisplayed()
+        compose.waitForNode(hasText("· Accepted", substring = true) and isShown())
         compose.waitForNoNode(hasText("Decline"))
         compose.screenshot("read/invite_accepted")
         closeToast()
@@ -120,8 +121,18 @@ class InviteLineTest {
         compose.screenshot("read/invite_open_accepted")
         compose.back()
         compose.waitForIdle()
-        compose.onNodeWithText("Accepted").assertIsDisplayed()
+        compose.onNodeWithText("· Accepted", substring = true).assertIsDisplayed()
         compose.onNode(event).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSwipeUpOnAnAnswerOpensTheDayAndAnswersNothing() {
+        val invites = show(invite)
+        compose.onNodeWithText("Decline").dragUp(100.dp)
+        compose.waitForIdle()
+        compose.onNode(event).assertIsDisplayed()
+        compose.onNodeWithText("Decline").assertIsDisplayed()
+        assertEquals(emptyList<String>(), invites.sent)
     }
 
     @Test
@@ -161,7 +172,7 @@ class InviteLineTest {
         compose.screenshot("read/invite_unsent")
         invites.online = true
         tap("Try again")
-        compose.waitForShown("Maybe").assertIsDisplayed()
+        compose.waitForNode(hasText("· Maybe", substring = true) and isShown())
         compose.waitForNoNode(hasText("Decline"))
     }
 

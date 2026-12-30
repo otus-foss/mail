@@ -17,10 +17,11 @@ internal fun CalendarSheet(
     calendars: List<CalendarChoice>,
     chosen: CalendarChoice,
     onSelect: (CalendarChoice) -> Unit,
+    title: String = "Calendar",
     onDismiss: () -> Unit,
 ) {
     ChoiceSheet(
-        "Calendar",
+        title,
         ChoiceOptions(calendars, chosen),
         row = { ChoiceRow(it.name, swatch = it.tint) },
         onSelect = onSelect,
