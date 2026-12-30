@@ -26,14 +26,30 @@ enum class SearchField { Anywhere, Subject, Body }
 fun InboxSearch.toggled(only: SearchField): InboxSearch =
     copy(field = if (field == only) SearchField.Anywhere else only)
 
-/** The whitespace-separated words of the query, all of which must match. */
+/**
+ * What the query asks for, all of which must match: its words, and each phrase in double quotes as
+ * one term without them. A phrase opens at the start of a word, so the inches in `27"` open none,
+ * and one without its closing quote runs to the end, as while it is typed.
+ */
 val InboxSearch.terms: List<String>
-    get() = query.split(WHITESPACE).filter(String::isNotEmpty)
+    get() =
+        TERM
+            .findAll(query)
+            .map { (it.groups[1]?.value ?: it.value).trim().replace(WHITESPACE, " ") }
+            .filter { term -> term.any { it !in QUOTES } }
+            .toList()
 
-/** The same search with one space between its words, so however they are typed the server gets one question. */
+/** Whether a term of [terms] was quoted, which only then can hold a space. */
+internal val String.isPhrase: Boolean
+    get() = ' ' in this
+
+/** The same search written one way, so however it is typed the server gets one question. */
 val InboxSearch.spaced: InboxSearch
-    get() = copy(query = terms.joinToString(" "))
+    get() = copy(query = terms.joinToString(" ") { if (it.isPhrase) "\"$it\"" else it })
 
+/** The double quotes keyboards and languages use, such as those of German and French. */
+private const val QUOTES = "\"\u201C\u201D\u201E\u00AB\u00BB"
+private val TERM = Regex("[$QUOTES]([^$QUOTES]*)(?:[$QUOTES]|$)|\\S+")
 private val WHITESPACE = Regex("\\s+")
 
 /**

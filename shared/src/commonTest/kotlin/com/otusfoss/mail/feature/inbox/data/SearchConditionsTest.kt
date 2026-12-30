@@ -42,4 +42,14 @@ class SearchConditionsTest {
             conditions(search, TimeZone.of("Europe/Zurich")),
         )
     }
+
+    @Test
+    fun aPhraseGoesToTheServerInQuotes() {
+        assertEquals(listOf("""{"text":"\"lake plans\""}"""), conditions(InboxSearch("\"lake plans\"")))
+        assertEquals(
+            listOf("""{"text":"\"ruby\\'s plans\""}"""),
+            conditions(InboxSearch("\"ruby's plans\"")),
+            "RFC 8621, section 4.4.1 escapes a quote inside a phrase",
+        )
+    }
 }
