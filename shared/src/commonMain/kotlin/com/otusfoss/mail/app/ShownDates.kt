@@ -1,5 +1,7 @@
 package com.otusfoss.mail.app
 
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
 import com.otusfoss.mail.core.dates.data.DateFiles
@@ -9,7 +11,6 @@ import com.otusfoss.mail.core.dates.presentation.MailDates
 import com.otusfoss.mail.core.dates.presentation.ReadRecords
 import com.otusfoss.mail.core.dates.presentation.add
 import com.otusfoss.mail.core.dates.presentation.prepare
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -76,11 +77,13 @@ internal class ShownDates(
         files.note(loginId, records)
         if (records.isEmpty()) return
         handedOver = true
+        // A list may wait for the saved records; those just read are work done ahead.
+        val preparing = CpuScheduler.shared.inherited(WorkPriority.High)
         do {
             val uses = usesModel()
             val counting = if (uses) records else records.mapValues { it.value.withoutJudge() }
             // Grouping thousands of records takes a while, so it happens before the main thread takes them.
-            val addition = withContext(Dispatchers.Default) { kept.prepare(ReadRecords(loginId, counting)) }
+            val addition = withContext(preparing) { kept.prepare(ReadRecords(loginId, counting)) }
             // The switch can be turned meanwhile, on this thread.
             val current = withContext(main) { (usesModel() == uses).also { if (it) kept.add(addition) } }
         } while (!current)

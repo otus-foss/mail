@@ -31,6 +31,7 @@ import com.otusfoss.mail.core.messages.domain.MailAttributes
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.RowFolder
+import com.otusfoss.mail.core.messages.domain.RowPlacement
 import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.messages.presentation.components.LocalMailClock
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
@@ -39,6 +40,7 @@ import com.otusfoss.mail.feature.inbox.presentation.RowLook
 import com.otusfoss.mail.feature.inbox.presentation.components.ConversationRow
 import com.otusfoss.mail.feature.inbox.presentation.conversationRow
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,6 +60,9 @@ class DateRowTest {
     private val clock = MailClock({ time }, { TimeZone.UTC })
     private val opened = mutableListOf<DatedMail>()
     private var taps = 0
+
+    /** When the row last shown says its mail came. */
+    private var arrival = ""
 
     private val bill =
         DateScene.bill.copy(
@@ -82,6 +87,7 @@ class DateRowTest {
             )
         val formatter = DateFormatter(DateFormatPreference.DayMonthYearDots, "en_US")
         val model = conversationRow(message, look, formatter, clock.today, mixed = false)
+        arrival = model.text.trailing
         compose.show {
             CompositionLocalProvider(LocalMailClock provides clock, LocalDateFormatter provides formatter) {
                 OtusTheme(palette(ThemeBase.Otus)) {
@@ -138,6 +144,24 @@ class DateRowTest {
 
         compose.onNodeWithText("12 Mar").assertIsDisplayed()
         assertTrue(spoken(), spoken().endsWith("Event 12 Mar."))
+    }
+
+    @Test
+    fun aTicketOnTopSaysWhenItIsInPlaceOfWhenItsMailCame() {
+        time = Instant.parse("2027-03-11T09:00:00Z")
+        val onTop = RowPlacement(LocalDateTime(2027, 3, 12, 20, 0), upcoming = true, dated = true)
+        show(DateScene.ticket.copy(placedBy = onTop), dates = mailDates("ticket" to DateScene.concert))
+
+        compose.onNodeWithText("Tmrw, 20:00").assertIsDisplayed()
+        compose.onNodeWithText(arrival).assertDoesNotExist()
+        assertTrue(spoken(), spoken().endsWith("Event Tomorrow, 20:00."))
+        assertTrue(spoken(), arrival !in spoken())
+
+        tick("2027-03-12T00:00:00Z")
+        compose.onNodeWithText("Today, 20:00").assertIsDisplayed()
+
+        tick("2027-03-13T00:00:00Z")
+        compose.onNodeWithText(arrival).assertIsDisplayed()
     }
 
     @Test

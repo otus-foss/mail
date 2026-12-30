@@ -2,6 +2,8 @@ package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.InMemoryMailCache
 import com.otusfoss.mail.core.dates.domain.DATE_FINDER_VERSION
@@ -11,7 +13,11 @@ import com.otusfoss.mail.core.mail.putObject
 import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.receivedMillis
 import com.otusfoss.mail.testing.ADA_LOGIN
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -242,5 +248,26 @@ class DateRecordsTest {
 
             assertEquals(emptyMap(), records.saved("bob"))
             assertEquals(setOf("m1"), records.saved("ada")?.keys)
+        }
+
+    @Test
+    fun datesAreFoundWithThePriorityOfWhoeverAsks() =
+        runTest {
+            val places = mutableListOf<CoroutineContext?>()
+
+            suspend fun read(id: String) =
+                InMemoryMailCache().let { cache ->
+                    dateRecords(cache).read(cache, "ada", listOf(shopMail(id))) {
+                        places += currentCoroutineContext()[ContinuationInterceptor]
+                    }
+                }
+            withContext(CpuScheduler.shared.on(WorkPriority.High)) { read("opened") }
+            read("ahead")
+
+            val scheduler = CpuScheduler.shared
+            assertEquals(
+                listOf<CoroutineContext?>(scheduler.on(WorkPriority.High), scheduler.on(WorkPriority.Low)),
+                places,
+            )
         }
 }

@@ -1,6 +1,8 @@
 package com.otusfoss.mail.core.dates.data
 
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.MailCache
@@ -18,7 +20,6 @@ import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.verifiedDomain
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,16 +38,18 @@ import kotlin.coroutines.CoroutineContext
  *
  * Keeping records and handing them on is one step. A mail with a record is not read again, so a
  * step cut between the two would leave its dates unseen until the app restarts. Nothing but the
- * account's removal cuts it: it runs on when its caller is cancelled.
+ * account's removal cuts it: it runs on when its caller is cancelled. A mail that goes to a judge is
+ * read on [judging]. The rest takes the caller's place in the app's CPU work, so an opened mail gets its
+ * dates before the mail that is read ahead.
  */
 class DateRecords(
     private val cache: MailCache,
     private val reader: MailDateReader,
     private val sites: ServerSites,
     private val login: suspend (loginId: String) -> JmapLogin?,
-    private val work: CoroutineContext = Dispatchers.Default,
+    private val judging: CoroutineContext = CpuScheduler.shared.model(),
 ) {
-    private val steps = CoroutineScope(SupervisorJob() + work)
+    private val steps = CoroutineScope(SupervisorJob())
 
     /** The mails a run of this process found no record for. */
     private val skipped = MutableStateFlow(emptySet<MessageKey>())
@@ -138,7 +141,7 @@ class DateRecords(
     private suspend fun <T> inOneStep(
         loginId: String,
         step: suspend (MailCache) -> T,
-    ): T = steps.async { cache.withAccount(loginId) { step(it) } }.await()
+    ): T = steps.async(place()) { cache.withAccount(loginId) { step(it) } }.await()
 
     private suspend fun site(loginId: String): String? = login(loginId)?.let { sites.listed(it) }
 
@@ -165,7 +168,7 @@ class DateRecords(
         val before =
             quietly(emptyMap()) { objects(loginId, CacheKind.Dates, DateRecord.serializer(), emails.map { it.id }) }
         val records =
-            withContext(work) {
+            withContext(if (judge == null) place() else judging) {
                 emails
                     .mapNotNull { email ->
                         reader
@@ -182,7 +185,7 @@ class DateRecords(
         loginId: String,
         judge: DateJudge?,
     ): List<String> =
-        withContext(work) {
+        withContext(place()) {
             val read =
                 allObjects(loginId, CacheKind.Dates, DateRecord.serializer())
                     .filterValues { it.isReadBy(judge?.version) }
@@ -190,6 +193,9 @@ class DateRecords(
             ids(loginId, CacheKind.Body).filterNot { it in read || MessageKey(loginId, it) in skipped.value }
         }
 }
+
+/** The caller's place in the app's CPU work; finding dates is work done ahead for one without. */
+private suspend fun place(): CoroutineContext = CpuScheduler.shared.inherited(WorkPriority.Low)
 
 /** What this reads in [email], once it is certain who sent it to the server of [site]. */
 private suspend fun MailDateReader.record(

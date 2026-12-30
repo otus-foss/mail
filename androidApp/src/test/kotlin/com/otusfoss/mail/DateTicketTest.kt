@@ -1,5 +1,7 @@
 package com.otusfoss.mail
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -88,7 +90,7 @@ class DateTicketTest {
 
         compose.tapExpectingToast(OPEN, "Opened ticket.pdf", toasts)
 
-        assertEquals(listOf("ticket" to "ticket.pdf"), files.opened)
+        assertViewed("ticket" to "ticket.pdf")
     }
 
     @Test
@@ -134,7 +136,7 @@ class DateTicketTest {
 
         compose.tapExpectingToast(OPEN, "Opened ticket.pdf", toasts)
 
-        assertEquals(listOf("ticket" to "ticket.pdf"), files.opened)
+        assertViewed("ticket" to "ticket.pdf")
     }
 
     @Test
@@ -159,6 +161,7 @@ class DateTicketTest {
         compose.tapExpectingToast(OPEN, "Couldn't download ticket.pdf", toasts)
 
         assertEquals(0, files.opened.size)
+        compose.onAllNodes(hasContentDescription(OPEN_IN_APP)).assertCountEquals(0)
     }
 
     @Test
@@ -211,8 +214,15 @@ class DateTicketTest {
 
         compose.tapExpectingToast(OPEN, "Opened ticket.pdf", toasts)
 
-        assertEquals(listOf("invoiced" to "ticket.pdf"), files.opened)
+        assertViewed("invoiced" to "ticket.pdf")
         assertEquals(1, loaded.count { it == "invoiced" })
+    }
+
+    /** The viewer shows [file] of its mail, and no other app opened it. */
+    private fun assertViewed(file: Pair<String, String>) {
+        compose.waitForNode(hasContentDescription(OPEN_IN_APP))
+        compose.waitFor { files.viewed == listOf(file) }
+        assertEquals(emptyList<Pair<String, String>>(), files.opened)
     }
 
     private fun file(name: String) =

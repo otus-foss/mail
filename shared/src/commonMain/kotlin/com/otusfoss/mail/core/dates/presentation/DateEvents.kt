@@ -211,3 +211,6 @@ class DateEvents(
 
 /** Whether Remove from calendar leads anywhere: not for an event known not to be the app's to remove. */
 fun DateEvents.canRemove(dated: DatedMail): Boolean = (lookups[dated.key()] as? DateLookup.Writable)?.ours != false
+
+/** Asks again where a date of [loginId] would go, as after its default calendar changed. */
+fun DateEvents.forgetAnswers(loginId: String) = lookups.forget(loginId)

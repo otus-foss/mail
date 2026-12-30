@@ -422,8 +422,8 @@ time a date opens. iOS has no such app wired, so it offers nothing for these log
 ## The ticket
 
 From the day before an event until its day is over, a mail with exactly one PDF has **Open ticket**
-on its item, other files aside. It opens the file as a tap on the mail's files does, with the same
-toasts. In a conversation the ticket is in the mail that holds the date, whichever page is on
+on its item, other files aside. It opens the PDF in the [file viewer](read-view.md#the-file-viewer),
+as a tap on the mail's files does, with the same toasts. In a conversation the ticket is in the mail that holds the date, whichever page is on
 screen, so that mail is loaded if the user has not turned to it. While a mail that lists files
 loads, the item has no button, so that one does not turn into another. A mail that lists none is
 loaded too, because the list names files only where the server flags the mail, which it may not do

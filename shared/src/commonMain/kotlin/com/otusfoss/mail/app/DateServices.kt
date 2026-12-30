@@ -4,6 +4,8 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.login.JmapLogin
 import com.otusfoss.core.jmap.login.LoginLifecycle
 import com.otusfoss.core.jmap.login.LoginStoreException
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.datemodel.presentation.DateModelKeeper
 import com.otusfoss.mail.core.dates.data.AheadReach
@@ -25,7 +27,6 @@ import com.otusfoss.mail.core.messages.domain.BodyPrefetch
 import com.otusfoss.mail.core.messages.domain.allows
 import com.otusfoss.mail.feature.inbox.data.ListDates
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -194,7 +195,7 @@ class DateServices internal constructor(
  */
 internal suspend fun DateServices.readAhead(shown: Flow<Boolean>) =
     foreground.whenQuiet(shown, QUIET_TIME) {
-        withContext(Dispatchers.Default) {
+        withContext(CpuScheduler.shared.on(WorkPriority.Low)) {
             ahead.pass()
             judgeLeftOpen()
             files.retry()

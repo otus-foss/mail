@@ -1,5 +1,8 @@
 package com.otusfoss.mail
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -23,6 +26,40 @@ class DateListScreenshotTest {
 
     @Test
     fun theDayBefore() = inEveryTheme("day_before") { DateListScene.dayBefore }
+
+    /** Ink is the darkest theme with a line color of its own, so the faintest line. */
+    @Test
+    fun twoTicketsOnTop() =
+        (THEMES + ThemeBase.Ink).forEach { base ->
+            compose.showDateList(DateListScene.twoTickets, base)
+            compose.screenshot("dates/tickets_${base.name.lowercase()}")
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun ticketsNarrowAndLarge() {
+        RuntimeEnvironment.setFontScale(2f)
+        compose.showDateList(DateListScene.twoTickets)
+        compose.screenshot("dates/tickets_narrow_large")
+    }
+
+    @Test
+    fun repliesUnderTheTickets() = inEveryTheme("replies") { DateListScene.repliesOnTop }
+
+    /** The line between tickets and mail, partway through the last ticket leaving. */
+    @Test
+    fun theLineFollowsTheLastTicket() {
+        val list = DateListScene.twoTickets
+        var rows by mutableStateOf(list.rows)
+        compose.showDateList(list, rows = { rows })
+        compose.mainClock.autoAdvance = false
+
+        compose.runOnUiThread { rows = rows.filterNot { it.id == "studio" } }
+        repeat(MID_MOTION) { compose.mainClock.advanceTimeByFrame() }
+        compose.screenshot("dates/tickets_line_moving")
+        compose.mainClock.advanceTimeBy(SETTLED)
+        compose.screenshot("dates/tickets_line_settled")
+    }
 
     /** A screen tall enough for all twelve rows. */
     @Test
@@ -76,5 +113,7 @@ class DateListScreenshotTest {
 
     private companion object {
         val THEMES = listOf(ThemeBase.Otus, ThemeBase.Light, ThemeBase.Black)
+        const val MID_MOTION = 7
+        const val SETTLED = 1_000L
     }
 }

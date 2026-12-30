@@ -1,6 +1,8 @@
 package com.otusfoss.mail.core.datemodel.data
 
 import com.otusfoss.core.models.downloadModelFile
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.datemodel.domain.DATE_MODEL
 import com.otusfoss.mail.core.datemodel.domain.DateModel
 import com.otusfoss.mail.core.datemodel.domain.DateModelStore
@@ -11,7 +13,6 @@ import com.otusfoss.mail.core.files.StoredKey
 import com.otusfoss.mail.core.relay.data.crypto.sha256
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -28,6 +29,7 @@ class DateModelFile(
     private val http by lazy(createHttp)
     private val updates = signingKey.takeIf { it.isNotEmpty() }?.let { DateModelUpdates(it, folder) }
     private val lock = Mutex()
+    private val work = CpuScheduler.shared.on(WorkPriority.Low)
 
     override suspend fun isHere(): Boolean =
         lock.withLock {
@@ -48,7 +50,7 @@ class DateModelFile(
         val update = updates?.next(http, version) ?: return
         val next = update.model
         val file = fetch(next) {}
-        withContext(Dispatchers.Default) { DateModel.read(file, next.version) }
+        withContext(work) { DateModel.read(file, next.version) }
         lock.withLock {
             if (next.version <= version) return
             folder.write(next.key, FILE_NAME) { append -> append(file) }
@@ -79,7 +81,7 @@ class DateModelFile(
         lock.withLock {
             folder.read(active.key)?.let { file ->
                 require(file.matches(active)) { "The date model's file is damaged" }
-                withContext(Dispatchers.Default) { DateModel.read(file, version) }
+                withContext(work) { DateModel.read(file, version) }
             }
         }
 
@@ -91,7 +93,7 @@ class DateModelFile(
     }
 
     private suspend fun ByteArray.matches(source: PublishedModel): Boolean =
-        withContext(Dispatchers.Default) { size == source.bytes && sha256(this@matches).toHexString() == source.sha256 }
+        withContext(work) { size == source.bytes && sha256(this@matches).toHexString() == source.sha256 }
 }
 
 internal const val MODEL_GROUP = "models"

@@ -2,9 +2,11 @@ package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.mail.read.components.MailItem
 import com.otusfoss.core.designsystem.mail.read.components.MailWord
+import com.otusfoss.core.designsystem.mail.read.components.pullsOpen
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_event
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
@@ -32,6 +34,7 @@ internal fun DateItem(
     MailItem(
         Res.drawable.symbol_event,
         format.dateTitle(dated.date, date.today),
+        modifier = Modifier.pullsOpen(ReadSheet.Date(dated)),
         detail = face.detail,
         action = face.step,
         whole = true,
@@ -50,4 +53,5 @@ internal fun ReadState.dateWord(
         Res.drawable.symbol_event,
         format.dateTitle(fact.dated.date, fact.today),
         onClickLabel = SHOW_DATE,
+        pulls = ReadSheet.Date(fact.dated),
     ) { sheet = ReadSheet.Date(fact.dated) }

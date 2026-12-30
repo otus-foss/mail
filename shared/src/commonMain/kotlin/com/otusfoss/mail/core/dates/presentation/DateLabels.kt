@@ -47,6 +47,27 @@ fun DateFormatter.pillWords(
     return date.kind.word?.let { "$it $day" } ?: day.replaceFirstChar(Char::uppercaseChar)
 }
 
+/**
+ * The words of the pill on a row that is on top of the Inbox for its event: "Today" or
+ * [SHORT_TOMORROW], with the time it starts when it has one, such as "Tmrw, 14:30". Null for a
+ * deadline and for an event of another day.
+ */
+fun DateFormatter.ticketWords(
+    date: MailDate,
+    today: LocalDate,
+): String? {
+    val day =
+        when (today.daysUntil(date.day).takeIf { date.kind == DateKind.Event }) {
+            0 -> "Today"
+            1 -> SHORT_TOMORROW
+            else -> return null
+        }
+    return day + date.time?.let { ", ${clockTime(it)}" }.orEmpty()
+}
+
+/** "Tomorrow" where a pill has a time to fit as well. */
+internal const val SHORT_TOMORROW = "Tmrw"
+
 /** How far [day] is from [today], always in days: "Today", "Tomorrow", or "In 5 days". */
 fun daysAway(
     day: LocalDate,

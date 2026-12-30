@@ -21,6 +21,7 @@ import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.dates.domain.DateCalendar
 import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.mailbox.MailboxRole
+import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.presentation.MailClock
 import com.otusfoss.mail.core.messages.presentation.MessageActions
@@ -37,7 +38,7 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * Shows [list] as the Inbox in [base]'s colors, with [calendar] behind its dates; [page] makes it
- * another list's page.
+ * another list's page. [rows] are read again when they change, as after a filed mail.
  */
 internal fun AndroidComposeTestRule<*, MainActivity>.showDateList(
     list: DateList,
@@ -46,6 +47,7 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showDateList(
     calendar: DateCalendar = ScreenCalendar(),
     status: InboxStatus = InboxStatus(),
     actions: MessageActions? = null,
+    rows: () -> List<MailMessage> = { list.rows },
     page: InboxContextBuilder.() -> Unit = {},
 ) {
     val clock = MailClock({ list.now.toInstant(TimeZone.UTC) }, { TimeZone.UTC })
@@ -70,7 +72,7 @@ internal fun AndroidComposeTestRule<*, MainActivity>.showDateList(
             OtusTheme(palette(base)) {
                 Box(Modifier.fillMaxSize().background(OtusColors.bgRegular)) {
                     InboxScreen(
-                        list.rows,
+                        rows(),
                         dateFormatter = formatter,
                         status = status,
                         messageActions = actions,

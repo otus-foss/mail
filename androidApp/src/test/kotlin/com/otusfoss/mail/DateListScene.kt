@@ -9,8 +9,10 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MailSender
 import com.otusfoss.mail.core.messages.domain.ReceivedAt
 import com.otusfoss.mail.core.messages.domain.RowPlacement
+import com.otusfoss.mail.core.messages.domain.UnreadReply
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 
@@ -57,10 +59,7 @@ internal object DateListScene {
                 listOf(
                     mail("ticket", "Halle Zwölf", "Dein Ticket: Nachtfalter, live", "2027-01-23T07:40")
                         .withFile()
-                        .copy(
-                            placedBy =
-                                RowPlacement(LocalDateTime(2027, 3, 12, 20, 0), upcoming = true, dated = true),
-                        ),
+                        .onTop(LocalDateTime(2027, 3, 12, 20, 0)),
                     mail("slides", "Ruby Stein", "Slides for the workshop", "2027-03-11T09:12").unread(),
                     mail("statement", "Birken Bank", "Kontoauszug Februar", "2027-03-10T15:00").withFile(),
                     mail("weekend", "Sam Okoro", "Re: Weekend plans", "2027-03-10T11:20"),
@@ -70,7 +69,43 @@ internal object DateListScene {
                     mail("numbers", "Priya Nair", "Quarterly numbers", "2027-03-08T10:12"),
                     mail("minutes", "Verein Birkental", "Board minutes", "2027-03-04T19:00"),
                 ),
-            dates = mapOf("ticket" to event(LocalDate(2027, 3, 12))),
+            dates = mapOf("ticket" to event(LocalDate(2027, 3, 12), LocalTime(20, 0))),
+        )
+
+    /** Today's ticket with a time and tomorrow's without one, both on top. */
+    val twoTickets =
+        DateList(
+            now = dayBefore.now,
+            rows =
+                listOf(
+                    mail("workshop", "West Gallery", "Your ticket for the colour workshop", "2027-03-08T17:31")
+                        .onTop(LocalDateTime(2027, 3, 11, 14, 30)),
+                    mail("studio", "Ruby Stein", "Studio access for the hanging", "2027-03-07T09:00")
+                        .unread()
+                        .onTop(LocalDateTime(2027, 3, 12, 0, 0), wholeDay = true),
+                ) + dayBefore.rows.drop(1),
+            dates =
+                mapOf(
+                    "workshop" to event(LocalDate(2027, 3, 11), LocalTime(14, 30)),
+                    "studio" to event(LocalDate(2027, 3, 12)),
+                ),
+        )
+
+    /** A ticket and two new replies on top, as one group over the mail as it arrived. */
+    val repliesOnTop =
+        DateList(
+            now = dayBefore.now,
+            rows =
+                listOf(
+                    dayBefore.rows.first(),
+                    mail("approval", "Martin Keller", "Afterlight print approval", "2027-03-11T08:42")
+                        .unread()
+                        .replied("2027-03-11T08:42"),
+                    mail("studio", "Priya Nair", "Re: Studio access for the hanging", "2027-03-09T18:05")
+                        .unread()
+                        .replied("2027-03-09T18:05"),
+                ) + dayBefore.rows.drop(1).take(4),
+            dates = dayBefore.dates,
         )
 
     /** The longest pill, on a Sunday, the day before a trial ends, above a row without one. */
@@ -114,7 +149,21 @@ internal object DateListScene {
 
     private fun due(day: LocalDate) = MailDate(DateKind.Due, day, source = DateSource.Booking)
 
-    private fun event(day: LocalDate) = MailDate(DateKind.Event, day, source = DateSource.Booking)
+    private fun event(
+        day: LocalDate,
+        time: LocalTime? = null,
+    ) = MailDate(DateKind.Event, day, time, source = DateSource.Booking)
+
+    private fun MailMessage.onTop(
+        at: LocalDateTime,
+        wholeDay: Boolean = false,
+    ) = copy(placedBy = RowPlacement(at, upcoming = true, dated = true, wholeDay = wholeDay))
+
+    private fun MailMessage.replied(at: String): MailMessage {
+        val arrived = LocalDateTime.parse(at)
+        val reply = UnreadReply(sender, arrived.toInstant(TimeZone.UTC))
+        return copy(placedBy = RowPlacement(arrived, reply = reply))
+    }
 
     private fun mail(
         id: String,
