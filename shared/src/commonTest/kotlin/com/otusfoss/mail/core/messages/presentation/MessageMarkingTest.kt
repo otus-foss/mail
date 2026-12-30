@@ -59,6 +59,7 @@ class MessageMarkingTest {
     private fun TestScope.marking(
         vararg messages: MailMessage,
         screen: CoroutineScope = this,
+        watch: (InboxFeedState) -> Unit = {},
     ): Pair<MessageMarking, InboxFeedState> {
         serverMessages.value = messages.toList()
         val services =
@@ -76,6 +77,16 @@ class MessageMarkingTest {
         val feed = InboxFeedState(source, screen)
         val edits = MailEdits(services.writer, screen, MoveToasts(toasts, this))
         edits.observe(feed.edits)
+        edits.observe(
+            object : EditObserver {
+                override fun shown(edit: MailEdit) = watch(feed)
+
+                override fun settled(
+                    edit: MailEdit,
+                    kept: Boolean,
+                ) = Unit
+            },
+        )
         backgroundScope.launch { edits.changed.collect { countChanges++ } }
         feed.refresh()
         runCurrent()
@@ -122,6 +133,19 @@ class MessageMarkingTest {
             assertEquals(1, countChanges)
             assertEquals(emptyList(), feed.unread())
             assertNull(feed.notice)
+        }
+
+    @Test
+    fun markingManyMessagesRewritesTheListOnceAndAtOnce() =
+        runTest {
+            val lists = mutableListOf<List<MailMessage>>()
+            val (marking, feed) = marking(message("a"), message("b"), message("c"), watch = { lists += it.messages })
+            val before = feed.messages
+
+            marking.mark(feed, before, MessageFlag.Read, on = true)
+
+            assertTrue(lists.dropLast(1).all { it === before })
+            assertTrue(feed.messages.none { it.attributes.unread })
         }
 
     @Test

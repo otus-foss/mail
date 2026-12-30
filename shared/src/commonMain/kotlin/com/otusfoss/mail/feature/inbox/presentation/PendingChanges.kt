@@ -38,7 +38,7 @@ internal class PendingChanges {
         key: Int,
         request: Int,
     ) {
-        changes = changes.map { if (it.key == key) it.copy(confirmedAt = request) else it }
+        changes.find { it.key == key }?.confirmedAt = request
     }
 
     fun drop(key: Int) {
@@ -54,7 +54,7 @@ internal class PendingChanges {
         request: Int,
         scope: MailScope,
     ): List<MailMessage> {
-        changes = changes.filter { it.confirmedAt == null || it.confirmedAt >= request }
+        changes = changes.filter { it.confirmedAt?.let { at -> at >= request } != false }
         return changes
             .filter { it.scope == null || it.scope == scope }
             .fold(messages) { list, change ->
@@ -85,5 +85,5 @@ private data class PendingChange(
     val scope: MailScope?,
     /** The changed message, or null when the change takes it off the list. */
     val edit: (MailMessage) -> MailMessage?,
-    val confirmedAt: Int? = null,
+    var confirmedAt: Int? = null,
 )

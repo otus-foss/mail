@@ -136,6 +136,8 @@ class MailEdit internal constructor(
     val page: ((MailMessage) -> MailMessage?)? = null,
     val counts: Boolean = true,
     internal val discards: Boolean = false,
+    /** More edits of the same tap follow at once, so a list may wait for the last before it changes. */
+    internal val moreFollow: Boolean = false,
 ) {
     val rowIds: List<String> = message.sourceRowIds
 
