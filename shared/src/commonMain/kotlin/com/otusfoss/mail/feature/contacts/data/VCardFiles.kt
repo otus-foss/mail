@@ -2,12 +2,13 @@ package com.otusfoss.mail.feature.contacts.data
 
 import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.VCard
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.files.AttachmentFiles
 import com.otusfoss.mail.core.files.SavedFiles
 import com.otusfoss.mail.core.files.UploadException
 import com.otusfoss.mail.feature.contacts.domain.ContactFile
 import com.otusfoss.mail.feature.contacts.domain.ContactFiles
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -18,7 +19,7 @@ import kotlin.coroutines.CoroutineContext
 internal class VCardFiles(
     private val picker: AttachmentFiles,
     private val saved: SavedFiles,
-    private val parsing: CoroutineContext = Dispatchers.Default,
+    private val parsing: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
 ) : ContactFiles {
     override suspend fun pick(): ContactFile? {
         val file = picker.pick().firstOrNull() ?: return null

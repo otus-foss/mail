@@ -1,6 +1,8 @@
 package com.otusfoss.mail
 
 import androidx.compose.ui.window.ComposeUIViewController
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.deviceStrain
 import com.otusfoss.core.settings.presentation.AnimationSettingsState
 import com.otusfoss.core.settings.presentation.DateFormatSettingsState
 import com.otusfoss.core.settings.presentation.FontSettingsState
@@ -17,8 +19,11 @@ fun mainViewController(push: IosPushRuntime? = null) =
     DateFormatSettingsState(dateFormatChoice()).let { dateFormatState ->
         val services = push?.services ?: iosMailServices(null)
         push?.resume()
-        // Cache upkeep outlives the screen; it ends with the process.
-        CoroutineScope(Dispatchers.IO).launch { services.trimCache() }
+        // Cache upkeep and watching the device's strain outlive the screen; they end with the process.
+        CoroutineScope(Dispatchers.IO).run {
+            launch { services.trimCache() }
+            launch { CpuScheduler.shared.easedWhile(deviceStrain()) }
+        }
         val behaviorState = iosMailBehavior
         val settings =
             SharedSettings(

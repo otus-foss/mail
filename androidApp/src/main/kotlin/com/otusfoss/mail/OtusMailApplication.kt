@@ -2,6 +2,7 @@ package com.otusfoss.mail
 
 import android.app.Application
 import android.content.Context
+import android.os.Process
 import androidx.work.Configuration
 import com.otusfoss.core.accounts.data.SignInClient
 import com.otusfoss.core.accounts.data.fastmail
@@ -10,6 +11,8 @@ import com.otusfoss.core.jmap.login.AndroidLoginStore
 import com.otusfoss.core.jmap.login.AppLoginOffers
 import com.otusfoss.core.jmap.login.OtusApp
 import com.otusfoss.core.jmap.push.PushSubscriptions
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.deviceStrain
 import com.otusfoss.core.storage.KeystoreTextCipher
 import com.otusfoss.core.storage.PreferenceMap
 import com.otusfoss.core.storage.SealedMapStore
@@ -109,6 +112,7 @@ open class OtusMailApplication :
                     printer,
                     AndroidAvatarPhotos(photoPicker),
                     fileExport,
+                    AndroidPagedFiles(this),
                 ),
             host =
                 MailPlatform(
@@ -116,7 +120,6 @@ open class OtusMailApplication :
                     DevicePrivacy(screen = true, keyboard = true),
                     wakeOutbox = { OutboxWorker.wake(this, it) },
                     instantPush = instantPush,
-                    categoriesOn = { behavior.behavior.list.categories.enabled },
                     alerts = MailNotifications(this),
                     network = AndroidNetworkCost(this),
                     readBehavior = { behavior.behavior.read },
@@ -173,16 +176,19 @@ open class OtusMailApplication :
     private val pushStore: StringMapStore by lazy { sealedPreferences("push") }
 
     /**
-     * Work that outlives any screen, such as cache upkeep. It ends with the process, and the tests'
-     * application ends it with each test, whose process runs on.
+     * Work that outlives any screen, such as cache upkeep and watching for heat and the battery saver.
+     * It ends with the process, and the tests' application ends it with each test, whose process runs on.
      */
     internal val processScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
+        // The isolated process of PdfSandboxService runs this too, and it may reach no files or system services.
+        if (!Process.isApplicationUid(Process.myUid())) return
         MailNotifications(this).createChannels()
         NewMailWorker.schedule(this)
         processScope.launch { services.trimCache() }
+        processScope.launch { CpuScheduler.shared.easedWhile(deviceStrain(this@OtusMailApplication)) }
     }
 
     /**

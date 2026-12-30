@@ -21,8 +21,6 @@ strings. It knows nothing of JMAP; the callers encode and decode the objects.
 - Sync values per login, such as the `Email` and `Thread` states and the loaded listings, where
   [reading ahead](dates.md#reading-ahead) stands, and each contacts account's name, sharing, and
   `AddressBook` and `ContactCard` states.
-- The Inbox category of each listed email, with its reasons and the classifier's version; see
-  [categories](categories.md).
 - What the device found in each saved body, and in each mail it
   [read ahead](dates.md#reading-ahead) without keeping the body: its dates, the verified sender's
   registrable domain, the finder's version, the blob id of a calendar file with what the server
@@ -71,7 +69,8 @@ serves the cache, every store, and the image cache.
   stay readable, because the database finds and trims rows by them; subjects, addresses, bodies,
   contacts, sync states, and list contents do not. Each text is tied to its login, kind, and id, so
   a row copied over another does not open. A list's rows are opened and decoded in chunks that run
-  in parallel, off the UI thread (`mapInParallel`). A write is sealed before its transaction opens.
+  in parallel, off the UI thread (`mapInParallel`), with the
+  [priority](architecture.md#cpu-work) of whoever reads them. A write is sealed before its transaction opens.
 - `SealedMapStore` wraps each device store: the outbox, the waiting changes and drafts,
   [reminders](reminders.md), waiting contact changes, folder settings, address pins, saved views,
   the [dates](dates.md) the user changed, removed, put away, or put in the calendar, where
@@ -138,16 +137,39 @@ the thumbnail of an image without a size, so a thumbnail never downloads more th
   downloads once at a time, so a thumbnail and an Open of one file share one download.
 - The Read view shows a sticky toast with the share received, such as "Downloading report.pdf ·
   42%", once bytes arrive. Its Cancel stops the download. A file that arrives after the user left the
-  message does not open over what they do now: a "Downloaded report.pdf" toast offers **Open**
-  instead. After a file opens, its toast offers
-  **Keep offline**, or **Remove** for a kept file, and a kept file's row says "Offline" after its
-  size.
+  message, or opened another file, does not open over what they do now: a "Downloaded report.pdf"
+  toast offers **Open** instead, in the other app once the user has left the message. After a file
+  opens, its toast offers **Keep offline**, or **Remove** for a kept file, and a kept file's row says
+  "Offline" after its size. A second tap on a file that is still opening or saving does nothing.
+- A PDF or an image opens in the [file viewer](read-view.md#the-file-viewer), which reads the copy
+  in this folder through `PagedFiles` and never goes to the network. It reads and draws off the main
+  thread and closes the file once it has slid away. Saved state keeps where the file is, never its
+  bytes. **Download** in the viewer saves a copy as the file's row does: a toast says "Saved to
+  Downloads", or "Saved" where the user chose the place, and nothing when they cancel.
+- Both platforms decode an image once and keep it in memory while the viewer is open.
+  `ImagePagedFile` draws a large one from a copy halved until another halving would leave it smaller
+  than asked, which keeps small text and fine patterns clean. It never enlarges.
 - Android keeps the folder in `files/attachments`, in the app's private files, which the backup
-  and data extraction rules leave out like the rest. Open lends the file itself, read-only,
-  through the `FileProvider` path `attachments/`; Save streams a copy into Downloads.
+  and data extraction rules leave out like the rest. Open in app lends the file itself, read-only,
+  through the `FileProvider` path `attachments/`, to the user's default app for its type, or lets
+  Android ask which. Download streams a copy into Downloads, which needs Android 10.
+- Android reads a file for the viewer by its first bytes, not its name or claimed type. A PDF is
+  read by `PdfSandboxService`, an isolated process with no network, permissions or app files, which
+  gets the file already open and sends back page shapes and bitmaps. Mail checks their sizes again.
+  A damaged or password-protected file gives no pages. A call that takes over 20 seconds, or
+  closing the file, unbinds the service, and Android ends the process. Android may also end it while
+  Mail lives on, as behind another app. The next page asked for then opens the file in a new process,
+  and a page that crashed or hung one stays blank. A running process draws even after retention
+  deletes the file, and a new one needs the file. An image is decoded in Mail, at most 4096 pixels a
+  side, turned by its EXIF orientation and laid on white. Images above about 268 million pixels are
+  refused.
 - iOS keeps it in `Application Support/attachments`, which iOS does not empty when space runs low.
   The folder is marked to stay out of backups, and its files take the protection class
   `NSFileProtectionCompleteUntilFirstUserAuthentication`, the same as the login Keychain items.
+  iOS has no default app per file type, so Open shows the share sheet for the file, and Save exports
+  a copy where the user chooses. The file viewer reads a PDF with CoreGraphics and an image with
+  ImageIO, picked by the file's first bytes. iOS gives an app no isolated process for this, so both
+  read the file inside the app's own sandbox.
 - Tests, previews, and any platform without a folder use `InMemoryDownloadFolder`.
 
 The files are not encrypted beyond the platform's own storage protection.
@@ -316,10 +338,10 @@ device keeps message bodies after the server received them: 30 days, 90 days (th
 or everything. The choice is saved with the other Mail behavior settings under `keep_mail`, one line
 per login, and only when it differs from the default. Removing the account drops it.
 
-At each start the app removes the cached bodies and Inbox categories of mail older than its account
+At each start the app removes the cached bodies of mail older than its account
 keeps (`trimCache` in `app/MailCacheUpkeep.kt`). Choosing a shorter time does the same when the
 choice sheet closes. A longer time keeps from then on and downloads nothing. Opening a trimmed
-message fetches its body again, and a list that shows it sorts it again.
+message fetches its body again.
 
 Records of a mail's dates have times of their own, whatever an account keeps: one that only tells
 of a code goes 90 days after its mail arrived, and the others five years later. The user's changes to

@@ -4,6 +4,8 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.cache.withAccount
@@ -29,7 +31,6 @@ import com.otusfoss.mail.feature.inbox.domain.InboxSnapshot
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
 import com.otusfoss.mail.feature.inbox.domain.MailSource
 import com.otusfoss.mail.feature.inbox.domain.UnavailableAccount
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -193,7 +194,7 @@ internal suspend fun MailCache.rowsOf(
     }
     val drafts = counted.firstOrNull { it.role == MailboxRole.Drafts }?.let(listIn)
     return try {
-        withContext(Dispatchers.Default) {
+        withContext(CpuScheduler.shared.inherited(WorkPriority.High)) {
             jmapDecoding {
                 val rows = shown.mapNotNull { held.row(it.emailId, listIn(it.folder)) }
                 val own =

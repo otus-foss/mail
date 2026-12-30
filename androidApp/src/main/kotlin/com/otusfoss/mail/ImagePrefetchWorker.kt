@@ -10,6 +10,8 @@ import androidx.work.Operation
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Future
@@ -28,7 +30,10 @@ class ImagePrefetchWorker(
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val prefetcher = (applicationContext as OtusMailApplication).services.remoteImages.prefetcher
-        if (inputData.getBoolean(DISCOVER, false)) prefetcher.discover() else prefetcher.run()
+        // It reads and scans the HTML of new mail, which is work done ahead.
+        withContext(CpuScheduler.shared.on(WorkPriority.Low)) {
+            if (inputData.getBoolean(DISCOVER, false)) prefetcher.discover() else prefetcher.run()
+        }
         // The run asked for the next one; it must be queued before this work ends.
         withContext(Dispatchers.IO) { runs.settled().get() }
         return Result.success()

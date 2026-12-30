@@ -4,6 +4,8 @@ import com.otusfoss.core.jmap.JmapException
 import com.otusfoss.core.jmap.JmapFilter
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
@@ -15,7 +17,6 @@ import com.otusfoss.mail.core.messages.domain.MailScope
 import com.otusfoss.mail.core.messages.domain.TypeFacet
 import com.otusfoss.mail.core.messages.domain.WaitingDraft
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
@@ -97,7 +98,7 @@ internal suspend fun MailCache.cachedPages(
     val drafts = waiting.takeIf { conditions.isEmpty() || check != null }.orEmpty()
     return try {
         // Mapping hundreds of rows with their threads is too much work for the UI thread that asks.
-        withContext(Dispatchers.Default) {
+        withContext(CpuScheduler.shared.inherited(WorkPriority.High)) {
             jmapDecoding {
                 groups.zip(queries).flatMap { (group, own) ->
                     // A list left while it loads stops mapping its rows.

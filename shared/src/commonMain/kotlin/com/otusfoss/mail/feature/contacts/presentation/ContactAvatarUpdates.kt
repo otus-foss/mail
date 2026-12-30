@@ -11,12 +11,13 @@ import com.otusfoss.core.avatar.avatarStyle
 import com.otusfoss.core.avatar.isAvatarCard
 import com.otusfoss.core.jscontact.Card
 import com.otusfoss.core.jscontact.Media
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.storage.DeviceStore
 import com.otusfoss.mail.feature.contacts.domain.ContactStore
 import com.otusfoss.mail.feature.contacts.domain.ContactsSnapshot
 import com.otusfoss.mail.feature.contacts.domain.photo
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,7 +39,7 @@ internal class ContactAvatarUpdates(
     private val scope: CoroutineScope,
     private val allAccounts: () -> Boolean,
     private val refresh: () -> Unit,
-    private val decoding: CoroutineContext = Dispatchers.Default,
+    private val decoding: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
 ) {
     private val lock = Mutex()
     private var contacts: ContactsSnapshot? = null

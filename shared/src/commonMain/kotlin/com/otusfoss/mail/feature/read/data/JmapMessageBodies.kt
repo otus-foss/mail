@@ -5,6 +5,8 @@ import com.otusfoss.core.jmap.JmapConnections
 import com.otusfoss.core.jmap.JmapIds
 import com.otusfoss.core.jmap.jmapCallOr
 import com.otusfoss.core.jmap.jmapDecoding
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheStorageException
 import com.otusfoss.mail.core.cache.InMemoryMailCache
@@ -26,7 +28,6 @@ import com.otusfoss.mail.core.messages.domain.MessageContent
 import com.otusfoss.mail.core.messages.domain.isDeviceDraftId
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -51,14 +52,18 @@ import kotlin.coroutines.CoroutineContext
  * It is saved with its received time, so trimming old bodies can drop it. Images the HTML shows by
  * `cid:` are downloaded on each open, since the cache keeps only the Email object, so the body
  * comes first and again once they arrive. Reading the body, up to a megabyte of HTML per part, and
- * inlining its images runs on [parsing], off the caller's main thread.
+ * inlining its images runs on [parsing], off the caller's main thread. The rows of a list look for
+ * their parcel in saved bodies on [lookingUp], so many rows never hold up the mail the user opens.
+ * Bodies fetched ahead are saved on [savingAhead], after what anyone waits for, and so are their dates.
  */
 class JmapMessageBodies(
     private val connections: JmapConnections,
     private val cache: MailCache = InMemoryMailCache(),
-    private val parsing: CoroutineContext = Dispatchers.Default,
+    private val parsing: CoroutineContext = CpuScheduler.shared.on(WorkPriority.Immediate),
     private val trackForwards: Boolean = false,
-    private val saving: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val saving: CoroutineScope = CoroutineScope(SupervisorJob() + CpuScheduler.shared.on(WorkPriority.High)),
+    private val savingAhead: CoroutineContext = CpuScheduler.shared.on(WorkPriority.Low),
+    private val lookingUp: CoroutineContext = CpuScheduler.shared.on(WorkPriority.High),
     /** Told of the bodies just saved in an account's cache, on [saving]. */
     private val bodiesSaved: suspend (account: MailCache, loginId: String, emails: List<EmailObject>) -> Unit =
         { _, _, _ -> },
@@ -91,7 +96,7 @@ class JmapMessageBodies(
             .map { email -> email.decoded(message)?.takeIf { it.signInCode == null }?.shipment }
             // An unreadable cached message must not keep the inbox from opening.
             .catch { emit(null) }
-            .flowOn(parsing)
+            .flowOn(lookingUp)
     }
 
     private suspend fun cachedBody(
@@ -155,7 +160,7 @@ class JmapMessageBodies(
                     account.connection
                         .call(GetMethod(EmailType, account.id, JmapIds.Of(batch), BODY_PROPERTIES, BODY_ARGUMENTS))
                         .list
-                saving.launch { save(loginId, emails) }
+                saving.launch(savingAhead) { save(loginId, emails) }
             }
     }
 
@@ -210,8 +215,6 @@ class JmapMessageBodies(
         try {
             write(loginId) {
                 emails.forEach { putObject(CacheKind.Body, it.id, EmailObject.serializer(), it, it.receivedMillis) }
-                // A body may hold markup the headers lacked, so the Inbox sorts the email again.
-                remove(CacheKind.Category, emails.map { it.id })
             }
             emails.forEach { savedBodies.emit(loginId to it.id) }
             bodiesSaved(this, loginId, emails)

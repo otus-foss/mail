@@ -14,6 +14,7 @@ kotlin {
             implementation(libs.compose.resources)
             implementation(libs.navigation.event.compose)
             implementation(libs.kotlinx.datetime)
+            api(libs.otus.scheduling)
             implementation(libs.otus.models)
             api(libs.otus.jmap)
             api(libs.otus.avatar)
@@ -71,5 +72,5 @@ sqldelight {
     }
 }
 
-// Data files Mail ships with, such as its changelog and the sender list Inbox categories start from.
+// Data files Mail ships with, such as its changelog.
 compose.resources { packageOfResClass = "com.otusfoss.mail.resources" }

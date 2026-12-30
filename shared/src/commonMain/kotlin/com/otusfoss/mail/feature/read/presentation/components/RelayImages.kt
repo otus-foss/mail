@@ -4,12 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import com.otusfoss.core.designsystem.mail.read.html.shownImageAddresses
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.remoteimages.domain.ImageState
 import com.otusfoss.mail.core.remoteimages.domain.MessageKey
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
@@ -47,7 +48,10 @@ internal fun rememberRelayImages(
     val html = (body as? PageBody.Loaded)?.content?.html?.html
     val addresses by produceState<List<String>?>(null, html, hideQuote) {
         value = null
-        if (html != null) value = withContext(Dispatchers.Default) { shownAddresses(html, hideQuote) }
+        if (html != null) {
+            value =
+                withContext(CpuScheduler.shared.on(WorkPriority.Immediate)) { shownAddresses(html, hideQuote) }
+        }
     }
     return RelayImages(addresses, rememberRelayStates(read, page, shown), rememberRetrying(read, page, shown))
 }

@@ -1,5 +1,7 @@
 package com.otusfoss.mail
 
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.app.MailServices
 import com.otusfoss.mail.feature.notifications.data.ApplePushPlatform
 import com.otusfoss.mail.feature.notifications.data.ApplePushRuntime
@@ -30,7 +32,8 @@ class IosPushRuntime(
         images?.cancel()
         val prefetcher = services.remoteImages.prefetcher
         // Off the main thread: a run reads and scans the HTML of new mail.
-        val prefetch = scope.launch(Dispatchers.Default) { withTimeoutOrNull(BACKGROUND_TIME) { prefetcher.run() } }
+        val low = CpuScheduler.shared.on(WorkPriority.Low)
+        val prefetch = scope.launch(low) { withTimeoutOrNull(BACKGROUND_TIME) { prefetcher.run() } }
         images = prefetch
         super.refresh { success ->
             scope.launch {

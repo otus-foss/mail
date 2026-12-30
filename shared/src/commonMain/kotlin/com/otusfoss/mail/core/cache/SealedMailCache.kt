@@ -1,9 +1,10 @@
 package com.otusfoss.mail.core.cache
 
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.core.storage.KeyLife
 import com.otusfoss.core.storage.TextCipher
 import com.otusfoss.mail.core.mail.mapInParallel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 
@@ -13,13 +14,14 @@ import kotlin.coroutines.CoroutineContext
  * database still finds and trims rows. Each text is tied to its login, kind, and id, so a row
  * copied over another does not open. A row that does not open, as after the device's key was
  * lost, reads as missing, and sync fetches it again. The cipher runs on [opening], never on the
- * caller's thread, since a list reads hundreds of rows at once and its caller is often the UI. A
+ * caller's thread, since a list reads hundreds of rows at once and its caller is often the UI. Without
+ * [opening] it keeps the place its caller has in the app's CPU work, and else counts as on screen. A
  * write is sealed before [cache] opens its transaction, so other writes do not wait for the cipher.
  */
 class SealedMailCache(
     private val cache: MailCache,
     private val cipher: TextCipher,
-    private val opening: CoroutineContext = Dispatchers.Default,
+    private val opening: CoroutineContext? = null,
 ) : MailCache {
     override suspend fun read(
         loginId: String,
@@ -43,14 +45,14 @@ class SealedMailCache(
         key: String,
     ): String? =
         cache.value(loginId, key)?.let { sealed ->
-            withContext(opening) { cipher.open(sealed, valueContext(loginId, key)) }
+            withContext(place()) { cipher.open(sealed, valueContext(loginId, key)) }
         }
 
     override suspend fun write(
         loginId: String,
         changes: CacheWrite.() -> Unit,
     ) {
-        val sealed = withContext(opening) { SealedWrite(loginId).apply(changes).steps }
+        val sealed = withContext(place()) { SealedWrite(loginId).apply(changes).steps }
         cache.write(loginId) { sealed.forEach { it() } }
     }
 
@@ -74,6 +76,8 @@ class SealedMailCache(
 
     override suspend fun forget(loginId: String) = cache.forget(loginId)
 
+    private suspend fun place(): CoroutineContext = opening ?: CpuScheduler.shared.inherited(WorkPriority.High)
+
     private suspend fun opened(
         loginId: String,
         kind: CacheKind,
@@ -83,7 +87,7 @@ class SealedMailCache(
             emptyMap()
         } else {
             sealed.entries
-                .mapInParallel(opening) { (id, json) ->
+                .mapInParallel(place()) { (id, json) ->
                     cipher.open(json, objectContext(loginId, kind, id))?.let { id to it }
                 }.toMap()
         }

@@ -16,7 +16,9 @@ internal suspend fun <T, R : Any> Iterable<T>.mapInParallel(
     transform: (T) -> R?,
 ): List<R> =
     withContext(context) {
-        chunked(CHUNK)
+        val items = toList()
+        items
+            .chunked(maxOf(CHUNK, items.size / MOST_CHUNKS + 1))
             .map { chunk ->
                 async {
                     chunk.mapNotNull {
@@ -30,3 +32,6 @@ internal suspend fun <T, R : Any> Iterable<T>.mapInParallel(
 
 /** Small enough to spread a page of 50 rows, large enough that starting a chunk costs little beside its work. */
 private const val CHUNK = 25
+
+/** Reading everything kept of an account is thousands of items, which must not line up as hundreds of chunks. */
+private const val MOST_CHUNKS = 32

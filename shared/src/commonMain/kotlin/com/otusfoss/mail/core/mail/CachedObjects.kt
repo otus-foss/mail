@@ -1,11 +1,12 @@
 package com.otusfoss.mail.core.mail
 
 import com.otusfoss.core.jmap.JmapJson
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.CacheWrite
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.storage.decodedOrNull
-import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.KSerializer
 
 /**
@@ -46,8 +47,9 @@ internal suspend fun <T> Map<String, String>.decodedInBackground(serializer: KSe
         emptyMap()
     } else {
         entries
-            .mapInParallel(Dispatchers.Default) { (id, json) -> json.decodedOrNull(serializer)?.let { id to it } }
-            .toMap()
+            .mapInParallel(CpuScheduler.shared.inherited(WorkPriority.High)) { (id, json) ->
+                json.decodedOrNull(serializer)?.let { id to it }
+            }.toMap()
     }
 
 internal fun <T> Map<String, String>.decoded(serializer: KSerializer<T>): Map<String, T> =

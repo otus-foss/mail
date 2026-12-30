@@ -1,5 +1,7 @@
 package com.otusfoss.mail.core.relay.data.privacypass
 
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.core.storage.InMemoryStringMapStore
 import com.otusfoss.mail.core.relay.data.RelayHttp
 import com.otusfoss.mail.core.relay.domain.RelayAuth
@@ -10,7 +12,6 @@ import com.otusfoss.mail.core.storage.DeviceStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -57,7 +58,8 @@ class TokenPolicy(
  * must ask [next] for its token in [mirror]'s own coroutine (or one that carries its context): only
  * that tunnel may spend a token of a key the mirror has not confirmed. A token is spent once the
  * relay accepts it, even when the dial then fails; nothing is ever refunded to the pool. Blinding,
- * finalizing, and the proof of work run on [dispatcher].
+ * finalizing, and the proof of work run on [dispatcher], as work the user may wait for: the images
+ * of an opened mail wait for the first tokens.
  */
 class PrivacyPassTokens(
     http: RelayHttp,
@@ -67,7 +69,7 @@ class PrivacyPassTokens(
     private val clock: Clock = Clock.System,
     private val random: Random = Random.Default,
     private val policy: TokenPolicy = TokenPolicy(),
-    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    dispatcher: CoroutineDispatcher = CpuScheduler.shared.on(WorkPriority.High),
 ) : RelayCredentials {
     private val pool = TokenPool(store ?: DeviceStore(InMemoryStringMapStore(), RelayTokenStore))
     private val activities = RelayActivities(clock, policy)

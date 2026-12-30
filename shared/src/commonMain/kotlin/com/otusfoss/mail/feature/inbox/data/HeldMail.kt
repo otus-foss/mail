@@ -2,6 +2,8 @@ package com.otusfoss.mail.feature.inbox.data
 
 import com.otusfoss.core.jmap.jmapDecoding
 import com.otusfoss.core.jmap.login.JmapLogin
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.cache.CacheKind
 import com.otusfoss.mail.core.cache.MailCache
 import com.otusfoss.mail.core.mail.EmailObject
@@ -21,7 +23,6 @@ import com.otusfoss.mail.core.messages.data.toMessage
 import com.otusfoss.mail.core.messages.domain.MailLocation
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.inbox.domain.MailQuery
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
@@ -62,7 +63,7 @@ internal class HeldMail(
     ): ListingPage<ListedRow> =
         ListingPage(
             listing.ids
-                .mapInParallel(Dispatchers.Default) { id ->
+                .mapInParallel(CpuScheduler.shared.inherited(WorkPriority.High)) { id ->
                     lists.mapNotNull { row(id, it, lists) }.filter { check?.invoke(it) ?: true }
                 }.flatten(),
             listing.hasMore && more,
@@ -150,7 +151,7 @@ internal suspend fun MailCache.foundPage(
 ): ListingPage<ListedRow> {
     val held = heldMail(login.id, listing.ids.toSet())
     val view = threadView(login, mailboxes, chosen, query)
-    return withContext(Dispatchers.Default) {
+    return withContext(CpuScheduler.shared.inherited(WorkPriority.High)) {
         jmapDecoding {
             val lists = chosen.map { ListedMailbox(login, it, it.mailboxName, view, look.zone, look.serverSite) }
             held.page(listing, lists)

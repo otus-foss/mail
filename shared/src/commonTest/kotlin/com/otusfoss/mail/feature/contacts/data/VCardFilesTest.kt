@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.contacts.data
 
 import com.otusfoss.mail.core.files.PickedFile
+import com.otusfoss.mail.core.files.SaveOutcome
 import com.otusfoss.mail.core.files.SavedFiles
 import com.otusfoss.mail.core.files.StoredFile
 import kotlinx.coroutines.CoroutineName
@@ -33,7 +34,7 @@ class VCardFilesTest {
             bytes: ByteArray,
         ) = false
 
-        override suspend fun save(file: StoredFile) = false
+        override suspend fun save(file: StoredFile) = SaveOutcome.Failed
 
         override suspend fun open(file: StoredFile) = false
     }
