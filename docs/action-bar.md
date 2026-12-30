@@ -229,8 +229,10 @@ works in every account that has the folder.
   targets them.
 
 **Suggested move** moves the messages to the user's own folder where most of the sender's recent
-mail is, the same suggestion the Move to sheet shows. Its label is that folder's name, and it is
-disabled while there is no suggestion or the messages come from more than one sender. Mail asks
+mail is, the same suggestion the Move to sheet shows. The folder must hold at least two of the
+sender's 50 newest messages, and at least half of those already moved out of this message's folder
+(`suggestedFolder`). Its label is that folder's name, and it is disabled while there is no
+suggestion or the messages come from more than one sender. Mail asks
 the server for the suggestion only while the bar shows Suggested move, so the **More actions**
 menu does not offer it otherwise.
 

@@ -78,7 +78,11 @@ internal class MessageFiling(
     suspend fun suggestedTarget(message: MailMessage): MoveTarget? {
         val own = moveTargets(message).ownFolders().associateBy { it.folderId }
         if (own.isEmpty()) return null
-        return suggestedFolder(senderHistory.recentFolders(message), own.keys)?.let(own::get)
+        return suggestedFolder(
+            senderHistory.recentFolders(message),
+            own.keys,
+            message.location.mailboxId,
+        )?.let(own::get)
     }
 
     /** Moves [message] to [target] with the Undo toast; see [MailEdits.move]. */
