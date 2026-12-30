@@ -121,7 +121,7 @@ internal suspend fun MailCache.listPages(
     val requests =
         queries.map { query ->
             val shown = saved[query.key]?.let { lengths.shown(loginId, query.key, it).ids.size } ?: 0
-            PageRequest(query, limit = maxOf(lengths.page, shown))
+            PageRequest(query, limit = maxOf(lengths.page, shown, lengths.across(loginId, query.key)))
         }
     return ListPages(requests, saved)
 }

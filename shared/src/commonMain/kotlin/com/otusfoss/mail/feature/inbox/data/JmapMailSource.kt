@@ -43,6 +43,8 @@ import kotlin.time.Clock
  * the change queue's sync of it (see [EmailChangeQueue.syncing]), so [waiting] marks and moves go
  * first and still show after it. The lists read the folders [mailboxes] keeps. The drafts that
  * wait on the device show in each login's Drafts list, and a load first stores them on the server.
+ * While [ownFolders] says the Inbox shows the user's own folders, a folder also shows the rows the
+ * Inbox loaded, and the other way round.
  */
 class JmapMailSource(
     private val connections: JmapConnections,
@@ -52,13 +54,14 @@ class JmapMailSource(
     private val limit: Int = DEFAULT_LIMIT,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val sites: ServerSites = ServerSites { null },
+    ownFolders: () -> Boolean = { false },
 ) : MailSource {
     private val clock: Clock = Clock.System
-    private val lengths = ListLengths(limit)
+    private val lengths = ListLengths(limit, ownFolders)
     private val sync = JmapMailSync(connections, cache, waiting, mailboxes, lengths, zone, clock)
     private val counts = JmapMailCounts(connections, mailboxes, zone, clock)
     private val finder = JmapMailSearch(connections, cache, waiting, mailboxes, zone, sites, clock)
-    private val rows = JmapMailRows(connections, cache, waiting, mailboxes, zone, sites, lengths)
+    private val rows = JmapMailRows(connections, cache, waiting, mailboxes, RowLook(zone, sites, ownFolders), lengths)
 
     override val accountCount: suspend (MailScope) -> Int = { connections.loginsReading(it).size }
 

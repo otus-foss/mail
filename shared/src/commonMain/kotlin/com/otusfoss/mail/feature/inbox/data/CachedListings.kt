@@ -23,8 +23,9 @@ import kotlin.time.Instant
 
 /**
  * The lists of [scope] among [mailboxes] that [query] keeps, with its [conditions]. Mail a filter
- * narrows is one list across its mailboxes, so the server sends one page of it instead of a page
- * per folder. Without one each mailbox keeps the list its own page shares.
+ * narrows, and an Inbox with the user's own folders, is one list across its mailboxes, so the server
+ * sends one page of it instead of a page per folder. Otherwise each mailbox keeps the list its own
+ * page shares.
  */
 internal fun MailScope.listingQueries(
     mailboxes: List<MailFolder>,
@@ -43,8 +44,13 @@ private fun MailScope.listedTogether(
 ): List<List<MailFolder>> {
     val chosen = chosen(mailboxes, loginId, query)
     val narrowed = conditions.isNotEmpty() || query.filters.clientOnly
-    return if (narrowed) chosen.groupBy { it.listsConversations }.values.toList() else chosen.map { listOf(it) }
+    val together = narrowed || (this is MailScope.Roles && ownFolders)
+    return if (together) chosen.groupBy { it.listsConversations }.values.toList() else chosen.map { listOf(it) }
 }
+
+/** The Inbox this scope is without the user's own folders, or the usual one, with them. */
+private fun MailScope.withOwnFolders() =
+    MailScope.Roles((this as? MailScope.Roles)?.roles ?: listOf(MailboxRole.Inbox), ownFolders = true)
 
 private fun List<MailFolder>.listing(
     conditions: List<JmapFilter>,
@@ -67,7 +73,7 @@ internal val MailFolder.listsConversations: Boolean
  * whose email has left the mailbox since, such as after a move, is left out. A row that no longer
  * reads leaves the login out. The Drafts list also shows the [waiting] drafts, which the server
  * does not have yet, in place of the copies they replace. [shown] cuts a saved list, by key, to the
- * rows that show.
+ * rows that show. A [view] that shares rows adds those of [listsBeside].
  */
 internal suspend fun MailCache.cachedPages(
     login: JmapLogin,
@@ -84,17 +90,22 @@ internal suspend fun MailCache.cachedPages(
     val groups = scope.listedTogether(mailboxes, login.id, query, conditions)
     val queries = groups.map { it.listing(conditions, query.filters.sort) }
     val saved = listings(login.id, queries).mapValues { (key, listing) -> shown(key, listing) }
-    // Each read waits its turn with a running sync, so only mailboxes without a list of their own
-    // read the unfiltered one.
-    val unanswered =
-        groups
-            .filterIndexed { index, _ -> saved[queries[index].key]?.let(query::ignoredByServer) ?: true }
-            .takeIf { check != null }
-            .orEmpty()
-            .flatten()
-            .associateWith { listOf(it).listing(emptyList(), query.filters.sort) }
-    val unfiltered = listings(login.id, unanswered.values.toList())
-    val held = heldMail(login.id, (saved + unfiltered).values.flatMap { it.ids }.toSet())
+    // Each read waits its turn with a running sync, so only what shows other lists' rows reads them.
+    val unanswered = queries.filter { own -> saved[own.key]?.let(query::ignoredByServer) ?: true }
+    val beside =
+        if (check == null) {
+            emptyMap()
+        } else {
+            val filled = if (conditions.isEmpty()) queries else unanswered
+            val folders = if (view.sharesRows) emptyMap() else folderLists(login.id, unanswered)
+            // With the setting off again, the list it left can be newer than a folder's own, or the only one.
+            val left = scope.withOwnFolders().listingQueries(mailboxes, login.id, query, emptyList())
+            val among = left.map { it.key }.toSet().takeUnless { view.sharesRows }
+            listsBeside(login.id, filled, saved, unanswered, among)
+                .mapValues { (key, lists) -> folders[key].orEmpty() + lists }
+        }
+    val rowIds = (saved.values + beside.values.flatten().map { it.listing }).flatMap { it.ids }.toSet()
+    val held = heldMail(login.id, rowIds, queries.flatMap { it.mailboxIds }.toSet().takeIf { view.sharesRows })
     val thread = threadView(login, mailboxes, groups.flatten(), query)
     val drafts = waiting.takeIf { conditions.isEmpty() || check != null }.orEmpty()
     return try {
@@ -107,11 +118,11 @@ internal suspend fun MailCache.cachedPages(
                     val lists = group.map { ListedMailbox(login, it, scope.nameOf(it), thread, zone, serverSite) }
                     val listing = saved[own.key]
                     val pages =
-                        lists
-                            .mapNotNull { list ->
-                                val local = unfiltered[unanswered[list.mailbox]?.key] ?: return@mapNotNull null
-                                held.page(local, listOf(list), check, more = listing == null)
-                            }.ifEmpty { listOfNotNull(listing?.let { held.page(it, lists) }) }
+                        listOfNotNull(listing?.let { held.page(it, lists) }) +
+                            beside[own.key].orEmpty().map { other ->
+                                val shown = lists.filter { it.mailbox.id in other.mailboxIds }
+                                held.page(other.listing, shown, check, more = listing == null)
+                            }
                     val ownDrafts = lists.firstOrNull { it.mailbox.role == MailboxRole.Drafts }
                     if (ownDrafts == null || drafts.isEmpty()) pages else pages.withWaiting(drafts, ownDrafts, check)
                 }
@@ -131,14 +142,23 @@ internal suspend fun MailCache.cachedPages(
 private fun MailQuery.ignoredByServer(listing: Listing): Boolean =
     TypeFacet.Newsletters in filters.types && listing.ids.isEmpty()
 
+/** What the rows of every list are read with; each read makes its [CachedView] of it. */
+internal class RowLook(
+    val zone: () -> TimeZone,
+    val sites: ServerSites,
+    val sharesRows: () -> Boolean,
+)
+
 /**
  * When and where cached rows are read: [now] and [zone] decide what a date filter keeps and how
- * dates show, and DMARC results count only from [serverSite] (see [ServerSites]).
+ * dates show, and DMARC results count only from [serverSite] (see [ServerSites]). With [sharesRows],
+ * a list also shows the rows that others of its mailboxes loaded (see [listsBeside]).
  */
 internal data class CachedView(
     val now: Instant,
     val zone: TimeZone,
     val serverSite: String,
+    val sharesRows: Boolean = false,
 )
 
 /**

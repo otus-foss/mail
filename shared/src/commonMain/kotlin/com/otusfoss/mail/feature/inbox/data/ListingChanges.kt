@@ -42,7 +42,9 @@ internal fun ListPages.refreshCalls(
     minimum: Int,
 ): List<CallGroup<Listing?>> =
     requests.map { page ->
-        val listing = saved[page.query.key]?.takeIf { it.queryState != null && it.ids.isNotEmpty() }
+        // A list shorter than its page, from before a folder changed, loads again: changes would not lengthen it.
+        val listing =
+            saved[page.query.key]?.takeIf { it.queryState != null && it.ids.size >= if (it.hasMore) page.limit else 1 }
         if (listing == null) {
             queryGroup(accountId, page) { query ->
                 unlessRefused(query)?.takeUnless { it.isShort(page.limit) }?.over(saved[page.query.key], page.limit)

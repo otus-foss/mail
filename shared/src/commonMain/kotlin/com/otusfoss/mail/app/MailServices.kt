@@ -168,8 +168,7 @@ class MailServices(
     /** The mail that comes back at a time; see docs/reminders.md. */
     val reminders: ReminderServices by lazy {
         val mails = { JmapRemindedMails(connections, cache, mailboxes, compose.drafts.list) }
-        val replies = JmapReplyLookup(connections) { accounts.addressesWith(it) }
-        ReminderServices(mails, replies, cache, stores, host, io)
+        ReminderServices(mails, JmapReplyLookup(connections) { accounts.addressesWith(it) }, cache, stores, host, io)
     }
 
     /** The dates found in mail; see docs/dates.md. */
@@ -183,7 +182,8 @@ class MailServices(
 
     /** [mail] without the Inbox's categories, for folder pages, which show none; see docs/categories.md. */
     internal val folderMail: MailSource by lazy {
-        JmapMailSource(connections, cache, WaitingMail(changes, compose.drafts), mailboxes, sites = serverSites)
+        val waiting = WaitingMail(changes, compose.drafts)
+        JmapMailSource(connections, cache, waiting, mailboxes, sites = serverSites, ownFolders = host::ownFolders)
     }
     internal val trackForwards: Boolean get() = host.trackForwards
     internal val bodies: MessageBodies by lazy {

@@ -158,7 +158,10 @@ internal class MailAccountLists(
                 }.filterNotNull()
                 .toMap()
         val restarted = queries.filter { it.key !in appended }
-        val reloads = restarted.map { PageRequest(it, limit = page + (shown[it.key]?.ids?.size ?: 0)) }
+        val reloads =
+            restarted.map {
+                PageRequest(it, limit = page + maxOf(shown[it.key]?.ids?.size ?: 0, lengths.across(loginId, it.key)))
+            }
         val reloaded = restarted.map { it.key }.zip(connection.queryPages(accountId, reloads)).toMap()
         return queries.map { query ->
             val listing = appended[query.key] ?: reloaded.getValue(query.key)

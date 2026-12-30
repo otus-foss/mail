@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
  */
 internal class ListLengths(
     val page: Int,
+    private val ownFolders: () -> Boolean = { false },
 ) {
     private val lengths = MutableStateFlow(emptyMap<Pair<String, String>, Int>())
 
@@ -22,8 +23,19 @@ internal class ListLengths(
         key: String,
         listing: Listing,
     ): Listing {
-        val length = lengths.value[loginId to key] ?: page
+        val length = maxOf(lengths.value[loginId to key] ?: page, across(loginId, key))
         return if (listing.ids.size <= length) listing else listing.copy(ids = listing.ids.take(length), hasMore = true)
+    }
+
+    /** The most rows a list of several folders showed: creating or deleting a folder makes it a new list. */
+    fun across(
+        loginId: String,
+        key: String,
+    ): Int {
+        fun several(list: String) = unfilteredMailboxes(list, key.substringBefore('{')).size > 1
+        if (!several(key) || !ownFolders()) return 0
+        val mine = lengths.value.filterKeys { (login, list) -> login == loginId && several(list) }
+        return mine.values.filter { it < Int.MAX_VALUE }.maxOrNull() ?: 0
     }
 
     fun show(

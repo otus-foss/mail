@@ -15,7 +15,6 @@ import com.otusfoss.mail.core.mailbox.MailFolder
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.mailbox.Mailboxes
 import com.otusfoss.mail.core.mailbox.outsideBins
-import com.otusfoss.mail.core.messages.data.ServerSites
 import com.otusfoss.mail.core.messages.data.ThreadView
 import com.otusfoss.mail.core.messages.data.WaitingMail
 import com.otusfoss.mail.core.messages.data.boxes
@@ -34,7 +33,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -48,8 +46,7 @@ internal class JmapMailRows(
     private val cache: MailCache,
     private val waiting: WaitingMail,
     private val mailboxes: Mailboxes,
-    private val zone: () -> TimeZone,
-    private val sites: ServerSites,
+    private val look: RowLook,
     private val lengths: ListLengths,
 ) {
     /** The rows of [mails] that belong to [logins]; see [MailSource.rowsOf]. */
@@ -87,16 +84,16 @@ internal class JmapMailRows(
         now: Instant,
         unavailable: List<UnavailableAccount> = emptyList(),
         whole: Boolean = false,
-        siteOf: suspend (JmapLogin) -> String = { sites.known(it.id) },
+        siteOf: suspend (JmapLogin) -> String = { look.sites.known(it.id) },
     ): InboxSnapshot {
-        val local = zone()
+        val local = look.zone()
         val pages =
             coroutineScope {
                 logins
                     .map { login ->
                         async {
                             val folders = mailboxes.cached(login.id)
-                            val view = CachedView(now, local, siteOf(login))
+                            val view = CachedView(now, local, siteOf(login), look.sharesRows())
                             val drafts = waiting.draftsOf(login.id)
                             val shown = { key: String, listing: Listing ->
                                 if (whole) listing else lengths.shown(login.id, key, listing)
@@ -136,7 +133,7 @@ internal class JmapMailRows(
         val asked = ids.filterNot(::isDeviceDraftId).toSet()
         val brought = if (cached) InboxSnapshot(emptyList()) else bringRows(login, asked, listed)
         val folders = mailboxes.cached(login.id)
-        val view = CachedView(Clock.System.now(), zone(), sites.known(login.id))
+        val view = CachedView(Clock.System.now(), look.zone(), look.sites.known(login.id))
         val drafts = waiting.draftsOf(login.id)
         val rows = cache.withAccount(login.id) { kept -> kept.rowsOf(login, folders, ids, view, drafts) }
         return brought.copy(messages = rows)
