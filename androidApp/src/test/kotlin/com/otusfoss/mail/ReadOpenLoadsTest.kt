@@ -165,7 +165,6 @@ class ReadOpenLoadsTest {
                 edits = null,
                 person = null,
                 files = ReadFiles(downloads = null, saved = null, printer = null),
-                categories = null,
                 sender = ReadSender(blocks = null),
                 deliveries = deliveries,
             )

@@ -6,6 +6,8 @@ import com.otusfoss.core.designsystem.mail.attachments.components.AttachmentActi
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.people.elements.decodeImage
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.dates.presentation.cardStored
 import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -20,7 +22,7 @@ import com.otusfoss.mail.feature.read.presentation.AttachmentTransfers
 import com.otusfoss.mail.feature.read.presentation.CopiedCodes
 import com.otusfoss.mail.feature.read.presentation.InviteCards
 import com.otusfoss.mail.feature.read.presentation.ReadContext
-import kotlinx.coroutines.Dispatchers
+import com.otusfoss.mail.feature.read.presentation.ViewedFile
 import kotlinx.coroutines.withContext
 
 /**
@@ -29,16 +31,26 @@ import kotlinx.coroutines.withContext
  * how they went in a toast.
  * A file is downloaded to the device once, for its thumbnail, Open, and Save alike; see
  * [AttachmentTransfers]. [left] holds the lists the user left. [openLink] opens a web page outside the
- * app. Show the web prompt of [leaving] once beside them.
+ * app, and [view] shows a PDF or image in the app's viewer. Show the web prompt of [leaving] once
+ * beside them.
  */
 internal class ReadLineActions(
     private val read: ReadContext,
     private val left: State<LeftNewsletters>,
+    view: (ViewedFile) -> Unit,
     internal val openLink: (String) -> Unit,
 ) {
     private val toasts get() = read.effects.toasts
     internal val transfers =
-        AttachmentTransfers(read.services.files.downloads, read.services.files.saved, toasts, read.effects.launch)
+        read.services.files.let { files ->
+            AttachmentTransfers(
+                files.downloads,
+                files.saved,
+                toasts,
+                read.effects.launch,
+                view.takeIf { files.paged != null },
+            )
+        }
 
     /** How More actions leaves a mailing list; null without newsletter services. */
     internal val leaving =
@@ -83,7 +95,7 @@ internal class ReadLineActions(
         file
             .takeIf { it.drawable() && it.size in 1..thumbnailLimit }
             ?.let { transfers.bytes(message, it) }
-            ?.let { withContext(Dispatchers.Default) { decodeImage(it, THUMBNAIL_PIXELS) } }
+            ?.let { withContext(CpuScheduler.shared.on(WorkPriority.High)) { decodeImage(it, THUMBNAIL_PIXELS) } }
 
     private val thumbnailLimit: Long
         get() =

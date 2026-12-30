@@ -14,15 +14,25 @@ import com.otusfoss.mail.core.messages.domain.isOwn
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSwitch
 import com.otusfoss.mail.core.messages.presentation.actions.PageExtras
 import com.otusfoss.mail.feature.read.presentation.ReadContext
+import com.otusfoss.mail.feature.read.presentation.ReadState
 
-/** What the Read view's lines do, with links opening through the platform's handler. */
+/**
+ * What the Read view's lines do, with links opening through the platform's handler, and PDFs and
+ * images opening in the viewer over the mail of [state].
+ */
 @Composable
-internal fun rememberLineActions(read: ReadContext): ReadLineActions {
+internal fun rememberLineActions(
+    read: ReadContext,
+    state: ReadState,
+): ReadLineActions {
     val uriHandler = LocalUriHandler.current
     val left =
         read.effects.unsubscriptions.left
             .collectAsState()
-    val lines = remember(read, left) { ReadLineActions(read, left) { openLink(uriHandler::openUri, it) } }
+    val lines =
+        remember(read, left, state) {
+            ReadLineActions(read, left, view = { state.viewed = it }) { openLink(uriHandler::openUri, it) }
+        }
     DisposableEffect(lines) { onDispose { lines.transfers.left = true } }
     return lines
 }

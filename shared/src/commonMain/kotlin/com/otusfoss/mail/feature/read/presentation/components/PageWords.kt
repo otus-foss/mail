@@ -4,19 +4,15 @@ import androidx.compose.runtime.Composable
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.designsystem.mail.read.components.MailWord
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_error
-import com.otusfoss.core.designsystem.resources.symbol_event
-import com.otusfoss.core.designsystem.resources.symbol_local_shipping
 import com.otusfoss.core.designsystem.resources.symbol_notifications
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.codes.presentation.components.rememberCodeCopy
 import com.otusfoss.mail.core.messages.domain.MailMessage
-import com.otusfoss.mail.feature.read.presentation.InviteCardState
+import com.otusfoss.mail.feature.read.presentation.InviteDates
 import com.otusfoss.mail.feature.read.presentation.OpenPart
 import com.otusfoss.mail.feature.read.presentation.PageBody
-import com.otusfoss.mail.feature.read.presentation.label
 import com.otusfoss.mail.feature.read.presentation.toggle
 
 /**
@@ -62,16 +58,15 @@ private fun factWord(
         }
 
         is PageFact.Invite -> {
-            inviteWord(key, fact.card) { lines.state.toggle(page.id, OpenPart.Kind.Invite) }
+            inviteWord(key, fact.card.invite, InviteDates(dates, lines.source.today), fact.part) {
+                lines.state.toggle(page.id, OpenPart.Kind.Invite)
+            }
         }
 
         is PageFact.Parcel -> {
-            MailWord(
-                key,
-                Res.drawable.symbol_local_shipping,
-                fact.shipment.stageLabel,
-                onClickLabel = "Show the parcel's details",
-            ) { lines.state.toggle(lines.parcelOwner(page), OpenPart.Kind.Parcel) }
+            parcelWord(key, fact.shipment, dates, lines.source.today, fact.part) {
+                lines.state.toggle(lines.parcelOwner(page), OpenPart.Kind.Parcel)
+            }
         }
 
         is PageFact.NoReply -> {
@@ -82,20 +77,4 @@ private fun factWord(
             lines.state.dateWord(fact, dates)
         }
     }
-}
-
-/** The user's answer to the invitation of [card], or what it is until there is one. */
-private fun inviteWord(
-    key: Any,
-    card: InviteCardState,
-    onOpen: () -> Unit,
-): MailWord {
-    val answer = card.invite.answer?.takeIf { card.answered }
-    return MailWord(
-        key,
-        if (answer == null) Res.drawable.symbol_event else Res.drawable.symbol_check,
-        answer?.label(chosen = true) ?: "Invitation",
-        onClickLabel = "Show the event",
-        onClick = onOpen,
-    )
 }

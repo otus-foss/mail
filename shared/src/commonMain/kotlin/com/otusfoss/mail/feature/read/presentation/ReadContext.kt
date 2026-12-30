@@ -1,9 +1,6 @@
 package com.otusfoss.mail.feature.read.presentation
 
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
-import com.otusfoss.mail.core.categories.domain.CategoryPlacement
-import com.otusfoss.mail.core.categories.domain.InboxCategories
-import com.otusfoss.mail.core.categories.domain.MailCategory
 import com.otusfoss.mail.core.codes.presentation.CodeEnds
 import com.otusfoss.mail.core.dates.presentation.DateEvents
 import com.otusfoss.mail.core.dates.presentation.MailDates
@@ -21,6 +18,7 @@ import com.otusfoss.mail.core.messages.presentation.empty
 import com.otusfoss.mail.core.newsletters.domain.Unsubscriptions
 import com.otusfoss.mail.core.reminders.domain.Reminders
 import com.otusfoss.mail.core.settings.domain.ImageRoute
+import com.otusfoss.mail.core.settings.domain.PhraseHighlights
 import com.otusfoss.mail.feature.read.domain.ConversationMessages
 import com.otusfoss.mail.feature.read.domain.Deliveries
 import com.otusfoss.mail.feature.read.domain.Invites
@@ -34,6 +32,7 @@ import com.otusfoss.mail.feature.read.domain.SenderMails
 import com.otusfoss.mail.feature.read.presentation.components.NewFolderSheet
 import com.otusfoss.mail.feature.read.presentation.components.PersonSheet
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -90,6 +89,8 @@ class ReadDisplay(
     },
     val codeEnds: CodeEnds = CodeEnds(),
     val showChanges: () -> Boolean = { false },
+    val highlights: () -> PhraseHighlights = { PhraseHighlights.Off },
+    val visible: StateFlow<Boolean>? = null,
 )
 
 /**
@@ -119,19 +120,21 @@ class ReadPrivacy(
 
 /**
  * Attachments and printing: [downloads] brings files to the device and keeps them offline, [saved]
- * opens and saves them. Each is null where the platform or account has none.
+ * opens and saves them, and [paged] reads PDFs and images for the app's own viewer. Each is null
+ * where the platform or account has none.
  */
 class ReadFiles(
     val downloads: OfflineAttachments?,
     val saved: SavedFiles?,
     val printer: MessagePrinter?,
     val network: NetworkCost = NetworkCost.Free,
+    val paged: PagedFiles? = null,
 )
 
 /**
- * The services behind the mailing list line and the ⋯ menu, including the [edits] the view makes,
- * [person], what tapping a person or the menu's contact entries open, and the Inbox's
- * [categories]; each is null where none is wired, and without [person] the pills stay plain.
+ * The services behind the mailing list line and the ⋯ menu, including the [edits] the view makes and
+ * [person], what tapping a person or the menu's contact entries open; each is null where none is
+ * wired, and without [person] the pills stay plain.
  * [files] handles attachments and printing, [sender] acts on the message's sender, and
  * [deliveries] says which recipients a sent mail did not reach, [invites] reads and answers the
  * calendar invitations that mail brings, [events] holds the dates the mail names and which of them
@@ -143,7 +146,6 @@ class ReadServices(
     val edits: ReadEdits?,
     val person: PersonSheet?,
     val files: ReadFiles,
-    val categories: ReadCategories?,
     val sender: ReadSender,
     val deliveries: Deliveries? = null,
     val invites: Invites? = null,
@@ -168,19 +170,6 @@ class ReadSenderMail(
     val find: SenderMails,
     val open: (loginId: String, emailId: String) -> Unit,
 )
-
-/**
- * The Inbox's categories as the Read view offers them: the saved [settings], and [choose], which
- * puts a sender's mail in a category from now on, or hands it back to the classifier with null.
- */
-class ReadCategories(
-    val settings: () -> InboxCategories,
-    val choose: (sender: String, category: MailCategory?) -> Unit,
-) {
-    /** Where the Inbox shows [row] and why; null while categories are off. */
-    fun placement(row: MailMessage): CategoryPlacement? =
-        settings().takeIf { it.enabled }?.placement(row.sender.address, row.category)
-}
 
 /**
  * The Read view's [toasts], and [launch], which runs work in the process's scope, so an

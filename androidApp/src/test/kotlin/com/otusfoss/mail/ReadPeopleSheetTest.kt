@@ -36,7 +36,7 @@ class ReadPeopleSheetTest {
             fixtures.read(listOf(message), own = own) {
                 services =
                     with(services) {
-                        ReadServices(newsletters, headers, edits, PersonSheet { _, _ -> }, files, categories, sender)
+                        ReadServices(newsletters, headers, edits, PersonSheet { _, _ -> }, files, sender)
                     }
             }
         compose.show {

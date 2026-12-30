@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import com.otusfoss.mail.core.dates.domain.DatedMail
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -19,7 +20,7 @@ import com.otusfoss.mail.feature.read.domain.Participant
 
 /**
  * A sheet over the Read view: the folders of the conversation, a new folder started from there, a
- * page's headers, people, or the conversation's Inbox category.
+ * page's headers, or people.
  */
 sealed interface ReadSheet {
     data object Folders : ReadSheet
@@ -39,9 +40,6 @@ sealed interface ReadSheet {
     data class People(
         val people: List<Participant>,
     ) : ReadSheet
-
-    /** Why the Inbox shows the conversation where it does, and where its sender's mail goes. */
-    data object Category : ReadSheet
 
     /** Where the date on the line came from, and what can be done with it. */
     data class Date(
@@ -80,6 +78,9 @@ class ReadState(
 
     /** The emails of pages an edit reached, so that one it took away does not come back from the row. */
     private val edited = mutableSetOf<String>()
+
+    /** The file the viewer shows over the mail; null while it is closed. */
+    internal var viewed by mutableStateOf<ViewedFile?>(null)
 
     /** What is open in the card above the bar, one thing at a time. */
     internal var open by mutableStateOf<OpenPart?>(null)
@@ -194,11 +195,16 @@ class ReadState(
     }
 
     companion object {
-        /** Keeps the page on screen across a recreated screen; the pages load again. */
-        fun saver(row: MailMessage): Saver<ReadState, String> =
-            Saver(
-                save = { it.shownId },
-                restore = { shown -> ReadState(row).apply { shownId = shown } },
+        /** Keeps the page on screen and the viewer's file across a recreated screen; the pages load again. */
+        fun saver(row: MailMessage): Saver<ReadState, Any> =
+            listSaver(
+                save = { listOf(it.shownId) + it.viewed?.saved().orEmpty() },
+                restore = { values ->
+                    ReadState(row).apply {
+                        shownId = values.first() as String?
+                        if (values.size > 1) viewed = ViewedFile.restore(values.drop(1))
+                    }
+                },
             )
     }
 }

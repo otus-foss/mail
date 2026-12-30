@@ -3,9 +3,11 @@ package com.otusfoss.mail.feature.read.presentation.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import com.otusfoss.core.designsystem.mail.read.components.MailItem
 import com.otusfoss.core.designsystem.mail.read.components.MailItemPart
 import com.otusfoss.core.designsystem.mail.read.components.MailItemText
+import com.otusfoss.core.designsystem.mail.read.components.pullsOpen
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_error
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -13,7 +15,6 @@ import com.otusfoss.mail.core.messages.domain.shownName
 import com.otusfoss.mail.core.messages.presentation.components.firstName
 import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.presentation.OpenPart
-import com.otusfoss.mail.feature.read.presentation.isOpen
 import com.otusfoss.mail.feature.read.presentation.toggle
 
 /** The people [page] did not reach, when the user sent it and the server knows; else null. */
@@ -44,13 +45,15 @@ internal fun NotDeliveredItem(
     failed: List<FailedDelivery>,
 ) {
     val reply = failed.first().reply
-    val open = lines.state.isOpen(page.id, OpenPart.Kind.Delivery)
+    val part = OpenPart(page.id, OpenPart.Kind.Delivery)
+    val open = lines.shown == part
     val toggle = { lines.state.toggle(page.id, OpenPart.Kind.Delivery) }
     Column {
         if (reply != null) MailItemPart(open) { MailItemText(reply) }
         MailItem(
             Res.drawable.symbol_error,
             failedTitle(page, failed),
+            Modifier.pullsOpen(part.takeIf { reply != null && lines.state.open != it }),
             detail = failed.singleOrNull()?.reply?.let(::shortReason),
             open = open.takeIf { reply != null },
             onClickLabel = if (open) "Hide the server's reply" else "Show the server's reply",

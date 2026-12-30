@@ -4,6 +4,7 @@ import com.otusfoss.mail.core.codes.domain.SignInCode
 import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import com.otusfoss.mail.core.tracking.domain.Shipment
 import com.otusfoss.mail.feature.read.domain.FailedDelivery
+import com.otusfoss.mail.feature.read.presentation.OpenPart
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -24,7 +25,8 @@ class ArrangedFactsTest {
             groupingDomain = null,
         )
 
-    private fun parcel(opened: Boolean) = PageFact.Parcel(delivered, updates = emptyList(), opened)
+    private val parcelPart = OpenPart("a", OpenPart.Kind.Parcel)
+    private val parcel = PageFact.Parcel(delivered, updates = emptyList(), parcelPart)
 
     @Test
     fun theFirstIsTheItemAndTheRestAreWords() {
@@ -35,7 +37,7 @@ class ArrangedFactsTest {
 
     @Test
     fun aSettledFactGivesTheCardToTheNext() {
-        val arranged = listOf(settled, parcel(opened = false), noReply).arranged()
+        val arranged = listOf(settled, parcel, noReply).arranged()
         assertEquals(noReply, arranged.item)
         assertEquals(2, arranged.rest.size)
     }
@@ -49,9 +51,14 @@ class ArrangedFactsTest {
 
     @Test
     fun theOneTheUserOpenedIsTheItem() {
-        val opened = parcel(opened = true)
-        val arranged = listOf(failed, opened).arranged()
-        assertEquals(opened, arranged.item)
+        val arranged = listOf(failed, parcel).arranged(parcelPart)
+        assertEquals(parcel, arranged.item)
         assertEquals(listOf<PageFact>(failed), arranged.rest)
+    }
+
+    @Test
+    fun anotherOpenPartLeavesTheOrderAlone() {
+        val arranged = listOf(failed, parcel).arranged(OpenPart("a", OpenPart.Kind.Files))
+        assertEquals(failed, arranged.item)
     }
 }

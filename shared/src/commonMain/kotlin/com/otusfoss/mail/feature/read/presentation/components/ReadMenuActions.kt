@@ -1,18 +1,15 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import com.otusfoss.core.designsystem.resources.Res
-import com.otusfoss.core.designsystem.resources.symbol_all_inbox
 import com.otusfoss.core.designsystem.resources.symbol_delete
 import com.otusfoss.core.designsystem.resources.symbol_group
 import com.otusfoss.core.designsystem.resources.symbol_image
 import com.otusfoss.core.designsystem.resources.symbol_info
-import com.otusfoss.core.designsystem.resources.symbol_label
 import com.otusfoss.core.designsystem.resources.symbol_notifications_off
 import com.otusfoss.core.designsystem.resources.symbol_person_add
 import com.otusfoss.core.designsystem.resources.symbol_print
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
-import com.otusfoss.mail.core.categories.presentation.label
 import com.otusfoss.mail.core.mailbox.MailboxRole
 import com.otusfoss.mail.core.messages.domain.MailAction
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -50,9 +47,6 @@ internal class ReadMenuActions(
 
     /** Whether the app offers something for a person: their card, or ways to save the address. */
     private val people = read.services.person != null
-
-    /** Whether the list sorts into the Inbox's categories, which the category sheet needs. */
-    private val sorted = read.services.categories != null
 
     /** Marks on the page alone, while the conversation's folder lets them change. */
     private val pageSubject =
@@ -126,15 +120,6 @@ internal class ReadMenuActions(
             is ReadMenuEntry.People -> {
                 val sheet = ReadSheet.People(entry.people)
                 sheetItem("People (${entry.people.size})", Res.drawable.symbol_group, sheet, people)
-            }
-
-            is ReadMenuEntry.WhyCategory -> {
-                val label = "Why is this in ${entry.category.label}?"
-                sheetItem(label, Res.drawable.symbol_all_inbox, ReadSheet.Category, sorted)
-            }
-
-            ReadMenuEntry.CategorizeSender -> {
-                sheetItem("Categorize sender", Res.drawable.symbol_label, ReadSheet.Category, sorted)
             }
         }
 

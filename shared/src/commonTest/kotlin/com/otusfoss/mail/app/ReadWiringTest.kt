@@ -77,7 +77,6 @@ class ReadWiringTest {
             feed,
             person = null,
             own = OwnAddresses(emptyMap()),
-            sorted = false,
             scheduled = ScheduledActions({}, {}, {}),
             onCompose = {},
         )

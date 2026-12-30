@@ -4,7 +4,6 @@ import com.otusfoss.core.avatar.PublicSuffixDomainResolver
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_inbox
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastState
-import com.otusfoss.mail.core.categories.domain.InboxCategories
 import com.otusfoss.mail.core.messages.domain.ComposeRequest
 import com.otusfoss.mail.core.messages.domain.FolderRef
 import com.otusfoss.mail.core.messages.domain.MailMessage
@@ -83,7 +82,6 @@ internal class InboxContextBuilder {
     var scope: MailScopeSwitch? = null
     var quick = QuickViewContext(QuickViewModule.Defaults, targets = emptyList())
     var opening: OpenRequest? = null
-    var categories: InboxCategories? = null
     var searchPrompt: String? = null
     var searchFolders: Set<FolderRef> = emptySet()
     var views: ViewActions? = null
@@ -110,7 +108,6 @@ internal class InboxContextBuilder {
             scope = scope,
             quick = quick,
             opening = opening,
-            categories = categories,
             searchPrompt = searchPrompt ?: if (title == "Inbox") "Search mail" else "Search $title",
             searchFolders = searchFolders,
             views = views,
@@ -139,7 +136,6 @@ internal class ReadContextBuilder {
             edits = null,
             person = null,
             files = ReadFiles(downloads = null, saved = null, printer = null),
-            categories = null,
             sender = ReadSender(blocks = null),
         )
     var effects = ReadEffects(ToastState(), launch = {}, CopiedCodes())

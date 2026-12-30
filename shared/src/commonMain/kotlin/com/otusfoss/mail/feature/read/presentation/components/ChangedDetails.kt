@@ -18,6 +18,8 @@ import com.otusfoss.core.designsystem.shared.overlays.components.SheetFrame
 import com.otusfoss.core.designsystem.shared.overlays.elements.sheetBodyInset
 import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.overlays.SheetTokens
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.shownName
@@ -29,7 +31,6 @@ import com.otusfoss.mail.core.relations.domain.changedFacts
 import com.otusfoss.mail.core.text.presentation.components.TextCorrection
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.plainPage
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal class ChangedDetails(
@@ -74,7 +75,7 @@ internal fun PageLines.changedDetails(
     return key(page, latest, old, new) {
         val changes by produceState(emptyList<FactChange>()) {
             value =
-                withContext(Dispatchers.Default) {
+                withContext(CpuScheduler.shared.on(WorkPriority.Low)) {
                     changedFacts(page, old.displayedText(), latest, new.displayedText())
                 }
         }

@@ -39,10 +39,11 @@ internal fun messagesWord(
         MessagesKey,
         Res.drawable.symbol_forum,
         if (newest) title else place,
-        short = if (newest) "$count" else null,
+        shorter = listOfNotNull("$count".takeIf { newest }),
         spoken = if (newest) title else "$place messages",
         onClickLabel = if (open) "Hide the messages" else "Show the messages",
         onClick = { lines.state.toggle(page.id, OpenPart.Kind.Messages) },
+        pulls = OpenPart(page.id, OpenPart.Kind.Messages).takeUnless { open },
     )
 }
 

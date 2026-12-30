@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.util.lerp
+import com.otusfoss.core.designsystem.mail.read.components.DockSlot
 import com.otusfoss.core.designsystem.mail.read.components.MailDock
 import com.otusfoss.core.designsystem.mail.read.components.MailWord
 import com.otusfoss.core.designsystem.mail.read.components.MailWords
@@ -40,7 +43,6 @@ import com.otusfoss.mail.core.messages.domain.MailAttachment
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.feature.read.presentation.OpenPart
 import com.otusfoss.mail.feature.read.presentation.PageBody
-import com.otusfoss.mail.feature.read.presentation.isOpen
 
 /**
  * What the card above the bar shows for the [page] at [index]: the [item] it is opened for, the [words]
@@ -72,22 +74,25 @@ internal fun dockParts(
     val page = state.pages[index]
     val body = state.bodies.body(page)
     // What a fact remembers, such as that its code had expired before, belongs to its page.
-    val facts = key(page.id) { pageFacts(lines, page, index, body) }.arranged()
+    val facts = key(page.id) { pageFacts(lines, page, index, body) }
     val files = pageFiles(lines, page, (body as? PageBody.Loaded)?.content).orEmpty()
     val list =
         when {
-            files.size > 1 && state.isOpen(page.id, OpenPart.Kind.Files) -> DockList(OpenPart.Kind.Files, files)
-            lines.conversation && state.isOpen(page.id, OpenPart.Kind.Messages) -> DockList(OpenPart.Kind.Messages)
+            files.size > 1 && lines.shows(page.id, OpenPart.Kind.Files) -> DockList(OpenPart.Kind.Files, files)
+            lines.conversation && lines.shows(page.id, OpenPart.Kind.Messages) -> DockList(OpenPart.Kind.Messages)
             else -> null
         }
-    return DockParts(page, index, facts.item, pageWords(lines, page, index, body, facts.rest), list)
+    // The words stay as they are while a finger pulls, so the one under it holds still.
+    val words = pageWords(lines, page, index, body, facts.arranged(state.open).rest)
+    return DockParts(page, index, facts.arranged(lines.shown).item, words, list)
 }
 
 /**
  * The card right above the bar with everything there is to do with the page on screen, for every kind of
- * mail alike. Its [parts] open upward over the page. One that is looked at alone, such as an invite's day,
- * dims the page and the bar, and a tap outside folds it. The card moves as [chrome] says, over the bar's
- * [padding]. A drag on it scrolls the page or turns to the next one.
+ * mail alike. Its [parts] open upward over the page, on a tap or pulled up by the finger. One that is
+ * looked at alone, such as an invite's day, dims the page and the bar, and a tap outside folds it. The
+ * card moves as [chrome] says, over the bar's [padding]. A drag on it scrolls the page or turns to the
+ * next one.
  */
 @Composable
 internal fun ReadDock(
@@ -97,8 +102,15 @@ internal fun ReadDock(
     padding: PaddingValues,
 ) {
     val state = lines.state
+    val pull = lines.pull
     val alone = state.isBehindPart(parts.page)
-    val dim by animateFloatAsState(if (alone) 1f else 0f, motionTween(), label = "Dock dim")
+    // A part being pulled dims with the finger.
+    val pulled = (pull.held as? OpenPart)?.takeIf { it.owner == parts.page.id }
+    val pulledAlone = pulled?.kind?.alone == true
+    val now = if (alone) 1f else 0f
+    val dimTo = if (pulled == null) now else lerp(now, if (pulledAlone) 1f else 0f, pull.share)
+    val dim by animateFloatAsState(dimTo, if (pulled == null) motionTween() else snap(), label = "Dock dim")
+    LaunchedEffect(parts.page.id, state.open) { pull.drop() }
     FollowDock(lines, parts.page, chrome)
     if (alone || dim > 0f) Scrim("Close", dim) { state.open = null }
     val shown = parts.orLast()
@@ -113,11 +125,12 @@ internal fun ReadDock(
         Modifier
             .belowControlPanel()
             .outOfReach { chrome.fold() == 1f }
-            .standsOnBar(padding.barReach(), safeTop) { if (dim > 0f) safeTop else chrome.header.resting }
-            .padding(horizontal = ActionBarTokens.barSide)
+            .standsOnBar(padding.barReach(), safeTop) {
+                if (dim > 0f || pulledAlone) safeTop else chrome.header.resting
+            }.padding(horizontal = ActionBarTokens.barSide)
             .onSizeChanged { chrome.dock.height = it.height + gap }
             .then(if (alone) Modifier else moves),
-    ) { MailDock(chrome::fold) { DockContent(lines, shown) } }
+    ) { MailDock(chrome::fold, pull = pull) { DockContent(lines, shown) } }
 }
 
 /** These parts, or the last ones while there are none, so the card still holds them as it sinks behind the bar. */
@@ -161,10 +174,11 @@ private fun FollowDock(
     chrome: ReadChrome,
 ) {
     val state = lines.state
-    val opening = animateFloatAsState(if (state.open == null) 0f else 1f, motionTween(), label = "Dock open")
+    val isOpen = { state.open != null || lines.pull.held != null }
+    val opening = animateFloatAsState(if (isOpen()) 1f else 0f, motionTween(), label = "Dock open")
     val turnMillis = Motion.millis(MotionSpeed.Normal, LocalMotionScale.current)
     LaunchedEffect(page.id) {
-        chrome.dock.follow(page, turnMillis) { state.open != null || opening.value > 0f }
+        chrome.dock.follow(page, turnMillis) { isOpen() || opening.value > 0f }
     }
 }
 

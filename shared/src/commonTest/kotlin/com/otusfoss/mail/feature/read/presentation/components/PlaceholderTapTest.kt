@@ -96,7 +96,7 @@ class PlaceholderTapTest {
                 known = KnownPeople { emptySet() },
                 allowSender = {},
             ),
-            ReadServices(null, null, null, null, ReadFiles(null, null, null), null, ReadSender(null)),
+            ReadServices(null, null, null, null, ReadFiles(null, null, null), ReadSender(null)),
             ReadEffects(toasts, launch = {}, CopiedCodes()),
             ReadDisplay(showQuotes = { false }),
             ReadReplies(OwnAddresses(emptyMap()), onCompose = {}),

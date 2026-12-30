@@ -72,7 +72,8 @@ fun App(
     var updateOpen by rememberSaveable { mutableStateOf(false) }
     // Each page keeps its own saved state, such as an inbox search, while another page is shown.
     val pages = rememberSaveableStateHolder()
-    val navigation = rememberMailNavigation({ page = it }) { scope.launch { sidebar.open() } }
+    val navigation =
+        rememberMailNavigation({ page = it }, { pages.removeState(it.toString()) }) { scope.launch { sidebar.open() } }
     AppEffects(services, states, behaviorState, start, navigation, current = { page }) { page = it }
     val onboarding = rememberOnboarding(states, behaviorState)
     // A launch that may open on the first run plays no launch animation, over it or after a rotation.

@@ -1,5 +1,7 @@
 package com.otusfoss.mail
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -49,17 +51,6 @@ class ReadDockTest {
 
     private val body get() = compose.onNode(hasText("Let's lock it in", substring = true)).getBoundsInRoot()
 
-    private fun drag(
-        text: String,
-        by: Dp,
-    ) {
-        compose
-            .onNodeWithText(
-                text,
-            ).performTouchInput { swipe(center, center.copy(y = centerY - by.toPx()), DRAG_MILLIS) }
-        compose.waitForIdle()
-    }
-
     @Test
     fun openingTheFilesMovesNeitherTheWordNorTheText() {
         show()
@@ -93,10 +84,34 @@ class ReadDockTest {
     }
 
     @Test
+    fun aSwipeUpOnAWordOpensItsPart() {
+        show()
+        compose.waitForShown("3 files").dragUp(OPENING)
+        compose.onNodeWithText("whiteboard.jpg").assertIsDisplayed()
+
+        compose.onNodeWithText("6 messages").dragUp(OPENING)
+
+        compose.waitForNode(isSelectable())
+        compose.waitForNoNode(hasText("whiteboard.jpg"))
+    }
+
+    @Test
+    fun aShortSwipeOpensNothing() {
+        show()
+        compose.waitForShown("3 files").dragUp(TOO_SHORT)
+        compose.waitForIdle()
+        compose.onNodeWithText("whiteboard.jpg").assertDoesNotExist()
+    }
+
+    @Test
     fun aDragOnTheCardScrollsThePageAndTheCardMakesWay() {
         showLong()
-        compose.waitForShown("6 messages")
-        drag("6 messages", by = FAR)
+        // The card's own edge, left of the first word's cell, where nothing opens.
+        compose.waitForShown("3 files").performTouchInput {
+            val from = Offset(-CARD_EDGE.toPx(), centerY)
+            swipe(from, from.copy(y = from.y - FAR.toPx()), DRAG_MILLIS)
+        }
+        compose.waitForIdle()
         compose.onNodeWithText("6 messages").assertIsNotDisplayed()
     }
 
@@ -105,15 +120,25 @@ class ReadDockTest {
         showLong()
         compose.waitForShown("3 files").performClick()
         compose.onNodeWithText("whiteboard.jpg").assertIsDisplayed()
-        drag("3 files", by = FAR)
+        compose.onNodeWithText("3 files").dragUp(FAR)
+        compose.waitForIdle()
         compose.onNodeWithText("3 files").assertIsNotDisplayed()
         compose.waitForNoNode(hasText("whiteboard.jpg"))
     }
 
     private companion object {
-        const val DRAG_MILLIS = 1_000L
         val FAR = 300.dp
+        val OPENING = 100.dp
+        val TOO_SHORT = 30.dp
+        val CARD_EDGE = 4.dp
         val SWIPE = 200.dp
         val LONG_BODY = List(60) { "Paragraph ${it + 1}. We go with two waves." }.joinToString("\n\n")
     }
+}
+
+private const val DRAG_MILLIS = 1_000L
+
+/** Drags the finger up by [by], slowly enough that the distance alone decides what opens. */
+internal fun SemanticsNodeInteraction.dragUp(by: Dp) {
+    performTouchInput { swipe(center, center.copy(y = centerY - by.toPx()), DRAG_MILLIS) }
 }

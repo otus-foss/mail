@@ -96,7 +96,6 @@ class ReadNoReplyTest {
                     services.edits,
                     services.person,
                     services.files,
-                    services.categories,
                     services.sender,
                     reminders = reminders,
                 )

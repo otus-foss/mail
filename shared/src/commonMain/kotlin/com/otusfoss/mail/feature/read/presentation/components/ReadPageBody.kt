@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,18 +38,22 @@ import com.otusfoss.core.designsystem.theme.colors.OtusColors
 import com.otusfoss.core.designsystem.theme.tokens.content.ReadTokens
 import com.otusfoss.core.designsystem.theme.tokens.layout.PageTokens
 import com.otusfoss.core.designsystem.theme.typography.TypeScale
+import com.otusfoss.core.scheduling.CpuScheduler
+import com.otusfoss.core.scheduling.WorkPriority
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageHtml
 import com.otusfoss.mail.core.messages.domain.quotes.QuoteLevelText
 import com.otusfoss.mail.core.messages.presentation.components.chipAvatar
+import com.otusfoss.mail.core.settings.domain.PhraseHighlights
 import com.otusfoss.mail.core.text.presentation.components.LinkedText
 import com.otusfoss.mail.core.text.presentation.components.TextCorrection
+import com.otusfoss.mail.feature.read.domain.HighlightRange
 import com.otusfoss.mail.feature.read.domain.LinkCheck
+import com.otusfoss.mail.feature.read.presentation.HighlightRequest
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.PageScroll
 import com.otusfoss.mail.feature.read.presentation.PlainPage
 import com.otusfoss.mail.feature.read.presentation.plainPage
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
@@ -69,6 +74,7 @@ internal fun ReadPageBody(
     quotes: PageQuotes = PageQuotes(),
     insets: PaddingValues = PaddingValues(),
     changes: ChangedDetails? = null,
+    highlights: PhraseHighlights = PhraseHighlights.Off,
 ) {
     val top = insets.calculateTopPadding() + ReadTokens.textTop
     val room =
@@ -76,7 +82,9 @@ internal fun ReadPageBody(
             PaddingValues(start = textSide, top = top, end = textSide, bottom = insets.calculateBottomPadding()),
             maxTop = top + headerGrowth * LocalDensity.current.fontScale.coerceAtLeast(1f),
         )
-    Box(modifier) { MessageText(message, body, images, links, quotes, room, scroll, changes = changes) }
+    Box(modifier) {
+        MessageText(message, body, images, links, quotes, room, scroll, changes = changes, highlights = highlights)
+    }
 }
 
 /**
@@ -104,13 +112,24 @@ internal fun MessageText(
     scroll: PageScroll = remember { PageScroll() },
     preview: Boolean = false,
     changes: ChangedDetails? = null,
+    highlights: PhraseHighlights = PhraseHighlights.Off,
 ) {
     val content = (body as? PageBody.Loaded)?.content
     val html = content?.html
+    val request = HighlightRequest.forPage(message, content, highlights, preview, quotes.hide)
     SideEffect { scroll.showsHtml = html != null }
     if (html != null) {
         // Designed HTML runs edge to edge; HtmlView keeps only HTML without a layout off the sides.
-        HtmlBody(html, images, rememberPageLinks(message.sender, links), quotes.hide, room, scroll.html, preview)
+        HtmlBody(
+            html,
+            images,
+            rememberPageLinks(message.sender, links),
+            quotes.hide,
+            room,
+            scroll.html,
+            preview,
+            request,
+        )
     } else {
         val text = content?.text?.ifBlank { null } ?: message.preview.ifBlank { message.body }
         val note =
@@ -119,7 +138,7 @@ internal fun MessageText(
                 content?.truncated == true -> "Only the start of this message was loaded."
                 else -> null
             }
-        PlainBody(text, note, quotes, room.insets, scroll.list, preview, changes)
+        PlainBody(text, note, quotes, room.insets, scroll.list, preview, changes, request)
     }
 }
 
@@ -137,16 +156,20 @@ private fun HtmlBody(
     room: PageRoom,
     scroll: HtmlScroll,
     preview: Boolean,
+    request: HighlightRequest?,
 ) {
     val quick = remember(html.html) { html.html.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::htmlFold) }
     val slow by produceState<Pair<String, HtmlFold>?>(null, html.html) {
-        if (quick == null) value = html.html to withContext(Dispatchers.Default) { htmlFold(html.html) }
+        if (quick == null) {
+            value = html.html to withContext(CpuScheduler.shared.on(WorkPriority.Immediate)) { htmlFold(html.html) }
+        }
     }
     val shown = quick ?: slow?.takeIf { it.first == html.html }?.second ?: return
     // On the relay route the page waits for its images' states, so it does not load twice.
     if (images.waiting) return
+    val main = highlightedHtml(shown.main, html.reader, request) ?: return
     HtmlView(
-        shown.main,
+        main,
         images.load,
         links::tap,
         bodySize(preview),
@@ -176,12 +199,16 @@ private fun PlainBody(
     list: LazyListState,
     preview: Boolean,
     changes: ChangedDetails?,
+    request: HighlightRequest?,
 ) {
     val quick = remember(text) { text.takeIf { it.length <= QUICK_FOLD_CHARS }?.let(::plainPage) }
     val slow by produceState<Pair<String, PlainPage>?>(null, text) {
-        if (quick == null) value = text to withContext(Dispatchers.Default) { plainPage(text) }
+        if (quick == null) {
+            value = text to withContext(CpuScheduler.shared.on(WorkPriority.Immediate)) { plainPage(text) }
+        }
     }
     val page = quick ?: slow?.takeIf { it.first == text }?.second ?: return
+    val marks = rememberHighlights(request, page)
     val starts =
         remember(page, changes) {
             changes?.let { page.chunks.runningFold(0) { start, chunk -> start + chunk.length + 1 } }
@@ -214,7 +241,7 @@ private fun PlainBody(
                         remember(changes, start, chunk) {
                             changes?.inChunk(start, chunk).orEmpty()
                         }
-                    PlainText(chunk, corrections)
+                    PlainText(chunk, corrections, marks?.getOrNull(index))
                 }
                 if (levels.isNotEmpty()) {
                     item {
@@ -238,12 +265,21 @@ private fun bodySize(preview: Boolean): Modifier = if (preview) Modifier.fillMax
 private fun PlainText(
     text: String,
     corrections: List<TextCorrection>,
-) = LinkedText(
-    text,
-    Modifier.fillMaxWidth(),
-    LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
-    corrections,
-)
+    marks: List<HighlightRange>?,
+) {
+    val layout = if (marks == null) null else remember(text) { mutableStateOf<TextLayoutResult?>(null) }
+    val visible =
+        marks?.filterNot { mark ->
+            corrections.any { it.range.first < mark.endExclusive && it.range.last >= mark.start }
+        }
+    LinkedText(
+        text,
+        Modifier.fillMaxWidth().phraseBackground(text, visible, layout),
+        LocalTextStyle.current.copy(lineHeight = ReadTokens.textLineHeight, textDirection = TextDirection.Content),
+        corrections,
+        onTextLayout = { layout?.value = it },
+    )
+}
 
 /** This level as the fold shows it: the person's pill, when the quote names them, runs [showPerson]. */
 private fun QuoteLevelText.shown(showPerson: (address: String) -> (() -> Unit)?): QuotedLevel =

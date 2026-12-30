@@ -1,6 +1,7 @@
 package com.otusfoss.mail.feature.read.presentation.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.otusfoss.core.designsystem.mail.read.components.MailWord
@@ -13,6 +14,7 @@ import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageFolder
 import com.otusfoss.mail.core.messages.domain.orderedFolders
 import com.otusfoss.mail.core.messages.presentation.actions.ActionSwitch
+import com.otusfoss.mail.core.settings.domain.PhraseHighlights
 import com.otusfoss.mail.feature.read.domain.LinkCheck
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadContext
@@ -36,6 +38,14 @@ internal class ReadPageLook(
     /** Whether the pages' remote images may load. */
     val rule = ImageRule(read.privacy, state, row, known, folders)
     val showChanges: Boolean get() = read.display.showChanges()
+
+    @Composable
+    fun highlights(): PhraseHighlights {
+        val choice = read.display.highlights()
+        if (choice.length.minimumWords == null) return choice
+        val visible = read.display.visible ?: return choice
+        return if (visible.collectAsState().value) choice else PhraseHighlights.Off
+    }
 
     /** Checks where the pages' links go. */
     val links: LinkCheck get() = read.loads.links

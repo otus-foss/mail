@@ -13,17 +13,16 @@ import com.otusfoss.mail.feature.read.domain.FailedDelivery
 import com.otusfoss.mail.feature.read.presentation.InviteCardState
 import com.otusfoss.mail.feature.read.presentation.OpenPart
 import com.otusfoss.mail.feature.read.presentation.PageBody
-import com.otusfoss.mail.feature.read.presentation.isOpen
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 /**
  * Something a mail is opened for. One that is [settled], such as an answered invitation, needs no more
- * than a word. One the user [opened] is the page's item, whatever else there is.
+ * than a word. While its [part] of the card is open, it is the page's item, whatever else there is.
  */
 internal sealed interface PageFact {
     val settled: Boolean get() = false
-    val opened: Boolean get() = false
+    val part: OpenPart? get() = null
 
     /** The people a sent mail did not reach. */
     class NotDelivered(
@@ -44,7 +43,7 @@ internal sealed interface PageFact {
     /** A calendar invitation, [settled] once answered. */
     class Invite(
         val card: InviteCardState,
-        override val opened: Boolean,
+        override val part: OpenPart,
     ) : PageFact {
         override val settled: Boolean get() = card.answered
     }
@@ -56,7 +55,7 @@ internal sealed interface PageFact {
     class Parcel(
         val shipment: Shipment,
         val updates: List<ShipmentUpdate>,
-        override val opened: Boolean,
+        override val part: OpenPart,
     ) : PageFact {
         override val settled: Boolean get() = shipment.stage == DeliveryStage.Delivered
     }
@@ -79,9 +78,9 @@ internal class ArrangedFacts(
     val rest: List<PageFact>,
 )
 
-/** Picks the item of these facts, which come in the order of how much they matter. */
-internal fun List<PageFact>.arranged(): ArrangedFacts {
-    val item = firstOrNull { it.opened } ?: firstOrNull { !it.settled }
+/** Picks the item of these facts, which come in the order of how much they matter, while [open] is open. */
+internal fun List<PageFact>.arranged(open: OpenPart? = null): ArrangedFacts {
+    val item = firstOrNull { open != null && it.part == open } ?: firstOrNull { !it.settled }
     return ArrangedFacts(item, filterNot { it === item })
 }
 
@@ -115,11 +114,11 @@ private fun pageParcel(
     index: Int,
     content: MessageContent?,
 ): PageFact.Parcel? {
-    val opened = lines.state.isOpen(lines.parcelOwner(page), OpenPart.Kind.Parcel)
+    val part = OpenPart(lines.parcelOwner(page), OpenPart.Kind.Parcel)
     return when {
         lines.inJunk(page) -> null
-        lines.grouped -> groupedParcel(lines, index, content, opened)
-        else -> content?.shipment?.let { PageFact.Parcel(it, updates = emptyList(), opened) }
+        lines.grouped -> groupedParcel(lines, index, content, part)
+        else -> content?.shipment?.let { PageFact.Parcel(it, updates = emptyList(), part) }
     }
 }
 
@@ -128,10 +127,10 @@ private fun groupedParcel(
     lines: PageLines,
     index: Int,
     content: MessageContent?,
-    opened: Boolean,
+    part: OpenPart,
 ): PageFact.Parcel? {
     val reported = lines.state.parcelShipments()
     val newest = reported.values.firstNotNullOfOrNull { it } ?: content?.shipment ?: return null
     val updates = lines.state.shipmentUpdates(reported, index, lines.source.today, lines.turnTo)
-    return PageFact.Parcel(newest, updates, opened)
+    return PageFact.Parcel(newest, updates, part)
 }

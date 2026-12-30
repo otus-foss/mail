@@ -202,7 +202,6 @@ internal object ReadViewFixtures {
                 edits = edits(writer, toasts),
                 person = null,
                 files = photoFiles(),
-                categories = null,
                 sender = ReadSender(SenderBlocks { BlockOutcome.Blocked }),
             )
         effects = ReadEffects(toasts, launch, CopiedCodes())

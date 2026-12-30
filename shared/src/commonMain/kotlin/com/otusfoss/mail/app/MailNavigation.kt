@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 internal class MailNavigation(
     private val show: (MailPage) -> Unit,
     found: MutableState<FoundSetting?>,
+    private val forget: (MailPage) -> Unit,
     val openSidebar: () -> Unit,
 ) {
     /** The page settings search opened last, and the setting it found there, until the user moves on. */
@@ -25,6 +26,12 @@ internal class MailNavigation(
     fun go(page: MailPage) {
         found = null
         show(page)
+    }
+
+    /** A shortcut applies the saved filters and text, even after a temporary search on this page. */
+    fun openSavedView(page: MailPage.View) {
+        forget(page)
+        go(page)
     }
 
     /** Opens [page] from settings search with [setting] found on it, or at its top for null. */
@@ -49,10 +56,11 @@ internal class MailNavigation(
 @Composable
 internal fun rememberMailNavigation(
     show: (MailPage) -> Unit,
+    forget: (MailPage) -> Unit,
     openSidebar: () -> Unit,
 ): MailNavigation {
     val found = rememberSaveable(stateSaver = FoundSetting.Saver) { mutableStateOf<FoundSetting?>(null) }
-    return remember(found) { MailNavigation(show, found, openSidebar) }
+    return remember(found) { MailNavigation(show, found, forget, openSidebar) }
 }
 
 /** A [page] that settings search opened, and the [setting] it found there. */

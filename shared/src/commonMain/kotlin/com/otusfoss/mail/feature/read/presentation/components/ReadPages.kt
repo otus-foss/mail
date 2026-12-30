@@ -10,6 +10,7 @@ import com.otusfoss.core.designsystem.shared.pages.elements.turnDim
 import com.otusfoss.core.designsystem.shared.pages.elements.turnSeam
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.domain.MessageContent
+import com.otusfoss.mail.core.settings.domain.PhraseHighlights
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -57,6 +58,7 @@ internal fun ReadPages(
             quotes,
             insets(page),
             changes = lines.changedDetails(page, body),
+            highlights = if (index == swipes.pager.currentPage) look.highlights() else PhraseHighlights.Off,
         )
     }
 }

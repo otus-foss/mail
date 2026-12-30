@@ -6,20 +6,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import com.otusfoss.core.dateformat.DateFormatter
 import com.otusfoss.core.dateformat.clockTime
 import com.otusfoss.core.dateformat.shortWeekday
+import com.otusfoss.core.designsystem.mail.read.components.MailWord
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentItem
 import com.otusfoss.core.designsystem.mail.read.components.ShipmentUpdate
+import com.otusfoss.core.designsystem.mail.read.components.pullsOpen
 import com.otusfoss.core.designsystem.resources.Res
 import com.otusfoss.core.designsystem.resources.symbol_check
 import com.otusfoss.core.designsystem.resources.symbol_content_copy
+import com.otusfoss.core.designsystem.resources.symbol_local_shipping
 import com.otusfoss.core.designsystem.shared.controls.elements.UiAction
 import com.otusfoss.core.settings.presentation.components.LocalDateFormatter
 import com.otusfoss.mail.core.messages.domain.MailMessage
 import com.otusfoss.mail.core.messages.presentation.shortLabel
 import com.otusfoss.mail.core.text.presentation.plainTextClip
+import com.otusfoss.mail.core.tracking.domain.ArrivalDay
 import com.otusfoss.mail.core.tracking.domain.ArrivalEstimate
 import com.otusfoss.mail.core.tracking.domain.DeliveryStage
 import com.otusfoss.mail.core.tracking.domain.Shipment
@@ -28,10 +33,11 @@ import com.otusfoss.mail.core.tracking.presentation.dateLabel
 import com.otusfoss.mail.feature.read.presentation.OpenPart
 import com.otusfoss.mail.feature.read.presentation.PageBody
 import com.otusfoss.mail.feature.read.presentation.ReadState
-import com.otusfoss.mail.feature.read.presentation.isOpen
 import com.otusfoss.mail.feature.read.presentation.toggle
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /**
  * The parcel [page] is about. A grouped parcel stays open from one of its mails to the next,
@@ -64,11 +70,40 @@ internal fun ParcelItem(
         shipment.number,
         copy,
         track = UiAction("Open tracking") { lines.act.openLink(shipment.url) },
-        open = lines.state.isOpen(owner, OpenPart.Kind.Parcel),
+        open = lines.shows(owner, OpenPart.Kind.Parcel),
         onToggle = { lines.state.toggle(owner, OpenPart.Kind.Parcel) },
+        modifier = Modifier.pullsOpen(parcel.part.takeIf { lines.state.open != it }),
         estimate = shipment.expectedArrival?.label(LocalDateFormatter.current),
         updates = parcel.updates,
         copied = copied,
+    )
+}
+
+/**
+ * The parcel of [shipment] among the words: when it should arrive while that is still ahead, else where it
+ * is. A narrowing cell drops the hours and keeps the day.
+ */
+internal fun parcelWord(
+    key: Any,
+    shipment: Shipment,
+    dates: DateFormatter,
+    today: LocalDate,
+    pulls: OpenPart,
+    onOpen: () -> Unit,
+): MailWord {
+    val arrival =
+        shipment.expectedArrival?.takeIf { shipment.stage != DeliveryStage.Delivered && !it.isPast(today) }
+    val labels = arrival?.shortLabels(dates, today) ?: listOf(shipment.stageLabel)
+    val expected = arrival?.let { "expected ${it.label(dates)}" }
+    return MailWord(
+        key,
+        Res.drawable.symbol_local_shipping,
+        labels.first(),
+        shorter = labels.drop(1),
+        spoken = listOfNotNull(shipment.stageLabel, expected).joinToString(", "),
+        onClickLabel = "Show the parcel's details",
+        onClick = onOpen,
+        pulls = pulls,
     )
 }
 
@@ -127,3 +162,27 @@ private val DeliveryStage.label: String
             DeliveryStage.OutForDelivery -> "Out for delivery"
             DeliveryStage.Delivered -> "Delivered"
         }
+
+/** "Tmrw, 9:00–11:30" and "Tmrw"; only the days while the sender gave no hours, or gave a range of days. */
+private fun ArrivalEstimate.shortLabels(
+    dates: DateFormatter,
+    today: LocalDate,
+): List<String> {
+    val name =
+        when {
+            lastDay != null -> dateLabel(dates)
+            day.fallsOn(today) -> "Today"
+            day.fallsOn(today.plus(1, DateTimeUnit.DAY)) -> "Tmrw"
+            else -> dateLabel(dates)
+        }
+    val hours =
+        if (lastDay == null && start != null && end != null) "$name, ${clockTime(start)}–${clockTime(end)}" else null
+    return listOfNotNull(hours, name)
+}
+
+/** A sender that names no year means the day nearest by. */
+private fun ArrivalDay.fallsOn(date: LocalDate): Boolean =
+    month == date.month && day == date.day && (year == null || year == date.year)
+
+/** Only a full date can be known to have passed. */
+private fun ArrivalEstimate.isPast(today: LocalDate): Boolean = (lastDay ?: day).date?.let { it < today } == true

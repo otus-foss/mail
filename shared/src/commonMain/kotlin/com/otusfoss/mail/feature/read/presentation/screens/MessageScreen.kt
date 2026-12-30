@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.otusfoss.core.designsystem.mail.read.components.rememberDockPull
 import com.otusfoss.core.designsystem.shared.actionbar.components.ActionBarHost
 import com.otusfoss.core.designsystem.shared.feedback.components.ToastMessage
 import com.otusfoss.core.designsystem.shared.overlays.components.OptionsItem
@@ -50,6 +51,7 @@ import com.otusfoss.mail.feature.read.presentation.components.ReadActionBar
 import com.otusfoss.mail.feature.read.presentation.components.ReadChrome
 import com.otusfoss.mail.feature.read.presentation.components.ReadDock
 import com.otusfoss.mail.feature.read.presentation.components.ReadEdges
+import com.otusfoss.mail.feature.read.presentation.components.ReadFileOverlay
 import com.otusfoss.mail.feature.read.presentation.components.ReadLineSource
 import com.otusfoss.mail.feature.read.presentation.components.ReadPages
 import com.otusfoss.mail.feature.read.presentation.components.ReadParts
@@ -65,6 +67,7 @@ import com.otusfoss.mail.feature.read.presentation.components.rememberPageLook
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadActions
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadChrome
 import com.otusfoss.mail.feature.read.presentation.components.rememberReadMenu
+import com.otusfoss.mail.feature.read.presentation.openPulled
 import kotlinx.coroutines.launch
 
 /**
@@ -72,8 +75,9 @@ import kotlinx.coroutines.launch
  * page, newest first. Filing acts on the whole conversation and closes the page first, while
  * replies and the ⋯ menu's message entries follow the page on screen. What there is to do with a page
  * is on a card above the bar, which makes way while the page is read. A change the server refuses says so
- * in a toast. Back folds the message list or an invite's day, then the details, then runs [onClose]. The
- * details and the page on screen survive a recreated screen.
+ * in a toast. A PDF or image opens in a viewer over the mail. Back closes the viewer, then folds the
+ * message list or an invite's day, then the details, then runs [onClose]. The details, the page on
+ * screen, and the viewed file survive a recreated screen.
  */
 @Composable
 fun MessageScreen(
@@ -97,7 +101,7 @@ fun MessageScreen(
     SideEffect { state.shownId = page.id }
     val confirmation = rememberConfirmation()
     val look = rememberPageLook(read, state, message)
-    val act = rememberLineActions(read)
+    val act = rememberLineActions(read, state)
     val readActions = rememberReadActions(parts, page, parts.pageExtras(page, look, act), look.folders)
     val menu =
         rememberReadMenu(parts, look, readActions, page, index) { action ->
@@ -111,21 +115,24 @@ fun MessageScreen(
             { confirmation.run(action.confirm) { parts.perform(action) } }
         }
     val source = ReadLineSource(parts.row, look.folders, read.replies.own, today, delete)
-    val lines = PageLines(state, source, act, look, parts.dateReminder(readActions.subject), turnTo)
+    val pull = rememberDockPull(state::openPulled)
+    val lines = PageLines(state, source, act, look, parts.dateReminder(readActions.subject), turnTo, pull)
     val dock = dockParts(lines, index)
-    PageSurface {
-        val chrome = rememberReadChrome(state, page, pager, barPadding, withDock = !dock.empty)
-        ActionBarHost(
-            bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, read.replies.own, parts::perform) } },
-            // The control panel draws behind the status bar and pads itself.
-            Modifier.belowControlPanel(),
-            fades = false,
-        ) { padding ->
-            SideEffect { barPadding = padding }
-            ReadLayout(parts, ReadLayoutState(index, menu, lines, chrome), padding)
+    ReadFileOverlay(parts, act) {
+        PageSurface {
+            val chrome = rememberReadChrome(state, page, pager, barPadding, withDock = !dock.empty)
+            ActionBarHost(
+                bar = readActions.bar?.let { bar -> { ReadActionBar(bar, page, read.replies.own, parts::perform) } },
+                // The control panel draws behind the status bar and pads itself.
+                Modifier.belowControlPanel(),
+                fades = false,
+            ) { padding ->
+                SideEffect { barPadding = padding }
+                ReadLayout(parts, ReadLayoutState(index, menu, lines, chrome), padding)
+            }
+            // Over the bar too, which dims with the page behind an open part.
+            ReadDock(lines, dock, chrome, barPadding)
         }
-        // Over the bar too, which dims with the page behind an open part.
-        ReadDock(lines, dock, chrome, barPadding)
     }
     ReadSheets(parts, look)
     act.invites.of(page.id)?.let { InviteCalendarSheet(it) }

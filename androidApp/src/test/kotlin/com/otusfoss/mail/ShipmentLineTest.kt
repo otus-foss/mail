@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.otusfoss.core.designsystem.theme.OtusTheme
 import com.otusfoss.core.designsystem.theme.colors.ThemeBase
 import com.otusfoss.core.designsystem.theme.typography.panelTextStyle
@@ -112,6 +113,18 @@ class ShipmentLineTest {
         compose.screenshot("read/shipment_copied")
         compose.onNodeWithText("Open tracking").performClick()
         assertEquals(post.previewShipment()!!.url, opened)
+    }
+
+    @Test
+    fun aSwipeUpOpensTheParcelAndFollowsNoLink() {
+        show(post, ThemeBase.Otus)
+        compose.onNodeWithText("Open tracking").assertDoesNotExist()
+
+        compose.onNodeWithText("Out for delivery").dragUp(100.dp)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Open tracking").assertIsDisplayed()
+        assertNull(opened)
     }
 
     @Test

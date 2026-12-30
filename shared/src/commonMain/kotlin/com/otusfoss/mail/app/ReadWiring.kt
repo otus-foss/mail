@@ -17,7 +17,6 @@ import com.otusfoss.mail.feature.folders.presentation.components.FolderDialogs
 import com.otusfoss.mail.feature.inbox.presentation.InboxFeedState
 import com.otusfoss.mail.feature.inbox.presentation.components.PreviewBody
 import com.otusfoss.mail.feature.inbox.presentation.components.ReadView
-import com.otusfoss.mail.feature.read.presentation.ReadCategories
 import com.otusfoss.mail.feature.read.presentation.ReadContext
 import com.otusfoss.mail.feature.read.presentation.ReadDisplay
 import com.otusfoss.mail.feature.read.presentation.ReadEdits
@@ -79,22 +78,14 @@ internal class ReadWiring(
             services.pickers.savedFiles,
             services.pickers.printer,
             services.network,
+            services.pickers.pagedFiles,
         )
 
-    private val categories =
-        ReadCategories({ behavior.behavior.list.categories }) { address, category ->
-            behavior.updateList { it.copy(categories = it.categories.withSender(address, category)) }
-        }
-
-    /**
-     * The Read view of messages that [feed] lists. Only a [sorted] list, the Inbox, offers its
-     * categories in the ⋯ menu.
-     */
+    /** The Read view of messages that [feed] lists. */
     fun context(
         feed: InboxFeedState,
         person: PersonSheet?,
         own: OwnAddresses,
-        sorted: Boolean,
         scheduled: ScheduledActions,
         onCompose: (ComposeRequest) -> Unit,
     ): ReadContext =
@@ -119,7 +110,6 @@ internal class ReadWiring(
                     ReadEdits(edits, feed),
                     person,
                     files,
-                    categories.takeIf { sorted },
                     ReadSender(
                         services.blocks,
                         ReadSenderMail(services.senderMails, services.requests::openMessage),
@@ -136,6 +126,8 @@ internal class ReadWiring(
                     showChanges = { behavior.behavior.read.showChanges },
                     today = ::today,
                     codeEnds = codeEnds,
+                    highlights = { behavior.behavior.read.highlights },
+                    visible = services.visibility.shown,
                 ),
             replies = ReadReplies(own, onCompose, scheduled),
         )
@@ -153,8 +145,7 @@ internal class ReadWiring(
 
 /**
  * What the Read view and the previews of [feed]'s rows on [page] work with, whose drafts close
- * back to that page, again when the feed changes. On a [sorted] page the ⋯ menu offers the
- * categories.
+ * back to that page, again when the feed changes.
  */
 @Composable
 internal fun rememberReadContext(
@@ -163,11 +154,10 @@ internal fun rememberReadContext(
     navigation: MailNavigation,
     page: MailPage,
     own: OwnAddresses,
-    sorted: Boolean,
 ): ReadContext {
     val scheduled = rememberScheduledActions(states, navigation, page)
-    return remember(states, feed, own, sorted) {
-        states.reading.context(feed, personSheet(states, feed, navigation, page), own, sorted, scheduled) {
+    return remember(states, feed, own) {
+        states.reading.context(feed, personSheet(states, feed, navigation, page), own, scheduled) {
             navigation.go(MailPage.Compose(it, parent = page))
         }
     }
