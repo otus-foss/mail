@@ -1,7 +1,12 @@
 package com.otusfoss.mail.core.relay.data.privacypass
 
 import com.otusfoss.core.storage.InMemoryStringMapStore
+import com.otusfoss.mail.core.relay.data.ConnectTarget
+import com.otusfoss.mail.core.relay.data.RelayConnector
 import com.otusfoss.mail.core.relay.data.RelayCredentialsByAuth
+import com.otusfoss.mail.core.relay.data.ScriptedConnector
+import com.otusfoss.mail.core.relay.data.TunnelAttempt
+import com.otusfoss.mail.core.relay.data.TunnelOpener
 import com.otusfoss.mail.core.relay.domain.RelayAuth
 import com.otusfoss.mail.core.relay.domain.RelayEndpoint
 import com.otusfoss.mail.core.storage.DeviceStore
@@ -14,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -43,6 +49,26 @@ class PrivacyPassTokensTest {
             assertEquals(2 + 5 * 259, batch.body.size)
             assertEquals("application/x-otus-private-token-batch-request", batch.headers.toMap()["Content-Type"])
             assertEquals(4, store.tokenCount())
+        }
+
+    @Test
+    fun refillsBeforeConnectingButTakesTheTokenOnlyAfterConnecting() =
+        runTest {
+            val issuer = FakeIssuer()
+            val credentials = RelayCredentialsByAuth(tokens(issuer))
+            val relay = ScriptedConnector("HTTP/1.1 200 OK\r\n\r\n")
+            val connector =
+                RelayConnector {
+                    assertEquals(testPolicy.batchSize, store.tokenCount())
+                    relay.connect(it)
+                }
+            val opener = TunnelOpener(connector, credentials, answerTimeoutMillis = 1_000, openTimeoutMillis = 30_000)
+
+            val attempt = opener.open(endpoint, ConnectTarget("images.example", 443))
+
+            assertIs<TunnelAttempt.Opened>(attempt).connection.close()
+            assertEquals(testPolicy.batchSize - 1, store.tokenCount())
+            assertEquals(1, issuer.batches)
         }
 
     @Test
