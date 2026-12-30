@@ -57,6 +57,36 @@ class CodeGroupsTest {
     }
 
     @Test
+    fun changedCodeInSubjectAndPreviewKeepsTheNewestCode() {
+        fun delivery(
+            message: MailMessage,
+            code: String,
+        ) = message.copy(
+            subject = "Your verification code is $code",
+            preview = "Your verification code is $code. This is a test email for Otus Mail. No sign-in was requested.",
+            received = ReceivedAt("2026-12-28", "02:26"),
+            arrived = if (message == retry) start + 1.seconds else start,
+        )
+        val older = delivery(original, "296473")
+        val newer = delivery(retry, "735184")
+        val row = listOf(older, newer).groupRepeatedCodes().single()
+        assertEquals("735184", row.previewCode()?.value)
+        assertEquals(listOf(newer, older), row.localPages)
+        assertEquals(listOf(row), listOf(newer, older).groupRepeatedCodes())
+    }
+
+    @Test
+    fun onlyTheIdentifiedCodeCanChange() {
+        val newer = retry.copy(preview = "Your sign-in code is 482 914.")
+        assertEquals(newer.id, listOf(original, newer).groupRepeatedCodes().single().id)
+        val first = original.copy(preview = "Your sign-in code is 482 913. Account 1234.")
+        val second = newer.copy(preview = "Your sign-in code is 482 914. Account 5678.")
+        assertSeparate(first, second)
+        assertSeparate(original, newer.copy(preview = "Your sign-in code is missing."))
+        assertSeparate(original, newer.copy(arrived = start + 601.seconds))
+    }
+
+    @Test
     fun theWindowDoesNotSlideWithEachRetry() {
         val last = retry.copy(id = "a/last", emailId = "last", arrived = start + 601.seconds)
         val rows = listOf(original, retry, last).groupRepeatedCodes()
@@ -80,7 +110,8 @@ class CodeGroupsTest {
             retry.copy(attributes = MailAttributes(draft = true)),
             retry.copy(attributes = MailAttributes(answered = true)),
             retry.copy(attributes = MailAttributes(forwarded = true)),
-            retry.copy(preview = "Your sign-in code is 482 914."),
+            retry.copy(preview = "Your sign-in code is 482 914. Payment #2836."),
+            retry.copy(preview = "Your sign-in code is 482 914. Your other code is 837294."),
             retry.copy(subject = "Confirm a payment"),
             retry.copy(preview = "Your sign-in code is 482 913. Confirm payment."),
         ).forEach { assertSeparate(original, it) }
